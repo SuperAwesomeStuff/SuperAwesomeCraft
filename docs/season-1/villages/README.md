@@ -1,6 +1,6 @@
 # Season 1 Villages
 
-**Status: Leaning.** The rules below were settled in a design grilling and a design-lens review in November 2026. They're **Decided** unless marked **Idea** or **Open**. The numbers are a first pass to tune in the playtest. This grew out of the Villager trading rework on the [playtest wishlist](../playtest-wishlist.md) and brings the vision's Settlements (now Villages) forward from a later Season.
+**Status: Decided.** The rules below were settled in a design grilling and design-lens reviews in November 2026. Anything marked **Idea** or **Open** isn't decided yet. The numbers are a first pass to tune in the playtest. This grew out of the Villager trading rework on the [playtest wishlist](../playtest-wishlist.md) and brings the vision's Settlements (now Villages) forward from a later Season.
 
 ## The problem
 
@@ -221,6 +221,7 @@ Lower-level quests keep appearing at higher levels, and the board still covers a
 - **Each level after** adds fancier and rarer blocks, the remaining gear and the Cartographer's maps. Building blocks carry no progression value, so selling them cheaply helps builders and harms no one, which is the Terraria-mod lesson ([research](../../research/terraria-npcs.md)).
 - **Level 4 (Nether):** Nether building blocks and renewable materials, such as Netherrack, Nether Bricks, Basalt, Blackstone, Quartz, Glowstone and Soul Sand. **Unenchanted diamond tools, weapons and armour** also appear, from the Armorer, Weaponsmith and Toolsmith. By then the Village has been to the Nether, so it's catch-up for whoever is behind, not a shortcut. Vanilla also sells diamond gear only at its top levels.
 - **Level 5 (End):** End Stone, End Stone Bricks and Purpur.
+- **Enchanted books:** Librarians sell Convenience books only ([enchanting](../enchanting/README.md#found-books-villagers-and-curses)). Books combine for free at the anvil and aren't capped, so book prices must keep a high-level book (Efficiency V from 16 level I books) a reasonable cost, not a shortcut.
 - **Never sold:** Blaze Rods, Wither Skeleton Skulls, Shulker Shells, Ancient Debris, Netherite, Elytra, Dragon's Breath, the Dragon Egg, Chorus Fruit and Flowers, combat or loot books, enchanted gear ([enchanting](../enchanting/README.md)). These pay for Power, so they stay earned.
 - **Emerald uses:** if Emeralds pile up, the answer is more trades, not new costs.
 - **Shorter menus:** professions with long catalogues are split into new Villager types, aiming for about 25 trades or fewer per menu. For example, the Cleric's brewing and mob drops stay with him, and redstone goes to a new Villager type.

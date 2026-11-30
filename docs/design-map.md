@@ -73,8 +73,6 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 - **Ideas:**
   - Every system can be learned in-game without a wiki or recipe viewer (recipe book, tooltips). Ascendant Arcana's Relics fail this.
   - Stat enchantments (Efficiency, Sharpness, Protection, Power) become Augments. Behavior enchantments (Silk Touch, Fortune, Looting, Feather Falling and so on) stay and use the enchanting materials.
-  - In Season 1, librarians sell enchanting materials and new-system books; other trades stay vanilla.
-  - A Season 1 Villager trade rework in the spirit of the Super Awesome Villagers datapack, now part of [Season 1 Villages](season-1/villages/README.md). Enchanted books are uncapped and combine at the anvil, so book prices should keep a high-level book (Efficiency V from 16 level I books) a reasonable cost, not a shortcut.
   - From the retired [library design](season-1/enchanting/retired/library.md), in case shared progress needs a boost later:
     - **Library tab:** a chest-like tab in the table showing every Chiseled Bookshelf nearby.
     - **Chipping in:** a table holds a half-paid recipe that anyone can add materials to.
@@ -151,6 +149,7 @@ Design: [Season 1 Villages](season-1/villages/README.md). Settled in a design gr
   - Quest counts per level and hours per level, quest tasks and rewards, standing amounts, caps and band thresholds.
   - Trade catalogues per profession and level, new Villager types, the buy list and its daily demand.
   - Where the sky dimension fits in the level ladder.
+  - The Builder's Bench recipe, the bell recipe (first pass: 5 Gold Ingots and a Stick), the crowding numbers, and level 4 diamond gear prices.
 
 ## Social
 

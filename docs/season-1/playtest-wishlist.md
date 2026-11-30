@@ -1,6 +1,6 @@
 # Season 1 playtest wishlist
 
-**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Each system's design is still an Idea.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
+**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Each system's design is still an Idea, except Villages, which is Decided.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
 
 **Scope:** Season 1 is Gear (enchanting, durability, no XP) plus everything on this page ([vision.md](../vision.md#seasons)). Each new system logs what players do with it through the mod's playtest log (`PlaytestLog`, see [tools/playtest](../../tools/playtest/README.md)), so the playtest can tell which system changed how people play.
 

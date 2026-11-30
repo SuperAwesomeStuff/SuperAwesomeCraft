@@ -62,7 +62,7 @@ The journey: travel to the next Stronghold, fight through it, win the climax fig
 
 - **Several Strongholds per Era** exist in each world, placed by learnable rules (see Readable world generation below), so they're consistently findable.
 - **Fighting a Stronghold again:** find another uncleared one, or perform a ritual at a cleared one to reset its climax fight, like respawning the Ender Dragon. Loot is per player.
-- **Catch-up easing:** players who've been to a dimension bring back blocks, materials and crafting stations for others. Nothing unlocks automatically for the whole server. **Leaning:** a Village sells a dimension's building blocks once it reaches that dimension's Prosperity level, which needs that dimension's quests, so catch-up trades come from something players did at one Village.
+- **Catch-up easing:** players who've been to a dimension bring back blocks, materials and crafting stations for others. Nothing unlocks automatically for the whole server. **Decided:** a Village sells a dimension's building blocks once it reaches that dimension's Prosperity level, which needs that dimension's quests, so catch-up trades come from something players did at one Village.
 
 **Decided: one Era per dimension.** Overworld → Nether → a new sky dimension (Aether-like) → End. Each dimension has its own ores, tool tier, Heart upgrades and Stronghold. The End is rebuilt as a real dungeon with a climax fight, not just the Dragon.
 
@@ -136,7 +136,7 @@ There is no single currency everything converts into. Each playstyle earns rewar
 The game is built one Season at a time (see Constraints). Only the next Season is designed in detail.
 
 - **Season 0 (no playtest):** a Fabric client-and-server mod skeleton, a one-click modpack (Modrinth pack), a dev server on the home server PC, and the playtest scripts pointed at it. Targets the latest Minecraft version Fabric supports when work starts.
-- **Season 1, Gear:** no XP, durability that never breaks gear, and slot enchanting that starts early. It also brings in everything on the [playtest wishlist](season-1/playtest-wishlist.md): a beacon rework, a Villager trading rework, getting around (minecarts, horses, a glider or grapple), graves, survival ways to get home, to spawn and to friends, brewing, and earlier Shulker boxes. It also brings in Villages: Prosperity, the Steward, quests and standing discounts, Builders and level-up raids. Everything else stays vanilla. The question: when enchanting is a long climb with real choices that runs through every Era, do people keep playing past where they quit last time? The mod logs what players do with each system so the playtest can tell them apart.
+- **Season 1, Gear:** no XP, durability that never breaks gear, and slot enchanting that starts early. It also brings in everything on the [playtest wishlist](season-1/playtest-wishlist.md): a beacon rework, getting around (minecarts, horses, a glider or grapple), graves, survival ways to get home, to spawn and to friends, brewing, and earlier Shulker boxes. It also brings in Villages: Prosperity, the Steward, quests and standing discounts, Builders and level-up raids. Everything else stays vanilla. The question: when enchanting is a long climb with real choices that runs through every Era, do people keep playing past where they quit last time? The mod logs what players do with each system so the playtest can tell them apart.
 - **Later, in some order:** the first Stronghold and the Nether Era, bigger Raids, the sky dimension, the rebuilt End.
 
 ## Constraints
@@ -156,4 +156,3 @@ The game is built one Season at a time (see Constraints). Only the next Season i
 - What are the target hours played for each Era?
 - Where do raw stats come from: Augments, enchantments, or tool tiers?
 - How much health do Heart upgrades give per dimension, and how does healing scale?
-- Which of Super Awesome Enchanting and Super Awesome Villagers carry over, and how do they change?

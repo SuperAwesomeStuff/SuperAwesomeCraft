@@ -112,7 +112,7 @@ Left out on purpose: Icy Thorns (too close to Thorns), Air Affinity (no useful w
 
 ### Found books, Villagers and curses
 
-- **A found enchanted book takes an enchantment up to the book's level.** Put it in a material slot instead of the materials: a Sharpness III book takes a sword from nothing (or Sharpness I) straight to Sharpness III, and that enchantment comes off the book (an empty book becomes a plain Book). It only works if the book's level is higher than the item's. Blaze Rods are still due for each level IV and V the book adds (not for Efficiency), and the enchantment still needs a slot. A low-level book can't help with high levels, so cheap books can't skip the expensive top. Books aren't capped: the planned Villager rework is where book prices get kept sensible.
+- **A found enchanted book takes an enchantment up to the book's level.** Put it in a material slot instead of the materials: a Sharpness III book takes a sword from nothing (or Sharpness I) straight to Sharpness III, and that enchantment comes off the book (an empty book becomes a plain Book). It only works if the book's level is higher than the item's. Blaze Rods are still due for each level IV and V the book adds (not for Efficiency), and the enchantment still needs a slot. A low-level book can't help with high levels, so cheap books can't skip the expensive top. Books aren't capped: [Season 1 Villages](../villages/README.md#trades) keeps book prices sensible.
 - **Books combine at the anvil for free**, with vanilla's rules, so two level I books make a level II book.
 
 ### Moving enchantments
