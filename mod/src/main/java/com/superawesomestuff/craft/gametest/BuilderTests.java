@@ -1,5 +1,6 @@
 package com.superawesomestuff.craft.gametest;
 
+import com.superawesomestuff.craft.village.build.BuildGhosts;
 import com.superawesomestuff.craft.village.build.BuildingCatalogue;
 import com.superawesomestuff.craft.village.build.Builders;
 import java.util.HashSet;
@@ -8,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -164,6 +166,60 @@ public class BuilderTests {
 		AABB box = Builders.box(lamp, job);
 		helper.assertValueEqual(BlockPos.containing(box.minX, box.minY, box.minZ), corner.above(2), "moved up, same corner");
 		villager.discard();
+		helper.succeed();
+	}
+
+	@GameTest
+	public void planShowsAGhostOfEveryBlock(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), SMALL_HOUSE);
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Builders.planAt(villager, house, helper.absolutePos(new BlockPos(2, 1, 2)), Rotation.NONE, null);
+		Builders.Job job = villager.getAttached(Builders.JOB);
+		var ghosts = BuildGhosts.of(level, villager);
+		helper.assertValueEqual(ghosts.size(), house.blocks(), "a ghost block for every block of the plan");
+		for (int i = 0; i < house.blocks(); i++) {
+			BuildingCatalogue.Step step = house.steps().get(i);
+			var ghost = ghosts.get(i);
+			helper.assertValueEqual(ghost.blockPosition(), house.place(step, job.origin(), job.rotation()), "each where its block goes");
+			helper.assertValueEqual(ghost.getBlockState(), step.state(), "showing that block, facing the way it will");
+		}
+		var old = ghosts.getFirst();
+		Builders.adjust(villager, 1, 0);
+		helper.assertTrue(old.isRemoved(), "turning the plan removes the old ghost");
+		job = villager.getAttached(Builders.JOB);
+		ghosts = BuildGhosts.of(level, villager);
+		helper.assertValueEqual(ghosts.size(), house.blocks(), "and draws a new one");
+		int facingChanged = 0;
+		for (int i = 0; i < house.blocks(); i++) {
+			BlockState unturned = house.steps().get(i).state();
+			helper.assertValueEqual(ghosts.get(i).getBlockState(), unturned.rotate(Rotation.CLOCKWISE_90), "every ghost block turns with the plan");
+			if (!unturned.rotate(Rotation.CLOCKWISE_90).equals(unturned)) {
+				facingChanged++;
+			}
+		}
+		helper.assertTrue(facingChanged > 0, "the house has blocks that face a way (stairs, doors)");
+		var turned = ghosts.getFirst();
+		Builders.start(level, villager, null);
+		helper.assertTrue(turned.isRemoved() && BuildGhosts.of(level, villager).isEmpty(), "the ghost goes once he starts");
+		Builders.cancel(villager);
+		Builders.planAt(villager, house, helper.absolutePos(new BlockPos(2, 1, 2)), Rotation.NONE, null);
+		var planned = BuildGhosts.of(level, villager).getFirst();
+		Builders.cancel(villager);
+		helper.assertTrue(planned.isRemoved(), "and when the plan is dropped");
+		villager.discard();
+		helper.succeed();
+	}
+
+	@GameTest
+	public void plansPutTheDoorFacingYou(GameTestHelper helper) {
+		BuildingCatalogue.Building house = BuildingCatalogue.get(helper.getLevel().getServer(), SMALL_HOUSE);
+		helper.assertTrue(house.front() != null, "the house has a door");
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			Rotation rotation = Builders.facingYou(house, facing);
+			helper.assertValueEqual(rotation.rotate(house.front()), facing.getOpposite(), "looking " + facing + ", the door faces back at you");
+		}
+		helper.assertTrue(BuildingCatalogue.get(helper.getLevel().getServer(), LAMP).front() == null, "a lamp post has no front");
 		helper.succeed();
 	}
 

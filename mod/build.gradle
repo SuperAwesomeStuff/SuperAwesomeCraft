@@ -59,6 +59,15 @@ processResources {
 	}
 }
 
+// The client tests also start a dedicated server (the playtest runs on one), which won't start without the EULA.
+def clientGametestEula = file("build/clientgametest/eula.txt")
+tasks.matching { it.name == "runClientGametest" }.configureEach {
+	doFirst {
+		clientGametestEula.parentFile.mkdirs()
+		clientGametestEula.text = "eula=true" + System.lineSeparator()
+	}
+}
+
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
 }

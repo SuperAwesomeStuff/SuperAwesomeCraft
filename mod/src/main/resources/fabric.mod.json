@@ -22,7 +22,8 @@
 		"fabric-client-gametest": [
 			"com.superawesomestuff.craft.client.gametest.EnchantingScreenClientTest",
 			"com.superawesomestuff.craft.client.gametest.StewardClientTest",
-			"com.superawesomestuff.craft.client.gametest.BuilderClientTest"
+			"com.superawesomestuff.craft.client.gametest.BuilderClientTest",
+			"com.superawesomestuff.craft.client.gametest.VillageInputClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",

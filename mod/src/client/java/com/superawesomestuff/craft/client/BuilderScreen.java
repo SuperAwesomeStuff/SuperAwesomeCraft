@@ -62,6 +62,41 @@ public class BuilderScreen extends Screen {
 		return this.builder;
 	}
 
+	public Status status() {
+		return this.status;
+	}
+
+	public String selected() {
+		return this.selected;
+	}
+
+	/** The middle of the button for {@code action}, or null if it isn't showing or can't be pressed. For tests. */
+	public int[] buttonCenter(int action) {
+		for (Button button : this.buttons()) {
+			if (button.action == action && button.active) {
+				return new int[] {button.x + button.w / 2, button.y + 7};
+			}
+		}
+		return null;
+	}
+
+	/** The middle of a biome tab. For tests. */
+	public int[] biomeCenter(String biome) {
+		int i = java.util.Arrays.asList(BIOMES).indexOf(biome);
+		return new int[] {this.left() + LIST_X + i * (TAB_W + 2) + TAB_W / 2, this.top() + 23 + 7};
+	}
+
+	/** The middle of the list row for building {@code id}, or null if it isn't on screen. For tests. */
+	public int[] rowCenter(String id) {
+		List<Entry> shown = this.shown();
+		for (int i = 0; i < VISIBLE && i + this.scroll < shown.size(); i++) {
+			if (shown.get(i + this.scroll).id().equals(id)) {
+				return new int[] {this.left() + LIST_X + LIST_W / 2, this.top() + LIST_Y + 2 + i * ROW + ROW / 2};
+			}
+		}
+		return null;
+	}
+
 	public void update(Status status) {
 		boolean changedBuilding = !status.building().equals(this.status.building());
 		this.status = status;

@@ -1,0 +1,378 @@
+package com.superawesomestuff.craft.client.gametest;
+
+import com.superawesomestuff.craft.client.BuilderScreen;
+import com.superawesomestuff.craft.client.StewardScreen;
+import com.superawesomestuff.craft.village.Stewards;
+import com.superawesomestuff.craft.village.Village;
+import com.superawesomestuff.craft.village.VillageData;
+import com.superawesomestuff.craft.village.VillageMembers;
+import com.superawesomestuff.craft.village.build.BuildGhosts;
+import com.superawesomestuff.craft.village.build.BuilderScreenSync;
+import com.superawesomestuff.craft.village.build.BuildingCatalogue;
+import com.superawesomestuff.craft.village.build.Builders;
+import com.superawesomestuff.craft.village.quest.Quest;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Plays the Village the way a player does, with real input: a real Villager takes a real bell, the player right-clicks
+ * him with the use key, and presses every button on the Steward's and the Builder's screens with the mouse, then checks
+ * on the server that each press did what it says. Nothing here calls the screens directly. It runs in singleplayer and
+ * again on a dedicated server, as the playtest does. Run with {@code ./gradlew runClientGametest}.
+ */
+public class VillageInputClientTest implements FabricClientGameTest {
+	private static final Identifier HOUSE = Identifier.withDefaultNamespace("village/plains/houses/plains_small_house_1");
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
+			singleplayer.getConnection().waitForChunksRender();
+			play(context, singleplayer.getServer(), "singleplayer");
+		}
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
+			TestDedicatedServerConnection connection = server.connect()) {
+			connection.waitForChunksRender();
+			play(context, server, "server");
+		}
+	}
+
+	private static void play(ClientGameTestContext context, TestServerContext server, String where) {
+		server.runCommand("time set day");
+		steward(context, server, where);
+		builder(context, server, where);
+	}
+
+	// Input
+
+	private static double[] raw(ClientGameTestContext context, double guiX, double guiY) {
+		return context.computeOnClient(client -> new double[] {
+			guiX * client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth(),
+			guiY * client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight()});
+	}
+
+	/** Moves the real cursor to a point on the screen (in GUI coordinates) and clicks the left button. */
+	static void click(ClientGameTestContext context, int[] at) {
+		if (at == null) {
+			throw new AssertionError("The button to click isn't on screen (or can't be pressed)");
+		}
+		double[] raw = raw(context, at[0] + 0.5, at[1] + 0.5);
+		context.getInput().setCursorPos(raw[0], raw[1]);
+		context.waitTick();
+		context.getInput().pressMouse(0);
+		context.waitTicks(3);
+	}
+
+	/** Turns the player to look at a point and presses the use key, as a right-click would. */
+	static void rightClick(ClientGameTestContext context, Vec3 target) {
+		context.runOnClient(client -> {
+			Vec3 d = target.subtract(client.player.getEyePosition());
+			client.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+			client.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))));
+		});
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+	}
+
+	private static <T> T onServer(TestServerContext server, Function<ServerPlayer, T> action) {
+		return server.computeOnServer(s -> action.apply(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	private static boolean waitOnServer(TestServerContext server, Function<ServerPlayer, Boolean> condition) {
+		server.waitFor(s -> condition.apply(s.getPlayerList().getPlayers().getFirst()), 60);
+		return true;
+	}
+
+	private static void check(boolean ok, String where, String what) {
+		if (!ok) {
+			throw new AssertionError(where + ": " + what);
+		}
+	}
+
+	// The Steward
+
+	private static Villager stewardNear(ServerPlayer player) {
+		return player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(24), Stewards::isSteward)
+			.stream().findFirst().orElse(null);
+	}
+
+	private static Village villageOf(ServerPlayer player) {
+		Villager steward = stewardNear(player);
+		return steward == null ? null : VillageMembers.villageOf(player.level(), steward);
+	}
+
+	private static StewardScreen stewardScreen(Minecraft client) {
+		return client.gui.screen() instanceof StewardScreen screen ? screen : null;
+	}
+
+	private static void openSteward(ClientGameTestContext context, TestServerContext server) {
+		rightClick(context, onServer(server, player -> stewardNear(player).getEyePosition()));
+		context.waitForScreen(StewardScreen.class);
+	}
+
+	private static void steward(ClientGameTestContext context, TestServerContext server, String where) {
+		onServer(server, player -> player.level().setBlockAndUpdate(player.blockPosition().south(4), Blocks.BELL.defaultBlockState()));
+		// An ordinary unemployed Villager, with AI, takes the bell by himself.
+		server.runCommand("execute at @p run summon minecraft:villager ~ ~ ~3");
+		server.waitFor(s -> stewardNear(s.getPlayerList().getPlayers().getFirst()) != null, 600);
+		onServer(server, player -> {
+			Villager steward = stewardNear(player);
+			// Keep him still so the clicks land.
+			steward.setNoAi(true);
+			steward.teleportTo(player.getX(), player.getY(), player.getZ() + 2.5);
+			// A known quest on the board, and the items for it.
+			Village village = villageOf(player);
+			village.quests.clear();
+			village.quests.add(new Quest(village.nextQuestId++, "flint", 32, 0, null, new HashMap<>(), new HashMap<>()));
+			village.nextRefresh = Long.MAX_VALUE;
+			player.getInventory().add(new ItemStack(Items.FLINT, 16));
+			return null;
+		});
+		context.waitTicks(5);
+		openSteward(context, server);
+		context.takeScreenshot(where + "-steward-opened");
+
+		// Every tab.
+		String[] tabs = {"village", "quests", "market", "you"};
+		for (int i : new int[] {1, 2, 3, 0, 2, 1}) {
+			final int index = i;
+			click(context, context.computeOnClient(client -> stewardScreen(client).tabCenter(index)));
+			String showing = context.computeOnClient(client -> stewardScreen(client) == null ? "closed" : stewardScreen(client).tab());
+			check(showing.equals(tabs[i]), where, "clicking the " + tabs[i] + " tab should show it, but the screen shows " + showing);
+			context.takeScreenshot(where + "-steward-tab-" + tabs[i]);
+		}
+
+		// Hand in.
+		click(context, context.computeOnClient(client -> stewardScreen(client).handInCenter(0)));
+		waitOnServer(server, player -> villageOf(player).quests.getFirst().progress == 16);
+		check(onServer(server, player -> player.getInventory().countItem(Items.FLINT)) == 0, where, "Hand in should take the player's Flint");
+		context.waitFor(client -> stewardScreen(client) != null && stewardScreen(client).info().quests().getFirst().progress() == 16, 40);
+		check(context.computeOnClient(client -> stewardScreen(client).tab()).equals("quests"), where, "the Quests tab should stay open after handing in");
+		context.takeScreenshot(where + "-steward-handed-in");
+
+		// Drop takes two clicks.
+		click(context, context.computeOnClient(client -> stewardScreen(client).dropCenter(0)));
+		context.waitTicks(5);
+		check(onServer(server, player -> villageOf(player).quests.size()) == 1, where, "one click on Drop should only ask to confirm");
+		click(context, context.computeOnClient(client -> stewardScreen(client).dropCenter(0)));
+		waitOnServer(server, player -> villageOf(player).quests.isEmpty());
+		context.setScreen(() -> null);
+
+		// Start the level-up, once the Village has everything level 2 needs.
+		onServer(server, player -> {
+			ServerLevel level = player.level();
+			Village village = villageOf(player);
+			BlockPos bell = village.bellPos();
+			List<ResourceKey<VillagerProfession>> jobs = List.of(VillagerProfession.FARMER, VillagerProfession.MASON,
+				VillagerProfession.LIBRARIAN, VillagerProfession.FARMER, VillagerProfession.MASON);
+			for (int i = 0; i < jobs.size(); i++) {
+				Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+				villager.setNoAi(true);
+				villager.setPos(bell.getX() + 6 + i, bell.getY(), bell.getZ() + 6);
+				villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), jobs.get(i)));
+				villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), bell.offset(6 + i, 0, 8)));
+				villager.getBrain().setMemory(MemoryModuleType.JOB_SITE, GlobalPos.of(level.dimension(), bell.offset(6 + i, 0, 10)));
+				level.addFreshEntity(villager);
+			}
+			village.questsAtLevel = 5;
+			VillageData.get(level.getServer()).changed();
+			return null;
+		});
+		context.waitTicks(5);
+		openSteward(context, server);
+		click(context, context.computeOnClient(client -> stewardScreen(client).tabCenter(0)));
+		check(context.computeOnClient(client -> stewardScreen(client).info().ready()), where, "the Village should be ready to level up");
+		context.takeScreenshot(where + "-steward-ready");
+		click(context, context.computeOnClient(client -> stewardScreen(client).levelUpCenter()));
+		waitOnServer(server, player -> villageOf(player).raidId > 0);
+		context.waitTicks(3);
+		context.takeScreenshot(where + "-steward-raid-started");
+		context.setScreen(() -> null);
+		server.runCommand("raid stop");
+		server.runCommand("kill @e[type=!player,type=!villager]");
+		context.waitTicks(5);
+	}
+
+	// The Builder
+
+	private static Villager builderNear(ServerPlayer player) {
+		return player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(24), Builders::isBuilder)
+			.stream().findFirst().orElse(null);
+	}
+
+	private static Builders.Job job(ServerPlayer player) {
+		return builderNear(player).getAttached(Builders.JOB);
+	}
+
+	private static BuilderScreen builderScreen(Minecraft client) {
+		return client.gui.screen() instanceof BuilderScreen screen ? screen : null;
+	}
+
+	private static void openBuilder(ClientGameTestContext context, TestServerContext server) {
+		rightClick(context, onServer(server, player -> builderNear(player).getEyePosition()));
+		context.waitForScreen(BuilderScreen.class);
+	}
+
+	private static void button(ClientGameTestContext context, int action) {
+		click(context, context.computeOnClient(client -> builderScreen(client).buttonCenter(action)));
+	}
+
+	private static void builder(ClientGameTestContext context, TestServerContext server, String where) {
+		// Somewhere fresh, away from the Steward's bell.
+		onServer(server, player -> {
+			player.connection.teleport(player.getX() + 48, player.getY(), player.getZ(), 0, 0);
+			return null;
+		});
+		context.waitTicks(20);
+		onServer(server, player -> {
+			ServerLevel level = player.level();
+			BlockPos bench = player.blockPosition().south(3).east();
+			level.setBlockAndUpdate(bench, Builders.BENCH.defaultBlockState());
+			level.setBlockAndUpdate(bench.east(), Blocks.CHEST.defaultBlockState());
+			Villager builder = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+			builder.setNoAi(true);
+			builder.setPos(player.getX(), player.getY(), player.getZ() + 2.5);
+			builder.setVillagerData(builder.getVillagerData().withProfession(level.registryAccess(), Builders.KEY));
+			builder.getBrain().setMemory(MemoryModuleType.JOB_SITE, GlobalPos.of(level.dimension(), bench));
+			level.addFreshEntity(builder);
+			return null;
+		});
+		context.waitTicks(5);
+		openBuilder(context, server);
+
+		// The biome tabs, and scrolling the list to a building.
+		click(context, context.computeOnClient(client -> builderScreen(client).biomeCenter("desert")));
+		click(context, context.computeOnClient(client -> builderScreen(client).biomeCenter("plains")));
+		int[] tab = context.computeOnClient(client -> builderScreen(client).biomeCenter("plains"));
+		double[] overList = raw(context, tab[0] + 0.5, tab[1] + 60.5);
+		context.getInput().setCursorPos(overList[0], overList[1]);
+		for (int i = 0; i < 40 && context.computeOnClient(client -> builderScreen(client).rowCenter(HOUSE.toString())) == null; i++) {
+			context.getInput().scroll(-1);
+			context.waitTick();
+		}
+		click(context, context.computeOnClient(client -> builderScreen(client).rowCenter(HOUSE.toString())));
+		check(context.computeOnClient(client -> builderScreen(client).selected()).equals(HOUSE.toString()), where, "clicking a building should select it");
+
+		// Plan it, looking away from the bench.
+		context.runOnClient(client -> {
+			client.player.setYRot(180);
+			client.player.setXRot(30);
+		});
+		context.waitTicks(5);
+		button(context, BuilderScreenSync.Action.PLAN);
+		waitOnServer(server, player -> job(player) != null);
+		int blocks = onServer(server, player -> BuildingCatalogue.get(player.level().getServer(), HOUSE).blocks());
+		int ghosts = onServer(server, player -> BuildGhosts.of(player.level(), builderNear(player)).size());
+		check(ghosts == blocks, where, "the plan should show a ghost of every block, got " + ghosts + " of " + blocks);
+		boolean doorFacesYou = onServer(server, player -> {
+			Builders.Job job = job(player);
+			BuildingCatalogue.Building house = BuildingCatalogue.get(player.level().getServer(), HOUSE);
+			BuildingCatalogue.Step door = house.steps().stream()
+				.filter(step -> step.state().getBlock() instanceof DoorBlock && !step.costs().isEmpty()).findFirst().orElseThrow();
+			return house.place(door, job.origin(), job.rotation()).getZ() >= Builders.box(house, job).maxZ - 2;
+		});
+		check(doorFacesYou, where, "the planned house's door should face the player");
+		context.waitTicks(25);
+		context.takeScreenshot(where + "-builder-planned");
+		context.setScreen(() -> null);
+		onServer(server, player -> {
+			player.connection.teleport(player.getX() + 6, player.getY() + 3, player.getZ() + 3, 140, 25);
+			return null;
+		});
+		context.waitTicks(5);
+		context.takeScreenshot(where + "-builder-ghost-from-the-side");
+		onServer(server, player -> {
+			player.connection.teleport(player.getX() - 6, player.getY() - 3, player.getZ() - 3, 180, 30);
+			return null;
+		});
+		context.waitTicks(5);
+		context.takeScreenshot(where + "-builder-ghost");
+
+		// Turn, up and down.
+		openBuilder(context, server);
+		Rotation before = onServer(server, player -> job(player).rotation());
+		button(context, BuilderScreenSync.Action.ROTATE);
+		waitOnServer(server, player -> job(player).rotation() != before);
+		check(onServer(server, player -> BuildGhosts.of(player.level(), builderNear(player)).size()) == blocks, where, "turning should redraw the ghost");
+		context.setScreen(() -> null);
+		context.runOnClient(client -> {
+			client.player.setYRot(180);
+			client.player.setXRot(30);
+		});
+		context.waitTicks(5);
+		context.takeScreenshot(where + "-builder-ghost-turned");
+		openBuilder(context, server);
+		int y = onServer(server, player -> job(player).origin().getY());
+		button(context, BuilderScreenSync.Action.UP);
+		waitOnServer(server, player -> job(player).origin().getY() == y + 1);
+		button(context, BuilderScreenSync.Action.DOWN);
+		waitOnServer(server, player -> job(player).origin().getY() == y);
+		for (int i = 0; i < 3; i++) {
+			button(context, BuilderScreenSync.Action.ROTATE);
+			context.waitTicks(3);
+		}
+		waitOnServer(server, player -> job(player).rotation() == before);
+
+		// Fill the chest; Build starts him and the ghost goes.
+		onServer(server, player -> {
+			BlockPos bench = Builders.benchOf(builderNear(player)).orElseThrow();
+			Container chest = (Container) player.level().getBlockEntity(bench.east());
+			int slot = 0;
+			for (Map.Entry<Item, Integer> entry : BuildingCatalogue.get(player.level().getServer(), HOUSE).materials().entrySet()) {
+				int left = entry.getValue();
+				while (left > 0) {
+					int count = Math.min(left, new ItemStack(entry.getKey()).getMaxStackSize());
+					chest.setItem(slot++, new ItemStack(entry.getKey(), count));
+					left -= count;
+				}
+			}
+			return null;
+		});
+		context.waitFor(client -> builderScreen(client) != null && builderScreen(client).status().needs().isEmpty(), 60);
+		context.takeScreenshot(where + "-builder-ready");
+		button(context, BuilderScreenSync.Action.START);
+		waitOnServer(server, player -> job(player) != null && job(player).started());
+		check(onServer(server, player -> BuildGhosts.of(player.level(), builderNear(player)).isEmpty()), where, "the ghost should go once he starts");
+		onServer(server, player -> {
+			for (int i = 0; i < 40; i++) {
+				Builders.step(player.level(), builderNear(player));
+			}
+			return null;
+		});
+		context.waitTicks(25);
+		context.takeScreenshot(where + "-builder-building");
+
+		// Stop.
+		button(context, BuilderScreenSync.Action.CANCEL);
+		waitOnServer(server, player -> job(player) == null);
+		context.setScreen(() -> null);
+		context.waitTicks(2);
+	}
+}

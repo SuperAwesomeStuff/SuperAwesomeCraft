@@ -33,7 +33,8 @@ public class StewardScreen extends Screen {
 	private static final int BUTTON_W = 50;
 	private static final int LEVEL_UP_W = 140;
 	private static final int TAB_W = 44;
-	private static final int[] TAB_X = {WIDTH - 192, WIDTH - 146, WIDTH - 100, WIDTH - 54};
+	/** Tabs sit on the left: toasts (advancements, chat notices) cover the top right of the window. */
+	private static final int[] TAB_X = {8, 54, 100, 146};
 
 	/** Remembered between openings, so pressing a button (which reopens the screen with fresh data) keeps your place. */
 	private static int lastSteward = -1;
@@ -60,6 +61,35 @@ public class StewardScreen extends Screen {
 			this.scroll = lastScroll;
 		}
 		lastSteward = info.steward();
+	}
+
+	/** Which tab is showing: "village", "quests", "market" or "you". For tests. */
+	public String tab() {
+		return this.onQuests ? "quests" : this.onMarket ? "market" : this.onYou ? "you" : "village";
+	}
+
+	public StewardScreenSync.Payload info() {
+		return this.info;
+	}
+
+	/** The middle of the Hand in button on visible quest row {@code row}, in screen coordinates. For tests. */
+	public int[] handInCenter(int row) {
+		return new int[] {this.left() + WIDTH - 12 - 2 * BUTTON_W - 4 + BUTTON_W / 2, this.top() + LIST_Y + row * ROW_H + 6 + 7};
+	}
+
+	/** The middle of the Drop button on visible quest row {@code row}. For tests. */
+	public int[] dropCenter(int row) {
+		return new int[] {this.left() + WIDTH - 12 - BUTTON_W + BUTTON_W / 2, this.top() + LIST_Y + row * ROW_H + 6 + 7};
+	}
+
+	/** The middle of the Start the level-up button. For tests. */
+	public int[] levelUpCenter() {
+		return new int[] {this.left() + WIDTH / 2, this.top() + HEIGHT - 28 + 7};
+	}
+
+	/** Where tab {@code i}'s button is, in screen coordinates. For tests. */
+	public int[] tabCenter(int i) {
+		return new int[] {this.left() + TAB_X[i] + TAB_W / 2, this.top() + 7 + 7};
 	}
 
 	private int left() {
@@ -143,7 +173,7 @@ public class StewardScreen extends Screen {
 			return;
 		}
 		Component name = Component.literal(this.info.name());
-		graphics.text(this.font, name, x + 12, y + 10, TEXT, false);
+		graphics.text(this.font, name, x + WIDTH - 12 - this.font.width(name), y + 10, TEXT, false);
 		boolean onVillage = !this.onQuests && !this.onYou && !this.onMarket;
 		this.button(graphics, x + TAB_X[0], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.village"), !onVillage, mouseX, mouseY);
 		this.button(graphics, x + TAB_X[1], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.quests"), !this.onQuests, mouseX, mouseY);
