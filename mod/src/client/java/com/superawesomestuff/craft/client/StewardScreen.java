@@ -18,15 +18,11 @@ import net.minecraft.network.chat.Component;
 public class StewardScreen extends Screen {
 	private static final int WIDTH = 300;
 	private static final int HEIGHT = 222;
-	private static final int BACKGROUND = 0xFFC6BEA6;
-	private static final int LIGHT = 0xFFF2ECD8;
-	private static final int DARK = 0xFF5A5040;
-	private static final int BOX = 0xFFB4AA90;
-	private static final int TEXT = 0xFF3A3226;
-	private static final int SUBTLE = 0xFF6A604E;
-	private static final int DONE = 0xFF2E7D32;
-	private static final int TODO = 0xFF8A2A1E;
-	private static final int GOLD = 0xFF8A6200;
+	private static final int TEXT = VillageUi.TEXT;
+	private static final int SUBTLE = VillageUi.SUBTLE;
+	private static final int DONE = VillageUi.GOOD;
+	private static final int TODO = VillageUi.BAD;
+	private static final int GOLD = VillageUi.GOLD;
 	private static final int LINE = 11;
 	private static final int ROW_H = 28;
 	private static final int LIST_Y = 46;
@@ -147,18 +143,12 @@ public class StewardScreen extends Screen {
 
 	// Drawing
 
-	private void bevel(GuiGraphicsExtractor graphics, int x, int y, int w, int h, int topLeft, int bottomRight) {
-		graphics.horizontalLine(x, x + w - 1, y, topLeft);
-		graphics.verticalLine(x, y, y + h - 1, topLeft);
-		graphics.horizontalLine(x, x + w - 1, y + h - 1, bottomRight);
-		graphics.verticalLine(x + w - 1, y, y + h - 1, bottomRight);
+	private void button(GuiGraphicsExtractor graphics, int x, int y, int w, Component label, boolean active, int mouseX, int mouseY) {
+		VillageUi.button(graphics, this.font, x, y, w, 14, label, active, false, mouseX, mouseY);
 	}
 
-	private void button(GuiGraphicsExtractor graphics, int x, int y, int w, Component label, boolean active, int mouseX, int mouseY) {
-		boolean hover = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 14;
-		graphics.fill(x, y, x + w, y + 14, !active ? 0xFF9C9480 : hover ? 0xFFE8DFC2 : 0xFFD8CFB2);
-		this.bevel(graphics, x, y, w, 14, active ? LIGHT : 0xFF8C8470, DARK);
-		graphics.text(this.font, label, x + (w - this.font.width(label)) / 2, y + 3, active ? TEXT : 0xFF6E6656, false);
+	private void tab(GuiGraphicsExtractor graphics, int x, int y, String key, boolean current, int mouseX, int mouseY) {
+		VillageUi.button(graphics, this.font, x, y, TAB_W, 14, Component.translatable(key), true, current, mouseX, mouseY);
 	}
 
 	@Override
@@ -166,8 +156,7 @@ public class StewardScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		int x = this.left();
 		int y = this.top();
-		graphics.fill(x, y, x + WIDTH, y + HEIGHT, BACKGROUND);
-		this.bevel(graphics, x, y, WIDTH, HEIGHT, LIGHT, DARK);
+		VillageUi.panel(graphics, x, y, WIDTH, HEIGHT);
 		if (this.info.level() == 0) {
 			graphics.text(this.font, this.title, x + (WIDTH - this.font.width(this.title)) / 2, y + 10, TEXT, false);
 			graphics.text(this.font, Component.translatable("superawesomecraft.steward.no_village"), x + 12, y + 30, TEXT, false);
@@ -176,10 +165,10 @@ public class StewardScreen extends Screen {
 		Component name = Component.literal(this.info.name());
 		graphics.text(this.font, name, x + WIDTH - 12 - this.font.width(name), y + 10, TEXT, false);
 		boolean onVillage = !this.onQuests && !this.onYou && !this.onMarket;
-		this.button(graphics, x + TAB_X[0], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.village"), !onVillage, mouseX, mouseY);
-		this.button(graphics, x + TAB_X[1], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.quests"), !this.onQuests, mouseX, mouseY);
-		this.button(graphics, x + TAB_X[2], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.market"), !this.onMarket, mouseX, mouseY);
-		this.button(graphics, x + TAB_X[3], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.you"), !this.onYou, mouseX, mouseY);
+		this.tab(graphics, x + TAB_X[0], y + 7, "superawesomecraft.steward.tab.village", onVillage, mouseX, mouseY);
+		this.tab(graphics, x + TAB_X[1], y + 7, "superawesomecraft.steward.tab.quests", this.onQuests, mouseX, mouseY);
+		this.tab(graphics, x + TAB_X[2], y + 7, "superawesomecraft.steward.tab.market", this.onMarket, mouseX, mouseY);
+		this.tab(graphics, x + TAB_X[3], y + 7, "superawesomecraft.steward.tab.you", this.onYou, mouseX, mouseY);
 		if (this.onMarket) {
 			this.extractMarket(graphics, x, y);
 		} else if (this.onYou) {
@@ -248,6 +237,7 @@ public class StewardScreen extends Screen {
 			int column = i % 3;
 			int rowY = y + 44 + (i / 3) * 18;
 			int rowX = x + 12 + column * 94;
+			VillageUi.inset(graphics, rowX - 1, rowY - 1, 18, 18, VillageUi.SLOT);
 			graphics.item(row.item(), rowX, rowY);
 			int color = row.sold() >= row.demand() ? TODO : TEXT;
 			graphics.text(this.font, Component.literal(row.sold() + " / " + row.demand()), rowX + 20, rowY + 4, color, false);
@@ -268,8 +258,7 @@ public class StewardScreen extends Screen {
 		for (int i = 0; i < VISIBLE_ROWS && i + this.scroll < quests.size(); i++) {
 			QuestView quest = quests.get(i + this.scroll);
 			int rowY = y + LIST_Y + i * ROW_H;
-			graphics.fill(x + 8, rowY, x + WIDTH - 8, rowY + ROW_H - 2, BOX);
-			this.bevel(graphics, x + 8, rowY, WIDTH - 16, ROW_H - 2, DARK, LIGHT);
+			VillageUi.row(graphics, x + 8, rowY, WIDTH - 16, ROW_H - 2, VillageUi.ROW);
 			graphics.item(quest.icon(), x + 12, rowY + 5);
 			Component title = this.font.width(quest.title()) > WIDTH - 50 - 2 * BUTTON_W
 				? Component.literal(this.font.plainSubstrByWidth(quest.title().getString(), WIDTH - 56 - 2 * BUTTON_W) + "…") : quest.title();

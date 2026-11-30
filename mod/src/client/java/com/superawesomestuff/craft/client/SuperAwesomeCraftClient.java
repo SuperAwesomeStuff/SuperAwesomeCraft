@@ -35,6 +35,10 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 				context.client().gui.setScreen(new BuilderScreen(payload));
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuildGhosts.Preview.TYPE,
+			(payload, context) -> BuilderScreen.receivePreview(payload));
+		BuildGhostRenderer.init();
+		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(context -> new BuildingPreviewRenderer());
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			VillageMark mark = stack.get(VillageComponents.VILLAGE);
 			if (mark != null) {

@@ -23,7 +23,8 @@
 			"com.superawesomestuff.craft.client.gametest.EnchantingScreenClientTest",
 			"com.superawesomestuff.craft.client.gametest.StewardClientTest",
 			"com.superawesomestuff.craft.client.gametest.BuilderClientTest",
-			"com.superawesomestuff.craft.client.gametest.VillageInputClientTest"
+			"com.superawesomestuff.craft.client.gametest.VillageInputClientTest",
+			"com.superawesomestuff.craft.client.gametest.WikiScreenshotsClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",

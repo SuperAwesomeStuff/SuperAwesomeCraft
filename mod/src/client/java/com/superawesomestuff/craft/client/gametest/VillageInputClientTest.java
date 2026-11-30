@@ -1,5 +1,6 @@
 package com.superawesomestuff.craft.client.gametest;
 
+import com.superawesomestuff.craft.client.BuildGhostRenderer;
 import com.superawesomestuff.craft.client.BuilderScreen;
 import com.superawesomestuff.craft.client.StewardScreen;
 import com.superawesomestuff.craft.village.Stewards;
@@ -280,6 +281,24 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		}
 		click(context, context.computeOnClient(client -> builderScreen(client).rowCenter(HOUSE.toString())));
 		check(context.computeOnClient(client -> builderScreen(client).selected()).equals(HOUSE.toString()), where, "clicking a building should select it");
+		// Its 3D preview arrives, and dragging turns it.
+		context.waitFor(client -> builderScreen(client).previewReady(), 60);
+		context.waitTicks(3);
+		context.takeScreenshot(where + "-builder-preview");
+		float yawBefore = context.computeOnClient(client -> builderScreen(client).yaw());
+		int[] middle = context.computeOnClient(client -> builderScreen(client).previewCenter());
+		double[] from = raw(context, middle[0] + 0.5, middle[1] + 0.5);
+		context.getInput().setCursorPos(from[0], from[1]);
+		context.waitTick();
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTick();
+		double[] to = raw(context, middle[0] + 30.5, middle[1] + 0.5);
+		context.getInput().setCursorPos(to[0], to[1]);
+		context.waitTicks(2);
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		check(context.computeOnClient(client -> builderScreen(client).yaw()) != yawBefore, where, "dragging the preview should turn it");
+		context.takeScreenshot(where + "-builder-preview-turned");
 
 		// Plan it, looking away from the bench.
 		context.runOnClient(client -> {
@@ -290,8 +309,11 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		button(context, BuilderScreenSync.Action.PLAN);
 		waitOnServer(server, player -> job(player) != null);
 		int blocks = onServer(server, player -> BuildingCatalogue.get(player.level().getServer(), HOUSE).blocks());
-		int ghosts = onServer(server, player -> BuildGhosts.of(player.level(), builderNear(player)).size());
-		check(ghosts == blocks, where, "the plan should show a ghost of every block, got " + ghosts + " of " + blocks);
+		check(onServer(server, player -> BuildGhosts.blocks(player.level(), builderNear(player)).size()) == blocks, where, "the plan has a ghost of every block");
+		context.waitFor(client -> BuildGhostRenderer.showing() == 1, 60);
+		BlockPos firstGhost = onServer(server, player -> BuildGhosts.blocks(player.level(), builderNear(player)).getFirst().pos());
+		check(context.computeOnClient(client -> BuildGhostRenderer.lookAt(firstGhost)) == BuildGhostRenderer.Look.MISSING, where,
+			"the client should draw the unbuilt plan as missing blocks");
 		boolean doorFacesYou = onServer(server, player -> {
 			Builders.Job job = job(player);
 			BuildingCatalogue.Building house = BuildingCatalogue.get(player.level().getServer(), HOUSE);
@@ -321,7 +343,8 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		Rotation before = onServer(server, player -> job(player).rotation());
 		button(context, BuilderScreenSync.Action.ROTATE);
 		waitOnServer(server, player -> job(player).rotation() != before);
-		check(onServer(server, player -> BuildGhosts.of(player.level(), builderNear(player)).size()) == blocks, where, "turning should redraw the ghost");
+		check(onServer(server, player -> BuildGhosts.blocks(player.level(), builderNear(player)).size()) == blocks, where, "turning keeps the ghost");
+		check(context.computeOnClient(client -> BuildGhostRenderer.showing()) == 1, where, "the client still shows the turned ghost");
 		context.setScreen(() -> null);
 		context.runOnClient(client -> {
 			client.player.setYRot(180);
@@ -360,7 +383,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		context.takeScreenshot(where + "-builder-ready");
 		button(context, BuilderScreenSync.Action.START);
 		waitOnServer(server, player -> job(player) != null && job(player).started());
-		check(onServer(server, player -> BuildGhosts.of(player.level(), builderNear(player)).isEmpty()), where, "the ghost should go once he starts");
+		context.waitFor(client -> BuildGhostRenderer.showing() == 0, 60);
 		onServer(server, player -> {
 			for (int i = 0; i < 40; i++) {
 				Builders.step(player.level(), builderNear(player));

@@ -174,39 +174,37 @@ public class BuilderTests {
 		ServerLevel level = helper.getLevel();
 		BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), SMALL_HOUSE);
 		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		var watcher = helper.makeMockServerPlayerInLevel();
+		watcher.teleportTo(villager.getX(), villager.getY(), villager.getZ());
 		Builders.planAt(villager, house, helper.absolutePos(new BlockPos(2, 1, 2)), Rotation.NONE, null);
 		Builders.Job job = villager.getAttached(Builders.JOB);
-		var ghosts = BuildGhosts.of(level, villager);
+		var ghosts = BuildGhosts.blocks(level, villager);
 		helper.assertValueEqual(ghosts.size(), house.blocks(), "a ghost block for every block of the plan");
 		for (int i = 0; i < house.blocks(); i++) {
 			BuildingCatalogue.Step step = house.steps().get(i);
-			var ghost = ghosts.get(i);
-			helper.assertValueEqual(ghost.blockPosition(), house.place(step, job.origin(), job.rotation()), "each where its block goes");
-			helper.assertValueEqual(ghost.getBlockState(), step.state(), "showing that block, facing the way it will");
+			helper.assertValueEqual(ghosts.get(i).pos(), house.place(step, job.origin(), job.rotation()), "each where its block goes");
+			helper.assertValueEqual(ghosts.get(i).state(), step.state(), "showing that block, facing the way it will");
 		}
-		var old = ghosts.getFirst();
+		helper.assertTrue(BuildGhosts.viewers(villager).contains(watcher.getUUID()), "players nearby are sent the ghost");
 		Builders.adjust(villager, 1, 0);
-		helper.assertTrue(old.isRemoved(), "turning the plan removes the old ghost");
-		job = villager.getAttached(Builders.JOB);
-		ghosts = BuildGhosts.of(level, villager);
-		helper.assertValueEqual(ghosts.size(), house.blocks(), "and draws a new one");
+		ghosts = BuildGhosts.blocks(level, villager);
 		int facingChanged = 0;
 		for (int i = 0; i < house.blocks(); i++) {
 			BlockState unturned = house.steps().get(i).state();
-			helper.assertValueEqual(ghosts.get(i).getBlockState(), unturned.rotate(Rotation.CLOCKWISE_90), "every ghost block turns with the plan");
+			helper.assertValueEqual(ghosts.get(i).state(), unturned.rotate(Rotation.CLOCKWISE_90), "every ghost block turns with the plan");
 			if (!unturned.rotate(Rotation.CLOCKWISE_90).equals(unturned)) {
 				facingChanged++;
 			}
 		}
 		helper.assertTrue(facingChanged > 0, "the house has blocks that face a way (stairs, doors)");
-		var turned = ghosts.getFirst();
 		Builders.start(level, villager, null);
-		helper.assertTrue(turned.isRemoved() && BuildGhosts.of(level, villager).isEmpty(), "the ghost goes once he starts");
+		helper.assertTrue(BuildGhosts.blocks(level, villager).isEmpty() && !BuildGhosts.showing(villager), "the ghost goes once he starts");
 		Builders.cancel(villager);
 		Builders.planAt(villager, house, helper.absolutePos(new BlockPos(2, 1, 2)), Rotation.NONE, null);
-		var planned = BuildGhosts.of(level, villager).getFirst();
+		helper.assertTrue(BuildGhosts.showing(villager), "a new plan shows again");
 		Builders.cancel(villager);
-		helper.assertTrue(planned.isRemoved(), "and when the plan is dropped");
+		helper.assertTrue(!BuildGhosts.showing(villager), "and goes when the plan is dropped");
+		watcher.discard();
 		villager.discard();
 		helper.succeed();
 	}

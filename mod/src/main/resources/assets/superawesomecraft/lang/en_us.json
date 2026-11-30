@@ -178,7 +178,7 @@
   "superawesomecraft.builder.scroll": "%s-%s of %s",
   "superawesomecraft.builder.pick": "Pick a building from the list.",
   "superawesomecraft.builder.how": "Then plan it where you stand.",
-  "superawesomecraft.builder.size": "%s by %s, %s tall: %s blocks",
+  "superawesomecraft.builder.size": "%s×%s, %s tall, %s blocks",
   "superawesomecraft.builder.materials": "Materials:",
   "superawesomecraft.builder.still_needs": "Put these in his chest:",
   "superawesomecraft.builder.has_everything": "The chest has everything he needs.",
@@ -194,12 +194,15 @@
   "superawesomecraft.builder.stop": "Stop",
   "superawesomecraft.builder.problem.no_bench": "He needs his Builder's Bench.",
   "superawesomecraft.builder.problem.no_chest": "Put a chest next to his Builder's Bench.",
-  "superawesomecraft.builder.problem.in_the_way": "%s blocks in the way (red), like %s at %s, %s, %s. He never removes blocks.",
+  "superawesomecraft.builder.problem.in_the_way": "%s in the way (red), like %s at %s, %s, %s. He never removes blocks.",
   "superawesomecraft.builder.problem.waiting_in_the_way": "Waiting: %s is in the way at %s, %s, %s.",
   "superawesomecraft.builder.problem.too_far": "He's too far away to work on it.",
   "superawesomecraft.builder.start_no_plan": "Plan a building first.",
   "superawesomecraft.builder.start_already_started": "He's already building it.",
   "superawesomecraft.builder.start_in_the_way": "Something's in the way (the red marks). He never removes blocks.",
   "superawesomecraft.builder.start_unknown_building": "He doesn't know that building.",
-  "superawesomecraft.builder.finished": "Your Builder finished the %s."
+  "superawesomecraft.builder.finished": "Your Builder finished the %s.",
+  "superawesomecraft.builder.drag": "Drag to turn",
+  "superawesomecraft.builder.one_block": "1 block",
+  "superawesomecraft.builder.blocks": "%s blocks"
 }
