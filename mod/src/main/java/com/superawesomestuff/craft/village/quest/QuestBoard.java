@@ -80,7 +80,7 @@ public final class QuestBoard {
 	public static int inProgress(Village village) {
 		int count = 0;
 		for (Quest quest : village.quests) {
-			if (quest.started()) {
+			if (quest.started() && quest.template() != null) {
 				count++;
 			}
 		}
@@ -101,11 +101,22 @@ public final class QuestBoard {
 		return null;
 	}
 
-	/** Refreshes the board if its hour is up (or it's never been filled). */
+	/** Refreshes the board if its hour is up (or it's never been filled), and drops quests that no longer exist. */
 	public static void refreshIfDue(ServerLevel level, Village village) {
+		if (removeRetired(village)) {
+			VillageData.get(level.getServer()).changed();
+		}
 		if (clock.getAsLong() >= village.nextRefresh) {
 			refresh(level, village);
 		}
+	}
+
+	/**
+	 * Drops quests whose kind was retired from the quest list (for example ones that asked for something a Villager
+	 * now sells). Their contributors keep what they were already paid. Returns true if any were dropped.
+	 */
+	public static boolean removeRetired(Village village) {
+		return village.quests.removeIf(quest -> quest.template() == null);
 	}
 
 	/**
@@ -114,6 +125,7 @@ public final class QuestBoard {
 	 * at least one quest from that dimension.
 	 */
 	public static void refresh(ServerLevel level, Village village) {
+		removeRetired(village);
 		village.quests.removeIf(quest -> !quest.started());
 		RandomSource random = level.getRandom();
 		List<QuestTemplate> pool = new ArrayList<>(QuestTemplates.unlocked(village.level));

@@ -169,6 +169,14 @@ public class QuestTests {
 		helper.assertFalse(village.quests.contains(first), "a dropped quest leaves the board");
 		helper.assertValueEqual(village.questsAtLevel, 0, "and doesn't count toward the level");
 		helper.assertValueEqual(QuestBoard.handIn(level, village, seventh, player), 5, "now the seventh can start");
+
+		// A quest whose kind was retired (it asked for something a Villager now sells) leaves the board.
+		Quest retired = new Quest(village.nextQuestId++, "logs", 64, 20, null, new HashMap<>(), new HashMap<>());
+		village.quests.add(retired);
+		int before = QuestBoard.inProgress(village);
+		helper.assertTrue(QuestBoard.removeRetired(village), "a retired quest is dropped");
+		helper.assertFalse(village.quests.contains(retired), "it's gone from the board");
+		helper.assertValueEqual(QuestBoard.inProgress(village), before, "and never held an in-progress slot");
 		VillageData.get(level.getServer()).remove(village.id);
 		helper.succeed();
 	}
