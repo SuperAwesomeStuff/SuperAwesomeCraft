@@ -20,13 +20,15 @@
 			"com.superawesomestuff.craft.client.SuperAwesomeCraftClient"
 		],
 		"fabric-client-gametest": [
-			"com.superawesomestuff.craft.client.gametest.EnchantingScreenClientTest"
+			"com.superawesomestuff.craft.client.gametest.EnchantingScreenClientTest",
+			"com.superawesomestuff.craft.client.gametest.StewardClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",
 			"com.superawesomestuff.craft.gametest.EnchantingTests",
 			"com.superawesomestuff.craft.gametest.DurabilityTests",
-			"com.superawesomestuff.craft.gametest.PlaytestLogTests"
+			"com.superawesomestuff.craft.gametest.PlaytestLogTests",
+			"com.superawesomestuff.craft.gametest.VillageTests"
 		]
 	},
 	"mixins": [

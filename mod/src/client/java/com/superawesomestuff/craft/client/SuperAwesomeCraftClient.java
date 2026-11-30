@@ -4,6 +4,9 @@ import com.superawesomestuff.craft.SuperAwesomeCraft;
 import com.superawesomestuff.craft.enchanting.EnchantingRecipes;
 import com.superawesomestuff.craft.enchanting.EnchantingRecipesSync;
 import com.superawesomestuff.craft.enchanting.ModMenus;
+import com.superawesomestuff.craft.village.StewardScreenSync;
+import com.superawesomestuff.craft.village.VillageComponents;
+import com.superawesomestuff.craft.village.VillageMark;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -23,7 +26,14 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 				SuperAwesomeCraft.LOGGER.error("Couldn't read the server's enchanting recipes", e);
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(StewardScreenSync.Payload.TYPE,
+			(payload, context) -> context.client().gui.setScreen(new StewardScreen(payload)));
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+			VillageMark mark = stack.get(VillageComponents.VILLAGE);
+			if (mark != null) {
+				lines.add(Math.min(lines.size(), 1), Component.translatable("superawesomecraft.village.bell_of", mark.name()).withStyle(ChatFormatting.GOLD));
+				lines.add(Math.min(lines.size(), 2), Component.translatable("superawesomecraft.village.bell_clear_hint").withStyle(ChatFormatting.GRAY));
+			}
 			if (stack.isBroken()) {
 				lines.add(1, Component.translatable("superawesomecraft.durability.broken").withStyle(ChatFormatting.RED));
 			}

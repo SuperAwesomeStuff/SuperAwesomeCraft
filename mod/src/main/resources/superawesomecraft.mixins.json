@@ -5,16 +5,19 @@
 	"mixins": [
 		"AnvilMenuMixin",
 		"BulwarkMixin",
+		"ClearedBellMixin",
 		"EnchantingTableBlockMixin",
 		"EnchantmentHelperMixin",
 		"ExcavatingSpeedMixin",
 		"ItemStackMixin",
+		"MarkedBellVoidMixin",
 		"PlayerMixin",
-		"RepairRecordMixin",
 		"RandomChanceMixin",
 		"RandomChanceWithEnchantedBonusMixin",
 		"RandomEnchantingMixin",
+		"RepairRecordMixin",
 		"ServerLevelMixin",
+		"StewardVillagerMixin",
 		"VillagerTradeMixin"
 	],
 	"injectors": {

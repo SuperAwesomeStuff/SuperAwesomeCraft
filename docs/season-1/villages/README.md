@@ -2,6 +2,8 @@
 
 **Status: Decided.** The rules below were settled in a design grilling and design-lens reviews in November 2026. Anything marked **Idea** or **Open** isn't decided yet. The numbers are a first pass to tune in the playtest. This grew out of the Villager trading rework on the [playtest wishlist](../playtest-wishlist.md) and brings the vision's Settlements (now Villages) forward from a later Season.
 
+**Built (mod 0.2.0):** craftable bells; the Steward (one per bell, taken by an unemployed adult within 16 blocks); marking a bell and starting a Village; moving a Village with its bell; membership and the Prosperity counts; the marked bell item (immune to fire, lava, cactus and explosions, never despawns, comes back from the void); clearing a Village with Paper; and the Steward's screen showing the next level's checklist. Bells now always drop when broken, explosions included, so a marked bell is never lost to a creeper. Code: `com.superawesomestuff.craft.village`. Not built yet: level-ups and raids, quests, standing and discounts, trades, crowding, Charters, the Builder.
+
 ## The problem
 
 From the September 2026 playtest, which ran the Super Awesome Villagers datapack ([research](../../research/super-awesome-villagers.md), [vision.md](../../vision.md#the-problem)):

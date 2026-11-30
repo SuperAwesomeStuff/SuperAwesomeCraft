@@ -80,6 +80,18 @@ public final class PlaytestLog {
 		line.addProperty("type", type);
 		line.addProperty("player", player.getUUID().toString());
 		line.addProperty("name", player.getPlainTextName());
+		write(line, data);
+	}
+
+	/** Records one event that no player caused, such as a Villager taking a job. Call it on the server only. */
+	public static void worldEvent(String type, JsonObject data) {
+		JsonObject line = new JsonObject();
+		line.addProperty("t", System.currentTimeMillis());
+		line.addProperty("type", type);
+		write(line, data);
+	}
+
+	private static void write(JsonObject line, JsonObject data) {
 		for (var entry : data.entrySet()) {
 			line.add(entry.getKey(), entry.getValue());
 		}
