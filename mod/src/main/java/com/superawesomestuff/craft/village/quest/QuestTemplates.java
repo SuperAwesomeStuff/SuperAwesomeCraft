@@ -21,8 +21,8 @@ public final class QuestTemplates {
 
 	static {
 		// Level 1: overworld basics.
-		hand("logs", Category.GATHERING, "#minecraft:logs", 64, 6, 1, null, "Bring %1$s logs");
-		hand("cobblestone", Category.GATHERING, "minecraft:cobblestone", 128, 4, 1, null, "Bring %1$s Cobblestone");
+		hand("apples", Category.GATHERING, "minecraft:apple", 16, 6, 1, null, "Bring %1$s Apples");
+		hand("flint", Category.GATHERING, "minecraft:flint", 16, 4, 1, null, "Bring %1$s Flint");
 		hand("wheat", Category.GATHERING, "minecraft:wheat", 32, 4, 1, null, "Bring %1$s Wheat");
 		hand("wool", Category.GATHERING, "#minecraft:wool", 16, 5, 1, null, "Bring %1$s wool");
 		hand("bones", Category.GATHERING, "minecraft:bone", 16, 5, 1, null, "Bring %1$s Bones");
@@ -31,7 +31,7 @@ public final class QuestTemplates {
 		hand("bread", Category.CRAFTING, "minecraft:bread", 16, 5, 1, null, "Bake %1$s Bread");
 		hand("cooked_beef", Category.CRAFTING, "minecraft:cooked_beef", 16, 6, 1, null, "Cook %1$s Steak");
 		hand("baked_potatoes", Category.CRAFTING, "minecraft:baked_potato", 32, 5, 1, null, "Bake %1$s Potatoes");
-		hand("barrels", Category.CRAFTING, "minecraft:barrel", 8, 5, 1, null, "Make %1$s Barrels");
+		hand("lanterns", Category.CRAFTING, "minecraft:lantern", 4, 5, 1, null, "Make %1$s Lanterns");
 		hand("torches", Category.CRAFTING, "minecraft:torch", 64, 3, 1, null, "Make %1$s Torches");
 		kill("zombies", "minecraft:zombie", 10, 6, 1, null, Place.VILLAGE, "Kill %1$s Zombies near the Village");
 		kill("skeletons", "minecraft:skeleton", 8, 6, 1, null, Place.VILLAGE, "Kill %1$s Skeletons near the Village");
@@ -50,7 +50,7 @@ public final class QuestTemplates {
 
 		// Level 2: structures, outposts and iron-age crafting.
 		hand("clay", Category.GATHERING, "minecraft:clay_ball", 32, 5, 2, null, "Bring %1$s Clay");
-		hand("sand", Category.GATHERING, "minecraft:sand", 64, 4, 2, null, "Bring %1$s Sand");
+		hand("cactus", Category.GATHERING, "minecraft:cactus", 32, 4, 2, null, "Bring %1$s Cactus");
 		hand("leather", Category.GATHERING, "minecraft:leather", 16, 6, 2, null, "Bring %1$s Leather");
 		hand("sugar_cane", Category.GATHERING, "minecraft:sugar_cane", 32, 4, 2, null, "Bring %1$s Sugar Cane");
 		hand("gunpowder", Category.GATHERING, "minecraft:gunpowder", 16, 7, 2, null, "Bring %1$s Gunpowder");
@@ -75,11 +75,11 @@ public final class QuestTemplates {
 
 		// Level 3: the Nether (level 4 needs these), and the bigger overworld structures.
 		hand("brewed_potions", Category.CRAFTING, "potion:brewed", 4, 10, 3, "nether", "Brew %1$s potions");
-		hand("glowstone", Category.GATHERING, "minecraft:glowstone_dust", 16, 6, 3, "nether", "Bring %1$s Glowstone Dust");
-		hand("soul_sand", Category.GATHERING, "minecraft:soul_sand", 32, 5, 3, "nether", "Bring %1$s Soul Sand");
+		hand("ghast_tears", Category.GATHERING, "minecraft:ghast_tear", 4, 8, 3, "nether", "Bring %1$s Ghast Tears");
+		hand("shroomlights", Category.GATHERING, "minecraft:shroomlight", 16, 6, 3, "nether", "Bring %1$s Shroomlights");
 		hand("nether_wart", Category.GATHERING, "minecraft:nether_wart", 16, 6, 3, "nether", "Bring %1$s Nether Wart");
-		hand("crimson_stems", Category.GATHERING, "minecraft:crimson_stem", 32, 6, 3, "nether", "Bring %1$s Crimson Stems");
-		hand("warped_stems", Category.GATHERING, "minecraft:warped_stem", 32, 6, 3, "nether", "Bring %1$s Warped Stems");
+		hand("weeping_vines", Category.GATHERING, "minecraft:weeping_vines", 16, 6, 3, "nether", "Bring %1$s Weeping Vines");
+		hand("twisting_vines", Category.GATHERING, "minecraft:twisting_vines", 16, 6, 3, "nether", "Bring %1$s Twisting Vines");
 		hand("magma_cream", Category.GATHERING, "minecraft:magma_cream", 8, 8, 3, "nether", "Bring %1$s Magma Cream");
 		kill("blazes", "minecraft:blaze", 10, 12, 3, "nether", Place.ANYWHERE, "Kill %1$s Blazes");
 		kill("ghasts", "minecraft:ghast", 4, 12, 3, "nether", Place.ANYWHERE, "Kill %1$s Ghasts");
@@ -103,7 +103,7 @@ public final class QuestTemplates {
 
 		// Level 5: the End itself.
 		hand("chorus_fruit", Category.GATHERING, "minecraft:chorus_fruit", 64, 10, 5, null, "Bring %1$s Chorus Fruit");
-		hand("purpur", Category.CRAFTING, "minecraft:purpur_block", 64, 10, 5, null, "Make %1$s Purpur Blocks");
+		hand("chorus_flowers", Category.GATHERING, "minecraft:chorus_flower", 8, 10, 5, null, "Bring %1$s Chorus Flowers");
 		kill("shulkers", "minecraft:shulker", 10, 15, 5, null, Place.ANYWHERE, "Kill %1$s Shulkers");
 		structure("end_city", "minecraft:end_city", 20, 5, null, "Visit an End city");
 	}

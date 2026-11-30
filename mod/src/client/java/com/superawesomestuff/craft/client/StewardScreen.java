@@ -32,16 +32,20 @@ public class StewardScreen extends Screen {
 	private static final int VISIBLE_ROWS = 6;
 	private static final int BUTTON_W = 50;
 	private static final int LEVEL_UP_W = 140;
+	private static final int TAB_W = 44;
+	private static final int[] TAB_X = {WIDTH - 192, WIDTH - 146, WIDTH - 100, WIDTH - 54};
 
 	/** Remembered between openings, so pressing a button (which reopens the screen with fresh data) keeps your place. */
 	private static int lastSteward = -1;
 	private static boolean lastOnQuests = false;
 	private static boolean lastOnYou = false;
+	private static boolean lastOnMarket = false;
 	private static int lastScroll = 0;
 
 	private final StewardScreenSync.Payload info;
 	private boolean onQuests;
 	private boolean onYou;
+	private boolean onMarket;
 	private int scroll;
 	/** The quest whose Drop button was clicked once; a second click drops it. */
 	private int confirmDrop = -1;
@@ -52,6 +56,7 @@ public class StewardScreen extends Screen {
 		if (info.steward() == lastSteward) {
 			this.onQuests = lastOnQuests;
 			this.onYou = lastOnYou;
+			this.onMarket = lastOnMarket;
 			this.scroll = lastScroll;
 		}
 		lastSteward = info.steward();
@@ -139,10 +144,14 @@ public class StewardScreen extends Screen {
 		}
 		Component name = Component.literal(this.info.name());
 		graphics.text(this.font, name, x + 12, y + 10, TEXT, false);
-		this.button(graphics, x + WIDTH - 172, y + 7, 54, Component.translatable("superawesomecraft.steward.tab.village"), this.onQuests || this.onYou, mouseX, mouseY);
-		this.button(graphics, x + WIDTH - 116, y + 7, 54, Component.translatable("superawesomecraft.steward.tab.quests"), !this.onQuests, mouseX, mouseY);
-		this.button(graphics, x + WIDTH - 60, y + 7, 52, Component.translatable("superawesomecraft.steward.tab.you"), !this.onYou, mouseX, mouseY);
-		if (this.onYou) {
+		boolean onVillage = !this.onQuests && !this.onYou && !this.onMarket;
+		this.button(graphics, x + TAB_X[0], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.village"), !onVillage, mouseX, mouseY);
+		this.button(graphics, x + TAB_X[1], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.quests"), !this.onQuests, mouseX, mouseY);
+		this.button(graphics, x + TAB_X[2], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.market"), !this.onMarket, mouseX, mouseY);
+		this.button(graphics, x + TAB_X[3], y + 7, TAB_W, Component.translatable("superawesomecraft.steward.tab.you"), !this.onYou, mouseX, mouseY);
+		if (this.onMarket) {
+			this.extractMarket(graphics, x, y);
+		} else if (this.onYou) {
 			this.extractYou(graphics, x, y);
 		} else if (this.onQuests) {
 			this.extractQuests(graphics, x, y, mouseX, mouseY);
@@ -193,6 +202,24 @@ public class StewardScreen extends Screen {
 		for (Line line : lines) {
 			graphics.text(this.font, line.text(), x + 12, lineY, line.color(), false);
 			lineY += LINE;
+		}
+	}
+
+	private void extractMarket(GuiGraphicsExtractor graphics, int x, int y) {
+		graphics.text(this.font, Component.translatable("superawesomecraft.market.header"), x + 12, y + 30, SUBTLE, false);
+		List<StewardScreenSync.MarketRow> rows = this.info.market();
+		if (rows.isEmpty()) {
+			graphics.text(this.font, Component.translatable("superawesomecraft.market.none"), x + 12, y + 46, TEXT, false);
+			return;
+		}
+		for (int i = 0; i < rows.size(); i++) {
+			StewardScreenSync.MarketRow row = rows.get(i);
+			int column = i % 3;
+			int rowY = y + 44 + (i / 3) * 18;
+			int rowX = x + 12 + column * 94;
+			graphics.item(row.item(), rowX, rowY);
+			int color = row.sold() >= row.demand() ? TODO : TEXT;
+			graphics.text(this.font, Component.literal(row.sold() + " / " + row.demand()), rowX + 20, rowY + 4, color, false);
 		}
 	}
 
@@ -260,22 +287,15 @@ public class StewardScreen extends Screen {
 		double my = event.y();
 		int x = this.left();
 		int y = this.top();
-		if (hovering(mx, my, x + WIDTH - 172, y + 7, 54)) {
-			this.onQuests = false;
-			this.onYou = false;
-			return true;
+		for (int tab = 0; tab < TAB_X.length; tab++) {
+			if (hovering(mx, my, x + TAB_X[tab], y + 7, TAB_W)) {
+				this.onQuests = tab == 1;
+				this.onMarket = tab == 2;
+				this.onYou = tab == 3;
+				return true;
+			}
 		}
-		if (hovering(mx, my, x + WIDTH - 116, y + 7, 54)) {
-			this.onQuests = true;
-			this.onYou = false;
-			return true;
-		}
-		if (hovering(mx, my, x + WIDTH - 60, y + 7, 52)) {
-			this.onQuests = false;
-			this.onYou = true;
-			return true;
-		}
-		if (!this.onQuests && !this.onYou && this.info.ready() && !this.info.raidActive()
+		if (!this.onQuests && !this.onYou && !this.onMarket && this.info.ready() && !this.info.raidActive()
 			&& hovering(mx, my, x + (WIDTH - LEVEL_UP_W) / 2, y + HEIGHT - 28, LEVEL_UP_W)) {
 			this.send(StewardScreenSync.Action.START_LEVEL_UP, 0);
 			return true;
@@ -318,6 +338,7 @@ public class StewardScreen extends Screen {
 	private void send(int action, int quest) {
 		lastOnQuests = this.onQuests;
 		lastOnYou = this.onYou;
+		lastOnMarket = this.onMarket;
 		lastScroll = this.scroll;
 		ClientPlayNetworking.send(new StewardScreenSync.Action(this.info.steward(), action, quest));
 	}
@@ -326,6 +347,7 @@ public class StewardScreen extends Screen {
 	public void removed() {
 		lastOnQuests = this.onQuests;
 		lastOnYou = this.onYou;
+		lastOnMarket = this.onMarket;
 		lastScroll = this.scroll;
 		super.removed();
 	}

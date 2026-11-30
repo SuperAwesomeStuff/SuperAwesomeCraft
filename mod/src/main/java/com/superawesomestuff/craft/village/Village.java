@@ -3,6 +3,7 @@ package com.superawesomestuff.craft.village;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.superawesomestuff.craft.village.quest.Quest;
+import com.superawesomestuff.craft.village.trade.Market;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,7 +34,8 @@ public final class Village {
 		PLAYER_INTS.optionalFieldOf("quest_standing", Map.of()).forGetter(v -> v.questStanding),
 		Codec.INT.optionalFieldOf("raid_id", 0).forGetter(v -> v.raidId),
 		PLAYER_INTS.optionalFieldOf("raid_standing", Map.of()).forGetter(v -> v.raidStanding),
-		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Standing.Presence.CODEC).optionalFieldOf("presence", Map.of()).forGetter(v -> v.presence)
+		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Standing.Presence.CODEC).optionalFieldOf("presence", Map.of()).forGetter(v -> v.presence),
+		Market.Sales.CODEC.optionalFieldOf("market", Market.Sales.empty()).forGetter(v -> v.market)
 	).apply(i, Village::new));
 
 	public final UUID id;
@@ -60,14 +62,16 @@ public final class Village {
 	public final Map<UUID, Integer> raidStanding;
 	/** Standing from being here (capped daily, fading), per player. */
 	public final Map<UUID, Standing.Presence> presence;
+	/** What the Village has bought today, for daily demand. */
+	public Market.Sales market;
 
 	public Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel) {
-		this(id, name, bell, level, questsAtLevel, 0, List.of(), 0L, 1, Map.of(), Map.of(), 0, Map.of(), Map.of());
+		this(id, name, bell, level, questsAtLevel, 0, List.of(), 0L, 1, Map.of(), Map.of(), 0, Map.of(), Map.of(), Market.Sales.empty());
 	}
 
 	private Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel, int dimensionQuestsAtLevel, List<Quest> quests,
 		long nextRefresh, int nextQuestId, Map<UUID, Integer> owedEmeralds, Map<UUID, Integer> questStanding, int raidId,
-		Map<UUID, Integer> raidStanding, Map<UUID, Standing.Presence> presence) {
+		Map<UUID, Integer> raidStanding, Map<UUID, Standing.Presence> presence, Market.Sales market) {
 		this.id = id;
 		this.name = name;
 		this.bell = bell;
@@ -82,6 +86,7 @@ public final class Village {
 		this.raidId = raidId;
 		this.raidStanding = new HashMap<>(raidStanding);
 		this.presence = new HashMap<>(presence);
+		this.market = market;
 	}
 
 	public VillageMark mark() {

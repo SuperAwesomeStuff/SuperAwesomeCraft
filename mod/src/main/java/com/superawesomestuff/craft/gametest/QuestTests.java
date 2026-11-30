@@ -100,20 +100,20 @@ public class QuestTests {
 	public void handInPaysAsYouGoAndTheBonusAtTheEnd(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		Village village = village(helper, 1);
-		Quest logs = quest(village, "logs");
+		Quest logs = quest(village, "apples");
 		ServerPlayer alice = helper.makeMockServerPlayerInLevel();
-		alice.getInventory().add(new ItemStack(Items.OAK_LOG, 32));
+		alice.getInventory().add(new ItemStack(Items.APPLE, 8));
 		alice.getInventory().add(new ItemStack(Items.DIRT, 10));
 
-		helper.assertValueEqual(QuestBoard.handInAvailable(alice, logs), 32, "Alice can hand in 32 logs");
-		helper.assertValueEqual(QuestBoard.handIn(level, village, logs, alice), 32, "hands in 32");
-		helper.assertValueEqual(logs.progress, 32, "progress");
-		helper.assertValueEqual(emeralds(alice), 1, "contribution pay: half the pool for half the work (3 * 32/64, rounded down)");
+		helper.assertValueEqual(QuestBoard.handInAvailable(alice, logs), 8, "Alice can hand in 8 Apples");
+		helper.assertValueEqual(QuestBoard.handIn(level, village, logs, alice), 8, "hands in 8");
+		helper.assertValueEqual(logs.progress, 8, "progress");
+		helper.assertValueEqual(emeralds(alice), 1, "contribution pay: half the pool for half the work (3 * 8/16, rounded down)");
 		helper.assertTrue(alice.getInventory().countItem(Items.DIRT) == 10, "other items are left alone");
 
-		alice.getInventory().add(new ItemStack(Items.BIRCH_LOG, 40));
-		helper.assertValueEqual(QuestBoard.handIn(level, village, logs, alice), 32, "only what's still needed is taken");
-		helper.assertValueEqual(alice.getInventory().countItem(Items.BIRCH_LOG), 8, "the rest stays in the inventory");
+		alice.getInventory().add(new ItemStack(Items.APPLE, 10));
+		helper.assertValueEqual(QuestBoard.handIn(level, village, logs, alice), 8, "only what's still needed is taken");
+		helper.assertValueEqual(alice.getInventory().countItem(Items.APPLE), 2, "the rest stays in the inventory");
 		helper.assertFalse(village.quests.contains(logs), "a finished quest leaves the board");
 		helper.assertValueEqual(village.questsAtLevel, 1, "and counts toward the next level");
 		helper.assertValueEqual(emeralds(alice), 6, "all 6 Emeralds: 3 as she contributed, 3 as the bonus");
@@ -150,7 +150,7 @@ public class QuestTests {
 		ServerLevel level = helper.getLevel();
 		Village village = village(helper, 1);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		String[] ids = {"logs", "cobblestone", "wheat", "wool", "bones", "string"};
+		String[] ids = {"apples", "flint", "wheat", "wool", "bones", "string"};
 		Quest first = null;
 		for (String id : ids) {
 			Quest quest = quest(village, id);
@@ -220,12 +220,12 @@ public class QuestTests {
 		helper.assertFalse(brew.matchesItem(PotionContents.createItemStack(Items.POTION, Potions.AWKWARD)), "not an Awkward Potion");
 
 		// Nether quests count toward the Nether level.
-		Quest nether = quest(village, "glowstone");
-		player.getInventory().add(new ItemStack(Items.GLOWSTONE_DUST, 16));
+		Quest nether = quest(village, "ghast_tears");
+		player.getInventory().add(new ItemStack(Items.GHAST_TEAR, 4));
 		QuestBoard.handIn(level, village, nether, player);
 		helper.assertValueEqual(village.dimensionQuestsAtLevel, 1, "a Nether quest counts for level 4");
-		Quest overworld = quest(village, "logs");
-		player.getInventory().add(new ItemStack(Items.OAK_LOG, 64));
+		Quest overworld = quest(village, "apples");
+		player.getInventory().add(new ItemStack(Items.APPLE, 16));
 		QuestBoard.handIn(level, village, overworld, player);
 		helper.assertValueEqual(village.dimensionQuestsAtLevel, 1, "an overworld quest doesn't");
 		helper.assertValueEqual(village.questsAtLevel, 2, "but both count as quests");

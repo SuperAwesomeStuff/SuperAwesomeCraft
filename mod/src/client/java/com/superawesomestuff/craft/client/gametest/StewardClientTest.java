@@ -41,6 +41,8 @@ public class StewardClientTest implements FabricClientGameTest {
 			});
 			singleplayer.getServer().runCommand("execute at @p run summon minecraft:villager ~ ~ ~3 "
 				+ "{NoAI:1b,Rotation:[180f,0f],VillagerData:{profession:\"superawesomecraft:steward\",level:1,type:\"minecraft:plains\"}}");
+			singleplayer.getServer().runCommand("execute at @p run summon minecraft:villager ~-1.5 ~ ~3 "
+				+ "{NoAI:1b,Rotation:[180f,0f],VillagerData:{profession:\"superawesomecraft:engineer\",level:1,type:\"minecraft:plains\"}}");
 			context.waitTicks(20);
 			context.takeScreenshot("steward-villager");
 
@@ -51,13 +53,17 @@ public class StewardClientTest implements FabricClientGameTest {
 				new StewardScreenSync.QuestView(4, Component.literal("Brew 4 potions"), new ItemStack(Items.POTION), 1, true, 0, 4, 10, 0, false, 0, true),
 				new StewardScreenSync.QuestView(5, Component.literal("Breed 5 Cows"), new ItemStack(Items.WHEAT), 4, false, 0, 5, 5, 0, false, 0, false),
 				new StewardScreenSync.QuestView(6, Component.literal("Bake 16 Bread"), new ItemStack(Items.BREAD), 1, true, 0, 16, 5, 0, false, 16, false));
-			StewardScreenSync.Payload levelOne = new StewardScreenSync.Payload(42, "Hazelmere", 1, 7, 4, 3, 2, 0, 5, 3, 5, 0, "", 1, quests, 2, 1500, false, false, 26, 0, 3, 3, 1);
+			List<StewardScreenSync.MarketRow> market = List.of(
+				new StewardScreenSync.MarketRow(new ItemStack(Items.WHEAT), 40, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.CARROT), 64, 64),
+				new StewardScreenSync.MarketRow(new ItemStack(Items.BEEF), 8, 32), new StewardScreenSync.MarketRow(new ItemStack(Items.COD), 0, 64),
+				new StewardScreenSync.MarketRow(new ItemStack(Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE)), 16, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.BONE), 64, 64));
+			StewardScreenSync.Payload levelOne = new StewardScreenSync.Payload(42, "Hazelmere", 1, 7, 4, 3, 2, 0, 5, 3, 5, 0, "", 1, quests, 2, 1500, false, false, 26, 0, 3, 3, 1, market);
 			context.setScreen(() -> new StewardScreen(levelOne));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-1");
 
 			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(
-				43, "Hazelmere", 3, 18, 16, 8, 31, 6, 16, 8, 30, 6, "nether", 3, quests, 2, 1500, true, false, 140, 60, 4, 2, 3)));
+				43, "Hazelmere", 3, 18, 16, 8, 31, 6, 16, 8, 30, 6, "nether", 3, quests, 2, 1500, true, false, 140, 60, 4, 2, 3, market)));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-3");
 
@@ -66,7 +72,7 @@ public class StewardClientTest implements FabricClientGameTest {
 				StewardScreen screen = (StewardScreen) client.gui.screen();
 				int left = (screen.width - 300) / 2;
 				int top = (screen.height - 222) / 2;
-				screen.mouseClicked(new MouseButtonEvent(left + 300 - 90, top + 12, new MouseButtonInfo(0, 0)), false);
+				screen.mouseClicked(new MouseButtonEvent(left + 300 - 124, top + 12, new MouseButtonInfo(0, 0)), false);
 			});
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-quests");
@@ -76,12 +82,22 @@ public class StewardClientTest implements FabricClientGameTest {
 				StewardScreen screen = (StewardScreen) client.gui.screen();
 				int left = (screen.width - 300) / 2;
 				int top = (screen.height - 222) / 2;
-				screen.mouseClicked(new MouseButtonEvent(left + 300 - 34, top + 12, new MouseButtonInfo(0, 0)), false);
+				screen.mouseClicked(new MouseButtonEvent(left + 300 - 32, top + 12, new MouseButtonInfo(0, 0)), false);
 			});
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-you");
 
-			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(44, "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0)));
+			// The Market tab: today's demand.
+			context.runOnClient(client -> {
+				StewardScreen screen = (StewardScreen) client.gui.screen();
+				int left = (screen.width - 300) / 2;
+				int top = (screen.height - 222) / 2;
+				screen.mouseClicked(new MouseButtonEvent(left + 300 - 78, top + 12, new MouseButtonInfo(0, 0)), false);
+			});
+			context.waitTicks(2);
+			context.takeScreenshot("steward-screen-market");
+
+			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(44, "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, List.of())));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-no-village");
 			context.setScreen(() -> null);

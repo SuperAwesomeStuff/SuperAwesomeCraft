@@ -185,11 +185,11 @@ public class VillageTests {
 				helper.assertTrue(levelOneOffers > 0, "a level 1 Village's Toolsmith has trades");
 				helper.assertValueEqual(VillageTrades.displayLevel(smith), 1, "and shows level 1");
 
-				village.level = 3;
+				village.level = 4;
 				VillageMembers.clearCache();
 				VillageTrades.sync(level, smith);
-				helper.assertTrue(smith.getOffers().size() > levelOneOffers, "at Village level 3 he offers more");
-				helper.assertValueEqual(VillageTrades.displayLevel(smith), 3, "and shows level 3");
+				helper.assertTrue(smith.getOffers().size() > levelOneOffers, "at Village level 4 he offers more");
+				helper.assertValueEqual(VillageTrades.displayLevel(smith), 4, "and shows level 4");
 				helper.assertValueEqual(smith.getVillagerData().level(), 1, "his own level stays vanilla's");
 
 				// No trading XP levels.

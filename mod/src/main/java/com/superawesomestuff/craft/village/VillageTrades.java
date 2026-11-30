@@ -15,6 +15,8 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.Items;
+import com.superawesomestuff.craft.village.trade.Catalogue;
+import com.superawesomestuff.craft.village.trade.Market;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.item.trading.TradeSet;
@@ -32,6 +34,9 @@ import net.minecraft.world.item.trading.TradeSet;
 public final class VillageTrades {
 	/** The highest level whose trades a Villager's offers currently include. */
 	public static final AttachmentType<Integer> OFFERS_LEVEL = AttachmentRegistry.create(SuperAwesomeCraft.id("offers_level"),
+		builder -> builder.persistent(Codec.INT).copyOnDeath());
+	/** Which catalogue version a Villager's offers were built from. */
+	public static final AttachmentType<Integer> CATALOGUE_VERSION = AttachmentRegistry.create(SuperAwesomeCraft.id("catalogue_version"),
 		builder -> builder.persistent(Codec.INT).copyOnDeath());
 	/** How often (in ticks) each Villager checks its Village's level. */
 	private static final int SYNC_INTERVAL = 200;
@@ -81,13 +86,15 @@ public final class VillageTrades {
 		int target = tradeLevel(level, villager);
 		Integer recorded = villager.getAttached(OFFERS_LEVEL);
 		int built = recorded != null ? recorded : villager.getVillagerData().level();
-		if (built == target) {
+		boolean catalogued = Catalogue.has(villager.getVillagerData().profession());
+		boolean stale = catalogued && villager.getAttachedOrElse(CATALOGUE_VERSION, 0) != Catalogue.VERSION;
+		if (built == target && !stale) {
 			return;
 		}
 		VillagerProfession profession = villager.getVillagerData().profession().value();
 		MerchantOffers offers;
 		int from;
-		if (target > built) {
+		if (target > built && !stale) {
 			offers = villager.getOffers();
 			from = built + 1;
 		} else {
@@ -95,6 +102,10 @@ public final class VillageTrades {
 			from = 1;
 		}
 		for (int tradeLevel = from; tradeLevel <= target; tradeLevel++) {
+			if (catalogued) {
+				Catalogue.addOffers(level, villager, tradeLevel, offers);
+				continue;
+			}
 			ResourceKey<TradeSet> set = profession.getTrades(tradeLevel);
 			if (set != null) {
 				((AbstractVillagerInvoker) villager).superawesomecraft$addOffersFromTradeSet(level, offers, set);
@@ -102,6 +113,9 @@ public final class VillageTrades {
 		}
 		villager.setOffers(offers);
 		villager.setAttached(OFFERS_LEVEL, target);
+		if (catalogued) {
+			villager.setAttached(CATALOGUE_VERSION, Catalogue.VERSION);
+		}
 		Player trading = villager.getTradingPlayer();
 		if (trading != null) {
 			updatePrices(villager, trading);
@@ -111,6 +125,24 @@ public final class VillageTrades {
 	/** Records that vanilla just built a Villager's offers for its own level (a new Villager, or a new job). */
 	public static void vanillaBuiltOffers(Villager villager) {
 		villager.setAttached(OFFERS_LEVEL, villager.getVillagerData().level());
+	}
+
+	/**
+	 * Replaces vanilla's offer building for professions with a catalogue: the catalogue's trades for the Villager's own
+	 * level. Returns false for professions without one, so vanilla builds them.
+	 */
+	public static boolean buildCatalogueOffers(ServerLevel level, Villager villager) {
+		if (!Catalogue.has(villager.getVillagerData().profession())) {
+			return false;
+		}
+		int own = villager.getVillagerData().level();
+		MerchantOffers offers = villager.getOffers();
+		for (int tradeLevel = 1; tradeLevel <= own; tradeLevel++) {
+			Catalogue.addOffers(level, villager, tradeLevel, offers);
+		}
+		villager.setAttached(OFFERS_LEVEL, own);
+		villager.setAttached(CATALOGUE_VERSION, Catalogue.VERSION);
+		return true;
 	}
 
 	/**
@@ -137,8 +169,9 @@ public final class VillageTrades {
 	public static void updatePrices(Villager villager, Player player) {
 		MerchantOffers offers = villager.getOffers();
 		int percentOff = 0;
+		Village village = null;
 		if (villager.level() instanceof ServerLevel level) {
-			Village village = VillageMembers.cachedVillageOf(level, villager);
+			village = VillageMembers.cachedVillageOf(level, villager);
 			if (village != null) {
 				percentOff = Standing.band(village, player.getUUID()).percentOff;
 			}
@@ -146,7 +179,8 @@ public final class VillageTrades {
 		int crowding = Crowding.surchargeOf(villager);
 		for (MerchantOffer offer : offers) {
 			offer.resetSpecialPriceDiff();
-			offer.addToSpecialPriceDiff(Crowding.extra(offer, crowding) - discount(offer, percentOff));
+			int marketSurcharge = village == null ? 0 : Market.surcharge(village, offer);
+			offer.addToSpecialPriceDiff(Crowding.extra(offer, crowding) - discount(offer, percentOff) + marketSurcharge);
 		}
 		Player trading = villager.getTradingPlayer();
 		if (trading != null && !offers.isEmpty()) {
