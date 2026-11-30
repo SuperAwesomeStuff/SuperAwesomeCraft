@@ -2,6 +2,11 @@ package com.superawesomestuff.craft.village;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.superawesomestuff.craft.village.quest.Quest;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -12,12 +17,20 @@ import net.minecraft.core.UUIDUtil;
  * Steward, which is where the Village is. See docs/season-1/villages/README.md.
  */
 public final class Village {
+	private static final Codec<Map<UUID, Integer>> PLAYER_INTS = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT);
+
 	public static final Codec<Village> CODEC = RecordCodecBuilder.create(i -> i.group(
 		UUIDUtil.CODEC.fieldOf("id").forGetter(v -> v.id),
 		Codec.STRING.fieldOf("name").forGetter(v -> v.name),
 		GlobalPos.CODEC.fieldOf("bell").forGetter(v -> v.bell),
 		Codec.INT.optionalFieldOf("level", 1).forGetter(v -> v.level),
-		Codec.INT.optionalFieldOf("quests_at_level", 0).forGetter(v -> v.questsAtLevel)
+		Codec.INT.optionalFieldOf("quests_at_level", 0).forGetter(v -> v.questsAtLevel),
+		Codec.INT.optionalFieldOf("dimension_quests_at_level", 0).forGetter(v -> v.dimensionQuestsAtLevel),
+		Quest.CODEC.listOf().optionalFieldOf("quests", List.of()).forGetter(v -> v.quests),
+		Codec.LONG.optionalFieldOf("next_refresh", 0L).forGetter(v -> v.nextRefresh),
+		Codec.INT.optionalFieldOf("next_quest_id", 1).forGetter(v -> v.nextQuestId),
+		PLAYER_INTS.optionalFieldOf("owed_emeralds", Map.of()).forGetter(v -> v.owedEmeralds),
+		PLAYER_INTS.optionalFieldOf("quest_standing", Map.of()).forGetter(v -> v.questStanding)
 	).apply(i, Village::new));
 
 	public final UUID id;
@@ -27,13 +40,35 @@ public final class Village {
 	public int level;
 	/** Quests completed since the Village reached its current level. */
 	public int questsAtLevel;
+	/** Of those, quests from the dimension the next level needs (Nether for level 4, End for level 5). */
+	public int dimensionQuestsAtLevel;
+	/** The board: fresh offers and quests in progress. */
+	public final List<Quest> quests;
+	/** When the board next refreshes, in real time (milliseconds since 1970). 0 means it hasn't been filled yet. */
+	public long nextRefresh;
+	public int nextQuestId;
+	/** Completion bonuses waiting for players who were offline, paid when they next visit a Steward. */
+	public final Map<UUID, Integer> owedEmeralds;
+	/** Standing earned from quests (permanent), per player. */
+	public final Map<UUID, Integer> questStanding;
 
 	public Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel) {
+		this(id, name, bell, level, questsAtLevel, 0, List.of(), 0L, 1, Map.of(), Map.of());
+	}
+
+	private Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel, int dimensionQuestsAtLevel, List<Quest> quests,
+		long nextRefresh, int nextQuestId, Map<UUID, Integer> owedEmeralds, Map<UUID, Integer> questStanding) {
 		this.id = id;
 		this.name = name;
 		this.bell = bell;
 		this.level = level;
 		this.questsAtLevel = questsAtLevel;
+		this.dimensionQuestsAtLevel = dimensionQuestsAtLevel;
+		this.quests = new ArrayList<>(quests);
+		this.nextRefresh = nextRefresh;
+		this.nextQuestId = nextQuestId;
+		this.owedEmeralds = new HashMap<>(owedEmeralds);
+		this.questStanding = new HashMap<>(questStanding);
 	}
 
 	public VillageMark mark() {

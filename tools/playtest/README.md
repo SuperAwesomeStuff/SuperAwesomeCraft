@@ -28,8 +28,11 @@ Vanilla stats can't see what was enchanted, what it cost, or when gear hit 0, so
 | `village_created`, `village_moved` | a Steward claims an unmarked bell outside every Village, or a marked bell somewhere new | `village`, `village_name`, `level`, `dim`, `x`, `y`, `z` (the bell) |
 | `village_cleared` | a marked bell is cleared with Paper (by the player who took the result) | as above |
 | `steward_assigned` | a Villager takes a bell | `claim` (`new_village`, `continued`, `extra_bell`), `x`, `y`, `z`, `village` |
+| `quest_contribution` | a player hands in items, or a kill, breed or visit counts toward a quest | `village`, `quest` (template id), `category`, `amount`, `emeralds` (contribution pay) |
+| `quest_completed` | a quest finishes | `village`, `quest`, `category`, `bonus`, `split` (player UUID → bonus Emeralds) |
+| `quest_abandoned` | a player drops a quest | `village`, `quest`, `progress`, `amount` |
 
-Every line also has `t` (milliseconds since 1970), and `player` (UUID) and `name` unless no player caused it (`village_created`, `village_moved`, `steward_assigned`). An item is `id`, `ench`, `stored` (books), `damage`, `max_damage`, `slots_used`, `slots`, `upgrades`, and `maxed` when every slot is used and every enchantment is at its top level. `cost` entries are `{item, count}`, with `#tag` for tag costs; `creative: true` marks events by creative players, who pay nothing. Counters: `excavating_blocks`, `harvesting_blocks`, `felling_logs`, `harvesting_replants`, `harvesting_tilled`, `smelting_items`, `magnetism_items`, `beheading_heads`, `bulwark_disarms`.
+Every line also has `t` (milliseconds since 1970), and `player` (UUID) and `name` unless no player caused it (`village_created`, `village_moved`, `steward_assigned`, `quest_completed`). An item is `id`, `ench`, `stored` (books), `damage`, `max_damage`, `slots_used`, `slots`, `upgrades`, and `maxed` when every slot is used and every enchantment is at its top level. `cost` entries are `{item, count}`, with `#tag` for tag costs; `creative: true` marks events by creative players, who pay nothing. Counters: `excavating_blocks`, `harvesting_blocks`, `felling_logs`, `harvesting_replants`, `harvesting_tilled`, `smelting_items`, `magnetism_items`, `beheading_heads`, `bulwark_disarms`.
 
 New systems record through `PlaytestLog.event` (one-off actions) and `PlaytestLog.count` (frequent ones); add them to this table.
 

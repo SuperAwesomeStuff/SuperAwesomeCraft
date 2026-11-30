@@ -119,5 +119,18 @@
   "superawesomecraft.steward.need_dimension_quests.end": "Including End quests: %s / %s",
   "superawesomecraft.steward.raid": "Then win a raid (Raid Omen %s)",
   "superawesomecraft.steward.max_level": "This Village is at the top level.",
-  "superawesomecraft.steward.quests_soon": "Quests are coming in a later build."
+  "superawesomecraft.quest.progress": "%s: %s (%s / %s)",
+  "superawesomecraft.quest.completed": "%s: \"%s\" is done! Your share of the bonus: %s Emeralds",
+  "superawesomecraft.quest.owed": "%s paid you %s Emeralds from quests finished while you were away",
+  "superawesomecraft.steward.tab.village": "Village",
+  "superawesomecraft.steward.tab.quests": "Quests",
+  "superawesomecraft.steward.quests.header": "In progress %s / %s   New quests in %s",
+  "superawesomecraft.steward.quests.empty": "No quests right now.",
+  "superawesomecraft.steward.quest.reward": "%s Emeralds",
+  "superawesomecraft.steward.quest.yours": "You: %s",
+  "superawesomecraft.steward.quest.hand_in": "Hand in",
+  "superawesomecraft.steward.quest.abandon": "Drop",
+  "superawesomecraft.steward.quest.full": "Finish a quest first",
+  "superawesomecraft.steward.quest.needed_for_level": "Counts for the next level",
+  "superawesomecraft.steward.quest.abandon_hint": "Drop this quest? Everyone keeps what they were paid; the bonus is lost."
 }

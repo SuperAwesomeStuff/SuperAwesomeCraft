@@ -1,0 +1,429 @@
+package com.superawesomestuff.craft.village.quest;
+
+import com.google.gson.JsonObject;
+import com.mojang.datafixers.util.Pair;
+import com.superawesomestuff.craft.playtest.PlaytestLog;
+import com.superawesomestuff.craft.village.Prosperity;
+import com.superawesomestuff.craft.village.Village;
+import com.superawesomestuff.craft.village.VillageData;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.LongSupplier;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A Village's quest board (docs/season-1/villages/README.md#quests). Quests belong to the Village: anyone can work on
+ * any quest with no setup. Six fresh offers every real hour covering at least four categories; at most six in
+ * progress; quests never expire but can be abandoned. Half a quest's Emeralds are paid as people contribute, half as
+ * a completion bonus split by contribution. Standing from quests equals the Emeralds earned from them.
+ */
+public final class QuestBoard {
+	public static final int OFFERS = 6;
+	public static final int MAX_IN_PROGRESS = 6;
+	public static final int MIN_CATEGORIES = 4;
+	public static final int VILLAGE_RADIUS = 64;
+	public static final int OUTPOST_RADIUS = 48;
+	public static final long REFRESH_MILLIS = 60L * 60L * 1000L;
+	/** How far (in chunks) to look for a pillager outpost to name in a kill quest. */
+	private static final int OUTPOST_SEARCH_CHUNKS = 32;
+	private static final int VISIT_CHECK_TICKS = 40;
+
+	/** Real time, swappable for tests. */
+	public static LongSupplier clock = System::currentTimeMillis;
+
+	private QuestBoard() {
+	}
+
+	public static void init() {
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (source.getEntity() instanceof ServerPlayer player && entity.level() instanceof ServerLevel level) {
+				onKill(level, entity, player);
+			}
+		});
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % VISIT_CHECK_TICKS == 0) {
+				for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+					checkVisits(player);
+				}
+			}
+		});
+	}
+
+	// The board
+
+	public static int inProgress(Village village) {
+		int count = 0;
+		for (Quest quest : village.quests) {
+			if (quest.started()) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	/** A quest can take contributions if it's already started, or if fewer than {@link #MAX_IN_PROGRESS} are. */
+	public static boolean canContribute(Village village, Quest quest) {
+		return village.quests.contains(quest) && (quest.started() || inProgress(village) < MAX_IN_PROGRESS);
+	}
+
+	public static @Nullable Quest find(Village village, int id) {
+		for (Quest quest : village.quests) {
+			if (quest.id == id) {
+				return quest;
+			}
+		}
+		return null;
+	}
+
+	/** Refreshes the board if its hour is up (or it's never been filled). */
+	public static void refreshIfDue(ServerLevel level, Village village) {
+		if (clock.getAsLong() >= village.nextRefresh) {
+			refresh(level, village);
+		}
+	}
+
+	/**
+	 * Untouched offers rotate out and fresh ones come in: {@link #OFFERS} of them, covering at least
+	 * {@link #MIN_CATEGORIES} categories, none weighted. A Village working toward the Nether or End level always gets
+	 * at least one quest from that dimension.
+	 */
+	public static void refresh(ServerLevel level, Village village) {
+		village.quests.removeIf(quest -> !quest.started());
+		RandomSource random = level.getRandom();
+		List<QuestTemplate> pool = new ArrayList<>(QuestTemplates.unlocked(village.level));
+		Set<String> onBoard = new HashSet<>();
+		for (Quest quest : village.quests) {
+			onBoard.add(quest.template);
+		}
+		pool.removeIf(t -> onBoard.contains(t.id()));
+		Collections.shuffle(pool, new java.util.Random(random.nextLong()));
+
+		List<QuestTemplate> picked = new ArrayList<>();
+		Prosperity.Requirement next = Prosperity.next(village.level);
+		if (next != null && next.dimension() != null) {
+			pool.stream().filter(t -> next.dimension().equals(t.dimension())).findFirst().ifPresent(picked::add);
+		}
+		// One of each category first, so the board covers at least MIN_CATEGORIES.
+		List<QuestTemplate.Category> categories = new ArrayList<>(List.of(QuestTemplate.Category.values()));
+		Collections.shuffle(categories, new java.util.Random(random.nextLong()));
+		for (QuestTemplate.Category category : categories) {
+			if (picked.stream().anyMatch(t -> t.category() == category)) {
+				continue;
+			}
+			pool.stream().filter(t -> t.category() == category && !picked.contains(t)).findFirst().ifPresent(picked::add);
+		}
+		for (QuestTemplate template : pool) {
+			if (picked.size() >= OFFERS + 2) {
+				break;
+			}
+			if (!picked.contains(template)) {
+				picked.add(template);
+			}
+		}
+
+		int added = 0;
+		for (QuestTemplate template : picked) {
+			if (added >= OFFERS) {
+				break;
+			}
+			GlobalPos location = null;
+			if (template.place() == QuestTemplate.Place.OUTPOST) {
+				location = freeOutpost(level, village);
+				if (location == null) {
+					continue;
+				}
+			} else if (template.place() == QuestTemplate.Place.VILLAGE) {
+				location = village.bell;
+			}
+			village.quests.add(new Quest(village.nextQuestId++, template.id(), template.amount(), 0, location, new java.util.HashMap<>(), new java.util.HashMap<>()));
+			added++;
+		}
+		village.nextRefresh = clock.getAsLong() + REFRESH_MILLIS;
+		VillageData.get(level.getServer()).changed();
+	}
+
+	/** The nearest pillager outpost to the Village that no quest (on any board) names yet, or null. */
+	private static @Nullable GlobalPos freeOutpost(ServerLevel villageLevel, Village village) {
+		ServerLevel level = villageLevel.getServer().getLevel(village.bell.dimension());
+		if (level == null || level.dimension() != Level.OVERWORLD) {
+			return null;
+		}
+		Holder<Structure> outpost = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.PILLAGER_OUTPOST);
+		Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator()
+			.findNearestMapStructure(level, HolderSet.direct(outpost), village.bellPos(), OUTPOST_SEARCH_CHUNKS, false);
+		if (found == null) {
+			return null;
+		}
+		GlobalPos pos = GlobalPos.of(level.dimension(), found.getFirst());
+		for (Village other : VillageData.get(level.getServer()).all()) {
+			for (Quest quest : other.quests) {
+				if (pos.equals(quest.location)) {
+					return null;
+				}
+			}
+		}
+		return pos;
+	}
+
+	// Contributing
+
+	/**
+	 * Adds {@code units} of {@code player}'s work to a quest, pays their share of the contribution pool, and completes
+	 * the quest if that finishes it. Returns how much was accepted.
+	 */
+	public static int contribute(ServerLevel level, Village village, Quest quest, ServerPlayer player, int units) {
+		QuestTemplate template = quest.template();
+		if (template == null || !canContribute(village, quest)) {
+			return 0;
+		}
+		int accepted = Math.min(units, quest.remaining());
+		if (accepted <= 0) {
+			return 0;
+		}
+		UUID id = player.getUUID();
+		quest.progress += accepted;
+		int total = quest.contributions.merge(id, accepted, Integer::sum);
+		int pool = contributionPool(template);
+		int earned = pool * total / quest.amount - quest.paid.getOrDefault(id, 0);
+		if (earned > 0) {
+			quest.paid.merge(id, earned, Integer::sum);
+			giveEmeralds(player, earned);
+			village.questStanding.merge(id, earned, Integer::sum);
+		}
+		player.sendOverlayMessage(Component.translatable("superawesomecraft.quest.progress", village.name, title(template, quest), quest.progress, quest.amount));
+
+		JsonObject data = new JsonObject();
+		data.addProperty("village", village.id.toString());
+		data.addProperty("quest", template.id());
+		data.addProperty("category", template.category().name().toLowerCase());
+		data.addProperty("amount", accepted);
+		data.addProperty("emeralds", Math.max(0, earned));
+		PlaytestLog.event(player, "quest_contribution", data);
+
+		if (quest.progress >= quest.amount) {
+			complete(level.getServer(), village, quest);
+		}
+		VillageData.get(level.getServer()).changed();
+		return accepted;
+	}
+
+	public static int contributionPool(QuestTemplate template) {
+		return template.emeralds() / 2;
+	}
+
+	public static int bonusPool(QuestTemplate template) {
+		return template.emeralds() - contributionPool(template);
+	}
+
+	private static void complete(MinecraftServer server, Village village, Quest quest) {
+		QuestTemplate template = quest.template();
+		village.quests.remove(quest);
+		village.questsAtLevel++;
+		Prosperity.Requirement next = Prosperity.next(village.level);
+		if (next != null && next.dimension() != null && next.dimension().equals(template.dimension())) {
+			village.dimensionQuestsAtLevel++;
+		}
+		int bonus = bonusPool(template);
+		UUID top = null;
+		int given = 0;
+		JsonObject split = new JsonObject();
+		for (Map.Entry<UUID, Integer> entry : quest.contributions.entrySet()) {
+			int share = bonus * entry.getValue() / quest.amount;
+			given += share;
+			if (top == null || entry.getValue() > quest.contributions.get(top)) {
+				top = entry.getKey();
+			}
+			pay(server, village, entry.getKey(), share, template, quest, split);
+		}
+		if (top != null && bonus - given > 0) {
+			pay(server, village, top, bonus - given, template, quest, split);
+		}
+		JsonObject data = new JsonObject();
+		data.addProperty("village", village.id.toString());
+		data.addProperty("quest", template.id());
+		data.addProperty("category", template.category().name().toLowerCase());
+		data.addProperty("bonus", bonus);
+		data.add("split", split);
+		PlaytestLog.worldEvent("quest_completed", data);
+	}
+
+	private static void pay(MinecraftServer server, Village village, UUID id, int emeralds, QuestTemplate template, Quest quest, JsonObject split) {
+		if (emeralds <= 0) {
+			return;
+		}
+		split.addProperty(id.toString(), (split.has(id.toString()) ? split.get(id.toString()).getAsInt() : 0) + emeralds);
+		village.questStanding.merge(id, emeralds, Integer::sum);
+		ServerPlayer player = server.getPlayerList().getPlayer(id);
+		if (player != null) {
+			giveEmeralds(player, emeralds);
+			player.sendSystemMessage(Component.translatable("superawesomecraft.quest.completed", village.name, title(template, quest), emeralds));
+		} else {
+			village.owedEmeralds.merge(id, emeralds, Integer::sum);
+		}
+	}
+
+	/** Pays any completion bonuses that came in while {@code player} was offline. */
+	public static int collectOwed(MinecraftServer server, Village village, ServerPlayer player) {
+		Integer owed = village.owedEmeralds.remove(player.getUUID());
+		if (owed == null || owed <= 0) {
+			return 0;
+		}
+		giveEmeralds(player, owed);
+		player.sendSystemMessage(Component.translatable("superawesomecraft.quest.owed", village.name, owed));
+		VillageData.get(server).changed();
+		return owed;
+	}
+
+	public static void abandon(ServerLevel level, Village village, Quest quest, ServerPlayer player) {
+		if (!village.quests.remove(quest)) {
+			return;
+		}
+		JsonObject data = new JsonObject();
+		data.addProperty("village", village.id.toString());
+		data.addProperty("quest", quest.template);
+		data.addProperty("progress", quest.progress);
+		data.addProperty("amount", quest.amount);
+		PlaytestLog.event(player, "quest_abandoned", data);
+		VillageData.get(level.getServer()).changed();
+	}
+
+	/** Hands in matching items from {@code player}'s inventory, up to what the quest still needs. Returns the count. */
+	public static int handIn(ServerLevel level, Village village, Quest quest, ServerPlayer player) {
+		QuestTemplate template = quest.template();
+		if (template == null || template.kind() != QuestTemplate.Kind.HAND_IN || !canContribute(village, quest)) {
+			return 0;
+		}
+		int wanted = quest.remaining();
+		int taken = 0;
+		Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize() && taken < wanted; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (template.matchesItem(stack)) {
+				int take = Math.min(stack.getCount(), wanted - taken);
+				stack.shrink(take);
+				taken += take;
+			}
+		}
+		if (taken > 0) {
+			inventory.setChanged();
+			contribute(level, village, quest, player, taken);
+		}
+		return taken;
+	}
+
+	/** How many items in {@code player}'s inventory a hand-in quest would take. */
+	public static int handInAvailable(ServerPlayer player, Quest quest) {
+		QuestTemplate template = quest.template();
+		if (template == null || template.kind() != QuestTemplate.Kind.HAND_IN) {
+			return 0;
+		}
+		int count = 0;
+		Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (template.matchesItem(stack)) {
+				count += stack.getCount();
+			}
+		}
+		return Math.min(count, quest.remaining());
+	}
+
+	public static void giveEmeralds(ServerPlayer player, int count) {
+		while (count > 0) {
+			int stack = Math.min(count, 64);
+			ItemStack emeralds = new ItemStack(Items.EMERALD, stack);
+			if (!player.getInventory().add(emeralds)) {
+				player.spawnAtLocation(player.level(), emeralds);
+			}
+			count -= stack;
+		}
+	}
+
+	public static Component title(QuestTemplate template, Quest quest) {
+		String place = quest.location == null ? "" : quest.location.pos().getX() + ", " + quest.location.pos().getZ();
+		return Component.translatableWithFallback(template.titleKey(), template.title(), quest.amount, place);
+	}
+
+	// Kills, breeding and visits, wherever they happen
+
+	public static void onKill(ServerLevel level, Entity killed, ServerPlayer player) {
+		for (Village village : VillageData.get(level.getServer()).all()) {
+			for (Quest quest : List.copyOf(village.quests)) {
+				QuestTemplate template = quest.template();
+				if (template == null || template.kind() != QuestTemplate.Kind.KILL || !template.matchesEntity(killed)) {
+					continue;
+				}
+				if (inPlace(template, quest, level, killed.blockPosition())) {
+					contribute(level, village, quest, player, 1);
+				}
+			}
+		}
+	}
+
+	private static boolean inPlace(QuestTemplate template, Quest quest, ServerLevel level, BlockPos pos) {
+		return switch (template.place()) {
+			case ANYWHERE -> true;
+			case VILLAGE -> quest.location != null && quest.location.dimension().equals(level.dimension())
+				&& quest.location.pos().closerThan(pos, VILLAGE_RADIUS);
+			case OUTPOST -> quest.location != null && quest.location.dimension().equals(level.dimension())
+				&& quest.location.pos().closerThan(pos, OUTPOST_RADIUS);
+		};
+	}
+
+	public static void onBreed(ServerLevel level, Entity child, ServerPlayer player) {
+		for (Village village : VillageData.get(level.getServer()).all()) {
+			for (Quest quest : List.copyOf(village.quests)) {
+				QuestTemplate template = quest.template();
+				if (template != null && template.kind() == QuestTemplate.Kind.BREED && template.matchesEntity(child)) {
+					contribute(level, village, quest, player, 1);
+				}
+			}
+		}
+	}
+
+	/** Visit quests complete when a player stands inside the structure or biome. Each player counts once per quest. */
+	public static void checkVisits(ServerPlayer player) {
+		ServerLevel level = player.level();
+		BlockPos pos = player.blockPosition();
+		EnumSet<QuestTemplate.Kind> kinds = EnumSet.of(QuestTemplate.Kind.VISIT_STRUCTURE, QuestTemplate.Kind.VISIT_BIOME);
+		for (Village village : VillageData.get(level.getServer()).all()) {
+			for (Quest quest : List.copyOf(village.quests)) {
+				QuestTemplate template = quest.template();
+				if (template == null || !kinds.contains(template.kind()) || quest.contributions.containsKey(player.getUUID())) {
+					continue;
+				}
+				boolean there = template.kind() == QuestTemplate.Kind.VISIT_BIOME
+					? template.matchesBiome(level.getBiome(pos))
+					: level.structureManager().getStructureWithPieceAt(pos, template::matchesStructure).isValid();
+				if (there) {
+					contribute(level, village, quest, player, 1);
+				}
+			}
+		}
+	}
+}

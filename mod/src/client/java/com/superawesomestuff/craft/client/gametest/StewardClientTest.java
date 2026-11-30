@@ -9,6 +9,8 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,17 +43,34 @@ public class StewardClientTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("steward-villager");
 
-			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(
-				"Hazelmere", 1, 7, 4, 3, 2, 5, 3, 5, 0, "", 1)));
+			List<StewardScreenSync.QuestView> quests = List.of(
+				new StewardScreenSync.QuestView(1, Component.literal("Bring 64 logs"), new ItemStack(Items.OAK_LOG), 0, true, 20, 64, 6, 20, true, 12, false),
+				new StewardScreenSync.QuestView(2, Component.literal("Kill 15 Pillagers near the outpost at 120, -340"), new ItemStack(Items.IRON_SWORD), 2, false, 7, 15, 12, 4, true, 0, false),
+				new StewardScreenSync.QuestView(3, Component.literal("Visit a shipwreck"), new ItemStack(Items.COMPASS), 3, false, 0, 1, 8, 0, false, 0, false),
+				new StewardScreenSync.QuestView(4, Component.literal("Brew 4 potions"), new ItemStack(Items.POTION), 1, true, 0, 4, 10, 0, false, 0, true),
+				new StewardScreenSync.QuestView(5, Component.literal("Breed 5 Cows"), new ItemStack(Items.WHEAT), 4, false, 0, 5, 5, 0, false, 0, false),
+				new StewardScreenSync.QuestView(6, Component.literal("Bake 16 Bread"), new ItemStack(Items.BREAD), 1, true, 0, 16, 5, 0, false, 16, false));
+			StewardScreenSync.Payload levelOne = new StewardScreenSync.Payload(42, "Hazelmere", 1, 7, 4, 3, 2, 0, 5, 3, 5, 0, "", 1, quests, 2, 1500);
+			context.setScreen(() -> new StewardScreen(levelOne));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-1");
 
 			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(
-				"Hazelmere", 3, 18, 16, 8, 31, 16, 8, 30, 6, "nether", 3)));
+				43, "Hazelmere", 3, 18, 16, 8, 31, 2, 16, 8, 30, 6, "nether", 3, quests, 2, 1500)));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-3");
 
-			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload("", 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0)));
+			// The Quests tab.
+			context.runOnClient(client -> {
+				StewardScreen screen = (StewardScreen) client.gui.screen();
+				int left = (screen.width - 300) / 2;
+				int top = (screen.height - 222) / 2;
+				screen.mouseClicked(new MouseButtonEvent(left + 300 - 40, top + 12, new MouseButtonInfo(0, 0)), false);
+			});
+			context.waitTicks(2);
+			context.takeScreenshot("steward-screen-quests");
+
+			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(44, "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0)));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-no-village");
 			context.setScreen(() -> null);

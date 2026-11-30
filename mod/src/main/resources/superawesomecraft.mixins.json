@@ -5,6 +5,7 @@
 	"mixins": [
 		"AbstractVillagerInvoker",
 		"AnvilMenuMixin",
+		"BreedQuestMixin",
 		"BulwarkMixin",
 		"ClearedBellMixin",
 		"EnchantingTableBlockMixin",

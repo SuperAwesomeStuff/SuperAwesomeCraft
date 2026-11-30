@@ -1,0 +1,256 @@
+package com.superawesomestuff.craft.gametest;
+
+import com.superawesomestuff.craft.village.Village;
+import com.superawesomestuff.craft.village.VillageData;
+import com.superawesomestuff.craft.village.quest.Quest;
+import com.superawesomestuff.craft.village.quest.QuestBoard;
+import com.superawesomestuff.craft.village.quest.QuestTemplate;
+import com.superawesomestuff.craft.village.quest.QuestTemplates;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+
+/**
+ * Run with {@code ./gradlew runGametest}. Covers docs/season-1/villages/README.md#quests: the board, hand-ins, pay and
+ * the completion bonus, the in-progress limit, abandoning, kills, breeding, visits, and quests counting toward levels.
+ *
+ * <p>The Village here has a record but no bell in the world, so it never reaches any Villager and can't disturb the
+ * Village tests.
+ */
+public class QuestTests {
+	private static Village village(GameTestHelper helper, int level) {
+		ServerLevel world = helper.getLevel();
+		Village village = new Village(UUID.randomUUID(), "Testford", GlobalPos.of(world.dimension(), helper.absolutePos(new BlockPos(1, 1, 1))), level, 0);
+		VillageData.get(world.getServer()).add(village);
+		return village;
+	}
+
+	private static Quest quest(Village village, String template) {
+		QuestTemplate t = QuestTemplates.get(template);
+		GlobalPos location = t.place() == QuestTemplate.Place.VILLAGE ? village.bell : null;
+		Quest quest = new Quest(village.nextQuestId++, template, t.amount(), 0, location, new HashMap<>(), new HashMap<>());
+		village.quests.add(quest);
+		return quest;
+	}
+
+	private static int emeralds(ServerPlayer player) {
+		int count = 0;
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (stack.is(Items.EMERALD)) {
+				count += stack.getCount();
+			}
+		}
+		return count;
+	}
+
+	@GameTest
+	public void boardOffersSixQuestsCoveringFourCategories(GameTestHelper helper) {
+		Village village = village(helper, 1);
+		long before = System.currentTimeMillis();
+		QuestBoard.refresh(helper.getLevel(), village);
+		helper.assertValueEqual(village.quests.size(), QuestBoard.OFFERS, "fresh offers");
+		Set<QuestTemplate.Category> categories = new HashSet<>();
+		Set<String> templates = new HashSet<>();
+		for (Quest quest : village.quests) {
+			QuestTemplate template = quest.template();
+			categories.add(template.category());
+			helper.assertTrue(templates.add(template.id()), "no quest twice");
+			helper.assertValueEqual(template.minLevel(), 1, "a level 1 Village only gets level 1 quests: " + template.id());
+			helper.assertFalse(quest.started(), "offers start untouched");
+		}
+		helper.assertTrue(categories.size() >= QuestBoard.MIN_CATEGORIES, "at least 4 categories, got " + categories);
+		helper.assertTrue(village.nextRefresh >= before + QuestBoard.REFRESH_MILLIS, "the next refresh is an hour away");
+
+		// Untouched quests rotate out at the refresh; started ones stay.
+		Quest kept = village.quests.getFirst();
+		kept.progress = 1;
+		QuestBoard.refresh(helper.getLevel(), village);
+		helper.assertTrue(village.quests.contains(kept), "a started quest stays");
+		helper.assertValueEqual(village.quests.size(), QuestBoard.OFFERS + 1, "plus six fresh offers");
+
+		// A level 3 Village always gets a Nether quest, since level 4 needs them.
+		Village nether = village(helper, 3);
+		for (int i = 0; i < 5; i++) {
+			QuestBoard.refresh(helper.getLevel(), nether);
+			helper.assertTrue(nether.quests.stream().anyMatch(q -> "nether".equals(q.template().dimension())), "a Nether quest on the board");
+		}
+		VillageData.get(helper.getLevel().getServer()).remove(village.id);
+		VillageData.get(helper.getLevel().getServer()).remove(nether.id);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void handInPaysAsYouGoAndTheBonusAtTheEnd(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Village village = village(helper, 1);
+		Quest logs = quest(village, "logs");
+		ServerPlayer alice = helper.makeMockServerPlayerInLevel();
+		alice.getInventory().add(new ItemStack(Items.OAK_LOG, 32));
+		alice.getInventory().add(new ItemStack(Items.DIRT, 10));
+
+		helper.assertValueEqual(QuestBoard.handInAvailable(alice, logs), 32, "Alice can hand in 32 logs");
+		helper.assertValueEqual(QuestBoard.handIn(level, village, logs, alice), 32, "hands in 32");
+		helper.assertValueEqual(logs.progress, 32, "progress");
+		helper.assertValueEqual(emeralds(alice), 1, "contribution pay: half the pool for half the work (3 * 32/64, rounded down)");
+		helper.assertTrue(alice.getInventory().countItem(Items.DIRT) == 10, "other items are left alone");
+
+		alice.getInventory().add(new ItemStack(Items.BIRCH_LOG, 40));
+		helper.assertValueEqual(QuestBoard.handIn(level, village, logs, alice), 32, "only what's still needed is taken");
+		helper.assertValueEqual(alice.getInventory().countItem(Items.BIRCH_LOG), 8, "the rest stays in the inventory");
+		helper.assertFalse(village.quests.contains(logs), "a finished quest leaves the board");
+		helper.assertValueEqual(village.questsAtLevel, 1, "and counts toward the next level");
+		helper.assertValueEqual(emeralds(alice), 6, "all 6 Emeralds: 3 as she contributed, 3 as the bonus");
+		helper.assertValueEqual(village.questStanding.get(alice.getUUID()), 6, "standing from quests equals the Emeralds earned");
+
+		// Splitting: two players, half each.
+		Quest wheat = quest(village, "wheat");
+		ServerPlayer carol = helper.makeMockServerPlayerInLevel();
+		UUID dave = UUID.randomUUID();
+		carol.getInventory().add(new ItemStack(Items.WHEAT, 16));
+		QuestBoard.handIn(level, village, wheat, carol);
+		wheat.contributions.put(dave, 16);
+		wheat.progress += 15;
+		carol.getInventory().add(new ItemStack(Items.WHEAT, 1));
+		QuestBoard.handIn(level, village, wheat, carol);
+		int carolTotal = emeralds(carol);
+		int daveOwed = village.owedEmeralds.getOrDefault(dave, 0);
+		helper.assertTrue(carolTotal > 0 && daveOwed > 0, "both are paid");
+		helper.assertTrue(carolTotal + daveOwed <= 4, "never more than the quest's Emeralds");
+
+		// Owed bonuses are paid at the next Steward visit.
+		ServerPlayer erin = helper.makeMockServerPlayerInLevel();
+		village.owedEmeralds.put(erin.getUUID(), 5);
+		helper.assertValueEqual(QuestBoard.collectOwed(level.getServer(), village, erin), 5, "owed Emeralds are collected");
+		helper.assertValueEqual(emeralds(erin), 5, "into the inventory");
+		helper.assertFalse(village.owedEmeralds.containsKey(erin.getUUID()), "and cleared");
+
+		VillageData.get(level.getServer()).remove(village.id);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void onlySixInProgressAndDroppingFreesASlot(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Village village = village(helper, 1);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		String[] ids = {"logs", "cobblestone", "wheat", "wool", "bones", "string"};
+		Quest first = null;
+		for (String id : ids) {
+			Quest quest = quest(village, id);
+			quest.progress = 1;
+			if (first == null) {
+				first = quest;
+			}
+		}
+		Quest seventh = quest(village, "carrots");
+		player.getInventory().add(new ItemStack(Items.CARROT, 5));
+		helper.assertFalse(QuestBoard.canContribute(village, seventh), "a seventh quest can't start");
+		helper.assertValueEqual(QuestBoard.handIn(level, village, seventh, player), 0, "so nothing is handed in");
+		helper.assertTrue(QuestBoard.canContribute(village, first), "started quests still take contributions");
+
+		QuestBoard.abandon(level, village, first, player);
+		helper.assertFalse(village.quests.contains(first), "a dropped quest leaves the board");
+		helper.assertValueEqual(village.questsAtLevel, 0, "and doesn't count toward the level");
+		helper.assertValueEqual(QuestBoard.handIn(level, village, seventh, player), 5, "now the seventh can start");
+		VillageData.get(level.getServer()).remove(village.id);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void killsBreedingAndVisitsCount(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Village village = village(helper, 3);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+
+		// Kills near the Village count; far away they don't.
+		Quest zombies = quest(village, "zombies");
+		Zombie near = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+		QuestBoard.onKill(level, near, player);
+		helper.assertValueEqual(zombies.progress, 1, "a zombie killed near the Village");
+		Zombie far = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+		far.setPos(far.getX() + 500, far.getY(), far.getZ());
+		QuestBoard.onKill(level, far, player);
+		helper.assertValueEqual(zombies.progress, 1, "one killed 500 blocks away doesn't count");
+		Quest blazes = quest(village, "blazes");
+		QuestBoard.onKill(level, near, player);
+		helper.assertValueEqual(blazes.progress, 0, "a zombie isn't a blaze");
+		near.discard();
+		far.discard();
+
+		// Breeding.
+		Quest cows = quest(village, "cows");
+		var calf = helper.spawn(EntityTypes.COW, new BlockPos(3, 1, 3));
+		QuestBoard.onBreed(level, calf, player);
+		helper.assertValueEqual(cows.progress, 1, "a calf bred");
+		calf.discard();
+
+		// Visits: biomes and structures, by tag or id.
+		var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
+		QuestTemplate desert = QuestTemplates.get("desert");
+		helper.assertTrue(desert.matchesBiome(biomes.getOrThrow(Biomes.DESERT)), "the desert counts as a desert");
+		helper.assertFalse(desert.matchesBiome(biomes.getOrThrow(Biomes.PLAINS)), "the plains don't");
+		helper.assertTrue(QuestTemplates.get("badlands").matchesBiome(biomes.getOrThrow(Biomes.ERODED_BADLANDS)), "eroded badlands are badlands (by tag)");
+		var structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		helper.assertTrue(QuestTemplates.get("shipwreck").matchesStructure(structures.getOrThrow(BuiltinStructures.SHIPWRECK_BEACHED)), "a beached shipwreck is a shipwreck");
+		helper.assertTrue(QuestTemplates.get("fortress").matchesStructure(structures.getOrThrow(BuiltinStructures.FORTRESS)), "a fortress");
+		helper.assertFalse(QuestTemplates.get("fortress").matchesStructure(structures.getOrThrow(BuiltinStructures.STRONGHOLD)), "a stronghold isn't a fortress");
+
+		// Brewing: any brewed potion, but not water or the base potions.
+		QuestTemplate brew = QuestTemplates.get("brewed_potions");
+		helper.assertTrue(brew.matchesItem(PotionContents.createItemStack(Items.POTION, Potions.HEALING)), "a Potion of Healing");
+		helper.assertTrue(brew.matchesItem(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.SWIFTNESS)), "a splash potion");
+		helper.assertFalse(brew.matchesItem(PotionContents.createItemStack(Items.POTION, Potions.WATER)), "not a water bottle");
+		helper.assertFalse(brew.matchesItem(PotionContents.createItemStack(Items.POTION, Potions.AWKWARD)), "not an Awkward Potion");
+
+		// Nether quests count toward the Nether level.
+		Quest nether = quest(village, "glowstone");
+		player.getInventory().add(new ItemStack(Items.GLOWSTONE_DUST, 16));
+		QuestBoard.handIn(level, village, nether, player);
+		helper.assertValueEqual(village.dimensionQuestsAtLevel, 1, "a Nether quest counts for level 4");
+		Quest overworld = quest(village, "logs");
+		player.getInventory().add(new ItemStack(Items.OAK_LOG, 64));
+		QuestBoard.handIn(level, village, overworld, player);
+		helper.assertValueEqual(village.dimensionQuestsAtLevel, 1, "an overworld quest doesn't");
+		helper.assertValueEqual(village.questsAtLevel, 2, "but both count as quests");
+
+		VillageData.get(level.getServer()).remove(village.id);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void everyTemplateIsValid(GameTestHelper helper) {
+		Set<QuestTemplate.Category> level1 = new HashSet<>();
+		for (QuestTemplate template : QuestTemplates.all()) {
+			helper.assertTrue(template.amount() > 0 && template.emeralds() >= 2, "amount and pay: " + template.id());
+			switch (template.kind()) {
+				case HAND_IN -> helper.assertFalse(template.icon().isEmpty(), "hand-in item exists: " + template.id());
+				case KILL, BREED -> helper.assertTrue(template.entityType() != null, "entity exists: " + template.id());
+				default -> {
+				}
+			}
+			if (template.minLevel() == 1) {
+				level1.add(template.category());
+			}
+			helper.assertFalse(template.target().contains("_ore") || template.target().contains("raw_"), "never asks for ores: " + template.id());
+		}
+		helper.assertValueEqual(level1.size(), QuestTemplate.Category.values().length, "level 1 has every category");
+		helper.succeed();
+	}
+}
