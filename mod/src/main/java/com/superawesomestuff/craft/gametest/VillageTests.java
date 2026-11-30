@@ -3,6 +3,7 @@ package com.superawesomestuff.craft.gametest;
 import com.google.gson.JsonObject;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.village.ClearVillageBellRecipe;
+import com.superawesomestuff.craft.village.LevelUps;
 import com.superawesomestuff.craft.village.MarkedBells;
 import com.superawesomestuff.craft.village.StewardScreenSync;
 import com.superawesomestuff.craft.village.Stewards;
@@ -14,6 +15,8 @@ import com.superawesomestuff.craft.village.VillageMembers;
 import com.superawesomestuff.craft.village.VillageTrades;
 import com.superawesomestuff.craft.village.Villages;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -26,6 +29,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -101,6 +105,7 @@ public class VillageTests {
 		Villager steward = helper.spawn(EntityTypes.VILLAGER, new BlockPos(2, 1, 2));
 		AtomicReference<Village> villageA = new AtomicReference<>();
 		AtomicReference<Village> villageB = new AtomicReference<>();
+		List<Villager> workers = new java.util.ArrayList<>();
 
 		helper.startSequence()
 			// An unemployed adult near a bell with no Steward takes it, and a new Village starts.
@@ -221,6 +226,60 @@ public class VillageTests {
 				helper.assertValueEqual(VillageTrades.displayLevel(smith), 1, "a level 1 Village again");
 				helper.assertTrue(smith.getOffers().size() <= levelOneOffers, "only level 1 trades are left");
 				smith.discard();
+			})
+			// Levelling up: requirements, then a vanilla raid at Raid Omen N-1.
+			.thenExecute(() -> {
+				Village village = villageA.get();
+				var professions = List.of(VillagerProfession.TOOLSMITH, VillagerProfession.ARMORER, VillagerProfession.FARMER,
+					VillagerProfession.TOOLSMITH, VillagerProfession.ARMORER);
+				for (int i = 0; i < professions.size(); i++) {
+					Villager worker = villagerWith(helper, new BlockPos(2 + i, 1, 4),
+						GlobalPos.of(level.dimension(), bellAbs.offset(3 + i, 0, 6)), GlobalPos.of(level.dimension(), bellAbs.offset(3 + i, 0, 8)));
+					worker.setVillagerData(worker.getVillagerData().withProfession(level.registryAccess(), professions.get(i)));
+					workers.add(worker);
+				}
+				var census = VillageMembers.census(level, village);
+				helper.assertValueEqual(census.withBedAndJob(), 5, "5 Villagers with a bed and a job");
+				helper.assertValueEqual(census.jobs(), 3, "3 different jobs");
+				helper.assertFalse(LevelUps.ready(village, census), "not ready without 5 quests");
+				ServerPlayer starter = helper.makeMockServerPlayerInLevel();
+				helper.assertValueEqual(LevelUps.start(level, village, starter), LevelUps.Start.NOT_READY, "can't start yet");
+				village.questsAtLevel = 5;
+				helper.assertTrue(LevelUps.ready(village, VillageMembers.census(level, village)), "ready with 5 quests");
+				helper.assertValueEqual(StewardScreenSync.build(level, steward).ready(), true, "the Steward's screen offers the level-up");
+
+				helper.assertValueEqual(LevelUps.start(level, village, starter), LevelUps.Start.STARTED, "the level-up starts");
+				var raid = LevelUps.raidOf(level, village);
+				helper.assertTrue(raid != null, "a vanilla raid begins");
+				helper.assertValueEqual(raid.getRaidOmenLevel(), 1, "at Raid Omen I for level 2");
+				helper.assertValueEqual(LevelUps.start(level, village, starter), LevelUps.Start.RAID_UNDER_WAY, "only one at a time");
+				helper.assertTrue(StewardScreenSync.build(level, steward).raidActive(), "the screen shows the raid");
+				// Losing (or the raid stopping) keeps everything.
+				raid.stop();
+			})
+			.thenWaitUntil(() -> helper.assertValueEqual(villageA.get().raidId, 0, "the lost raid is noticed"))
+			.thenExecute(() -> {
+				Village village = villageA.get();
+				helper.assertValueEqual(village.level, 1, "a lost raid doesn't level up");
+				helper.assertValueEqual(village.questsAtLevel, 5, "and keeps the quests counted");
+
+				// Winning: the next level, quests reset, Heroes get raid standing, new quests unlock.
+				UUID hero = UUID.randomUUID();
+				LevelUps.win(level.getServer(), village, Set.of(hero));
+				helper.assertValueEqual(village.level, 2, "a won raid levels up");
+				helper.assertValueEqual(village.questsAtLevel, 0, "quests count again from zero");
+				helper.assertValueEqual(village.raidStanding.get(hero), LevelUps.RAID_STANDING_PER_LEVEL * 2, "Heroes get raid standing");
+				helper.assertFalse(village.quests.isEmpty(), "the board refreshes for the new level");
+				helper.assertValueEqual(StewardScreenSync.build(level, steward).needVillagers(), 10, "level 3 needs 10 Villagers");
+
+				// Workers in a level 2 Village trade at level 2.
+				Villager worker = workers.getFirst();
+				VillageMembers.clearCache();
+				VillageTrades.sync(level, worker);
+				helper.assertValueEqual(VillageTrades.displayLevel(worker), 2, "Villagers trade at the new level");
+				workers.forEach(Villager::discard);
+				village.level = 1;
+				village.quests.clear();
 			})
 			// Breaking the bell keeps the mark on the item, and the item can't be lost.
 			.thenExecute(() -> level.destroyBlock(bellAbs, true))

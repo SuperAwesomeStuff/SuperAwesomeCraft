@@ -31,6 +31,7 @@ public class StewardScreen extends Screen {
 	private static final int LIST_Y = 46;
 	private static final int VISIBLE_ROWS = 6;
 	private static final int BUTTON_W = 50;
+	private static final int LEVEL_UP_W = 140;
 
 	/** Remembered between openings, so pressing a button (which reopens the screen with fresh data) keeps your place. */
 	private static int lastSteward = -1;
@@ -145,6 +146,16 @@ public class StewardScreen extends Screen {
 				graphics.text(this.font, line.text(), x + 12, lineY, line.color(), false);
 				lineY += LINE;
 			}
+			if (this.info.raidActive()) {
+				graphics.text(this.font, Component.translatable("superawesomecraft.steward.raid_active"), x + 12, y + HEIGHT - 26, TODO, false);
+			} else if (this.info.needVillagers() > 0) {
+				int bx = x + (WIDTH - LEVEL_UP_W) / 2;
+				int by = y + HEIGHT - 28;
+				this.button(graphics, bx, by, LEVEL_UP_W, Component.translatable("superawesomecraft.steward.start_level_up"), this.info.ready(), mouseX, mouseY);
+				if (this.info.ready() && hovering(mouseX, mouseY, bx, by, LEVEL_UP_W)) {
+					graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.start_hint", this.info.level() + 1), mouseX, mouseY);
+				}
+			}
 		}
 	}
 
@@ -218,6 +229,11 @@ public class StewardScreen extends Screen {
 		}
 		if (hovering(mx, my, x + WIDTH - 68, y + 7, 60)) {
 			this.onQuests = true;
+			return true;
+		}
+		if (!this.onQuests && this.info.ready() && !this.info.raidActive()
+			&& hovering(mx, my, x + (WIDTH - LEVEL_UP_W) / 2, y + HEIGHT - 28, LEVEL_UP_W)) {
+			this.send(StewardScreenSync.Action.START_LEVEL_UP, 0);
 			return true;
 		}
 		if (this.onQuests) {

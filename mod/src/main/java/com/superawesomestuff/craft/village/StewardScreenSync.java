@@ -62,7 +62,7 @@ public final class StewardScreenSync {
 	public record Payload(
 		int steward, String name, int level, int members, int withBedAndJob, int jobs, int questsAtLevel, int dimensionQuestsAtLevel,
 		int needVillagers, int needJobs, int needQuests, int needDimensionQuests, String dimension, int raidOmen,
-		List<QuestView> quests, int inProgress, long refreshSeconds
+		List<QuestView> quests, int inProgress, long refreshSeconds, boolean ready, boolean raidActive
 	) implements CustomPacketPayload {
 		public static final Type<Payload> TYPE = new Type<>(SuperAwesomeCraft.id("steward"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = new StreamCodec<>() {
@@ -79,8 +79,10 @@ public final class StewardScreenSync {
 				List<QuestView> quests = QuestView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
 				int inProgress = ByteBufCodecs.VAR_INT.decode(buf);
 				long refresh = ByteBufCodecs.VAR_LONG.decode(buf);
+				boolean ready = buf.readBoolean();
+				boolean raidActive = buf.readBoolean();
 				return new Payload(steward, name, n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], dimension, raidOmen,
-					quests, inProgress, refresh);
+					quests, inProgress, refresh, ready, raidActive);
 			}
 
 			@Override
@@ -96,6 +98,8 @@ public final class StewardScreenSync {
 				QuestView.CODEC.apply(ByteBufCodecs.list()).encode(buf, p.quests);
 				ByteBufCodecs.VAR_INT.encode(buf, p.inProgress);
 				ByteBufCodecs.VAR_LONG.encode(buf, p.refreshSeconds);
+				buf.writeBoolean(p.ready);
+				buf.writeBoolean(p.raidActive);
 			}
 		};
 
@@ -109,6 +113,7 @@ public final class StewardScreenSync {
 	public record Action(int steward, int action, int quest) implements CustomPacketPayload {
 		public static final int HAND_IN = 1;
 		public static final int ABANDON = 2;
+		public static final int START_LEVEL_UP = 3;
 		public static final Type<Action> TYPE = new Type<>(SuperAwesomeCraft.id("steward_action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, Action::steward,
@@ -157,6 +162,14 @@ public final class StewardScreenSync {
 		if (village == null) {
 			return;
 		}
+		if (action.action == Action.START_LEVEL_UP) {
+			LevelUps.Start result = LevelUps.start(level, village, player);
+			if (result != LevelUps.Start.STARTED) {
+				player.sendOverlayMessage(Component.translatable("superawesomecraft.village.level_up_" + result.name().toLowerCase()));
+			}
+			open(player, level, steward);
+			return;
+		}
 		Quest quest = QuestBoard.find(village, action.quest);
 		if (quest != null) {
 			if (action.action == Action.HAND_IN) {
@@ -175,7 +188,7 @@ public final class StewardScreenSync {
 	public static Payload build(ServerLevel level, Villager steward, ServerPlayer viewer) {
 		Village village = VillageMembers.villageOf(level, steward);
 		if (village == null) {
-			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0);
+			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false);
 		}
 		VillageMembers.Census census = VillageMembers.census(level, village);
 		Prosperity.Requirement next = Prosperity.next(village.level);
@@ -193,12 +206,14 @@ public final class StewardScreenSync {
 		}
 		long refresh = Math.max(0, (village.nextRefresh - QuestBoard.clock.getAsLong()) / 1000);
 		int inProgress = QuestBoard.inProgress(village);
+		boolean ready = LevelUps.ready(village, census);
+		boolean raidActive = village.raidId > 0;
 		if (next == null) {
 			return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(), census.jobs(),
-				village.questsAtLevel, village.dimensionQuestsAtLevel, 0, 0, 0, 0, "", 0, quests, inProgress, refresh);
+				village.questsAtLevel, village.dimensionQuestsAtLevel, 0, 0, 0, 0, "", 0, quests, inProgress, refresh, false, raidActive);
 		}
 		return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(), census.jobs(),
 			village.questsAtLevel, village.dimensionQuestsAtLevel, next.villagers(), next.jobs(), next.quests(), next.dimensionQuests(),
-			next.dimension() == null ? "" : next.dimension(), next.raidOmen(), quests, inProgress, refresh);
+			next.dimension() == null ? "" : next.dimension(), next.raidOmen(), quests, inProgress, refresh, ready, raidActive);
 	}
 }

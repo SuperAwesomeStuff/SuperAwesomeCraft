@@ -45,6 +45,7 @@ public class SuperAwesomeCraft implements ModInitializer {
 		StewardScreenSync.init();
 		VillageTrades.init();
 		com.superawesomestuff.craft.village.quest.QuestBoard.init();
+		com.superawesomestuff.craft.village.LevelUps.init();
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> VillageMembers.clearCache());
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("material_repair"), MaterialRepairRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("clear_village_bell"), ClearVillageBellRecipe.SERIALIZER);

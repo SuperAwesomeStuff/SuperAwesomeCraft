@@ -16,6 +16,7 @@
 		"MarkedBellVoidMixin",
 		"NoTradeProgressBarMixin",
 		"PlayerMixin",
+		"RaidAccessor",
 		"RandomChanceMixin",
 		"RandomChanceWithEnchantedBonusMixin",
 		"RandomEnchantingMixin",

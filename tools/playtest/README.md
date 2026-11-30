@@ -31,8 +31,10 @@ Vanilla stats can't see what was enchanted, what it cost, or when gear hit 0, so
 | `quest_contribution` | a player hands in items, or a kill, breed or visit counts toward a quest | `village`, `quest` (template id), `category`, `amount`, `emeralds` (contribution pay) |
 | `quest_completed` | a quest finishes | `village`, `quest`, `category`, `bonus`, `split` (player UUID → bonus Emeralds) |
 | `quest_abandoned` | a player drops a quest | `village`, `quest`, `progress`, `amount` |
+| `level_up_started` | a player starts a Village's level-up raid | the Village fields, `to_level`, `raid_omen` |
+| `raid_won`, `raid_lost` | a level-up raid ends | the Village fields (`level` is the new level after a win), `heroes` (wins) |
 
-Every line also has `t` (milliseconds since 1970), and `player` (UUID) and `name` unless no player caused it (`village_created`, `village_moved`, `steward_assigned`, `quest_completed`). An item is `id`, `ench`, `stored` (books), `damage`, `max_damage`, `slots_used`, `slots`, `upgrades`, and `maxed` when every slot is used and every enchantment is at its top level. `cost` entries are `{item, count}`, with `#tag` for tag costs; `creative: true` marks events by creative players, who pay nothing. Counters: `excavating_blocks`, `harvesting_blocks`, `felling_logs`, `harvesting_replants`, `harvesting_tilled`, `smelting_items`, `magnetism_items`, `beheading_heads`, `bulwark_disarms`.
+Every line also has `t` (milliseconds since 1970), and `player` (UUID) and `name` unless no player caused it (`village_created`, `village_moved`, `steward_assigned`, `quest_completed`, `raid_won`, `raid_lost`). An item is `id`, `ench`, `stored` (books), `damage`, `max_damage`, `slots_used`, `slots`, `upgrades`, and `maxed` when every slot is used and every enchantment is at its top level. `cost` entries are `{item, count}`, with `#tag` for tag costs; `creative: true` marks events by creative players, who pay nothing. Counters: `excavating_blocks`, `harvesting_blocks`, `felling_logs`, `harvesting_replants`, `harvesting_tilled`, `smelting_items`, `magnetism_items`, `beheading_heads`, `bulwark_disarms`.
 
 New systems record through `PlaytestLog.event` (one-off actions) and `PlaytestLog.count` (frequent ones); add them to this table.
 
