@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
@@ -137,6 +139,33 @@ public final class VillageMembers {
 			}
 		}
 		return best;
+	}
+
+	/** How long (in ticks) a Villager's Village is remembered before it's worked out again. */
+	private static final int CACHE_TICKS = 200;
+	private record Cached(@Nullable UUID village, long tick) {
+	}
+	private static final Map<UUID, Cached> CACHE = new ConcurrentHashMap<>();
+
+	/**
+	 * {@link #villageOf}, remembered for a few seconds so frequent checks (every Villager's trades) stay cheap. A
+	 * Village changing level shows up at most {@link #CACHE_TICKS} later.
+	 */
+	public static @Nullable Village cachedVillageOf(ServerLevel level, Villager villager) {
+		long now = level.getGameTime();
+		VillageData data = VillageData.get(level.getServer());
+		Cached cached = CACHE.get(villager.getUUID());
+		if (cached != null && now - cached.tick() < CACHE_TICKS && now >= cached.tick()) {
+			return cached.village() == null ? null : data.get(cached.village());
+		}
+		Village village = villageOf(level, villager);
+		CACHE.put(villager.getUUID(), new Cached(village == null ? null : village.id, now));
+		return village;
+	}
+
+	/** Forgets every remembered Village, for example when the server stops or a Village changes. */
+	public static void clearCache() {
+		CACHE.clear();
 	}
 
 	/** A Village other than {@code except} whose reach covers {@code pos}, or null. */

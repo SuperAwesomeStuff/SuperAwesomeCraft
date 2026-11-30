@@ -3,14 +3,17 @@
 	"package": "com.superawesomestuff.craft.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"AbstractVillagerInvoker",
 		"AnvilMenuMixin",
 		"BulwarkMixin",
 		"ClearedBellMixin",
 		"EnchantingTableBlockMixin",
 		"EnchantmentHelperMixin",
 		"ExcavatingSpeedMixin",
+		"FixedPriceOfferMixin",
 		"ItemStackMixin",
 		"MarkedBellVoidMixin",
+		"NoTradeProgressBarMixin",
 		"PlayerMixin",
 		"RandomChanceMixin",
 		"RandomChanceWithEnchantedBonusMixin",
@@ -18,7 +21,8 @@
 		"RepairRecordMixin",
 		"ServerLevelMixin",
 		"StewardVillagerMixin",
-		"VillagerTradeMixin"
+		"VillagerTradeMixin",
+		"VillagerTradesMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

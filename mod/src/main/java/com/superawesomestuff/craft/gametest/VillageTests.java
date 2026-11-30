@@ -11,6 +11,7 @@ import com.superawesomestuff.craft.village.VillageComponents;
 import com.superawesomestuff.craft.village.VillageData;
 import com.superawesomestuff.craft.village.VillageMark;
 import com.superawesomestuff.craft.village.VillageMembers;
+import com.superawesomestuff.craft.village.VillageTrades;
 import com.superawesomestuff.craft.village.Villages;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -25,6 +26,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -34,6 +39,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -163,6 +169,58 @@ public class VillageTests {
 				helper.assertTrue(VillageMembers.members(level, villageB.get()).contains(both), "he's B's");
 				helper.assertTrue(VillageMembers.villageOf(level, both) == villageB.get(), "villageOf agrees");
 				both.discard();
+			})
+			// Villagers trade at their Village's level, with fixed prices and no trading XP.
+			.thenExecute(() -> {
+				Village village = villageA.get();
+				Villager smith = villagerWith(helper, new BlockPos(3, 1, 3),
+					GlobalPos.of(level.dimension(), bellAbs.offset(10, 0, 0)), GlobalPos.of(level.dimension(), bellAbs.offset(20, 0, 0)));
+				VillageTrades.sync(level, smith);
+				int levelOneOffers = smith.getOffers().size();
+				helper.assertTrue(levelOneOffers > 0, "a level 1 Village's Toolsmith has trades");
+				helper.assertValueEqual(VillageTrades.displayLevel(smith), 1, "and shows level 1");
+
+				village.level = 3;
+				VillageMembers.clearCache();
+				VillageTrades.sync(level, smith);
+				helper.assertTrue(smith.getOffers().size() > levelOneOffers, "at Village level 3 he offers more");
+				helper.assertValueEqual(VillageTrades.displayLevel(smith), 3, "and shows level 3");
+				helper.assertValueEqual(smith.getVillagerData().level(), 1, "his own level stays vanilla's");
+
+				// No trading XP levels.
+				MerchantOffer first = smith.getOffers().getFirst();
+				smith.setVillagerXp(10_000);
+				smith.notifyTrade(first);
+				helper.assertValueEqual(smith.getVillagerData().level(), 1, "trading never levels him up");
+
+				// Fixed prices: gossip (including curing) and Hero of the Village don't change them, nor does demand.
+				Player buyer = helper.makeMockPlayer(GameType.SURVIVAL);
+				// The dearest offer, so a discount would show (a 1-Emerald price can't go lower).
+				MerchantOffer dearest = smith.getOffers().stream().max(java.util.Comparator.comparingInt(o -> o.getBaseCostA().getCount())).orElseThrow();
+				int base = dearest.getBaseCostA().getCount();
+				helper.assertTrue(base >= 4, "an offer dear enough to show a discount");
+				smith.getGossips().add(buyer.getUUID(), GossipType.MAJOR_POSITIVE, 20);
+				buyer.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, 1200, 4));
+				smith.mobInteract(buyer, InteractionHand.MAIN_HAND);
+				helper.assertTrue(smith.getTradingPlayer() == buyer, "trading started, so vanilla's price update ran");
+				helper.assertTrue(smith.getPlayerReputation(buyer) > 0, "the buyer has good gossip");
+				// Checked while trading: vanilla clears special prices when trading stops.
+				helper.assertValueEqual(dearest.getCostA().getCount(), base, "no discount from gossip, curing or Hero of the Village");
+				smith.setTradingPlayer(null);
+				for (int i = 0; i < dearest.getMaxUses(); i++) {
+					dearest.increaseUses();
+				}
+				dearest.updateDemand();
+				helper.assertValueEqual(dearest.getDemand(), 0, "demand never builds up");
+				helper.assertValueEqual(dearest.getCostA().getCount(), base, "so heavy trading doesn't raise the price");
+
+				// Back to level 1: the higher trades go.
+				village.level = 1;
+				VillageMembers.clearCache();
+				VillageTrades.sync(level, smith);
+				helper.assertValueEqual(VillageTrades.displayLevel(smith), 1, "a level 1 Village again");
+				helper.assertTrue(smith.getOffers().size() <= levelOneOffers, "only level 1 trades are left");
+				smith.discard();
 			})
 			// Breaking the bell keeps the mark on the item, and the item can't be lost.
 			.thenExecute(() -> level.destroyBlock(bellAbs, true))

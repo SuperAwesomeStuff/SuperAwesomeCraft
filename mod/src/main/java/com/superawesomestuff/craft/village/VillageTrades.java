@@ -1,0 +1,133 @@
+package com.superawesomestuff.craft.village;
+
+import com.mojang.serialization.Codec;
+import com.superawesomestuff.craft.SuperAwesomeCraft;
+import com.superawesomestuff.craft.mixin.AbstractVillagerInvoker;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.item.trading.TradeSet;
+
+/**
+ * Villagers trade at their Village's level (docs/season-1/villages/README.md#prosperity and #trades): every Villager in
+ * a Village offers the trades of every level up to the Village's, and a Villager with no Village offers level 1 trades.
+ * There's no trading XP and no per-Villager levelling.
+ *
+ * <p>The Villager's own level stays vanilla's (normally 1), so vanilla's job rules still apply; only the offers and the
+ * level shown on the trade screen follow the Village. Prices are fixed: demand, gossip, curing and Hero of the Village
+ * don't move them. Standing discounts and crowding plug into {@link #updatePrices} later.
+ */
+public final class VillageTrades {
+	/** The highest level whose trades a Villager's offers currently include. */
+	public static final AttachmentType<Integer> OFFERS_LEVEL = AttachmentRegistry.create(SuperAwesomeCraft.id("offers_level"),
+		builder -> builder.persistent(Codec.INT).copyOnDeath());
+	/** How often (in ticks) each Villager checks its Village's level. */
+	private static final int SYNC_INTERVAL = 200;
+
+	private VillageTrades() {
+	}
+
+	public static void init() {
+		// Bring a Villager's trades up to date the moment someone tries to trade, not just on the next check.
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (entity instanceof Villager villager && level instanceof ServerLevel serverLevel && !Stewards.isSteward(villager)) {
+				sync(serverLevel, villager);
+			}
+			return InteractionResult.PASS;
+		});
+	}
+
+	/** Called every server tick for each Villager. */
+	public static void tick(ServerLevel level, Villager villager) {
+		if ((villager.tickCount + villager.getId()) % SYNC_INTERVAL == 0) {
+			sync(level, villager);
+		}
+	}
+
+	/** Whether a Villager trades at all: not unemployed, a Nitwit or a Steward. */
+	public static boolean trades(Villager villager) {
+		Holder<VillagerProfession> profession = villager.getVillagerData().profession();
+		return !profession.is(VillagerProfession.NONE) && !profession.is(VillagerProfession.NITWIT) && !Stewards.isSteward(villager);
+	}
+
+	/** The level a Villager trades at: its Village's, or 1 with no Village. */
+	public static int tradeLevel(ServerLevel level, Villager villager) {
+		Village village = VillageMembers.cachedVillageOf(level, villager);
+		return village == null ? 1 : village.level;
+	}
+
+	/** Makes a Villager's offers match its Village's level. Adds the missing levels' trades, or rebuilds when the level fell. */
+	public static void sync(ServerLevel level, Villager villager) {
+		if (!trades(villager)) {
+			return;
+		}
+		int target = tradeLevel(level, villager);
+		Integer recorded = villager.getAttached(OFFERS_LEVEL);
+		int built = recorded != null ? recorded : villager.getVillagerData().level();
+		if (built == target) {
+			return;
+		}
+		VillagerProfession profession = villager.getVillagerData().profession().value();
+		MerchantOffers offers;
+		int from;
+		if (target > built) {
+			offers = villager.getOffers();
+			from = built + 1;
+		} else {
+			offers = new MerchantOffers();
+			from = 1;
+		}
+		for (int tradeLevel = from; tradeLevel <= target; tradeLevel++) {
+			ResourceKey<TradeSet> set = profession.getTrades(tradeLevel);
+			if (set != null) {
+				((AbstractVillagerInvoker) villager).superawesomecraft$addOffersFromTradeSet(level, offers, set);
+			}
+		}
+		villager.setOffers(offers);
+		villager.setAttached(OFFERS_LEVEL, target);
+		Player trading = villager.getTradingPlayer();
+		if (trading != null) {
+			updatePrices(villager, trading);
+		}
+	}
+
+	/** Records that vanilla just built a Villager's offers for its own level (a new Villager, or a new job). */
+	public static void vanillaBuiltOffers(Villager villager) {
+		villager.setAttached(OFFERS_LEVEL, villager.getVillagerData().level());
+	}
+
+	/** The level the trade screen shows. */
+	public static int displayLevel(Villager villager) {
+		Integer recorded = villager.getAttached(OFFERS_LEVEL);
+		return recorded != null ? recorded : villager.getVillagerData().level();
+	}
+
+	/**
+	 * Replaces vanilla's price update: prices are fixed, so every special price is cleared. Sends the offers to the
+	 * trading player if there is one.
+	 */
+	public static void updatePrices(Villager villager, Player player) {
+		MerchantOffers offers = villager.getOffers();
+		for (MerchantOffer offer : offers) {
+			offer.resetSpecialPriceDiff();
+		}
+		Player trading = villager.getTradingPlayer();
+		if (trading != null && !offers.isEmpty()) {
+			if (trading.containerMenu instanceof MerchantMenu menu) {
+				menu.updateSellItem();
+			}
+			trading.sendMerchantOffers(trading.containerMenu.containerId, offers, displayLevel(villager), villager.getVillagerXp(), false,
+				villager.canRestock());
+		}
+	}
+}

@@ -14,6 +14,8 @@ import com.superawesomestuff.craft.village.MarkedBells;
 import com.superawesomestuff.craft.village.StewardScreenSync;
 import com.superawesomestuff.craft.village.Stewards;
 import com.superawesomestuff.craft.village.VillageComponents;
+import com.superawesomestuff.craft.village.VillageMembers;
+import com.superawesomestuff.craft.village.VillageTrades;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,6 +43,8 @@ public class SuperAwesomeCraft implements ModInitializer {
 		Stewards.init();
 		MarkedBells.init();
 		StewardScreenSync.init();
+		VillageTrades.init();
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> VillageMembers.clearCache());
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("material_repair"), MaterialRepairRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("clear_village_bell"), ClearVillageBellRecipe.SERIALIZER);
 		LOGGER.info("Super Awesome Craft loaded");
