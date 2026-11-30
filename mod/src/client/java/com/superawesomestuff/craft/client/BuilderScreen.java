@@ -6,6 +6,7 @@ import com.superawesomestuff.craft.village.build.BuilderScreenSync.Entry;
 import com.superawesomestuff.craft.village.build.BuilderScreenSync.Material;
 import com.superawesomestuff.craft.village.build.BuilderScreenSync.Status;
 import java.util.List;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -299,7 +300,8 @@ public class BuilderScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() != 0) {
+		// 26.3 numbers the left button 1, not 0.
+		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
 			return super.mouseClicked(event, doubleClick);
 		}
 		double mx = event.x();

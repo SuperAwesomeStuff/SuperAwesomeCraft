@@ -58,7 +58,7 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 				SlotEnchantingScreen screen = (SlotEnchantingScreen) client.gui.screen();
 				int left = (screen.width - 256) / 2;
 				int top = (screen.height - 222) / 2;
-				screen.mouseClicked(new MouseButtonEvent(left + 70, top + 12, new MouseButtonInfo(0, 0)), false);
+				screen.mouseClicked(new MouseButtonEvent(left + 70, top + 12, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
 			});
 			context.waitTicks(2);
 			context.takeScreenshot("enchanting-selected");
