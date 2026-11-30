@@ -142,5 +142,20 @@
   "superawesomecraft.village.level_up_not_ready": "The Village isn't ready for the next level yet.",
   "superawesomecraft.village.level_up_max_level": "This Village is at the top level.",
   "superawesomecraft.village.level_up_raid_under_way": "A raid is already under way.",
-  "superawesomecraft.village.level_up_no_raids_here": "Raids can't happen here (peaceful, or raids are turned off)."
+  "superawesomecraft.village.level_up_no_raids_here": "Raids can't happen here (peaceful, or raids are turned off).",
+  "superawesomecraft.steward.tab.you": "You",
+  "superawesomecraft.standing.title": "Your standing here: %s",
+  "superawesomecraft.standing.band_line": "%s: %s%% off this Village's trades",
+  "superawesomecraft.standing.next_band": "%s more for %s (%s%% off)",
+  "superawesomecraft.standing.top_band": "You're at the top band.",
+  "superawesomecraft.standing.from": "Where it comes from:",
+  "superawesomecraft.standing.quests": "Quests: %s (permanent)",
+  "superawesomecraft.standing.raids": "Winning raids: %s (permanent)",
+  "superawesomecraft.standing.presence": "Being here and fighting off mobs: %s (fades slowly)",
+  "superawesomecraft.standing.today": "Today from being here: %s / %s",
+  "superawesomecraft.standing.band.newcomer": "Newcomer",
+  "superawesomecraft.standing.band.friend": "Friend",
+  "superawesomecraft.standing.band.trusted": "Trusted",
+  "superawesomecraft.standing.band.hero": "Hero",
+  "superawesomecraft.standing.band_reached": "You're now a %2$s of %1$s: %3$s%% off its trades!"
 }

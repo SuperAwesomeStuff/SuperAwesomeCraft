@@ -33,6 +33,8 @@ Vanilla stats can't see what was enchanted, what it cost, or when gear hit 0, so
 | `quest_abandoned` | a player drops a quest | `village`, `quest`, `progress`, `amount` |
 | `level_up_started` | a player starts a Village's level-up raid | the Village fields, `to_level`, `raid_omen` |
 | `raid_won`, `raid_lost` | a level-up raid ends | the Village fields (`level` is the new level after a win), `heroes` (wins) |
+| `standing_gained` | standing from being in a Village or killing mobs near it (quest and raid standing are in their own events) | `village`, `source` (`time`, `kill`), `amount` |
+| `band_reached` | a player reaches a new discount band | `village`, `band` |
 
 Every line also has `t` (milliseconds since 1970), and `player` (UUID) and `name` unless no player caused it (`village_created`, `village_moved`, `steward_assigned`, `quest_completed`, `raid_won`, `raid_lost`). An item is `id`, `ench`, `stored` (books), `damage`, `max_damage`, `slots_used`, `slots`, `upgrades`, and `maxed` when every slot is used and every enchantment is at its top level. `cost` entries are `{item, count}`, with `#tag` for tag costs; `creative: true` marks events by creative players, who pay nothing. Counters: `excavating_blocks`, `harvesting_blocks`, `felling_logs`, `harvesting_replants`, `harvesting_tilled`, `smelting_items`, `magnetism_items`, `beheading_heads`, `bulwark_disarms`.
 

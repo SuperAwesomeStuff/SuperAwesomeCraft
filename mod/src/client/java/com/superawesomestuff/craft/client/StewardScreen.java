@@ -36,10 +36,12 @@ public class StewardScreen extends Screen {
 	/** Remembered between openings, so pressing a button (which reopens the screen with fresh data) keeps your place. */
 	private static int lastSteward = -1;
 	private static boolean lastOnQuests = false;
+	private static boolean lastOnYou = false;
 	private static int lastScroll = 0;
 
 	private final StewardScreenSync.Payload info;
 	private boolean onQuests;
+	private boolean onYou;
 	private int scroll;
 	/** The quest whose Drop button was clicked once; a second click drops it. */
 	private int confirmDrop = -1;
@@ -49,6 +51,7 @@ public class StewardScreen extends Screen {
 		this.info = info;
 		if (info.steward() == lastSteward) {
 			this.onQuests = lastOnQuests;
+			this.onYou = lastOnYou;
 			this.scroll = lastScroll;
 		}
 		lastSteward = info.steward();
@@ -136,9 +139,12 @@ public class StewardScreen extends Screen {
 		}
 		Component name = Component.literal(this.info.name());
 		graphics.text(this.font, name, x + 12, y + 10, TEXT, false);
-		this.button(graphics, x + WIDTH - 132, y + 7, 60, Component.translatable("superawesomecraft.steward.tab.village"), this.onQuests, mouseX, mouseY);
-		this.button(graphics, x + WIDTH - 68, y + 7, 60, Component.translatable("superawesomecraft.steward.tab.quests"), !this.onQuests, mouseX, mouseY);
-		if (this.onQuests) {
+		this.button(graphics, x + WIDTH - 172, y + 7, 54, Component.translatable("superawesomecraft.steward.tab.village"), this.onQuests || this.onYou, mouseX, mouseY);
+		this.button(graphics, x + WIDTH - 116, y + 7, 54, Component.translatable("superawesomecraft.steward.tab.quests"), !this.onQuests, mouseX, mouseY);
+		this.button(graphics, x + WIDTH - 60, y + 7, 52, Component.translatable("superawesomecraft.steward.tab.you"), !this.onYou, mouseX, mouseY);
+		if (this.onYou) {
+			this.extractYou(graphics, x, y);
+		} else if (this.onQuests) {
 			this.extractQuests(graphics, x, y, mouseX, mouseY);
 		} else {
 			int lineY = y + 32;
@@ -156,6 +162,37 @@ public class StewardScreen extends Screen {
 					graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.start_hint", this.info.level() + 1), mouseX, mouseY);
 				}
 			}
+		}
+	}
+
+	private static final String[] BANDS = {"newcomer", "friend", "trusted", "hero"};
+	private static final int[] BAND_FROM = {0, 20, 60, 150};
+	private static final int[] BAND_OFF = {0, 10, 20, 30};
+
+	private void extractYou(GuiGraphicsExtractor graphics, int x, int y) {
+		StewardScreenSync.Payload p = this.info;
+		int total = p.standingQuests() + p.standingRaids() + p.standingPresence();
+		int band = Math.max(0, Math.min(p.band(), BANDS.length - 1));
+		List<Line> lines = new ArrayList<>();
+		lines.add(new Line(Component.translatable("superawesomecraft.standing.title", total), TEXT));
+		lines.add(new Line(Component.translatable("superawesomecraft.standing.band_line",
+			Component.translatable("superawesomecraft.standing.band." + BANDS[band]), BAND_OFF[band]), DONE));
+		if (band + 1 < BANDS.length) {
+			lines.add(new Line(Component.translatable("superawesomecraft.standing.next_band", BAND_FROM[band + 1] - total,
+				Component.translatable("superawesomecraft.standing.band." + BANDS[band + 1]), BAND_OFF[band + 1]), SUBTLE));
+		} else {
+			lines.add(new Line(Component.translatable("superawesomecraft.standing.top_band"), SUBTLE));
+		}
+		lines.add(new Line(Component.empty(), TEXT));
+		lines.add(new Line(Component.translatable("superawesomecraft.standing.from"), TEXT));
+		lines.add(new Line(Component.translatable("superawesomecraft.standing.quests", p.standingQuests()), TEXT));
+		lines.add(new Line(Component.translatable("superawesomecraft.standing.raids", p.standingRaids()), TEXT));
+		lines.add(new Line(Component.translatable("superawesomecraft.standing.presence", p.standingPresence()), TEXT));
+		lines.add(new Line(Component.translatable("superawesomecraft.standing.today", p.presenceToday(), 5), SUBTLE));
+		int lineY = y + 32;
+		for (Line line : lines) {
+			graphics.text(this.font, line.text(), x + 12, lineY, line.color(), false);
+			lineY += LINE;
 		}
 	}
 
@@ -223,15 +260,22 @@ public class StewardScreen extends Screen {
 		double my = event.y();
 		int x = this.left();
 		int y = this.top();
-		if (hovering(mx, my, x + WIDTH - 132, y + 7, 60)) {
+		if (hovering(mx, my, x + WIDTH - 172, y + 7, 54)) {
 			this.onQuests = false;
+			this.onYou = false;
 			return true;
 		}
-		if (hovering(mx, my, x + WIDTH - 68, y + 7, 60)) {
+		if (hovering(mx, my, x + WIDTH - 116, y + 7, 54)) {
 			this.onQuests = true;
+			this.onYou = false;
 			return true;
 		}
-		if (!this.onQuests && this.info.ready() && !this.info.raidActive()
+		if (hovering(mx, my, x + WIDTH - 60, y + 7, 52)) {
+			this.onQuests = false;
+			this.onYou = true;
+			return true;
+		}
+		if (!this.onQuests && !this.onYou && this.info.ready() && !this.info.raidActive()
 			&& hovering(mx, my, x + (WIDTH - LEVEL_UP_W) / 2, y + HEIGHT - 28, LEVEL_UP_W)) {
 			this.send(StewardScreenSync.Action.START_LEVEL_UP, 0);
 			return true;
@@ -273,6 +317,7 @@ public class StewardScreen extends Screen {
 
 	private void send(int action, int quest) {
 		lastOnQuests = this.onQuests;
+		lastOnYou = this.onYou;
 		lastScroll = this.scroll;
 		ClientPlayNetworking.send(new StewardScreenSync.Action(this.info.steward(), action, quest));
 	}
@@ -280,6 +325,7 @@ public class StewardScreen extends Screen {
 	@Override
 	public void removed() {
 		lastOnQuests = this.onQuests;
+		lastOnYou = this.onYou;
 		lastScroll = this.scroll;
 		super.removed();
 	}

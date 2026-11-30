@@ -106,7 +106,9 @@ public final class LevelUps {
 		village.questsAtLevel = 0;
 		village.dimensionQuestsAtLevel = 0;
 		for (UUID hero : heroes) {
+			int before = Standing.total(village, hero);
 			village.raidStanding.merge(hero, RAID_STANDING_PER_LEVEL * village.level, Integer::sum);
+			Standing.checkBand(server, village, hero, before);
 		}
 		VillageMembers.clearCache();
 		ServerLevel level = server.getLevel(village.bell.dimension());

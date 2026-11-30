@@ -50,13 +50,13 @@ public class StewardClientTest implements FabricClientGameTest {
 				new StewardScreenSync.QuestView(4, Component.literal("Brew 4 potions"), new ItemStack(Items.POTION), 1, true, 0, 4, 10, 0, false, 0, true),
 				new StewardScreenSync.QuestView(5, Component.literal("Breed 5 Cows"), new ItemStack(Items.WHEAT), 4, false, 0, 5, 5, 0, false, 0, false),
 				new StewardScreenSync.QuestView(6, Component.literal("Bake 16 Bread"), new ItemStack(Items.BREAD), 1, true, 0, 16, 5, 0, false, 16, false));
-			StewardScreenSync.Payload levelOne = new StewardScreenSync.Payload(42, "Hazelmere", 1, 7, 4, 3, 2, 0, 5, 3, 5, 0, "", 1, quests, 2, 1500, false, false);
+			StewardScreenSync.Payload levelOne = new StewardScreenSync.Payload(42, "Hazelmere", 1, 7, 4, 3, 2, 0, 5, 3, 5, 0, "", 1, quests, 2, 1500, false, false, 26, 0, 3, 3, 1);
 			context.setScreen(() -> new StewardScreen(levelOne));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-1");
 
 			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(
-				43, "Hazelmere", 3, 18, 16, 8, 31, 6, 16, 8, 30, 6, "nether", 3, quests, 2, 1500, true, false)));
+				43, "Hazelmere", 3, 18, 16, 8, 31, 6, 16, 8, 30, 6, "nether", 3, quests, 2, 1500, true, false, 140, 60, 4, 2, 3)));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-3");
 
@@ -65,12 +65,22 @@ public class StewardClientTest implements FabricClientGameTest {
 				StewardScreen screen = (StewardScreen) client.gui.screen();
 				int left = (screen.width - 300) / 2;
 				int top = (screen.height - 222) / 2;
-				screen.mouseClicked(new MouseButtonEvent(left + 300 - 40, top + 12, new MouseButtonInfo(0, 0)), false);
+				screen.mouseClicked(new MouseButtonEvent(left + 300 - 90, top + 12, new MouseButtonInfo(0, 0)), false);
 			});
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-quests");
 
-			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(44, "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false)));
+			// The You tab: standing and discount band.
+			context.runOnClient(client -> {
+				StewardScreen screen = (StewardScreen) client.gui.screen();
+				int left = (screen.width - 300) / 2;
+				int top = (screen.height - 222) / 2;
+				screen.mouseClicked(new MouseButtonEvent(left + 300 - 34, top + 12, new MouseButtonInfo(0, 0)), false);
+			});
+			context.waitTicks(2);
+			context.takeScreenshot("steward-screen-you");
+
+			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(44, "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0)));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-no-village");
 			context.setScreen(() -> null);

@@ -32,7 +32,8 @@ public final class Village {
 		PLAYER_INTS.optionalFieldOf("owed_emeralds", Map.of()).forGetter(v -> v.owedEmeralds),
 		PLAYER_INTS.optionalFieldOf("quest_standing", Map.of()).forGetter(v -> v.questStanding),
 		Codec.INT.optionalFieldOf("raid_id", 0).forGetter(v -> v.raidId),
-		PLAYER_INTS.optionalFieldOf("raid_standing", Map.of()).forGetter(v -> v.raidStanding)
+		PLAYER_INTS.optionalFieldOf("raid_standing", Map.of()).forGetter(v -> v.raidStanding),
+		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Standing.Presence.CODEC).optionalFieldOf("presence", Map.of()).forGetter(v -> v.presence)
 	).apply(i, Village::new));
 
 	public final UUID id;
@@ -57,14 +58,16 @@ public final class Village {
 	public int raidId;
 	/** Standing earned by helping win level-up raids (permanent), per player. */
 	public final Map<UUID, Integer> raidStanding;
+	/** Standing from being here (capped daily, fading), per player. */
+	public final Map<UUID, Standing.Presence> presence;
 
 	public Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel) {
-		this(id, name, bell, level, questsAtLevel, 0, List.of(), 0L, 1, Map.of(), Map.of(), 0, Map.of());
+		this(id, name, bell, level, questsAtLevel, 0, List.of(), 0L, 1, Map.of(), Map.of(), 0, Map.of(), Map.of());
 	}
 
 	private Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel, int dimensionQuestsAtLevel, List<Quest> quests,
 		long nextRefresh, int nextQuestId, Map<UUID, Integer> owedEmeralds, Map<UUID, Integer> questStanding, int raidId,
-		Map<UUID, Integer> raidStanding) {
+		Map<UUID, Integer> raidStanding, Map<UUID, Standing.Presence> presence) {
 		this.id = id;
 		this.name = name;
 		this.bell = bell;
@@ -78,6 +81,7 @@ public final class Village {
 		this.questStanding = new HashMap<>(questStanding);
 		this.raidId = raidId;
 		this.raidStanding = new HashMap<>(raidStanding);
+		this.presence = new HashMap<>(presence);
 	}
 
 	public VillageMark mark() {

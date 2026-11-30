@@ -219,6 +219,17 @@ public class VillageTests {
 				helper.assertValueEqual(dearest.getDemand(), 0, "demand never builds up");
 				helper.assertValueEqual(dearest.getCostA().getCount(), base, "so heavy trading doesn't raise the price");
 
+				// Standing is the one discount: a Hero of this Village pays 30% less for what Villagers sell.
+				MerchantOffer sold = smith.getOffers().stream().filter(o -> o.getBaseCostA().is(Items.EMERALD))
+					.max(java.util.Comparator.comparingInt(o -> o.getBaseCostA().getCount())).orElseThrow();
+				int full = sold.getBaseCostA().getCount();
+				helper.assertTrue(full >= 3, "an Emerald offer dear enough to discount (" + full + ")");
+				village.questStanding.put(buyer.getUUID(), 150);
+				smith.mobInteract(buyer, InteractionHand.MAIN_HAND);
+				helper.assertValueEqual(sold.getCostA().getCount(), Math.max(1, full - Math.round(full * 0.3F)), "a Hero gets 30% off");
+				smith.setTradingPlayer(null);
+				village.questStanding.remove(buyer.getUUID());
+
 				// Back to level 1: the higher trades go.
 				village.level = 1;
 				VillageMembers.clearCache();

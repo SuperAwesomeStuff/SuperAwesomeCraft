@@ -62,7 +62,8 @@ public final class StewardScreenSync {
 	public record Payload(
 		int steward, String name, int level, int members, int withBedAndJob, int jobs, int questsAtLevel, int dimensionQuestsAtLevel,
 		int needVillagers, int needJobs, int needQuests, int needDimensionQuests, String dimension, int raidOmen,
-		List<QuestView> quests, int inProgress, long refreshSeconds, boolean ready, boolean raidActive
+		List<QuestView> quests, int inProgress, long refreshSeconds, boolean ready, boolean raidActive,
+		int standingQuests, int standingRaids, int standingPresence, int presenceToday, int band
 	) implements CustomPacketPayload {
 		public static final Type<Payload> TYPE = new Type<>(SuperAwesomeCraft.id("steward"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = new StreamCodec<>() {
@@ -81,8 +82,12 @@ public final class StewardScreenSync {
 				long refresh = ByteBufCodecs.VAR_LONG.decode(buf);
 				boolean ready = buf.readBoolean();
 				boolean raidActive = buf.readBoolean();
+				int[] s = new int[5];
+				for (int i = 0; i < s.length; i++) {
+					s[i] = ByteBufCodecs.VAR_INT.decode(buf);
+				}
 				return new Payload(steward, name, n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], dimension, raidOmen,
-					quests, inProgress, refresh, ready, raidActive);
+					quests, inProgress, refresh, ready, raidActive, s[0], s[1], s[2], s[3], s[4]);
 			}
 
 			@Override
@@ -100,6 +105,9 @@ public final class StewardScreenSync {
 				ByteBufCodecs.VAR_LONG.encode(buf, p.refreshSeconds);
 				buf.writeBoolean(p.ready);
 				buf.writeBoolean(p.raidActive);
+				for (int value : new int[] {p.standingQuests, p.standingRaids, p.standingPresence, p.presenceToday, p.band}) {
+					ByteBufCodecs.VAR_INT.encode(buf, value);
+				}
 			}
 		};
 
@@ -188,7 +196,7 @@ public final class StewardScreenSync {
 	public static Payload build(ServerLevel level, Villager steward, ServerPlayer viewer) {
 		Village village = VillageMembers.villageOf(level, steward);
 		if (village == null) {
-			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false);
+			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0);
 		}
 		VillageMembers.Census census = VillageMembers.census(level, village);
 		Prosperity.Requirement next = Prosperity.next(village.level);
@@ -208,12 +216,18 @@ public final class StewardScreenSync {
 		int inProgress = QuestBoard.inProgress(village);
 		boolean ready = LevelUps.ready(village, census);
 		boolean raidActive = village.raidId > 0;
+		java.util.UUID me = viewer == null ? new java.util.UUID(0, 0) : viewer.getUUID();
+		int sq = Standing.quests(village, me);
+		int sr = Standing.raids(village, me);
+		int sp = Standing.presence(village, me);
+		int today = Standing.presenceToday(village, me);
+		int band = Standing.band(village, me).ordinal();
 		if (next == null) {
 			return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(), census.jobs(),
-				village.questsAtLevel, village.dimensionQuestsAtLevel, 0, 0, 0, 0, "", 0, quests, inProgress, refresh, false, raidActive);
+				village.questsAtLevel, village.dimensionQuestsAtLevel, 0, 0, 0, 0, "", 0, quests, inProgress, refresh, false, raidActive, sq, sr, sp, today, band);
 		}
 		return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(), census.jobs(),
 			village.questsAtLevel, village.dimensionQuestsAtLevel, next.villagers(), next.jobs(), next.quests(), next.dimensionQuests(),
-			next.dimension() == null ? "" : next.dimension(), next.raidOmen(), quests, inProgress, refresh, ready, raidActive);
+			next.dimension() == null ? "" : next.dimension(), next.raidOmen(), quests, inProgress, refresh, ready, raidActive, sq, sr, sp, today, band);
 	}
 }

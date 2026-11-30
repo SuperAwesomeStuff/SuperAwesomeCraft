@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Pair;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.village.Prosperity;
+import com.superawesomestuff.craft.village.Standing;
 import com.superawesomestuff.craft.village.Village;
 import com.superawesomestuff.craft.village.VillageData;
 import java.util.ArrayList;
@@ -211,9 +212,11 @@ public final class QuestBoard {
 		int pool = contributionPool(template);
 		int earned = pool * total / quest.amount - quest.paid.getOrDefault(id, 0);
 		if (earned > 0) {
+			int before = Standing.total(village, id);
 			quest.paid.merge(id, earned, Integer::sum);
 			giveEmeralds(player, earned);
 			village.questStanding.merge(id, earned, Integer::sum);
+			Standing.checkBand(level.getServer(), village, id, before);
 		}
 		player.sendOverlayMessage(Component.translatable("superawesomecraft.quest.progress", village.name, title(template, quest), quest.progress, quest.amount));
 
@@ -277,7 +280,9 @@ public final class QuestBoard {
 			return;
 		}
 		split.addProperty(id.toString(), (split.has(id.toString()) ? split.get(id.toString()).getAsInt() : 0) + emeralds);
+		int before = Standing.total(village, id);
 		village.questStanding.merge(id, emeralds, Integer::sum);
+		Standing.checkBand(server, village, id, before);
 		ServerPlayer player = server.getPlayerList().getPlayer(id);
 		if (player != null) {
 			giveEmeralds(player, emeralds);

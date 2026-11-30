@@ -14,6 +14,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.item.trading.TradeSet;
@@ -25,7 +26,7 @@ import net.minecraft.world.item.trading.TradeSet;
  *
  * <p>The Villager's own level stays vanilla's (normally 1), so vanilla's job rules still apply; only the offers and the
  * level shown on the trade screen follow the Village. Prices are fixed: demand, gossip, curing and Hero of the Village
- * don't move them. Standing discounts and crowding plug into {@link #updatePrices} later.
+ * don't move them. The only discount is the player's standing band ({@link Standing}).
  */
 public final class VillageTrades {
 	/** The highest level whose trades a Villager's offers currently include. */
@@ -106,6 +107,17 @@ public final class VillageTrades {
 		villager.setAttached(OFFERS_LEVEL, villager.getVillagerData().level());
 	}
 
+	/**
+	 * How many Emeralds a standing discount takes off an offer. Only offers paid for in Emeralds (things a Villager
+	 * sells) get cheaper; what a Villager pays you for goods never changes, so a discount can't make a trade loop.
+	 */
+	public static int discount(MerchantOffer offer, int percentOff) {
+		if (percentOff <= 0 || !offer.getBaseCostA().is(Items.EMERALD)) {
+			return 0;
+		}
+		return Math.round(offer.getBaseCostA().getCount() * percentOff / 100.0F);
+	}
+
 	/** The level the trade screen shows. */
 	public static int displayLevel(Villager villager) {
 		Integer recorded = villager.getAttached(OFFERS_LEVEL);
@@ -118,8 +130,16 @@ public final class VillageTrades {
 	 */
 	public static void updatePrices(Villager villager, Player player) {
 		MerchantOffers offers = villager.getOffers();
+		int percentOff = 0;
+		if (villager.level() instanceof ServerLevel level) {
+			Village village = VillageMembers.cachedVillageOf(level, villager);
+			if (village != null) {
+				percentOff = Standing.band(village, player.getUUID()).percentOff;
+			}
+		}
 		for (MerchantOffer offer : offers) {
 			offer.resetSpecialPriceDiff();
+			offer.addToSpecialPriceDiff(-discount(offer, percentOff));
 		}
 		Player trading = villager.getTradingPlayer();
 		if (trading != null && !offers.isEmpty()) {

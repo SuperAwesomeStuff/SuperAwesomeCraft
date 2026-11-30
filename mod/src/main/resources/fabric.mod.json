@@ -29,7 +29,8 @@
 			"com.superawesomestuff.craft.gametest.DurabilityTests",
 			"com.superawesomestuff.craft.gametest.PlaytestLogTests",
 			"com.superawesomestuff.craft.gametest.VillageTests",
-			"com.superawesomestuff.craft.gametest.QuestTests"
+			"com.superawesomestuff.craft.gametest.QuestTests",
+			"com.superawesomestuff.craft.gametest.StandingTests"
 		]
 	},
 	"mixins": [
