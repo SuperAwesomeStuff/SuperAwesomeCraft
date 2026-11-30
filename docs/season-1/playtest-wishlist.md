@@ -16,7 +16,7 @@
 
 ### Villages
 
-- Started as a Villager trading rework similar in spirit to the Super Awesome Villagers datapack; now a full Village system: the Steward, Prosperity levels, quests and salary, Builders, guards and level-up Raids.
+- Started as a Villager trading rework similar in spirit to the Super Awesome Villagers datapack; now a full Village system: the Steward, Prosperity levels, quests and standing discounts, Builders and level-up raids.
 - Design: [Season 1 Villages](villages/README.md).
 - Also in the docs:
   - [Enchanting](enchanting/README.md): what Villagers may never sell (Blaze Rods, Wither Skeleton Skulls, Shulker Shells, combat or loot books, enchanted gear).

@@ -82,15 +82,23 @@ A stronger powered rail that boosts only Travel carts beyond vanilla speed.
 ## Villages and social
 
 **Village**:
-A vanilla village, generated or founded by players bringing Villagers to a bell, extended with a Steward, Prosperity, quests and Raids. Players may run any number, alone or together.
+A vanilla village extended with Prosperity, quests and standing. Its identity is its marked bell: the Villagers whose claimed beds and job sites link to that bell belong to it, and moving the bell moves the Village. Players may run any number, alone or together.
 _Avoid_: Settlement, colony, town, base
 
 **Steward**:
-The one Villager per Village whose job block is the bell. He stays near it and is the Village's interface for salary, quests, Prosperity requirements and stats.
+A Villager whose job block is the bell, and players' interface to a Village's quests, level-ups and stats. A Village can have several, and works without one.
 _Avoid_: Chief, mayor, leader
 
 **Prosperity**:
-A Village's level, raised by meeting that level's requirements and surviving a Raid. It raises every Villager's level and unlocks better trades.
+A Village's level, one to five, matching vanilla's Villager levels. Raised by meeting a level's requirements (Villagers, jobs and completed quests) and winning the raid the level-up starts.
+
+**Standing**:
+A player's score with one Village, from quests, raids, items handed over, and capped time and kills. Sets their discount band on that Village's trades.
+_Avoid_: Reputation (vanilla's per-Villager gossip)
+
+**Crowding**:
+A Villager sleeping with too many others close by, or not sleeping at all. It raises his prices until the next night.
+_Avoid_: Happiness (it measures only crowding)
 
 **Raid**:
 A wave-based group encounter against a Village that scales with its Prosperity. It never destroys player blocks.

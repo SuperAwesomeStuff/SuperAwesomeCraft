@@ -1,227 +1,298 @@
 # Season 1 Villages
 
-**Status: Leaning.** **Decided:**
-
-- Villages ship in Season 1.
-- They extend vanilla villages rather than replace them.
-- There can be any number of them.
-- The bell becomes the Steward's job block.
-- Everything is available from a single Village.
-
-The core loop is **Leaning**: quest board and salary for income, Prosperity levels with requirements, building yourself or hiring a Builder, a Raid to level up, and guards. Everything marked **Idea** is a suggestion from the design-lens review, and nothing is agreed yet. It grew out of the Villager trading rework on the [playtest wishlist](../playtest-wishlist.md) and brings the vision's Settlements (now Villages) forward from a later Season.
+**Status: Leaning.** The rules below were settled in a design grilling and a design-lens review in November 2026. They're **Decided** unless marked **Idea** or **Open**. The numbers are a first pass to tune in the playtest. This grew out of the Villager trading rework on the [playtest wishlist](../playtest-wishlist.md) and brings the vision's Settlements (now Villages) forward from a later Season.
 
 ## The problem
 
 From the September 2026 playtest, which ran the Super Awesome Villagers datapack ([research](../../research/super-awesome-villagers.md), [vision.md](../../vision.md#the-problem)):
 
-1. **Selling resources turned every playstyle into an exchange rate.** The Fisherman bought raw ore, Diamonds and Netherite Scrap, so every route ended at "mine, sell, buy". The top trader made over 2,400 trades. The selling side (bulk blocks for builders) hurt nothing. The buying side did the damage.
-2. **Villages were trading halls, not places.** Players built boxes of Villagers or moved into an existing house. Nothing rewarded building a town.
-3. **Large parts of the game went unused:** fishing, brewing, Trial Chambers and Bastions. Nothing pointed players at them.
-4. **Builders and players who barely traded fell behind,** with no way to contribute that others would feel.
+1. **Selling resources turned every playstyle into an exchange rate.** The Fisherman bought raw ore, Diamonds and Netherite Scrap, so every route ended at "mine, sell, buy". The top trader made over 2,400 trades. The selling side (bulk blocks for builders) hurt nothing; the buying side did the damage.
+2. **Villages were trading halls, not places.** Players built boxes of Villagers or moved into an existing house. Nothing rewarded growing a village.
+3. **Builders and players who barely traded fell behind,** with no way to contribute that others would feel.
+4. **Some catalogues were too long to use.** The Cleric had 53 offers and the Wandering Trader 62.
 
-Philosophy carried over from the datapack: **Villager trades are a supplemental way to get resources a player would rather not gather themselves**, never the only sensible route. Tolerance for gathering differs by player and by resource, so the trade list should be broad, but it should never be required.
+**Philosophy carried over from the datapack:** Villager trades are a supplemental way to get resources a player would rather not gather themselves, never the only sensible route. Tolerance for gathering differs by player and by resource, so the trade list is broad but never required.
+
+**Design rules:**
+
+- **Engaging rewards you, ignoring costs nothing.** No upkeep, no hunger, no needs to tend, no siege rules. The rework never pushes how people build.
+- **Villagers never take items from players** unless a player hands them over. They don't store things in chests or take things out of them. The one exception is the Builder, who only pulls from the chest next to his job block.
+- **One Village is enough.** Biomes add only slight variety, and nobody needs several Villages or a particular playstyle.
+- **Vanilla behaviour stays** ([technical parity](../../vision.md#constraints)). Gossip, breeding, iron golems, raids and Ravagers work as in vanilla. Trade prices are trade data, so fixing them (see [Trades](#trades)) doesn't break parity.
+- **Anyone can use any Village.**
+- **People engage for the fun of growing a Village and for trades that supplement gathering.** Graves, travel and homes don't hang off Villagers.
 
 ## What counts as fixed
 
 Written before the playtest so it can fail:
 
-- Emerald income is **spread across players and sources** (quests, salary, raids), not concentrated in one player selling one resource.
-- **At least half the players** take part in a Village in some way: building, quests, defending or trading.
-- **Quests send players to the content that went unused:** completed quests include fishing, brewing, Trial Chamber and Bastion tasks.
-- Players who mostly build **reach Prosperity levels** without being forced into combat or into building styles they dislike.
-- No one runs **more than two Villages purely for income.** If they do, the per-player cap failed.
+- Emerald income is **spread across players and sources** (quests and buy trades), not concentrated in one player selling one resource.
+- **At least half the players** take part in a Village in some way: building, quests, raids or trading.
+- Completed quests **cover most quest categories,** and different players favour different ones.
+- **Builders and players who don't like building both reach Prosperity levels.** Nothing about how they build is checked, and the Builder covers players who'd rather not.
 
-## How it works
+## The Village and its bell
 
-### What a Village is
+**The bell carries the Village.**
 
-**Decided.**
+- **Starting a Village:** the first time a Steward claims an unmarked bell, a new Village is created and that bell is marked as the Village's bell.
+- **The record:** levels, standing and quests belong to the bell, stored in world data.
+- **Moving the bell:** breaking it keeps the mark (the tooltip names the Village). A Steward who claims it somewhere else continues the same Village with the Villagers living there. That's how a whole Village moves.
+- **Levels follow the bell.** Villagers left behind fall back to having no Village.
+- **Crafting bells:** bells become craftable, so anyone can start a Village without finding one. First-pass recipe: a Stick on top, then three Gold Ingots, then two Gold Ingots at the sides (bell-shaped, 5 Gold Ingots and a Stick). Gold is overworld, so a new player can make one early. A crafted bell is unmarked; the mark lives in world data, so a marked bell still can't be duplicated.
+- **It can't be lost by accident.** As an item, a marked bell is immune to fire, lava, cactus and explosions, like Netherite and the Nether Star, and never despawns. If it falls into the void it returns to where it was last placed.
 
-- **Every vanilla village counts,** and players can start their own anywhere by bringing Villagers to a bell. There's no limit per player or per world. Players can run their own Villages, or work together on one or a few.
-- **Vanilla behaviour stays.** Villages are still made of the beds, job sites and bells that Villagers claim, and gossip, breeding and iron golems work as in vanilla ([technical parity](../../vision.md#constraints)). Villages add a layer on top.
-- **Everything is available from one Village.** Villages can vary a little by biome (see [Biome variety](#biome-variety)), but nobody should feel forced to found new Villages to reach a resource.
+**Membership.**
 
-### The Steward
+- **Who belongs:** Villagers whose claimed bed or job site links to a marked bell, each within 32 blocks of another. Children and unemployed Villagers have no job site, so their bed links them.
+- **The nearest marked bell wins.** If two Villages grow into each other, each bed and job site belongs to whichever marked bell is closest. Villages never merge.
+- **Other bells** in a Village's group are just more Steward bells for it.
+- **A new Village** starts only when an unmarked bell is claimed outside any Village's group.
 
-**Decided:**
+**Ending a Village.** The only way to delete a Village is to **clear** its bell: craft the marked bell with a piece of Paper, the way a map is cleared. The paper makes it deliberate. After that it's an ordinary bell. If every Villager dies but the bell survives, the Village keeps everything and comes back when a Steward claims the bell again.
 
-- **The bell is the Steward's job block.** An unemployed Villager who claims a bell becomes the Steward.
-- **One Steward per Village.** A second bell in range doesn't create a second Steward.
-- **He never strays far from the bell.**
-- **The bell keeps its vanilla behaviour:** ringing, gathering Villagers, and showing raiders.
+**Before a bell is marked.** Generated villages and new clusters have no record until a Steward claims a bell. Until then their Villagers sell level 1 trades, with no quests or standing. Vanilla villages generate with a bell, so a Steward usually appears on his own.
+
+In vanilla Java a village has no centre: any chunk section with a claimed bed, bell or job site counts ([vanilla facts](../../research/settlement-systems.md#vanilla-minecraft-facts)). The marked bell gives our Villages an identity without changing that.
+
+## The Steward
+
+- **The bell is his job block.** Any unemployed Villager can claim a bell and become a Steward. A Village can have several, and each stays near his bell.
+- **The bell keeps its vanilla behaviour:** ringing, gathering Villagers and showing raiders.
+- **The Steward is only an interface.** If he dies or loses his job, the Village and its record carry on through the bell.
+
+**Talk to a Steward to:**
+
+- see and contribute to quests, abandon one, and open your quest log,
+- see what the next level needs and how close the Village is, and start the level-up,
+- see Village stats: Villagers, jobs, and your standing by source and discount band.
 
 The name leaves "chief" free for players who want to roleplay as the Village's leader.
 
-**The Steward is the Village's interface.** Talk to him to:
+## Getting Villagers
 
-- collect your salary,
-- see and accept quests,
-- check what the next Prosperity level needs,
-- see Village stats (Villagers, jobs, buildings, Prosperity, who has contributed what),
-- register a building, or commission one from a Builder.
+- **Villager Charters.** The Wandering Trader gives **4 free Charters per visit**. Each spawns an adult, unemployed Villager. Free, because a player with no Village has no way to earn Emeralds yet. This follows Matcha Flavoured's Asylum Seeker, which is 4 per visit for 1 Obol, with spawn odds of 7 adults in 9 ([research](../../research/bottom-dweller-and-matcha-flavoured.md)). Ours are always adult, so nobody waits for a child to grow up. Wandering Trader spawning stays vanilla.
+- **Leads work on Villagers,** so moving the ones you have is easy.
 
-**Idea:** a bell with no Steward gives a hint ("this Village needs a Steward") instead of failing silently.
+## Prosperity
 
-### Founding a Village
+**Five levels, matching vanilla's five Villager levels** (Novice to Master). Every Villager in the Village has the Village's level, so there's no per-Villager trading XP, and trades use vanilla's level slots, which are hardcoded ([Super Awesome Villagers](../../research/super-awesome-villagers.md#implementation-notes-for-a-fabric-mod-on-263)).
 
-**Leaning:** bring Villagers to a spot with a bell, beds and job blocks, and a Village forms.
+- **A new Village starts at level 1** with its trades working. The Bottom Dweller's complaint about MineColonies was Villagers standing idle until something was unlocked ([research](../../research/minecolonies.md)).
+- **Levels 1 to 3 are overworld only.** Level 4 is the Nether level and level 5 the End level: each needs that dimension's quests and unlocks its building blocks (see [Trades](#trades)). *Open:* where the sky dimension fits, for a later Season.
 
-**Idea:** moving Villagers in vanilla is miserable (boats, minecarts, trapping). Two possible fixes:
+**First-pass requirements:**
 
-- **Charter:** an existing Steward sells a Charter. Placing it at your bell makes a couple of Villagers move there (walk or arrive) once there are free beds. New Villages grow out of old ones, which is a nice story and a natural cost.
-- **Leads work on Villagers,** as Convenience.
+| Level | Villagers with a bed and a job | Different jobs | Quests completed | Of which from the newest set | Raid |
+| --- | ---: | ---: | ---: | --- | --- |
+| 1 | starting level | | | | |
+| 2 | 5 | 3 | 5 | | Omen I |
+| 3 | 10 | 5 | 15 | | Omen II |
+| 4 | 16 | 8 | 30 | 6 Nether quests | Omen III |
+| 5 | 24 | 11 | 50 | 8 End quests | Omen IV |
 
-### Earning Emeralds
+- **"Villagers with a bed and a job"** means vanilla's own claims: a Villager who has claimed a bed and a job site. Nothing else is checked.
+- **Where generated villages land:** a survey of 160 vanilla villages after one in-game day found that **18% already have 5 or more Villagers with a bed and a job and 3 or more different jobs**, and the rest don't ([research](../../research/vanilla-village-population.md)). So roughly 4 in 5 generated villages start at level 1 and need growing, and about 1 in 5 can go straight to level 2 once a few quests are done. The numbers rose about 10% on a second day, so a long-running village is slightly more likely to qualify. Most fall short on job blocks: only about two thirds get claimed.
+- **Quests are the cost, not materials.** Handing a pile of blocks to Villagers who never use them felt arbitrary. Quests already take items the Village plausibly uses (meals cooked, things crafted, goods gathered), they cover every playstyle, and the whole server feeds a level-up by playing however it likes.
+- **Counting:** quests completed while the Village is at its current level count toward the next one. Abandoned quests don't count.
+- **Dimensions stay gated** because quests unlock with Prosperity (see [Quests](#quests)): Nether quests appear from level 3, so level 4 needs a trip into the Nether, and End quests from level 4, so level 5 needs the End. Levels 2 and 3 need nothing beyond the overworld.
+- **Rough pacing:** 5 quests is a first session, 50 is several weeks of a group playing. The counts are a first pass to tune once the vision sets target hours per Era.
+- **Different jobs** count the new Villager types too (see [Trades](#trades)), so 11 different jobs at level 5 is reachable.
+- **Level-ups never cost Emeralds** or anything else beyond the quests.
+- **A failed raid keeps the quests counted,** so trying again costs only time.
 
-**Leaning: Emeralds stay the Village currency, but they're earned from Villages, not by selling resources.** That keeps root cause 1 (one currency turning playstyles into exchange rates) from coming back: Emeralds reward taking part in a Village, not converting ore. There are two sources.
+**The level-up raid.**
 
-**The quest board.** The Steward offers a rotating set of tasks. Examples:
+- **Starting it:** once a level's requirements are met, any player can start the level-up at a Steward. Nearby raiders notice the Village prospering, and a vanilla raid begins.
+- **Win:** the Village reaches the next level. **Lose:** nothing breaks and nothing is lost; try again whenever you're ready.
+- **Strength:** the raid for level N uses vanilla Raid Omen N−1, so level 2 uses Omen I and level 5 uses Omen IV.
+- **The raid is entirely vanilla,** Ravagers included: the same waves, win and loss rules, and Hero of the Village. Raiders never break player blocks; Ravagers still trample crops and break leaves, as in vanilla. Friends can help. A little combat is fine: vanilla already asks some of everyone through mobs, and raids are a fun mechanic few players otherwise see.
 
-- Gather or cook food, bring resources.
-- Clear a nearby pillager outpost.
-- Defend the Village from a roaming band of pillagers or mobs.
-- Catch certain fish, brew a potion, bring back loot from a Trial Chamber or Bastion.
+## No building rules
 
-**Salary.** Players who've done a lot for a Village get a daily wage from it: the Villagers paying them for their deeds. Candidate inputs: Village size, Prosperity, defence, and time and effort spent.
+**Buildings aren't checked.** A Villager counts once he has claimed a bed and a job site, as in vanilla. There are no room, roof, light or floor-space rules, no icons and no building list.
 
-**Ideas from the design-lens review** (background: [quest boards](../../research/quest-boards.md)):
+- **Why:** the rules existed to stop a box of Villagers counting toward Prosperity, but checking rooms pushes how people build, and a check of the vanilla structure files found that about half of vanilla's own workplaces would fail a 12-tile rule ([research](../../research/vanilla-village-buildings.md)). It also removes the performance cost of room searches in large villages.
+- **What it gives up:** a trading hall of cells still counts toward Prosperity. What pushes against cramming is [crowding](#crowding), which costs a little on prices rather than blocking anything.
 
-- **One cap per player across all Villages.**
-  - **Quests:** a player can hold a few quests at once, from any boards. More Villages means more choice, not more Emeralds. Bountiful pays every board separately with no cap, so its income grows with every board you can reach.
-  - **Salary:** one per day, from the Village where your standing is highest. It counts against the same cap.
-- **Standing instead of time or kill counts.**
-  - **What it is:** a per-player, per-Village score that rises with deeds that are hard to farm (quests done, raids defended, buildings finished, materials donated) and fades slowly.
-  - **How salary uses it:** salary = standing × Prosperity, capped.
-  - **Why not time or kills:** "time spent" pays AFK players, and "mobs killed near the Village" pays for a mob farm next to it.
-  - **Fits vanilla:** gossip is already a per-player reputation that decays.
-- **Show the cap as a bonus.** Unused allowance builds up for a few days, so missing a day costs nothing (WoW's rest bonus, Destiny 2's catch-up challenges).
-- **Only work done after accepting a quest counts** (Village Quest's rule), so a chest stockpile can't be cashed in.
-- **At least two choices per board,** weighted toward fishing, brewing, Trial Chambers and Bastions.
-- **The board is shared, the quest is personal.** Everyone sees the same board, and each player takes their own copy, so the first player never empties it. Completing a quest also raises your standing and adds to the Village's Prosperity.
-- **Rewards beyond Emeralds:** Prosperity, Village upgrades, cosmetics, and rare items capped weekly. Never Era materials or Power.
-- **Buy trades shrink.** If quests and salary are the income, the Super Awesome Villagers buyer professions (the Fisherman's ore exchange above all) become few and capped, or go entirely. *Open.*
+## Crowding
 
-### Growing a Village: Prosperity
+**Villagers dislike sleeping packed together.** It's the one nudge against trading halls, and it changes prices, never whether a Villager counts.
 
-**Leaning: Clash of Clans–style levels.** Each level has a visible list of conditions:
+- **The check:** when a Villager wakes up, he counts the other Villagers sleeping within 6 blocks horizontally and 3 vertically. Checking on waking rather than on falling asleep means everyone nearby has gone to bed. One check per Villager per night keeps it cheap.
+- **Crowded:** more than 3 others nearby makes him crowded until the next night. Each extra sleeper raises his prices by 10%, up to +50%.
+- **No sleep, no rest:** a Villager who didn't sleep that night counts as fully crowded (+50%), whether he has no bed or can't reach it. Otherwise a Villager shut in a 1×1 cell with his job site, his bed out of reach, would dodge the check. Nights with a raid on the Village don't count.
+- **Vanilla villages never trigger it.** In the survey of 160 villages, no bed had more than 2 other beds within that box, and 98% had at most 1 ([research](../../research/vanilla-village-population.md)). A house of four with a shared bedroom is fine; a wall of beds is not.
+- **Visible:** a crowded Villager shows a small icon and grumbles, and the trade screen shows the surcharge next to any standing discount ("Crowded +20%").
+- **Raises prices only.** It applies to what the Villager sells, not what he pays, so it can't create a trade loop.
 
-- a number of Villagers,
-- buildings for particular jobs,
-- some materials.
+## The Builder
 
-Once they're met, the Village levels up. **Prosperity levels up every Villager in the Village** (no per-Villager trading XP) and unlocks better trades.
+For players who don't like building.
 
-- **Idea: 5 Prosperity levels map to vanilla's 5 Villager levels** (Novice to Master). Trades then use vanilla's level slots, which are hardcoded ([Super Awesome Villagers](../../research/super-awesome-villagers.md#implementation-notes-for-a-fabric-mod-on-263)), and the Village levels up instead of each Villager.
-- **Idea: costs rise steeply.** Early levels are cheap, so new Villages and newer players can start. High levels cost a lot, so a lead doesn't snowball. Top levels could ask for a later Era's materials, tying a Village to world progress.
-- **Idea: count Villagers with a bed and a job, or distinct professions,** so a breeding box doesn't meet the Villager requirement.
+- **His job block is a new Builder's Bench.** He pulls materials **only** from the chest next to it.
+- **The catalogue** is every vanilla village building from every biome, so a plains Village can have a desert house. No design is locked behind a Village level.
+- **How he builds:** pick the building and the spot, and a ghost preview shows where it goes. Put the materials in his chest, and he builds it block by block, which is part of the fun. He only builds into air or replaceable blocks (grass, flowers). If something's in the way, he says what. He never removes player blocks.
+- **Cost:** the same materials as building it yourself, with no fee. Building takes time on its own.
+- **Later:** more designs, and copying a player's own building so he can build copies.
 
-**Two ways to get a building (Leaning):**
+## Quests
 
-1. **Build it yourself,** in any style, then register it with the Steward.
-2. **Hire a Builder.** Pick the spot and the type of building, supply the materials, and a Builder Villager constructs it. People who don't like building can still grow a Village.
+**Quests belong to the Village, not to players.**
 
-**Idea: what counts as a building.** Borrowed from [TekTopia](../../research/tektopia.md), [Terraria](../../research/terraria-npcs.md) and [MCA](../../research/settlement-systems.md):
+- **No setup:** anyone can work on any quest on the board. There's no taking quests and no inviting friends.
+- **Competing becomes cooperating:** two players handing in logs for the same quest are finishing the same job together.
 
-- **A functional check, not a style check:** a roof, a door, light and the job block, plus a bed for a house.
-- **Checked once, when the building is registered,** so it's cheap for the server.
-- **The Steward names exactly what's missing.**
-- **Count block types by family or tag, not exact ID,** so variants count. MineColonies rejected slabs made by another mod.
-- **Allow multi-storey buildings, ladders and stairs.** TekTopia's single-floor rule chafed builders.
+**Rewards** have two parts, both Emeralds plus standing:
 
-**Idea: how the Builder works.**
+- **Pay for each contribution,** credited to whoever handed it in or made the kill. Nobody's share is limited: doing more earns more.
+- **A completion bonus** when the quest finishes, split by contribution.
 
-- **Catalogue:** vanilla's own village building pieces for the Village's biome, so it's cheap to make and always matches.
-- **Materials:** one delivery to a chest, never a stream of requests. That request loop was MineColonies' biggest complaint ([research](../../research/minecolonies.md)).
-- **Cost:** the same materials as building it yourself, plus a small fee or a wait, so neither path is strictly better.
+Rewards are never Era ores, Power, or anything on the never-sold list.
 
-**Leaning: a Raid at each level-up.** To reach the next Prosperity level, the Village has to survive a Raid. Rules to keep:
+**The board.**
 
-- **A failed Raid costs only time.** You try again later.
-- **No block damage.** Raids never break player blocks.
-- **Friends can help.**
-- **Vanilla raids keep working unchanged.**
+- **Six fresh offers,** refreshed every real hour, always covering at least 4 categories. The countdown is shown on the board. No category is weighted up or down. Fishing, brewing, Trial Chambers and Bastions went unused in September because players found them boring, and quests won't push people into them.
+- **Quests never expire.** Quests anyone has contributed to stay until done, as extra entries. Untouched quests rotate out at the refresh.
+- **At most 6 in progress,** shown on the board ("In progress 6/6"). When it's full, nobody can start another until one finishes or is abandoned.
+- **Abandoning:** any player can abandon an in-progress quest at a Steward. Its contribution pay has already been paid, so nobody's work is wasted; only the completion bonus is lost. This frees a slot when a quest is stuck, for example one that needs a biome nobody has found, and the worst a griefer can do with it is end a quest early.
+- **No invisible numbers.** The only pacing is the visible refresh and the in-progress limit.
 
-Background: [Colony Survival](../../research/colony-survival.md). The level-up Raid shouldn't force builders into combat; guards and walls are how a non-fighter wins it.
+**Contributing.**
 
-### Trades
+- **Gathering quests:** hand items in at a Steward. They're used up straight away and counted, and stockpiles and donations count. There are no refunds. Gathering quests never ask for ores.
+- **Kill quests** name a specific place: "Kill 15 pillagers near the outpost at X, Z." Any kill near it counts toward the quest. One outpost can't carry two quests at once, so a single clear never pays out twice. Vanilla outposts keep spawning pillagers, so these can repeat.
 
-**Leaning:** better trades unlock with Prosperity. The [Super Awesome Villagers](../../research/super-awesome-villagers.md) rules carry over where they still fit:
+**Tracking.** The quest log at the Steward lists the quests you've contributed to. Away from a Steward, progress shows on the action bar ("Pillagers 7/15").
 
-- **Fixed catalogues:** every Villager of a profession at a given Prosperity level offers the same trades.
-- **Fixed prices,** with no exploit loops.
-- **Lots of bulk blocks**, the Terraria-mod lesson ([research](../../research/terraria-npcs.md)). Building blocks carry no progression value, so selling them cheaply helps builders and harms no one.
+**First-pass categories:**
 
-**Hard limits, unchanged** ([enchanting](../enchanting/README.md), [vision.md](../../vision.md#gear)): Villagers never sell Era materials, Blaze Rods, Wither Skeleton Skulls, Shulker Shells, combat or loot books, or enchanted gear.
+- **Gathering:** blocks, logs, crops, food, mob drops.
+- **Crafting and cooking:** cook a meal, craft items the Village needs, brew a potion.
+- **Combat:** kill raiders near an outpost, drive off a roaming band of pillagers or mobs.
+- **Exploration:** visit a structure or biome and bring something back.
+- **Animals:** breed or bring animals.
 
-**Idea:** an Era's *decorative* blocks become buyable once a player hands a Village a set amount (Terraria Journey Mode: 100 of a block). The unlock belongs to that Village, so it's something a player did in one place. It never covers ores or materials, because that would get round Era-gated mining.
+There's no "finish a building" category, because it's hard to say who built something.
 
-### Defence: guards
+**Quests unlock with Prosperity.** A quest only appears once the Village could reasonably do it. Each dimension's quests start one level before the level that needs that dimension, so they help a Village get ready.
 
-**Leaning:** players can assign Villagers as archers and other guards to defend the Village, like [Colony Survival](../../research/colony-survival.md).
+| From level | New quests |
+| --- | --- |
+| 1 | Overworld basics: logs, stone, crops, simple cooking, animals, mobs near the Village, visiting nearby biomes |
+| 2 | Iron-tier crafting, overworld structures (shipwrecks, ruined portals, mineshafts), pillagers near an outpost |
+| 3 | The Nether: brewing, Nether exploration and Nether materials, since level 4 needs them |
+| 4 | Getting to the End: Ender Pearls, Eyes of Ender, finding a stronghold |
+| 5 | The End: End cities and the outer islands |
 
-**Ideas:**
+Lower-level quests keep appearing at higher levels, and the board still covers at least 4 categories. **Each refresh offers at least one quest from the Village's newest set,** so a Village working toward level 4 or 5 is never stuck waiting for Nether or End quests to come up.
 
-- **Guards are placed as blocks.** A guard post, crafted from its weapon (a bow and something else), is a job block. A Guard is a new Villager profession, so vanilla Villager and iron golem AI stay untouched.
-- **Guards draw ammo from a shared Village chest.** That gives non-fighters a way to help defend.
-  - **When ammo runs out,** guards weaken instead of the Village falling.
-  - **An emergency defence** is banked for the worst case, like Colony Survival's Sacred Failsafe.
-- **Walling off has a cost.** Raids never break blocks, so a fully sealed Village would be untouchable. Colony Survival's answer is Siege Mode: sealing the colony makes upkeep jump. We need an equivalent that keeps a defended way in.
-- **Fixed waves, not timed ones,** so stalling mazes don't pay.
-- **Raids are visibly scaled.** Each Prosperity level says how much harder its Raids get. Colony Survival moved from population-based threat to visible milestones because population punished slow, decorative colonies.
-- **Guards handle routine pressure. Players decide the big waves.**
+## Standing and discounts
 
-### Biome variety
+**Standing** is each player's score with a Village.
 
-**Decided: slight variance only.** A Village's biome can flavour its catalogue: a desert Village sells sand and terracotta a little cheaper, a taiga Village spruce. Every resource stays available from any single Village. Visiting friends' Villages should be worthwhile, never required.
+- **Sources:**
+  - quest contributions and completion bonuses,
+  - winning a raid, for players who get vanilla's Hero of the Village,
+  - items handed directly to the Village,
+  - time spent in the Village and hostile mobs killed in and around it, under a low daily cap shown at the Steward ("Today from being here: 3/5"). Someone who hangs around for a few days and fights off a few mobs a night gains standing, while AFKing or a mob farm next to the Village is a poor way to earn it.
+- **Always visible:** the Steward shows your standing broken down by source, with recent gains.
+- **Buildings don't give standing.** Credit can't be fairly attributed: who hired the Builder, who supplied the materials, who built a house, or who broke and rebuilt it.
+- **Fading:** standing from quests and raids is permanent. Standing from time, kills and donations fades slowly down to that floor, so lasting standing comes from deeds.
 
-### New Villager types
+**Discount bands.** Standing moves you up visible bands, and each band makes that Village's trades cheaper for you. First pass: Newcomer 0%, Friend 10%, Trusted 20%, Hero 30%. The band and its discount show at the Steward and on the trade screen.
 
-**Idea.** Candidates so far: Steward (decided), Builder, Guard. Others can come from the quest and service ideas, such as a Courier for grave recall, or a Village service that takes players home or to spawn (see the wishlist's /home, /spawn and /tp item).
+- **There's no salary.** Nobody is paid for having been around, so veterans can't pull ahead on income, and there's no stored pay or daily timer.
+- **The top band is reachable in a few days of play,** so a late joiner catches up quickly. Quests still pay without limit; only the discount tops out.
+- **The discount is the only thing that lowers prices** (see [Trades](#trades)).
+
+## Trades
+
+**Fixed prices.** Every Villager of a profession at a given level offers the same trades at the same prices, with no exploit loops (the [Super Awesome Villagers](../../research/super-awesome-villagers.md) rules). Carried over from the datapack, where every trade's `reputation_discount` was 0:
+
+- **No vanilla price changes:** demand, gossip, curing a zombie Villager and Hero of the Village don't change prices. Curing and gossip still work otherwise.
+- **Hero of the Village** keeps its effect and its gifts; only its discount is removed. The datapack had to clear the effect to remove the discount, and a mod doesn't.
+- **Standing bands are the only discount,** so a player's price depends only on what they've done for that Village. The only other thing that moves a price is [crowding](#crowding), which only raises it.
+- **No loops with the discount:** at the top band's 30%, no item may be bought and sold back for a profit, directly or through a crafting recipe. The buy list being only farmed and hunted goods keeps this easy to check.
+
+**Catalogues.**
+
+- **Level 1:** basic bulk blocks (stone types, dirt, logs, sand, glass) and basic tools.
+- **Each level after** adds fancier and rarer blocks, the remaining gear and the Cartographer's maps. Building blocks carry no progression value, so selling them cheaply helps builders and harms no one, which is the Terraria-mod lesson ([research](../../research/terraria-npcs.md)).
+- **Level 4 (Nether):** Nether building blocks and renewable materials, such as Netherrack, Nether Bricks, Basalt, Blackstone, Quartz, Glowstone and Soul Sand. **Unenchanted diamond tools, weapons and armour** also appear, from the Armorer, Weaponsmith and Toolsmith. By then the Village has been to the Nether, so it's catch-up for whoever is behind, not a shortcut. Vanilla also sells diamond gear only at its top levels.
+- **Level 5 (End):** End Stone, End Stone Bricks and Purpur.
+- **Never sold:** Blaze Rods, Wither Skeleton Skulls, Shulker Shells, Ancient Debris, Netherite, Elytra, Dragon's Breath, the Dragon Egg, Chorus Fruit and Flowers, combat or loot books, enchanted gear ([enchanting](../enchanting/README.md)). These pay for Power, so they stay earned.
+- **Emerald uses:** if Emeralds pile up, the answer is more trades, not new costs.
+- **Shorter menus:** professions with long catalogues are split into new Villager types, aiming for about 25 trades or fewer per menu. For example, the Cleric's brewing and mob drops stay with him, and redstone goes to a new Villager type.
+- **The full table** goes on a separate trades page, still to be drafted.
+
+**No Market Villager.** A single menu of every trade would save walking, but the short menus already fix "too long to use", leads make moving Villagers easy, and walking between workplaces keeps the Village a place.
+
+**Buy trades.**
+
+- **Only farmed and hunted goods:** crops, meat, fish, wool, mob drops. No ores, Diamonds, Netherite or boss drops, since ore-buying collapsed September's economy.
+- **Daily demand, shared per Village.** Each item has a visible daily amount the Village buys at full price (for example 2 stacks). Past it, the price falls to almost nothing until demand resets. Prices aren't per player, so nobody nags friends to sell while their own prices are high, and an automatic farm earns a known, limited amount.
+
+## Biome variety
+
+**Slight variance only.** A Village's biome can flavour its catalogue a little: a desert Village sells sand and terracotta a little cheaper, a taiga Village spruce. Every resource stays available from any single Village.
+
+## Not in Season 1
+
+- **Guards.** Assigning Villagers as archers, like [Colony Survival](../../research/colony-survival.md), is parked because guards are easy to turn into mob farms.
+- **Ties to other systems.** Graves, travel and homes don't hang off Villagers.
 
 ## Risks
 
-From the [design-lens](../../../.claude/skills/design-lens/SKILL.md) review:
+From the [design-lens](../../../.claude/skills/design-lens/SKILL.md) reviews and the grilling:
 
-- **Income multiplying with Villages.** The biggest risk. Covered by the per-player cap.
-- **Farmed inputs:** AFK time, mob farms next to the Village, Villager breeding boxes. Covered by standing and by counting Villagers that have a bed and a job.
-- **Snowball.** Prosperity leads to better trades, which leads to faster Prosperity. Offset by steep level costs and the per-player cap. Joining a friend's Village is the catch-up route.
-- **Chores.** MineColonies' requests and TekTopia's many Villager needs became work. The Steward's needs are a visible list players choose to pursue. A Village never breaks down because nobody tended it.
-- **Builders forced into combat** by the level-up Raid. Covered by guards and walls.
-- **First-come resources.** Quests are personal copies. Outposts respawn pillagers in vanilla, so "clear an outpost" can repeat. *Unverified* for quest purposes.
-- **Scope.** This is the largest Season 1 system. The playtest log needs Village events so its effect can be told apart from Gear's.
+- **Several Villages multiplying income.** Not planned around for now. The playtest log will show whether anyone does it.
+- **One player finishing most quests.** Accepted: everyone is paid per contribution, and the board refreshes hourly.
+- **Farmed standing** from AFK time or mob farms. Covered by the low daily cap on time and kills, the fading of those sources, and discount bands topping out.
+- **Trading halls.** With no building rules, a hall of cells counts toward Prosperity. Crowding makes a packed hall cost more to trade with; the playtest log shows how often halls happen anyway.
+- **Discount loops.** Covered by fixed prices, the 30% top band, and checking the buy list against every sell trade and recipe.
+- **Farms selling all day.** Covered by daily demand per item, shared per Village.
+- **Carrying a high-level bell to a fresh site** moves the Village; it doesn't copy it. The old site loses its levels.
+- **Snowball.** Prosperity leads to better trades, which leads to faster Prosperity. Offset by steep requirements, which are quests and raids, not Emeralds. Joining a friend's Village is the catch-up route.
+- **Raids and non-fighters.** Level-ups need a vanilla raid. Accepted: friends can help, and losing costs only time.
+- **Scope.** This is the largest Season 1 system. Village events in the playtest log tell its effect apart from Gear's.
 
 ## Playtest log
 
 Events to add to `PlaytestLog` ([tools/playtest](../../../tools/playtest/README.md)):
 
-- Village founded
+- Village created, moved (bell placed elsewhere), cleared
 - Steward assigned
-- building registered or commissioned
-- Prosperity level reached
-- Raid started, won or lost
-- quest accepted and completed (with type)
-- salary paid
-- trade made (profession and level)
-- guard post placed
+- Charter given or used
+- Villager claimed a bed or job site in a Village (to spot trading halls by density), crowding check result
+- Builder commissioned and finished
+- level-up started, raid won or lost, level reached (with quests completed and time since the last level)
+- quest contribution (category, amount, pay), quest completed (bonus split) or abandoned
+- standing gained (with source), discount band reached
+- trade made (profession, level, buy or sell, price, discount)
 
 ## Open questions
 
-- What are the exact Prosperity requirements per level, and how many levels?
-- What are the quest types and their reward sizes? What's the per-player cap, and how much can build up?
-- Which inputs feed standing, and how fast does it fade?
-- Do any buy trades stay, and with what caps?
-- Is the level-up Raid a vanilla raid started by the Steward, or a new Raid variant? Vanilla Ravagers trample crops and break leaves: does that count as breaking player blocks?
-- What is the Siege Mode equivalent?
-- How do Villagers get to a new Village: Charter, leads, or vanilla means only?
-- How big is a Village's area, and how close can two Villages be?
-- Who can use a Village's Steward, Builder and guards? Anyone, or players with standing?
+- Are the quest counts per level right, and how many hours should each level take?
+- What quest tasks ship, how big are the contribution pay and completion bonuses, and how much standing does each source give?
+- What are the discount band thresholds, the daily cap on time and kills, and how fast do they fade?
+- What are the trade catalogues per profession and level, and the new Villager types that split them?
+- What's on the buy list, what's each item's daily demand, and does demand reset each in-game day or each real day? (A real day limits farms more.)
+- Where does the sky dimension fit in the level ladder (later Season)?
+- What's the Builder's Bench recipe, and is 5 Gold Ingots and a Stick right for the bell?
+- Are the crowding numbers right (6-block box, more than 3 others, +10% each, +50% cap)?
+- What do the level 4 diamond gear trades cost?
 
 ## Background
 
 - [Super Awesome Villagers](../../research/super-awesome-villagers.md): the September 2026 datapack.
-- [TekTopia](../../research/tektopia.md): free-style buildings with a marker and required blocks.
+- [Vanilla village buildings](../../research/vanilla-village-buildings.md): how vanilla's workplaces fared against the dropped room rule.
+- [Vanilla village population](../../research/vanilla-village-population.md): Villagers, beds, jobs and bed density in 160 generated villages.
+- [Currency sinks and passive income](../../research/currency-sinks-and-passive-income.md): salaries, sinks, shared prices and defence events in other games.
+- [TekTopia](../../research/tektopia.md): free-style buildings, building checks, thought icons.
 - [MineColonies](../../research/minecolonies.md): ready-made buildings, the request loop, and The Bottom Dweller's review.
 - [Terraria NPCs](../../research/terraria-npcs.md): housing checks, shops gated by progress, block vendors.
 - [Settlement systems](../../research/settlement-systems.md): Dragon Quest Builders, Valheim, Animal Crossing, Millénaire, MCA, Village Quest, vanilla villages.
-- [Colony Survival](../../research/colony-survival.md): guards, threat and siege.
+- [Colony Survival](../../research/colony-survival.md): guards and threat (parked).
 - [Quest boards](../../research/quest-boards.md): Bountiful, Village Quest, Stardew, Deep Rock Galactic, daily fatigue.
+- [The Bottom Dweller and Matcha Flavoured](../../research/bottom-dweller-and-matcha-flavoured.md): the Asylum Seeker.

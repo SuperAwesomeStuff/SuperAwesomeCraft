@@ -30,7 +30,7 @@ SuperAwesomeCraft
 
 - **Decided:** build in Seasons with vanilla as the placeholder for anything not built yet. Fabric mod on client and server ([ADR-0001](adr/0001-fabric-client-and-server-mod.md)), shipped as a one-click modpack.
 - **Leaning:** Season 0 is setup (mod skeleton, modpack, dev server, playtest scripts).
-- **Decided:** Season 1 is Gear plus the [playtest wishlist](season-1/playtest-wishlist.md): beacons, Villages (trading, Prosperity, quests, guards), getting around, graves, home/spawn/friends without commands, brewing and earlier Shulkers.
+- **Decided:** Season 1 is Gear plus the [playtest wishlist](season-1/playtest-wishlist.md): beacons, Villages (trading, Prosperity, quests, Builders), getting around, graves, home/spawn/friends without commands, brewing and earlier Shulkers.
 - **Decided:** the mod keeps a playtest log of what players do (enchanting, repairs, deaths, gear snapshots), and each new system adds its own events. See [tools/playtest](../tools/playtest/README.md).
 - **Open:** order of the Seasons after Gear. Target hours of play per Era.
 
@@ -73,7 +73,6 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 - **Ideas:**
   - Every system can be learned in-game without a wiki or recipe viewer (recipe book, tooltips). Ascendant Arcana's Relics fail this.
   - Stat enchantments (Efficiency, Sharpness, Protection, Power) become Augments. Behavior enchantments (Silk Touch, Fortune, Looting, Feather Falling and so on) stay and use the enchanting materials.
-  - A Villager starts trading an Era's materials once a player gives it some.
   - In Season 1, librarians sell enchanting materials and new-system books; other trades stay vanilla.
   - A Season 1 Villager trade rework in the spirit of the Super Awesome Villagers datapack, now part of [Season 1 Villages](season-1/villages/README.md). Enchanted books are uncapped and combine at the anvil, so book prices should keep a high-level book (Efficiency V from 16 level I books) a reasonable cost, not a shortcut.
   - From the retired [library design](season-1/enchanting/retired/library.md), in case shared progress needs a boost later:
@@ -129,34 +128,29 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 
 ## Villages
 
-Design: [Season 1 Villages](season-1/villages/README.md).
+Design: [Season 1 Villages](season-1/villages/README.md). Settled in a design grilling and a design-lens review, November 2026.
 
 - **Decided:**
-  - Villages ship in Season 1.
-  - Villages extend vanilla villages: every generated village counts, and players found as many as they like by bringing Villagers to a bell, alone or together.
-  - The bell is the job block of the Steward, one per Village, who stays near it and is the Village's interface. The bell keeps its vanilla behaviour.
-  - Everything is available from one Village; biomes add only slight variety.
-- **Leaning:**
-  - Emeralds come from a quest board and a daily salary for deeds around the Village, not from selling resources.
-  - Prosperity levels with Clash of Clans–style requirements (Villagers, job buildings, materials) and a Raid to survive; each level raises every Villager's level and unlocks better trades.
-  - Build required buildings yourself in any style, or hire a Builder Villager who builds them from supplied materials.
-  - Villagers can be assigned as guards, like Colony Survival.
-  - Raids never break blocks.
+  - Villages ship in Season 1 and extend vanilla villages. Any number, run alone or together, and anyone can use any Village. No upkeep, and Villagers never take items players haven't handed them. Everything is available from one Village.
+  - The bell carries the Village: the first Steward to claim a bell marks it, and the record belongs to the bell. Moving the bell moves the Village. A marked bell can't be destroyed as an item; clearing it in the crafting grid with Paper is the only way to delete a Village. A Village's members are the claimed beds and job sites linked to its bell within 32 blocks; the nearest marked bell wins, and Villages never merge.
+  - The Steward (bell job, several allowed) is the interface for quests, level-ups and stats.
+  - Five Prosperity levels matching vanilla's Villager levels. Requirements are Villagers with a bed and a job, different jobs, and completed quests (5, 15, 30, 50; never Emeralds or materials), then an entirely vanilla raid at Raid Omen N−1. Losing keeps the quests counted. Levels 1 to 3 are overworld only, level 4 needs 6 Nether quests, level 5 8 End quests; first-pass numbers are in the design. Level 2 (5 Villagers, 3 jobs) is met by about 18% of generated villages.
+  - No building rules: a Villager counts once he has claimed a bed and a job site. Crowding: a Villager with more than 3 others sleeping within 6 blocks, or who didn't sleep, has higher prices (+10% each, up to +50%). Bells are craftable (5 Gold Ingots and a Stick).
+  - Builder Villager with a Builder's Bench: any vanilla village building, from the chest by his bench, built block by block with a preview, no fee. No design is locked behind a level.
+  - Quests belong to the Village: no setup, pay per contribution plus a completion bonus, six fresh offers each real hour, at most 6 in progress, never expire but can be abandoned (only the bonus is lost), no weighting. Kill quests name an outpost; gathering quests never ask for ores. Quests unlock with Prosperity, each dimension's one level before it's needed (brewing and the Nether at level 3); each refresh offers at least one quest from the newest set.
+  - Standing from quests, raids, items handed over, and capped time and kills. Its sources are always visible. Buildings don't count. Quest and raid standing is permanent; the rest fades to that floor. No salary: standing earns discount bands (first pass 0, 10, 20, 30%) on that Village's trades.
+  - Fixed prices: demand, gossip, curing and Hero of the Village don't move prices; standing bands are the only discount and crowding the only surcharge. Unenchanted diamond gear at level 4.
+  - Buy trades: farmed and hunted goods only, up to a visible daily demand per item, shared per Village.
+  - Catalogues split to about 25 trades per menu. More Emerald uses come from more trades, not new costs. No Market Villager.
+  - The Wandering Trader gives 4 free Charters per visit (adult, unemployed Villager). Leads work on Villagers.
+  - Vanilla raids and Ravagers unchanged. No guards in Season 1.
 - **Ideas:**
-  - One quest and salary cap per player across all Villages, with unused allowance building up for a few days.
-  - Salary from per-player, per-Village standing (quests, Raids defended, buildings, donations) rather than time or kills.
-  - Five Prosperity levels map to vanilla's five Villager levels.
-  - A building is a functional check (roof, door, light, job block, bed for houses) done once at registration, with the Steward naming what's missing.
-  - The Builder's catalogue is vanilla's village pieces for the biome; one delivery of materials; same cost as building it yourself plus a fee or wait.
-  - Guard posts are job blocks crafted from weapons; guards use a shared ammo chest; a Siege Mode equivalent stops walled-off Villages ignoring Raids; Raid strength is shown per Prosperity level.
-  - Founding by a Charter bought from an existing Steward, or leads on Villagers.
-  - An Era's decorative blocks become buyable once a player hands a Village a set amount.
-  - New Villager types beyond Steward, Builder and Guard.
+  - The Builder copies players' own buildings; more building designs.
+  - Guards (parked: mob-farm risk).
 - **Open:**
-  - Prosperity requirements per level, quest types and rewards, the per-player cap.
-  - Which buy trades stay, and their caps.
-  - Is the level-up Raid a vanilla raid or a new variant?
-  - Village area, spacing, and who may use a Village's Steward, Builder and guards.
+  - Quest counts per level and hours per level, quest tasks and rewards, standing amounts, caps and band thresholds.
+  - Trade catalogues per profession and level, new Villager types, the buy list and its daily demand.
+  - Where the sky dimension fits in the level ladder.
 
 ## Social
 
