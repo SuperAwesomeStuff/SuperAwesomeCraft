@@ -26,7 +26,8 @@ import net.minecraft.world.item.trading.TradeSet;
  *
  * <p>The Villager's own level stays vanilla's (normally 1), so vanilla's job rules still apply; only the offers and the
  * level shown on the trade screen follow the Village. Prices are fixed: demand, gossip, curing and Hero of the Village
- * don't move them. The only discount is the player's standing band ({@link Standing}).
+ * don't move them. The only discount is the player's standing band ({@link Standing}); the only surcharge is
+ * {@link Crowding}.
  */
 public final class VillageTrades {
 	/** The highest level whose trades a Villager's offers currently include. */
@@ -43,6 +44,11 @@ public final class VillageTrades {
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (entity instanceof Villager villager && level instanceof ServerLevel serverLevel && !Stewards.isSteward(villager)) {
 				sync(serverLevel, villager);
+				int crowding = Crowding.surchargeOf(villager);
+				if (crowding > 0 && trades(villager) && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+					serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+						crowding >= Crowding.MAX && !villager.isSleeping() ? "superawesomecraft.crowding.trade_no_sleep" : "superawesomecraft.crowding.trade", crowding));
+				}
 			}
 			return InteractionResult.PASS;
 		});
@@ -137,9 +143,10 @@ public final class VillageTrades {
 				percentOff = Standing.band(village, player.getUUID()).percentOff;
 			}
 		}
+		int crowding = Crowding.surchargeOf(villager);
 		for (MerchantOffer offer : offers) {
 			offer.resetSpecialPriceDiff();
-			offer.addToSpecialPriceDiff(-discount(offer, percentOff));
+			offer.addToSpecialPriceDiff(Crowding.extra(offer, crowding) - discount(offer, percentOff));
 		}
 		Player trading = villager.getTradingPlayer();
 		if (trading != null && !offers.isEmpty()) {

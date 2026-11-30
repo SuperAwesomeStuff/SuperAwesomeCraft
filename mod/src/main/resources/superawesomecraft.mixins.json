@@ -23,6 +23,7 @@
 		"RepairRecordMixin",
 		"ServerLevelMixin",
 		"StewardVillagerMixin",
+		"VillagerLeashMixin",
 		"VillagerTradeMixin",
 		"VillagerTradesMixin"
 	],

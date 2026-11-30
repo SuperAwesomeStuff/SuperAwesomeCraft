@@ -157,5 +157,9 @@
   "superawesomecraft.standing.band.friend": "Friend",
   "superawesomecraft.standing.band.trusted": "Trusted",
   "superawesomecraft.standing.band.hero": "Hero",
-  "superawesomecraft.standing.band_reached": "You're now a %2$s of %1$s: %3$s%% off its trades!"
+  "superawesomecraft.standing.band_reached": "You're now a %2$s of %1$s: %3$s%% off its trades!",
+  "item.superawesomecraft.villager_charter": "Villager Charter",
+  "superawesomecraft.charter.given": "The Wandering Trader hands you a Villager Charter. Use it on the ground to bring a villager. (%s left this visit)",
+  "superawesomecraft.crowding.trade": "This villager slept badly in a crowd: +%s%% on what he sells",
+  "superawesomecraft.crowding.trade_no_sleep": "This villager couldn't sleep last night: +%s%% on what he sells"
 }

@@ -35,6 +35,8 @@ Vanilla stats can't see what was enchanted, what it cost, or when gear hit 0, so
 | `raid_won`, `raid_lost` | a level-up raid ends | the Village fields (`level` is the new level after a win), `heroes` (wins) |
 | `standing_gained` | standing from being in a Village or killing mobs near it (quest and raid standing are in their own events) | `village`, `source` (`time`, `kill`), `amount` |
 | `band_reached` | a player reaches a new discount band | `village`, `band` |
+| `charter_given` | the Wandering Trader hands a player a Villager Charter | `left` (this visit) |
+| `charter_used` | a player uses a Charter | `x`, `y`, `z` |
 
 Every line also has `t` (milliseconds since 1970), and `player` (UUID) and `name` unless no player caused it (`village_created`, `village_moved`, `steward_assigned`, `quest_completed`, `raid_won`, `raid_lost`). An item is `id`, `ench`, `stored` (books), `damage`, `max_damage`, `slots_used`, `slots`, `upgrades`, and `maxed` when every slot is used and every enchantment is at its top level. `cost` entries are `{item, count}`, with `#tag` for tag costs; `creative: true` marks events by creative players, who pay nothing. Counters: `excavating_blocks`, `harvesting_blocks`, `felling_logs`, `harvesting_replants`, `harvesting_tilled`, `smelting_items`, `magnetism_items`, `beheading_heads`, `bulwark_disarms`.
 

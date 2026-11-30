@@ -31,6 +31,7 @@ public class StewardClientTest implements FabricClientGameTest {
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			singleplayer.getConnection().waitForChunksRender();
 			singleplayer.getServer().runCommand("time set day");
+			singleplayer.getServer().runCommand("give @a superawesomecraft:villager_charter 4");
 			singleplayer.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 				player.setYRot(0);

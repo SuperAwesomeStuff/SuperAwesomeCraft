@@ -30,7 +30,8 @@
 			"com.superawesomestuff.craft.gametest.PlaytestLogTests",
 			"com.superawesomestuff.craft.gametest.VillageTests",
 			"com.superawesomestuff.craft.gametest.QuestTests",
-			"com.superawesomestuff.craft.gametest.StandingTests"
+			"com.superawesomestuff.craft.gametest.StandingTests",
+			"com.superawesomestuff.craft.gametest.CrowdingAndCharterTests"
 		]
 	},
 	"mixins": [
