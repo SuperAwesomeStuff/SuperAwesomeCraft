@@ -1,0 +1,253 @@
+package com.superawesomestuff.craft.gametest;
+
+import com.superawesomestuff.craft.village.build.BuildingCatalogue;
+import com.superawesomestuff.craft.village.build.Builders;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Run with {@code ./gradlew runGametest}. Covers docs/season-1/villages/README.md#the-builder: the catalogue of vanilla
+ * village buildings, what each block costs, building from the chest by his bench (and only that chest), never removing
+ * blocks, and turning plans.
+ */
+public class BuilderTests {
+	private static final Identifier SMALL_HOUSE = Identifier.withDefaultNamespace("village/desert/houses/desert_small_house_4");
+	private static final Identifier LAMP = Identifier.withDefaultNamespace("village/plains/houses/plains_accessory_1");
+
+	private static Villager builder(GameTestHelper helper, BlockPos at, BlockPos bench) {
+		ServerLevel level = helper.getLevel();
+		helper.setBlock(bench, Builders.BENCH);
+		Villager villager = helper.spawn(EntityTypes.VILLAGER, at);
+		villager.setNoAi(true);
+		villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), Builders.KEY));
+		villager.getBrain().setMemory(MemoryModuleType.JOB_SITE, GlobalPos.of(level.dimension(), helper.absolutePos(bench)));
+		return villager;
+	}
+
+	private static Container chest(GameTestHelper helper, BlockPos at) {
+		helper.setBlock(at, Blocks.CHEST);
+		return (Container) helper.getLevel().getBlockEntity(helper.absolutePos(at));
+	}
+
+	private static void fill(GameTestHelper helper, Container chest, Map<Item, Integer> materials) {
+		int slot = 0;
+		for (Map.Entry<Item, Integer> entry : materials.entrySet()) {
+			int left = entry.getValue();
+			while (left > 0) {
+				helper.assertTrue(slot < chest.getContainerSize(), "the materials fit in one chest");
+				int count = Math.min(left, new ItemStack(entry.getKey()).getMaxStackSize());
+				chest.setItem(slot++, new ItemStack(entry.getKey(), count));
+				left -= count;
+			}
+		}
+	}
+
+	private static int items(Container chest) {
+		int total = 0;
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			total += chest.getItem(slot).getCount();
+		}
+		return total;
+	}
+
+	private static void clear(ServerLevel level, AABB box) {
+		BlockPos.betweenClosedStream(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX - 1, box.maxY - 1, box.maxZ - 1))
+			.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+	}
+
+	@GameTest
+	public void catalogueHasEveryVanillaVillageBuilding(GameTestHelper helper) {
+		List<BuildingCatalogue.Building> all = BuildingCatalogue.all(helper.getLevel().getServer());
+		helper.assertValueEqual(all.size(), 152, "every house template from the five village biomes");
+		Set<String> biomes = new HashSet<>();
+		for (BuildingCatalogue.Building building : all) {
+			biomes.add(building.biome());
+			helper.assertFalse(building.id().getPath().contains("zombie"), "no zombie village variants: " + building.id());
+			helper.assertFalse(building.materials().isEmpty(), "every building costs something: " + building.id());
+			int fromSteps = 0;
+			for (BuildingCatalogue.Step step : building.steps()) {
+				BlockState state = step.state();
+				helper.assertFalse(state.isAir() || state.is(Blocks.JIGSAW) || state.is(Blocks.STRUCTURE_VOID), "only real blocks: " + building.id());
+				for (ItemStack cost : step.costs()) {
+					helper.assertFalse(cost.is(Items.FARMLAND) || cost.is(Items.DIRT_PATH) || cost.is(Items.GRASS_BLOCK) || cost.isEmpty(),
+						"only items you can get in survival: " + building.id() + " " + cost);
+					fromSteps += cost.getCount();
+				}
+				if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+					boolean upper = state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
+					helper.assertValueEqual(step.costs().isEmpty(), upper, "doors and tall plants cost one item: " + building.id());
+				}
+				if (state.hasProperty(BlockStateProperties.BED_PART)) {
+					boolean head = state.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD;
+					helper.assertValueEqual(step.costs().isEmpty(), head, "beds cost one item: " + building.id());
+				}
+				if (state.hasProperty(BlockStateProperties.AGE_7)) {
+					helper.assertValueEqual(state.getValue(BlockStateProperties.AGE_7), 0, "crops are planted, not grown: " + building.id());
+				}
+			}
+			helper.assertValueEqual(building.materials().values().stream().mapToInt(Integer::intValue).sum(), fromSteps, "the material list adds up: " + building.id());
+		}
+		helper.assertValueEqual(biomes, Set.copyOf(BuildingCatalogue.BIOMES), "all five biomes");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void blocksCostWhatYoudUseYourself(GameTestHelper helper) {
+		BlockPos at = BlockPos.ZERO;
+		var door = BuildingCatalogue.step(at, Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER));
+		var doorTop = BuildingCatalogue.step(at, Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		helper.assertValueEqual(door.costs().size(), 1, "a door costs one door");
+		helper.assertTrue(door.costs().get(0).is(Items.OAK_DOOR), "an oak door");
+		helper.assertTrue(doorTop.costs().isEmpty(), "its top half is free");
+		var slab = BuildingCatalogue.step(at, Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, SlabType.DOUBLE));
+		helper.assertValueEqual(slab.costs().get(0).getCount(), 2, "a double slab costs two slabs");
+		var farmland = BuildingCatalogue.step(at, Blocks.FARMLAND.defaultBlockState());
+		helper.assertTrue(farmland.costs().get(0).is(Items.DIRT), "Farmland costs Dirt");
+		var wheat = BuildingCatalogue.step(at, Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7));
+		helper.assertValueEqual(wheat.state().getValue(BlockStateProperties.AGE_7), 0, "grown wheat is planted as seeds");
+		helper.assertTrue(wheat.costs().get(0).is(Items.WHEAT_SEEDS), "and costs seeds");
+		var pot = BuildingCatalogue.step(at, Blocks.POTTED_POPPY.defaultBlockState());
+		helper.assertValueEqual(pot.costs().size(), 2, "a potted flower costs a pot and the flower");
+		var water = BuildingCatalogue.step(at, Blocks.WATER.defaultBlockState());
+		helper.assertTrue(water.costs().isEmpty(), "water is free");
+		var cauldron = BuildingCatalogue.step(at, Blocks.WATER_CAULDRON.defaultBlockState());
+		helper.assertTrue(cauldron.costs().get(0).is(Items.CAULDRON), "a filled cauldron costs a cauldron");
+		helper.assertTrue(BuildingCatalogue.step(at, Blocks.AIR.defaultBlockState()) == null, "air isn't built");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void plansTurnAroundTheirCorner(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BuildingCatalogue.Building lamp = BuildingCatalogue.get(level.getServer(), LAMP);
+		helper.assertTrue(lamp != null, "the lamp post is in the catalogue");
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		BlockPos corner = helper.absolutePos(new BlockPos(3, 1, 3));
+		for (Rotation rotation : Rotation.values()) {
+			Builders.planAt(villager, lamp, corner, rotation, null);
+			Builders.Job job = villager.getAttached(Builders.JOB);
+			AABB box = Builders.box(lamp, job);
+			helper.assertValueEqual(BlockPos.containing(box.minX, box.minY, box.minZ), corner, "the box starts at the corner: " + rotation);
+			for (BuildingCatalogue.Step step : lamp.steps()) {
+				BlockPos pos = lamp.place(step, job.origin(), job.rotation());
+				helper.assertTrue(box.contains(net.minecraft.world.phys.Vec3.atCenterOf(pos)), "every block is inside the box: " + rotation);
+			}
+		}
+		Builders.planAt(villager, lamp, corner, Rotation.NONE, null);
+		helper.assertTrue(Builders.adjust(villager, 1, 2), "a plan can be turned and moved");
+		Builders.Job job = villager.getAttached(Builders.JOB);
+		helper.assertValueEqual(job.rotation(), Rotation.CLOCKWISE_90, "turned");
+		AABB box = Builders.box(lamp, job);
+		helper.assertValueEqual(BlockPos.containing(box.minX, box.minY, box.minZ), corner.above(2), "moved up, same corner");
+		villager.discard();
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 200)
+	public void builderBuildsFromTheChestByHisBench(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), SMALL_HOUSE);
+		helper.assertTrue(house != null, "the small desert house is in the catalogue");
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Container chest = chest(helper, new BlockPos(1, 1, 0));
+		Container other = chest(helper, new BlockPos(0, 1, 2));
+		fill(helper, other, house.materials());
+		int otherBefore = items(other);
+		Builders.planAt(villager, house, helper.absolutePos(new BlockPos(2, 1, 2)), Rotation.CLOCKWISE_90, null);
+		Builders.Job job = villager.getAttached(Builders.JOB);
+		AABB box = Builders.box(house, job);
+
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.NOT_STARTED, "nothing happens until someone starts it");
+		helper.assertValueEqual(Builders.start(level, villager, null), Builders.Start.STARTED, "started");
+		Builders.Result first = Builders.step(level, villager);
+		helper.assertValueEqual(first, Builders.Result.MISSING, "the chest by his bench is empty, and he never takes from any other chest");
+		helper.assertValueEqual(items(other), otherBefore, "the other chest is untouched");
+
+		fill(helper, chest, house.materials());
+		Builders.Result result = Builders.Result.PLACED;
+		int tries = 0;
+		while (result == Builders.Result.PLACED && tries++ < house.blocks() + 5) {
+			result = Builders.step(level, villager);
+		}
+		helper.assertValueEqual(result, Builders.Result.DONE, "he finishes the house");
+		helper.assertTrue(villager.getAttached(Builders.JOB) == null, "and the job is done");
+		for (BuildingCatalogue.Step step : house.steps()) {
+			BlockPos pos = house.place(step, job.origin(), job.rotation());
+			helper.assertValueEqual(level.getBlockState(pos), step.state().rotate(job.rotation()), "every block is where the template has it");
+		}
+		helper.assertValueEqual(items(chest), 0, "it used exactly the listed materials");
+		helper.assertValueEqual(items(other), otherBefore, "the other chest is still untouched");
+		clear(level, box);
+		villager.discard();
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 200)
+	public void builderNeverRemovesBlocks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), SMALL_HOUSE);
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Container chest = chest(helper, new BlockPos(1, 1, 0));
+		fill(helper, chest, house.materials());
+		Builders.planAt(villager, house, helper.absolutePos(new BlockPos(2, 1, 2)), Rotation.NONE, null);
+		Builders.Job job = villager.getAttached(Builders.JOB);
+		AABB box = Builders.box(house, job);
+
+		// Grass and flowers are fine to build over; anything else is in the way.
+		BlockPos firstPos = house.place(house.steps().get(0), job.origin(), job.rotation());
+		level.setBlock(firstPos, Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
+		helper.assertTrue(Builders.inTheWay(level, house, job, 0, 10).isEmpty(), "grass isn't in the way");
+		level.setBlock(firstPos, Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_CLIENTS);
+		helper.assertValueEqual(Builders.inTheWay(level, house, job, 0, 10), List.of(firstPos), "a player's block is in the way");
+		helper.assertValueEqual(Builders.start(level, villager, null), Builders.Start.IN_THE_WAY, "he won't start with something in the way");
+		level.setBlock(firstPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		helper.assertValueEqual(Builders.start(level, villager, null), Builders.Start.STARTED, "cleared, he starts");
+
+		// Something put in the way partway through: he waits, and leaves it alone.
+		BuildingCatalogue.Step later = house.steps().get(house.blocks() / 2);
+		BlockPos laterPos = house.place(later, job.origin(), job.rotation());
+		level.setBlock(laterPos, Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_CLIENTS);
+		Builders.Result result = Builders.Result.PLACED;
+		int tries = 0;
+		while (result == Builders.Result.PLACED && tries++ < house.blocks() + 5) {
+			result = Builders.step(level, villager);
+		}
+		helper.assertValueEqual(result, Builders.Result.IN_THE_WAY, "he stops at the block in the way");
+		helper.assertTrue(level.getBlockState(laterPos).is(Blocks.OBSIDIAN), "and never removes it");
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.IN_THE_WAY, "he keeps waiting");
+		helper.assertTrue(villager.getAttached(Builders.JOB) != null, "the job stays");
+
+		level.setBlock(laterPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "cleared, he carries on");
+		Builders.cancel(villager);
+		helper.assertTrue(villager.getAttached(Builders.JOB) == null, "a job can be dropped; what's built stays");
+		helper.assertTrue(!level.getBlockState(firstPos).isAir(), "the first block is still there");
+		clear(level, box);
+		villager.discard();
+		helper.succeed();
+	}
+}

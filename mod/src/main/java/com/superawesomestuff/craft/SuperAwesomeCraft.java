@@ -50,7 +50,11 @@ public class SuperAwesomeCraft implements ModInitializer {
 		com.superawesomestuff.craft.village.Crowding.init();
 		com.superawesomestuff.craft.village.Charters.init();
 		com.superawesomestuff.craft.village.Engineers.init();
-		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> VillageMembers.clearCache());
+		com.superawesomestuff.craft.village.build.Builders.init();
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			VillageMembers.clearCache();
+			com.superawesomestuff.craft.village.build.BuildingCatalogue.clear();
+		});
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("material_repair"), MaterialRepairRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id("clear_village_bell"), ClearVillageBellRecipe.SERIALIZER);
 		LOGGER.info("Super Awesome Craft loaded");

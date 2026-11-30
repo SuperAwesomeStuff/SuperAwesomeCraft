@@ -149,7 +149,7 @@ Design: [Season 1 Villages](season-1/villages/README.md). Settled in a design gr
   - Quest counts per level and hours per level, quest tasks and rewards, standing amounts, caps and band thresholds.
   - Trade catalogues per profession and level, new Villager types, the buy list and its daily demand.
   - Where the sky dimension fits in the level ladder.
-  - The Builder's Bench recipe, the bell recipe (first pass: 5 Gold Ingots and a Stick), the crowding numbers, and level 4 diamond gear prices.
+  - The Builder's Bench recipe (first pass: 2 Paper over a Brick and a Crafting Table), the bell recipe (first pass: 5 Gold Ingots and a Stick), the crowding numbers, and level 4 diamond gear prices.
 
 ## Social
 

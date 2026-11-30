@@ -89,6 +89,10 @@ _Avoid_: Settlement, colony, town, base
 A Villager whose job block is the bell, and players' interface to a Village's quests, level-ups and stats. A Village can have several, and works without one.
 _Avoid_: Chief, mayor, leader
 
+**Builder**:
+A Villager whose job block is the Builder's Bench. He builds any vanilla village building block by block from the chest next to his bench, only into air or replaceable blocks.
+_Avoid_: Architect, constructor
+
 **Prosperity**:
 A Village's level, one to five, matching vanilla's Villager levels. Raised by meeting a level's requirements (Villagers, jobs and completed quests) and winning the raid the level-up starts.
 

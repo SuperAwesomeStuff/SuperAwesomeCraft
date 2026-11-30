@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "superawesomecraft:block/builders_bench_front",
+    "down": "minecraft:block/oak_planks",
+    "up": "superawesomecraft:block/builders_bench_top",
+    "north": "superawesomecraft:block/builders_bench_front",
+    "south": "superawesomecraft:block/builders_bench_front",
+    "east": "superawesomecraft:block/builders_bench_side",
+    "west": "superawesomecraft:block/builders_bench_side"
+  }
+}

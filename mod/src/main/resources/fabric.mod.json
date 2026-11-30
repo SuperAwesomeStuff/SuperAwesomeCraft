@@ -21,7 +21,8 @@
 		],
 		"fabric-client-gametest": [
 			"com.superawesomestuff.craft.client.gametest.EnchantingScreenClientTest",
-			"com.superawesomestuff.craft.client.gametest.StewardClientTest"
+			"com.superawesomestuff.craft.client.gametest.StewardClientTest",
+			"com.superawesomestuff.craft.client.gametest.BuilderClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",
@@ -32,7 +33,8 @@
 			"com.superawesomestuff.craft.gametest.QuestTests",
 			"com.superawesomestuff.craft.gametest.StandingTests",
 			"com.superawesomestuff.craft.gametest.CrowdingAndCharterTests",
-			"com.superawesomestuff.craft.gametest.CatalogueTests"
+			"com.superawesomestuff.craft.gametest.CatalogueTests",
+			"com.superawesomestuff.craft.gametest.BuilderTests"
 		]
 	},
 	"mixins": [

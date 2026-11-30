@@ -28,6 +28,13 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(StewardScreenSync.Payload.TYPE,
 			(payload, context) -> context.client().gui.setScreen(new StewardScreen(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuilderScreenSync.Payload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof BuilderScreen open && open.builder() == payload.builder()) {
+				open.update(payload.status());
+			} else if (!payload.buildings().isEmpty()) {
+				context.client().gui.setScreen(new BuilderScreen(payload));
+			}
+		});
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			VillageMark mark = stack.get(VillageComponents.VILLAGE);
 			if (mark != null) {
