@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Villagers trade at their Village's level, with fixed prices (docs/season-1/villages/README.md#trades): no trading XP
- * levels, and no discounts from gossip, curing or Hero of the Village.
+ * levels, and no price changes from demand, gossip or curing. Hero of the Village works as in vanilla (see
+ * {@link VillageTrades#percent}).
  */
 @Mixin(Villager.class)
 public abstract class VillagerTradesMixin {

@@ -198,19 +198,18 @@ public class VillageTests {
 				smith.notifyTrade(first);
 				helper.assertValueEqual(smith.getVillagerData().level(), 1, "trading never levels him up");
 
-				// Fixed prices: gossip (including curing) and Hero of the Village don't change them, nor does demand.
+				// Fixed prices: gossip (including curing) doesn't change them, nor does demand.
 				Player buyer = helper.makeMockPlayer(GameType.SURVIVAL);
 				// The dearest offer, so a discount would show (a 1-Emerald price can't go lower).
 				MerchantOffer dearest = smith.getOffers().stream().max(java.util.Comparator.comparingInt(o -> o.getBaseCostA().getCount())).orElseThrow();
 				int base = dearest.getBaseCostA().getCount();
 				helper.assertTrue(base >= 4, "an offer dear enough to show a discount");
 				smith.getGossips().add(buyer.getUUID(), GossipType.MAJOR_POSITIVE, 20);
-				buyer.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, 1200, 4));
 				smith.mobInteract(buyer, InteractionHand.MAIN_HAND);
 				helper.assertTrue(smith.getTradingPlayer() == buyer, "trading started, so vanilla's price update ran");
 				helper.assertTrue(smith.getPlayerReputation(buyer) > 0, "the buyer has good gossip");
 				// Checked while trading: vanilla clears special prices when trading stops.
-				helper.assertValueEqual(dearest.getCostA().getCount(), base, "no discount from gossip, curing or Hero of the Village");
+				helper.assertValueEqual(dearest.getCostA().getCount(), base, "no discount from gossip or curing");
 				smith.setTradingPlayer(null);
 				for (int i = 0; i < dearest.getMaxUses(); i++) {
 					dearest.increaseUses();
@@ -219,7 +218,7 @@ public class VillageTests {
 				helper.assertValueEqual(dearest.getDemand(), 0, "demand never builds up");
 				helper.assertValueEqual(dearest.getCostA().getCount(), base, "so heavy trading doesn't raise the price");
 
-				// Standing is the one discount: a Hero of this Village pays 30% less for what Villagers sell.
+				// Standing discounts: a Hero of this Village pays 30% less for what Villagers sell.
 				MerchantOffer sold = smith.getOffers().stream().filter(o -> o.getBaseCostA().is(Items.EMERALD))
 					.max(java.util.Comparator.comparingInt(o -> o.getBaseCostA().getCount())).orElseThrow();
 				int full = sold.getBaseCostA().getCount();
@@ -229,6 +228,13 @@ public class VillageTests {
 				helper.assertValueEqual(sold.getCostA().getCount(), Math.max(1, full - Math.round(full * 0.3F)), "a Hero gets 30% off");
 				smith.setTradingPlayer(null);
 				village.questStanding.remove(buyer.getUUID());
+
+				// Hero of the Village works as in vanilla: 30% off at level I, 6.25% more per level (55% at V).
+				buyer.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, 1200, 4));
+				smith.mobInteract(buyer, InteractionHand.MAIN_HAND);
+				helper.assertValueEqual(sold.getCostA().getCount(), Math.max(1, full + (int) Math.round(full * -0.55)), "Hero of the Village V: 55% off");
+				smith.setTradingPlayer(null);
+				buyer.removeEffect(MobEffects.HERO_OF_THE_VILLAGE);
 
 				// Back to level 1: the higher trades go.
 				village.level = 1;

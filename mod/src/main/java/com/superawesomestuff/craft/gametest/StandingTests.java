@@ -65,6 +65,13 @@ public class StandingTests {
 		helper.assertValueEqual(VillageTrades.price(1, 2, 64, -30), new VillageTrades.Price(1, 1), "too few to add one: the Emeralds drop instead");
 		helper.assertValueEqual(VillageTrades.price(1, 1, 1, -30), new VillageTrades.Price(1, 1), "never below 1 Emerald");
 		helper.assertValueEqual(VillageTrades.price(16, 1, 64, 0), new VillageTrades.Price(16, 1), "Newcomers pay full price");
+		// Hero of the Village is back, as in vanilla: on buy trades it asks for fewer goods, rounded down, at least 1.
+		helper.assertValueEqual(VillageTrades.heroBuyReduction(16, 0.3), 4, "Hero I: 16 Wheat becomes 12");
+		helper.assertValueEqual(VillageTrades.heroBuyReduction(16, 0.55), 8, "Hero V: 16 becomes 8");
+		helper.assertValueEqual(VillageTrades.heroBuyReduction(2, 0.3), 1, "always at least 1 fewer");
+		helper.assertValueEqual(VillageTrades.heroBuyReduction(16, 0), 0, "nothing without the effect");
+		helper.assertValueEqual(VillageTrades.price(16, 1, 64, -51), new VillageTrades.Price(33, 1),
+			"a Hero band with Hero of the Village I multiply: 49% of the price, 33 for 1 Emerald");
 		helper.assertValueEqual(VillageTrades.price(16, 1, 16, -30), new VillageTrades.Price(16, 1), "never more than a stack"
 			+ " (and a full stack can't grow, but 1 Emerald can't drop either)");
 

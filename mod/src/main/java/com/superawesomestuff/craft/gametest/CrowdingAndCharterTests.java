@@ -16,6 +16,8 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -103,6 +105,12 @@ public class CrowdingAndCharterTests {
 		// Opening the trade again starts from the catalogue's count, so it never drifts.
 		mason.mobInteract(buyer, InteractionHand.MAIN_HAND);
 		helper.assertValueEqual(cobble.getResult().getCount(), 11, "the same again, not 11 * 2/3");
+		mason.setTradingPlayer(null);
+		// Hero of the Village works as in vanilla, on top: 1.5 x 0.7 is +5%, and buy trades ask for fewer goods.
+		buyer.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, 1000, 0));
+		mason.mobInteract(buyer, InteractionHand.MAIN_HAND);
+		helper.assertValueEqual(cobble.getResult().getCount(), 15, "a crowded Villager's 16 is 15 for a Hero of the Village");
+		helper.assertValueEqual(buys.getCostA().getCount(), 12, "and he asks 12 Wheat, not 16, for an Emerald");
 		mason.setTradingPlayer(null);
 
 		homeless.discard();

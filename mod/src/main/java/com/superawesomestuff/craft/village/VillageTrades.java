@@ -14,6 +14,8 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Items;
 import com.superawesomestuff.craft.village.trade.Catalogue;
 import com.superawesomestuff.craft.village.trade.Market;
@@ -27,9 +29,8 @@ import net.minecraft.world.item.trading.TradeSet;
  * There's no trading XP and no per-Villager levelling.
  *
  * <p>The Villager's own level stays vanilla's (normally 1), so vanilla's job rules still apply; only the offers and the
- * level shown on the trade screen follow the Village. Prices are fixed: demand, gossip, curing and Hero of the Village
- * don't move them. The only discount is the player's standing band ({@link Standing}); the only surcharge is
- * {@link Crowding}. Both are applied by {@link #price}.
+ * level shown on the trade screen follow the Village. Prices are fixed: demand, gossip and curing don't move them. The discounts are the player's standing band ({@link Standing}) and vanilla's Hero of the Village;
+ * the only surcharge is {@link Crowding}. All are applied by {@link #price}.
  */
 public final class VillageTrades {
 	/** The highest level whose trades a Villager's offers currently include. */
@@ -145,16 +146,15 @@ public final class VillageTrades {
 		return true;
 	}
 
-	/** A sell offer's price after standing and crowding: how many items it gives for how many Emeralds. */
+	/** A sell offer's price after standing, Hero of the Village and crowding: how many items it gives for how many Emeralds. */
 	public record Price(int count, int emeralds) {
 	}
 
 	/**
-	 * Moves a sell offer's price by {@code percent} (negative is cheaper: the standing discount minus crowding). Most
+	 * Moves a sell offer's price by {@code percent} (negative is cheaper; see {@link #percent}). Most
 	 * offers are a handful of items for 1 Emerald, where a percentage of the Emeralds would round to nothing, so a
 	 * stackable offer changes how many items you get instead: 16 for 1 Emerald at 30% off becomes 23. When the count
-	 * is too small to move (or the item doesn't stack), the Emeralds change instead, never below 1. Only offers paid for
-	 * in Emeralds change; what a Villager pays you for goods never does, so a discount can't make a trade loop.
+	 * is too small to move (or the item doesn't stack), the Emeralds change instead, never below 1.
 	 */
 	public static Price price(int count, int emeralds, int maxStack, int percent) {
 		if (percent == 0) {
@@ -169,16 +169,33 @@ public final class VillageTrades {
 		return new Price(count, Math.max(1, emeralds + Math.round(emeralds * percent / 100.0F)));
 	}
 
-	/** The percent a player's prices move at {@code villager}: crowding up, the standing discount down. */
+	/**
+	 * The percent a player's prices move at {@code villager}: crowding up; the standing discount and Hero of the
+	 * Village down. They multiply, so a Hero band (30% off) with Hero of the Village I (30% off) pays 49% of the price.
+	 */
 	public static int percent(Villager villager, Player player) {
-		int percent = Crowding.surchargeOf(villager);
+		double factor = (100 + Crowding.surchargeOf(villager)) / 100.0 * (1 - heroDiscount(player));
 		if (villager.level() instanceof ServerLevel level) {
 			Village village = VillageMembers.cachedVillageOf(level, villager);
 			if (village != null) {
-				percent -= Standing.band(village, player.getUUID()).percentOff;
+				factor *= (100 - Standing.band(village, player.getUUID()).percentOff) / 100.0;
 			}
 		}
-		return percent;
+		return (int) Math.round((factor - 1) * 100);
+	}
+
+	/** Vanilla's Hero of the Village discount: 30% at level I, 6.25% more per level. 0 without the effect. */
+	public static double heroDiscount(Player player) {
+		MobEffectInstance hero = player.getEffect(MobEffects.HERO_OF_THE_VILLAGE);
+		return hero == null ? 0 : 0.3F + 0.0625F * hero.getAmplifier();
+	}
+
+	/**
+	 * How many fewer goods a buy trade asks of a Hero of the Village, exactly as vanilla works it out: the discount times
+	 * the count, rounded down, at least 1.
+	 */
+	public static int heroBuyReduction(int count, double heroDiscount) {
+		return heroDiscount <= 0 ? 0 : Math.max(1, (int) Math.floor(heroDiscount * count));
 	}
 
 	/** The level the trade screen shows. */
@@ -204,8 +221,11 @@ public final class VillageTrades {
 				Price price = price(count, offer.getBaseCostA().getCount(), maxStack, percent);
 				offer.getResult().setCount(price.count());
 				offer.addToSpecialPriceDiff(price.emeralds() - offer.getBaseCostA().getCount());
-			} else if (village != null) {
-				offer.addToSpecialPriceDiff(Market.surcharge(village, offer));
+			} else {
+				int surcharge = village == null ? 0 : Market.surcharge(village, offer);
+				// Hero of the Village also lowers what a Villager asks for an Emerald, as in vanilla, while the Village
+				// still wants the goods today. Past the daily demand it stays a full stack.
+				offer.addToSpecialPriceDiff(surcharge > 0 ? surcharge : -heroBuyReduction(offer.getBaseCostA().getCount(), heroDiscount(player)));
 			}
 		}
 		Player trading = villager.getTradingPlayer();
