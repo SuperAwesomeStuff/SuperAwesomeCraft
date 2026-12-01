@@ -4,7 +4,7 @@
 
 - Every Villager of a profession at a level offers the same trades at the same prices; a Village offers every level up to its own, a Villager with no Village level 1.
 - Prices follow the Super Awesome Villagers ladder: stackables cost 1 Emerald and the quantity carries the value ([research](../../research/super-awesome-villagers.md)).
-- Standing bands discount, and crowding raises, only what Villagers sell for Emeralds; vanilla's Hero of the Village discounts every trade. A stackable offer changes its item count (16 for 1 Emerald at 30% off is 23, at +50% is 11); a single item, or a stack too small to move, changes its Emerald price instead, never below 1. Buy trades pay the listed price up to their daily demand, shared by the Village, then a full stack for the same pay until the next real day.
+- Standing bands discount, and crowding raises, only what Villagers sell for Emeralds; vanilla's Hero of the Village discounts every trade. A stackable offer changes its item count (16 for 1 Emerald at 30% off is 23, at +50% is 11); a single item, or a stack too small to move, changes its Emerald price instead, never below 1. Buy trades pay the listed price up to their daily demand, shared by the Village, then a full stack for the same pay until the next Market day: one Minecraft day of play (20 minutes, `trades.market_day_minutes`).
 - The tests check: nothing on the never-sold list, no ores, ingots, Diamonds or Netherite; buy trades only take farmed and hunted goods; nothing is both bought and sold; no quest asks for anything a Villager sells; at most 25 trades per profession.
 - **Biome variety:** trades marked with Villager types give half again as many per Emerald in Villages of that type.
 
@@ -57,7 +57,13 @@
 | 3 | Ocean explorer map | vanilla price (Emeralds and a Compass) |  |
 | 3 | Trial explorer map | vanilla price (Emeralds and a Compass) |  |
 | 4 | Packed ice | 4 for 1 Emerald | half again as many in snowy Villages |
+| 4 | Sea lantern | 2 for 1 Emerald |  |
+| 4 | Glow item frame | 2 for 1 Emerald |  |
 | 5 | Blue ice | 2 Emeralds | half again as many in snowy Villages |
+| 5 | End rod | 4 for 1 Emerald |  |
+| 5 | Ochre froglight | 4 for 1 Emerald |  |
+| 5 | Verdant froglight | 4 for 1 Emerald |  |
+| 5 | Pearlescent froglight | 4 for 1 Emerald |  |
 | 5 | Woodland explorer map | vanilla price (Emeralds and a Compass) |  |
 
 ## Fletcher
@@ -77,8 +83,11 @@
 | 2 | Pale oak log | 16 for 1 Emerald |  |
 | 2 | Crossbow | 2 Emeralds |  |
 | 2 | Bamboo block | 8 for 1 Emerald | half again as many in jungle Villages |
+| 3 | Scaffolding | 16 for 1 Emerald |  |
 | 4 | Crimson stem | 16 for 1 Emerald |  |
 | 4 | Warped stem | 16 for 1 Emerald |  |
+| 4 | Spectral arrow | 8 for 1 Emerald |  |
+| 5 | Firework rocket | 16 for 1 Emerald |  |
 
 ## Shepherd
 
@@ -98,6 +107,7 @@
 | 3 | Lime dye | 8 for 1 Emerald |  |
 | 3 | Light blue dye | 8 for 1 Emerald |  |
 | 3 | Cyan dye | 8 for 1 Emerald |  |
+| 3 | Candle | 4 for 1 Emerald |  |
 | 4 | Purple dye | 8 for 1 Emerald |  |
 | 4 | Magenta dye | 8 for 1 Emerald |  |
 | 4 | Pink dye | 8 for 1 Emerald |  |
@@ -113,6 +123,9 @@
 | 2 | Saddle | 6 Emeralds |  |
 | 2 | Bundle | 2 Emeralds |  |
 | 3 | Leather horse armor | 4 Emeralds |  |
+| 4 | Iron horse armor | 4 Emeralds |  |
+| 4 | Golden horse armor | 6 Emeralds |  |
+| 4 | Diamond horse armor | 10 Emeralds |  |
 
 ## Armorer
 
@@ -135,6 +148,7 @@
 | 4 | Diamond chestplate | 40 Emeralds |  |
 | 4 | Diamond leggings | 35 Emeralds |  |
 | 4 | Diamond boots | 20 Emeralds |  |
+| 5 | Trim + " armor trim smithing template | 8 Emeralds |  |
 
 ## Toolsmith
 
@@ -159,6 +173,7 @@
 | 4 | Diamond axe | 16 Emeralds |  |
 | 4 | Diamond shovel | 6 Emeralds |  |
 | 4 | Diamond hoe | 11 Emeralds |  |
+| 5 | Anvil | 12 Emeralds |  |
 
 ## Weaponsmith
 
@@ -195,6 +210,9 @@
 | 3 | Golden carrot | 4 for 1 Emerald |  |
 | 4 | Quartz | 8 for 1 Emerald |  |
 | 4 | Glowstone | 4 for 1 Emerald |  |
+| 4 | Crying obsidian | 2 for 1 Emerald |  |
+| 4 | Magma block | 4 for 1 Emerald |  |
+| 5 | Ender chest | 6 Emeralds |  |
 
 ## Engineer (job block: Crafter)
 
@@ -243,8 +261,15 @@
 | 2 | Melon seeds | 8 for 1 Emerald |  |
 | 2 | Oak sapling | 4 for 1 Emerald |  |
 | 2 | Sweet berries | 8 for 1 Emerald | half again as many in taiga Villages |
+| 3 | Moss block | 8 for 1 Emerald |  |
+| 3 | Glow berries | 8 for 1 Emerald |  |
+| 3 | Cocoa beans | 8 for 1 Emerald | half again as many in jungle Villages |
 | 4 | Nether wart | **buys** 16 for 1 Emerald | daily demand 64 |
+| 4 | Crimson fungus | 4 for 1 Emerald |  |
+| 4 | Warped fungus | 4 for 1 Emerald |  |
 | 5 | Chorus fruit | **buys** 16 for 1 Emerald | daily demand 64 |
+| 5 | Torchflower seeds | 4 for 1 Emerald |  |
+| 5 | Pitcher pod | 2 for 1 Emerald |  |
 
 ## Butcher
 
@@ -257,6 +282,8 @@
 | 1 | Lead | 1 Emerald |  |
 | 2 | Rabbit | **buys** 2 for 1 Emerald | daily demand 16 |
 | 2 | Dried kelp block | 8 for 1 Emerald |  |
+| 3 | Cooked porkchop | 6 for 1 Emerald |  |
+| 3 | Cooked mutton | 6 for 1 Emerald |  |
 
 ## Fisherman
 
@@ -271,6 +298,8 @@
 | 2 | Tropical fish | **buys** 8 for 1 Emerald | daily demand 16 |
 | 3 | Prismarine shard | 8 for 1 Emerald |  |
 | 3 | Lily pad | 8 for 1 Emerald | half again as many in swamp Villages |
+| 4 | Sea pickle | 4 for 1 Emerald |  |
+| 5 | Sponge | 4 Emeralds |  |
 
 ## Librarian
 
@@ -288,6 +317,7 @@
 | 2 | Depth strider I book | 4 Emeralds |  |
 | 2 | Step assist I book | 4 Emeralds |  |
 | 2 | Magnetism I book | 4 Emeralds |  |
+| 3 | Name tag | 4 Emeralds |  |
 | 3 | Frost walker I book | 6 Emeralds |  |
 | 3 | Soul speed I book | 4 Emeralds |  |
 | 3 | Harvesting I book | 4 Emeralds |  |

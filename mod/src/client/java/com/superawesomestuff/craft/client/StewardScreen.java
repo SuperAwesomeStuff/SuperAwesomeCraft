@@ -29,6 +29,8 @@ public class StewardScreen extends Screen {
 	private static final int VISIBLE_ROWS = 6;
 	private static final int BUTTON_W = 50;
 	private static final int LEVEL_UP_W = 140;
+	/** How wide a quest's title can be before it's cut short (every built-in title fits; a test checks). */
+	public static final int TITLE_W = WIDTH - 50 - 2 * BUTTON_W;
 	private static final int TAB_W = 44;
 	/** Tabs sit on the left: toasts (advancements, chat notices) cover the top right of the window. */
 	private static final int[] TAB_X = {8, 54, 100, 146};
@@ -228,7 +230,7 @@ public class StewardScreen extends Screen {
 	}
 
 	private void extractMarket(GuiGraphicsExtractor graphics, int x, int y) {
-		graphics.text(this.font, Component.translatable("superawesomecraft.market.header"), x + 12, y + 30, SUBTLE, false);
+		graphics.text(this.font, Component.translatable("superawesomecraft.market.header", time(this.info.marketResetSeconds())), x + 12, y + 30, SUBTLE, false);
 		List<StewardScreenSync.MarketRow> rows = this.info.market();
 		if (rows.isEmpty()) {
 			graphics.text(this.font, Component.translatable("superawesomecraft.market.none"), x + 12, y + 46, TEXT, false);
@@ -262,8 +264,8 @@ public class StewardScreen extends Screen {
 			int rowY = y + LIST_Y + i * ROW_H;
 			VillageUi.row(graphics, x + 8, rowY, WIDTH - 16, ROW_H - 2, VillageUi.ROW);
 			graphics.item(quest.icon(), x + 12, rowY + 5);
-			Component title = this.font.width(quest.title()) > WIDTH - 50 - 2 * BUTTON_W
-				? Component.literal(this.font.plainSubstrByWidth(quest.title().getString(), WIDTH - 56 - 2 * BUTTON_W) + "…") : quest.title();
+			boolean cut = this.font.width(quest.title()) > TITLE_W;
+			Component title = cut ? Component.literal(this.font.plainSubstrByWidth(quest.title().getString(), TITLE_W - 6) + "…") : quest.title();
 			graphics.text(this.font, title, x + 32, rowY + 4, quest.dimension() ? GOLD : TEXT, false);
 			String detail = quest.progress() + " / " + quest.amount() + "   " + Component.translatable("superawesomecraft.steward.quest.reward", quest.emeralds()).getString();
 			if (quest.mine() > 0) {
@@ -289,7 +291,10 @@ public class StewardScreen extends Screen {
 				graphics.setTooltipForNextFrame(Component.translatable(quest.started()
 					? "superawesomecraft.steward.quest.reroll_hint_started" : "superawesomecraft.steward.quest.reroll_hint", this.info.rerollFee()), mouseX, mouseY);
 			}
-			if (quest.dimension() && mouseX >= x + 32 && mouseX < handX && mouseY >= rowY && mouseY < rowY + ROW_H - 2) {
+			boolean overText = mouseX >= x + 32 && mouseX < handX && mouseY >= rowY && mouseY < rowY + ROW_H - 2;
+			if (overText && cut) {
+				graphics.setTooltipForNextFrame(quest.title(), mouseX, mouseY);
+			} else if (overText && quest.dimension()) {
 				graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.quest.needed_for_level"), mouseX, mouseY);
 			}
 		}

@@ -106,7 +106,7 @@ def main():
         out.append('**Status:** Decided for the test builds. The numbers will change once we\'ve playtested.\n')
         out.append('Every quest a Village can offer, when it starts appearing, how much it asks for and what it pays. This page is made from the mod\'s code, so it\'s always up to date. How quests work in general is on [Villages and Raids](Villages-and-Raids).\n')
         out.append('## How quests work\n')
-        out.append('- **The board** shows %s fresh quests, swapped for new ones every real hour. When a quest is finished, a new one appears straight away.' % offers)
+        out.append('- **The board** shows %s fresh quests, swapped for new ones every real hour. When a quest is finished, a new one appears straight away. The board never shows more than 2 quests of one kind (gathering, crafting, fighting, exploring, animals), and from level 3 it always has 1 or 2 Nether or End quests, never more.' % offers)
         out.append('- **Anyone can work on any quest.** Up to %s quests can be in progress at once.' % in_progress)
         out.append('- **Pay:** half of a quest\'s Emeralds are paid as you contribute (handing items in, kills, breeding). The other half is a bonus when the quest is finished, split by how much each person did. Your standing with the Village goes up by the same number.')
         out.append('- **Reroll:** don\'t like a quest? Anyone can swap any quest on the board for a new one for **%s Emeralds**. If people already worked on it, they keep what they were paid, but the finished-quest bonus is lost. A rerolled quest doesn\'t count toward the next level.' % fee)
@@ -126,7 +126,7 @@ def main():
     else:
         out.append('# Season 1 Village quests\n')
         out.append('**Status: Decided** as the first pass to tune in the playtest. Generated from `QuestTemplates.java` by `tools/villages/quests_page.py`; don\'t edit by hand. Rules: [Season 1 Villages](README.md#quests).\n')
-        out.append('- The board: %s fresh offers every real hour, covering at least 4 categories, and a fresh quest whenever one finishes. At most %s in progress. Any quest can be rerolled for %s Emeralds.' % (offers, in_progress, fee))
+        out.append('- The board: %s fresh offers every real hour, covering at least 4 categories, at most 2 of one category, and from level 3 at least 1 and at most 2 Nether or End quests (the next level\'s dimension first); a fresh quest whenever one finishes. At most %s in progress. Any quest can be rerolled for %s Emeralds.' % (offers, in_progress, fee))
         out.append('- Pay: half the Emeralds as people contribute, half as the completion bonus split by contribution. Standing equals Emeralds earned.')
         out.append('- **Growth:** amount = base x (1 + %s x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.' % GROWTH)
         out.append('- Marked quests count toward the next level\'s dimension requirement (Nether quests for level 4, End quests for level 5).')

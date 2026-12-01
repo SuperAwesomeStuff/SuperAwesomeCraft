@@ -111,18 +111,18 @@ public class WikiScreenshotsClientTest implements FabricClientGameTest {
 
 			// The Steward's tabs, with a village part way to level 3.
 			List<StewardScreenSync.QuestView> quests = List.of(
-				new StewardScreenSync.QuestView(1, Component.literal("Bring 16 Flint"), new ItemStack(Items.FLINT), 0, true, 10, 16, 4, 6, true, 6, false),
-				new StewardScreenSync.QuestView(2, Component.literal("Kill 15 Pillagers near the outpost at 120, -340"), new ItemStack(Items.IRON_SWORD), 2, false, 7, 15, 12, 4, true, 0, false),
+				new StewardScreenSync.QuestView(1, Component.literal("Bring Flint"), new ItemStack(Items.FLINT), 0, true, 10, 16, 4, 6, true, 6, false),
+				new StewardScreenSync.QuestView(2, Component.literal("Kill Pillagers at 120, -340"), new ItemStack(Items.IRON_SWORD), 2, false, 7, 15, 12, 4, true, 0, false),
 				new StewardScreenSync.QuestView(3, Component.literal("Visit a shipwreck"), new ItemStack(Items.COMPASS), 3, false, 0, 1, 8, 0, false, 0, false),
-				new StewardScreenSync.QuestView(4, Component.literal("Bring 6 Ghast Tears"), new ItemStack(Items.GHAST_TEAR), 1, true, 0, 6, 10, 0, false, 0, true),
-				new StewardScreenSync.QuestView(5, Component.literal("Breed 5 Cows"), new ItemStack(Items.WHEAT), 4, false, 2, 5, 5, 0, true, 0, false),
-				new StewardScreenSync.QuestView(6, Component.literal("Make 4 Lanterns"), new ItemStack(Items.LANTERN), 1, true, 0, 4, 5, 0, false, 4, false));
+				new StewardScreenSync.QuestView(4, Component.literal("Bring Ghast Tears"), new ItemStack(Items.GHAST_TEAR), 1, true, 0, 6, 10, 0, false, 0, true),
+				new StewardScreenSync.QuestView(5, Component.literal("Breed Cows"), new ItemStack(Items.WHEAT), 4, false, 2, 5, 5, 0, true, 0, false),
+				new StewardScreenSync.QuestView(6, Component.literal("Make Lanterns"), new ItemStack(Items.LANTERN), 1, true, 0, 4, 5, 0, false, 4, false));
 			List<StewardScreenSync.MarketRow> market = List.of(
 				new StewardScreenSync.MarketRow(new ItemStack(Items.WHEAT), 40, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.CARROT), 64, 64),
 				new StewardScreenSync.MarketRow(new ItemStack(Items.BEEF), 8, 32), new StewardScreenSync.MarketRow(new ItemStack(Items.COD), 0, 64),
 				new StewardScreenSync.MarketRow(new ItemStack(Items.WOOL.pick(DyeColor.WHITE)), 16, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.BONE), 64, 64));
 			StewardScreenSync.Payload village = new StewardScreenSync.Payload(42, "Hazelmere", 2, 12, 11, 15, 0, 10, 15, 0, "", 2, quests, 3, 1500,
-				true, false, 74, 20, 4, 2, 2, 2, 6, 5, market);
+				true, false, 74, 20, 4, 2, 2, 2, 6, 5, market, 754);
 			context.setScreen(() -> new StewardScreen(village));
 			shot(context, "steward-village");
 			String[] tabs = {"quests", "market", "you"};

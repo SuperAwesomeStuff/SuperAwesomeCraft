@@ -105,6 +105,53 @@ public class QuestTests {
 		helper.succeed();
 	}
 
+	/** At most two of a category, and one or two Nether or End quests once they're unlocked. */
+	private static void assertMix(GameTestHelper helper, Village village, String when) {
+		java.util.Map<QuestTemplate.Category, Integer> perCategory = new java.util.HashMap<>();
+		int dimension = 0;
+		for (Quest quest : village.quests) {
+			perCategory.merge(quest.template().category(), 1, Integer::sum);
+			if (quest.template().dimension() != null) {
+				dimension++;
+			}
+		}
+		for (var entry : perCategory.entrySet()) {
+			helper.assertTrue(entry.getValue() <= QuestBoard.maxPerCategory(), when + ": at most 2 " + entry.getKey() + ", got " + entry.getValue());
+		}
+		helper.assertTrue(dimension <= QuestBoard.maxDimension(), when + ": at most 2 Nether or End quests, got " + dimension);
+		if (village.level >= 3) {
+			helper.assertTrue(dimension >= 1, when + ": at least one Nether or End quest");
+		} else {
+			helper.assertValueEqual(dimension, 0, when + ": none before level 3");
+		}
+		if (village.level == 4) {
+			helper.assertTrue(village.quests.stream().anyMatch(q -> "end".equals(q.template().dimension())), when + ": an End quest, since level 5 needs them");
+		}
+	}
+
+	@GameTest
+	public void theBoardKeepsItsMix(GameTestHelper helper) {
+		for (int level = 1; level <= 5; level++) {
+			Village village = village(helper, level);
+			for (int i = 0; i < 20; i++) {
+				QuestBoard.refresh(helper.getLevel(), village);
+				helper.assertValueEqual(village.quests.size(), QuestBoard.offers(), "level " + level + ": a full board");
+				assertMix(helper, village, "level " + level + " refresh");
+			}
+			// Replacements (finished or rerolled quests) keep the mix too, whichever quest goes.
+			for (int i = 0; i < 30; i++) {
+				int index = helper.getLevel().getRandom().nextInt(village.quests.size());
+				Quest gone = village.quests.remove(index);
+				Quest fresh = QuestBoard.freshQuest(helper.getLevel(), village, Set.of(gone.template));
+				helper.assertTrue(fresh != null, "level " + level + ": there's always a replacement");
+				village.quests.add(index, fresh);
+				assertMix(helper, village, "level " + level + " replacement");
+			}
+			VillageData.get(helper.getLevel().getServer()).remove(village.id);
+		}
+		helper.succeed();
+	}
+
 	@GameTest
 	public void handInPaysAsYouGoAndTheBonusAtTheEnd(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();

@@ -143,9 +143,19 @@ public final class LevelUps {
 		}
 		VillageData.get(server).changed();
 		announce(server, village, Component.translatable("superawesomecraft.village.level_up", village.name, village.level));
+		announce(server, village, Component.translatable("superawesomecraft.village.level_up_trades", newTrades(village.level)));
 		JsonObject data = Villages.describe(village);
 		data.addProperty("heroes", heroes.size());
 		PlaytestLog.worldEvent("raid_won", data);
+	}
+
+	/** How many trades Villagers gain at {@code level}, across every profession. */
+	public static int newTrades(int level) {
+		int count = 0;
+		for (var entries : com.superawesomestuff.craft.village.trade.Catalogue.all().values()) {
+			count += (int) entries.stream().filter(e -> e.level() == level).count();
+		}
+		return count;
 	}
 
 	/** The level-up raid was lost (or stopped): nothing is lost, and the Village can try again. */

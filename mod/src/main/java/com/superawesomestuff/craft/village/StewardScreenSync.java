@@ -74,7 +74,7 @@ public final class StewardScreenSync {
 		int needVillagers, int needQuests, int needDimensionQuests, String dimension, int raidOmen,
 		List<QuestView> quests, int inProgress, long refreshSeconds, boolean ready, boolean raidActive,
 		int standingQuests, int standingRaids, int standingPresence, int presenceToday, int band, int rerollFee, int maxInProgress,
-		int maxWaves, List<MarketRow> market
+		int maxWaves, List<MarketRow> market, long marketResetSeconds
 	) implements CustomPacketPayload {
 		public static final Type<Payload> TYPE = new Type<>(SuperAwesomeCraft.id("steward"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = new StreamCodec<>() {
@@ -98,8 +98,9 @@ public final class StewardScreenSync {
 					s[i] = ByteBufCodecs.VAR_INT.decode(buf);
 				}
 				List<MarketRow> market = MarketRow.CODEC.apply(ByteBufCodecs.list()).decode(buf);
+				long marketReset = ByteBufCodecs.VAR_LONG.decode(buf);
 				return new Payload(steward, name, n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], dimension, raidOmen,
-					quests, inProgress, refresh, ready, raidActive, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], market);
+					quests, inProgress, refresh, ready, raidActive, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], market, marketReset);
 			}
 
 			@Override
@@ -122,6 +123,7 @@ public final class StewardScreenSync {
 					ByteBufCodecs.VAR_INT.encode(buf, value);
 				}
 				MarketRow.CODEC.apply(ByteBufCodecs.list()).encode(buf, p.market);
+				ByteBufCodecs.VAR_LONG.encode(buf, p.marketResetSeconds);
 			}
 		};
 
@@ -214,7 +216,7 @@ public final class StewardScreenSync {
 	public static Payload build(ServerLevel level, Villager steward, ServerPlayer viewer) {
 		Village village = VillageMembers.villageOf(level, steward);
 		if (village == null) {
-			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, QuestBoard.rerollFee(), QuestBoard.maxInProgress(), 0, List.of());
+			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, QuestBoard.rerollFee(), QuestBoard.maxInProgress(), 0, List.of(), 0);
 		}
 		VillageMembers.Census census = VillageMembers.census(level, village);
 		Prosperity.Requirement next = Prosperity.next(village.level);
@@ -253,11 +255,12 @@ public final class StewardScreenSync {
 		if (next == null) {
 			return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(),
 				village.questsAtLevel, village.dimensionQuestsAtLevel, 0, 0, 0, "", 0, quests, inProgress, refresh, false, raidActive, sq, sr, sp, today, band,
-				QuestBoard.rerollFee(), QuestBoard.maxInProgress(), 0, market);
+				QuestBoard.rerollFee(), QuestBoard.maxInProgress(), 0, market, com.superawesomestuff.craft.village.trade.Market.secondsToNextDay());
 		}
 		return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(),
 			village.questsAtLevel, village.dimensionQuestsAtLevel, next.villagers(), next.quests(), next.dimensionQuests(),
 			next.dimension() == null ? "" : next.dimension(), next.raidOmen(), quests, inProgress, refresh, ready, raidActive, sq, sr, sp, today, band,
-			QuestBoard.rerollFee(), QuestBoard.maxInProgress(), next.maxWaves() == Integer.MAX_VALUE ? 0 : next.maxWaves(), market);
+			QuestBoard.rerollFee(), QuestBoard.maxInProgress(), next.maxWaves() == Integer.MAX_VALUE ? 0 : next.maxWaves(), market,
+			com.superawesomestuff.craft.village.trade.Market.secondsToNextDay());
 	}
 }

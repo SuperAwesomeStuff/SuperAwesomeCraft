@@ -38,6 +38,11 @@ public class VillageConfigTests {
 		helper.assertValueEqual(partial.prosperity.levels.size(), 4, "the level table");
 		helper.assertValueEqual(partial.quests.templates.size(), QuestTemplates.defaults().size(), "and every quest");
 
+		helper.assertValueEqual(defaults.prosperity.levels.get(2).quests, 25, "level 4 needs 25 quests");
+		helper.assertValueEqual(defaults.prosperity.levels.get(3).quests, 35, "level 5 needs 35 quests");
+		helper.assertValueEqual(defaults.prosperity.levels.get(3).dimensionQuests, 6, "6 of them End quests");
+		helper.assertValueEqual(defaults.trades.marketDayMinutes, 20, "the Market's day is a Minecraft day");
+
 		// Nonsense is refused, so a typo keeps the previous settings instead of breaking Villages.
 		for (String broken : new String[] {
 			"{\"prosperity\": {\"levels\": []}}",
@@ -52,6 +57,32 @@ public class VillageConfigTests {
 			}
 			helper.assertTrue(refused, "refused: " + broken);
 		}
+		helper.succeed();
+	}
+
+	/** A file written by 0.2.14 had no version and the old level numbers; they move to the new defaults, edits stay. */
+	@GameTest
+	public void olderFilesPickUpTheNewDefaults(GameTestHelper helper) {
+		VillageConfig.Settings old = VillageConfig.defaults();
+		old.prosperity.levels.get(2).quests = 30;
+		old.prosperity.levels.get(3).quests = 50;
+		old.prosperity.levels.get(3).dimensionQuests = 8;
+		old.prosperity.levels.get(1).quests = 12;
+		String json = VillageConfig.toJson(old).replaceFirst("\"version\": 2,", "");
+		helper.assertFalse(json.contains("\"version\""), "an old file has no version");
+		VillageConfig.Settings read = VillageConfig.fromJson(json);
+		helper.assertValueEqual(read.version, 1, "read as version 1");
+		helper.assertTrue(VillageConfig.migrate(read), "it's brought up to date");
+		helper.assertValueEqual(read.prosperity.levels.get(2).quests, 25, "level 4's old default moves");
+		helper.assertValueEqual(read.prosperity.levels.get(3).quests, 35, "level 5's too");
+		helper.assertValueEqual(read.prosperity.levels.get(3).dimensionQuests, 6, "and its End quests");
+		helper.assertValueEqual(read.prosperity.levels.get(1).quests, 12, "a server's own choice stays");
+		helper.assertValueEqual(read.version, VillageConfig.VERSION, "now current");
+		helper.assertFalse(VillageConfig.migrate(read), "and only once");
+
+		VillageConfig.Settings custom = VillageConfig.fromJson(VillageConfig.toJson(old).replaceFirst("\"version\": 2,", "").replace("\"quests\": 50", "\"quests\": 60"));
+		VillageConfig.migrate(custom);
+		helper.assertValueEqual(custom.prosperity.levels.get(3).quests, 60, "a changed level 5 count stays");
 		helper.succeed();
 	}
 

@@ -40,8 +40,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A Village's quest board (docs/season-1/villages/README.md#quests). Quests belong to the Village: anyone can work on
- * any quest with no setup. Six fresh offers every real hour covering at least four categories, and a new quest
- * whenever one finishes; at most six in progress; quests never expire, but anyone can pay a small fee to swap any
+ * any quest with no setup. Six fresh offers every real hour covering at least four categories, at most two of one
+ * category and one or two Nether or End quests once they're unlocked, and a new quest whenever one finishes; at most six in progress; quests never expire, but anyone can pay a small fee to swap any
  * quest for a new one. Half a quest's Emeralds are paid as people contribute, half as
  * a completion bonus split by contribution. Standing from quests equals the Emeralds earned from them.
  */
@@ -139,10 +139,70 @@ public final class QuestBoard {
 		return village.quests.removeIf(quest -> quest.template() == null);
 	}
 
+	/** The most quests of one category the board shows at once (config). */
+	public static int maxPerCategory() {
+		return VillageConfig.get().quests.maxPerCategory;
+	}
+
+	/** The most Nether and End quests the board shows at once (config). */
+	public static int maxDimension() {
+		return VillageConfig.get().quests.maxDimension;
+	}
+
+	/** The templates of the quests on {@code village}'s board. */
+	private static List<QuestTemplate> board(Village village) {
+		List<QuestTemplate> board = new ArrayList<>();
+		for (Quest quest : village.quests) {
+			if (quest.template() != null) {
+				board.add(quest.template());
+			}
+		}
+		return board;
+	}
+
+	/**
+	 * Whether {@code template} can join {@code board} and keep the mix: at most {@link #maxPerCategory} of one category
+	 * and at most {@link #maxDimension} Nether or End quests.
+	 */
+	public static boolean fits(QuestTemplate template, List<QuestTemplate> board) {
+		if (board.stream().filter(t -> t.category() == template.category()).count() >= maxPerCategory()) {
+			return false;
+		}
+		return template.dimension() == null || board.stream().filter(t -> t.dimension() != null).count() < maxDimension();
+	}
+
+	/** The dimension the next level needs quests from, or null. */
+	private static @Nullable String wantedDimension(Village village) {
+		Prosperity.Requirement next = Prosperity.next(village.level);
+		return next == null ? null : next.dimension();
+	}
+
+	/**
+	 * Whether the board is missing a Nether or End quest it should have: one from the dimension the next level needs,
+	 * or any at all.
+	 */
+	private static boolean missingDimension(Village village, List<QuestTemplate> board) {
+		String wanted = wantedDimension(village);
+		return wanted != null ? board.stream().noneMatch(t -> wanted.equals(t.dimension())) : board.stream().noneMatch(t -> t.dimension() != null);
+	}
+
+	/**
+	 * Puts Nether and End quests first in {@code pool} when the board is missing one, the next level's own dimension
+	 * before the other, so the board always shows at least one once they're unlocked.
+	 */
+	private static void dimensionFirst(Village village, List<QuestTemplate> pool, List<QuestTemplate> board) {
+		if (!missingDimension(village, board)) {
+			return;
+		}
+		String wanted = wantedDimension(village);
+		pool.sort(java.util.Comparator.comparingInt(t -> t.dimension() == null ? 2 : t.dimension().equals(wanted) ? 0 : 1));
+	}
+
 	/**
 	 * Untouched offers rotate out and fresh ones come in: {@link #offers} of them, covering at least
-	 * {@link #minCategories} categories, none weighted. A Village working toward the Nether or End level always gets
-	 * at least one quest from that dimension.
+	 * {@link #minCategories} categories, none weighted, with at most {@link #maxPerCategory} of one category. Once
+	 * Nether or End quests are unlocked the board has at least one and at most {@link #maxDimension}; a Village working
+	 * toward the Nether or End level gets one from that dimension.
 	 */
 	public static void refresh(ServerLevel level, Village village) {
 		removeRetired(village);
@@ -150,26 +210,28 @@ public final class QuestBoard {
 		RandomSource random = level.getRandom();
 		List<QuestTemplate> pool = pool(village, Set.of());
 		Collections.shuffle(pool, new java.util.Random(random.nextLong()));
+		List<QuestTemplate> board = board(village);
+		dimensionFirst(village, pool, board);
 
 		List<QuestTemplate> picked = new ArrayList<>();
-		Prosperity.Requirement next = Prosperity.next(village.level);
-		if (next != null && next.dimension() != null) {
-			pool.stream().filter(t -> next.dimension().equals(t.dimension())).findFirst().ifPresent(picked::add);
+		java.util.function.Predicate<QuestTemplate> fitsNow = t -> !picked.contains(t) && fits(t, concat(board, picked));
+		if (missingDimension(village, board)) {
+			pool.stream().filter(t -> t.dimension() != null).filter(fitsNow).findFirst().ifPresent(picked::add);
 		}
 		// One of each category first, so the board covers at least minCategories().
 		List<QuestTemplate.Category> categories = new ArrayList<>(List.of(QuestTemplate.Category.values()));
 		Collections.shuffle(categories, new java.util.Random(random.nextLong()));
 		for (QuestTemplate.Category category : categories) {
-			if (picked.stream().anyMatch(t -> t.category() == category)) {
+			if (concat(board, picked).stream().anyMatch(t -> t.category() == category)) {
 				continue;
 			}
-			pool.stream().filter(t -> t.category() == category && !picked.contains(t)).findFirst().ifPresent(picked::add);
+			pool.stream().filter(t -> t.category() == category).filter(fitsNow).findFirst().ifPresent(picked::add);
 		}
 		for (QuestTemplate template : pool) {
 			if (picked.size() >= offers() + 2) {
 				break;
 			}
-			if (!picked.contains(template)) {
+			if (fitsNow.test(template)) {
 				picked.add(template);
 			}
 		}
@@ -187,6 +249,12 @@ public final class QuestBoard {
 		}
 		village.nextRefresh = clock.getAsLong() + refreshMillis();
 		VillageData.get(level.getServer()).changed();
+	}
+
+	private static List<QuestTemplate> concat(List<QuestTemplate> a, List<QuestTemplate> b) {
+		List<QuestTemplate> all = new ArrayList<>(a);
+		all.addAll(b);
+		return all;
 	}
 
 	/** The quests the Village could be offered now: unlocked, not already on the board and not in {@code exclude}. */
@@ -215,18 +283,16 @@ public final class QuestBoard {
 	}
 
 	/**
-	 * One fresh quest, for a slot that just opened (a quest finished or was rerolled). If the Village is working toward
-	 * the Nether or End level and no quest on the board is from that dimension, it's one of those. Null if every
-	 * unlocked quest is already on the board.
+	 * One fresh quest, for a slot that just opened (a quest finished or was rerolled), keeping the board's mix (see
+	 * {@link #fits}). If the board has no Nether or End quest and they're unlocked, it's one of those, from the next
+	 * level's dimension if it needs one. Null if no unlocked quest fits.
 	 */
 	public static @Nullable Quest freshQuest(ServerLevel level, Village village, Set<String> exclude) {
+		List<QuestTemplate> board = board(village);
 		List<QuestTemplate> pool = pool(village, exclude);
+		pool.removeIf(t -> !fits(t, board));
 		Collections.shuffle(pool, new java.util.Random(level.getRandom().nextLong()));
-		Prosperity.Requirement next = Prosperity.next(village.level);
-		if (next != null && next.dimension() != null && village.quests.stream()
-			.noneMatch(q -> q.template() != null && next.dimension().equals(q.template().dimension()))) {
-			pool.sort(java.util.Comparator.comparing(t -> !next.dimension().equals(t.dimension())));
-		}
+		dimensionFirst(village, pool, board);
 		for (QuestTemplate template : pool) {
 			Quest quest = create(level, village, template);
 			if (quest != null) {

@@ -4,11 +4,13 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
-import com.superawesomestuff.craft.village.Standing;
+import com.superawesomestuff.craft.village.VillageConfig;
 import com.superawesomestuff.craft.village.Village;
 import com.superawesomestuff.craft.village.VillageData;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.LongSupplier;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +22,8 @@ import net.minecraft.world.item.trading.MerchantOffer;
  * Buy trades with daily demand, shared per Village (docs/season-1/villages/README.md#trades): each item has a visible
  * daily amount the Village buys at full price. Past it, the price falls to almost nothing (a full stack for the same
  * pay) until the next day. Prices aren't per player, so nobody nags friends to sell, and a farm earns a known, limited
- * amount. A day is a real day, which limits automatic farms more than an in-game day would.
+ * amount. A day is one Minecraft day of play (20 minutes, {@code trades.market_day_minutes}), counted on the
+ * overworld's game clock, so it keeps going with the daylight cycle off and sleeping doesn't skip it.
  */
 public final class Market {
 	/** What a Village has bought today, per item id. */
@@ -35,7 +38,30 @@ public final class Market {
 		}
 	}
 
+	/** The game time, in ticks, the Market's days are counted on: the overworld's, while a server runs. */
+	public static LongSupplier ticks = () -> 0L;
+
 	private Market() {
+	}
+
+	public static void init() {
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> ticks = () -> server.overworld() == null ? 0L : server.overworld().getGameTime());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ticks = () -> 0L);
+	}
+
+	private static long dayTicks() {
+		return Math.max(1, VillageConfig.get().trades.marketDayMinutes) * 60L * 20L;
+	}
+
+	/** Which Market day it is. */
+	public static long today() {
+		return Math.floorDiv(ticks.getAsLong(), dayTicks());
+	}
+
+	/** Real seconds until the next Market day, at 20 ticks a second. */
+	public static long secondsToNextDay() {
+		long ticks = Market.ticks.getAsLong();
+		return (dayTicks() - Math.floorMod(ticks, dayTicks()) + 19) / 20;
 	}
 
 	/** Whether an offer is a buy trade: the Villager pays Emeralds for goods. */
@@ -46,7 +72,7 @@ public final class Market {
 	/** How many of {@code item} the Village has bought today. */
 	public static int soldToday(Village village, Item item) {
 		Sales sales = village.market;
-		return sales.day() == Standing.today() ? sales.sold().getOrDefault(BuiltInRegistries.ITEM.getKey(item).toString(), 0) : 0;
+		return sales.day() == today() ? sales.sold().getOrDefault(BuiltInRegistries.ITEM.getKey(item).toString(), 0) : 0;
 	}
 
 	/** How many more the Village buys at full price today. */
@@ -73,7 +99,7 @@ public final class Market {
 		if (!isBuy(offer)) {
 			return;
 		}
-		long today = Standing.today();
+		long today = today();
 		if (village.market.day() != today) {
 			village.market = new Sales(today, new HashMap<>());
 		}

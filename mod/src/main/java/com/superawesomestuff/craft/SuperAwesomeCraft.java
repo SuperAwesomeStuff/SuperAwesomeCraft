@@ -45,6 +45,7 @@ public class SuperAwesomeCraft implements ModInitializer {
 		MarkedBells.init();
 		StewardScreenSync.init();
 		VillageTrades.init();
+		com.superawesomestuff.craft.village.trade.Market.init();
 		com.superawesomestuff.craft.village.quest.QuestBoard.init();
 		com.superawesomestuff.craft.village.LevelUps.init();
 		com.superawesomestuff.craft.village.Standing.init();

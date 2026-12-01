@@ -2,7 +2,7 @@
 
 **Status: Decided** as the first pass to tune in the playtest. Generated from `QuestTemplates.java` by `tools/villages/quests_page.py`; don't edit by hand. Rules: [Season 1 Villages](README.md#quests).
 
-- The board: 6 fresh offers every real hour, covering at least 4 categories, and a fresh quest whenever one finishes. At most 6 in progress. Any quest can be rerolled for 2 Emeralds.
+- The board: 6 fresh offers every real hour, covering at least 4 categories, at most 2 of one category, and from level 3 at least 1 and at most 2 Nether or End quests (the next level's dimension first); a fresh quest whenever one finishes. At most 6 in progress. Any quest can be rerolled for 2 Emeralds.
 - Pay: half the Emeralds as people contribute, half as the completion bonus split by contribution. Standing equals Emeralds earned.
 - **Growth:** amount = base x (1 + 0.5 x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.
 - Marked quests count toward the next level's dimension requirement (Nether quests for level 4, End quests for level 5).
@@ -64,7 +64,7 @@
 | Bake Cakes | Crafting | 2 for 5 | 3 for 8 | 4 for 10 | 5 for 13 |
 | Make Bookshelves | Crafting | 3 for 5 | 5 for 8 | 6 for 10 | 8 for 13 |
 | Make Lanterns | Crafting | 4 for 5 | 6 for 8 | 8 for 10 | 10 for 13 |
-| Kill Pillagers near the outpost at X, Z | Combat, near a named outpost | 10 for 10 | 15 for 15 | 20 for 20 | 25 for 25 |
+| Kill Pillagers at X, Z | Combat, near a named outpost | 10 for 10 | 15 for 15 | 20 for 20 | 25 for 25 |
 | Kill Creepers | Combat | 5 for 5 | 8 for 8 | 10 for 10 | 13 for 13 |
 | Kill Witches | Combat | 2 for 6 | 3 for 9 | 4 for 12 | 5 for 15 |
 | Visit a shipwreck | Exploration | 6 Emeralds | 6 Emeralds | 6 Emeralds | 6 Emeralds |
@@ -103,7 +103,7 @@
 | Visit a warped forest (nether) | Exploration | 8 Emeralds | 8 Emeralds | 8 Emeralds |
 | Visit a soul sand valley (nether) | Exploration | 8 Emeralds | 8 Emeralds | 8 Emeralds |
 | Visit the basalt deltas (nether) | Exploration | 8 Emeralds | 8 Emeralds | 8 Emeralds |
-| Kill Pillagers near the outpost at X, Z | Combat, near a named outpost | 20 for 16 | 30 for 24 | 40 for 32 |
+| Kill Pillagers at X, Z | Combat, near a named outpost | 20 for 16 | 30 for 24 | 40 for 32 |
 | Visit a woodland mansion | Exploration | 20 Emeralds | 20 Emeralds | 20 Emeralds |
 | Visit an ocean monument | Exploration | 15 Emeralds | 15 Emeralds | 15 Emeralds |
 | Visit trial chambers | Exploration | 12 Emeralds | 12 Emeralds | 12 Emeralds |

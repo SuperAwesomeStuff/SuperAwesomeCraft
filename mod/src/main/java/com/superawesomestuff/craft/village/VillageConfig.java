@@ -43,11 +43,17 @@ public final class VillageConfig {
 		+ "level-up raid's waves (0 = vanilla's). quests.templates: each quest's base amount, pay and first level; set "
 		+ "enabled false to stop offering it (it leaves boards it's on). standing.bands: standing needed and percent off. "
 		+ "crowding: other beds allowed within horizontal/vertical blocks of a villager's bed, then per_extra percent each, "
-		+ "up to max.";
+		+ "up to max. quests.max_per_category and max_dimension cap how many of one category and how many Nether or End "
+		+ "quests the board shows. trades.market_day_minutes: how often the Market's daily demand resets (20 = one "
+		+ "Minecraft day).";
+	/** Bump when a default changes in a way older files should pick up (see {@link #migrate}). */
+	public static final int VERSION = 2;
 
 	/** Everything in the file. Public fields so Gson can fill them; read them through {@link #get()}. */
 	public static final class Settings {
 		public String _readme = README;
+		/** Which defaults the file was written with. Files from before versions existed read as 1. */
+		public int version = VERSION;
 		public BuilderSettings builder = new BuilderSettings();
 		public ProsperitySettings prosperity = new ProsperitySettings();
 		public QuestSettings quests = new QuestSettings();
@@ -72,8 +78,8 @@ public final class VillageConfig {
 		public List<Level> levels = new ArrayList<>(List.of(
 			new Level(2, 5, 5, 0, null, 1, 3),
 			new Level(3, 10, 15, 0, null, 2, 5),
-			new Level(4, 16, 30, 6, "nether", 3, 0),
-			new Level(5, 24, 50, 8, "end", 4, 0)));
+			new Level(4, 16, 25, 6, "nether", 3, 0),
+			new Level(5, 24, 35, 6, "end", 4, 0)));
 		/** Raid standing each Hero of the Village gets for winning a level-up raid, times the level reached. */
 		public int raidStandingPerLevel = 10;
 	}
@@ -110,6 +116,10 @@ public final class VillageConfig {
 		public int rerollFee = 2;
 		/** Each level a Village is above a quest's own adds this much of the base amount (and pay). */
 		public double growthPerLevel = 0.5;
+		/** The most quests of one category the board shows at once. */
+		public int maxPerCategory = 2;
+		/** The most Nether and End quests the board shows at once; it always has at least one once they're unlocked. */
+		public int maxDimension = 2;
 		/** Every quest, by id. Filled with the built-in list when the file is written. */
 		public Map<String, QuestOverride> templates = new LinkedHashMap<>();
 	}
@@ -168,6 +178,8 @@ public final class VillageConfig {
 	public static final class TradeSettings {
 		/** Vanilla's Hero of the Village discount. */
 		public boolean heroOfTheVillageDiscount = true;
+		/** How often the Market's daily demand resets, in minutes of play: 20 is one Minecraft day. */
+		public int marketDayMinutes = 20;
 	}
 
 	public static final class CharterSettings {
@@ -229,7 +241,10 @@ public final class VillageConfig {
 		return FabricLoader.getInstance().getConfigDir().resolve(SuperAwesomeCraft.MOD_ID).resolve(FILE_NAME);
 	}
 
-	/** Loads the file, writing the defaults first if it's missing. A broken file keeps the current settings. */
+	/**
+	 * Loads the file, writing the defaults first if it's missing. A broken file keeps the current settings. A file
+	 * written by an older version is brought up to date (see {@link #migrate}) and written back.
+	 */
 	public static synchronized void load() {
 		Path file = configFile();
 		try {
@@ -239,6 +254,10 @@ public final class VillageConfig {
 				SuperAwesomeCraft.LOGGER.info("Wrote default village settings to {}", file);
 			}
 			Settings settings = fromJson(Files.readString(file, StandardCharsets.UTF_8));
+			if (migrate(settings)) {
+				Files.writeString(file, toJson(settings), StandardCharsets.UTF_8);
+				SuperAwesomeCraft.LOGGER.info("Updated {} to the new village defaults", file);
+			}
 			loadedAt = Files.getLastModifiedTime(file);
 			install(settings);
 			SuperAwesomeCraft.LOGGER.info("Loaded village settings from {} (Builder {})", file, settings.builder.enabled ? "on" : "off");
@@ -265,9 +284,13 @@ public final class VillageConfig {
 
 	/** Reads settings, filling anything missing with defaults, and checks them. Throws if they make no sense. */
 	public static Settings fromJson(String json) {
-		Settings settings = GSON.fromJson(json, Settings.class);
+		com.google.gson.JsonElement tree = com.google.gson.JsonParser.parseString(json);
+		Settings settings = GSON.fromJson(tree, Settings.class);
 		if (settings == null) {
 			throw new IllegalArgumentException("empty file");
+		}
+		if (!tree.getAsJsonObject().has("version")) {
+			settings.version = 1;
 		}
 		Settings fallback = defaults();
 		if (settings.builder == null) settings.builder = fallback.builder;
@@ -282,6 +305,26 @@ public final class VillageConfig {
 		fallback.quests.templates.forEach(settings.quests.templates::putIfAbsent);
 		check(settings);
 		return settings;
+	}
+
+	/**
+	 * Brings settings written with older defaults up to date, changing only values still at the old default so a
+	 * server's own choices stay. Returns true if anything changed. Version 2 (mod 0.2.15): level 4 needs 25 quests
+	 * (was 30), level 5 35 (was 50) with 6 End quests (was 8).
+	 */
+	public static boolean migrate(Settings settings) {
+		if (settings.version >= VERSION) {
+			return false;
+		}
+		if (settings.version < 2) {
+			Level four = settings.prosperity.levels.get(2);
+			Level five = settings.prosperity.levels.get(3);
+			if (four.quests == 30) four.quests = 25;
+			if (five.quests == 50) five.quests = 35;
+			if (five.dimensionQuests == 8) five.dimensionQuests = 6;
+		}
+		settings.version = VERSION;
+		return true;
 	}
 
 	private static void check(Settings s) {
@@ -305,6 +348,12 @@ public final class VillageConfig {
 		}
 		if (s.quests.offers < 1 || s.quests.maxInProgress < 1 || s.quests.refreshMinutes < 1 || s.quests.rerollFee < 0 || s.quests.growthPerLevel < 0) {
 			throw new IllegalArgumentException("quests: offers, max_in_progress and refresh_minutes must be at least 1; reroll_fee and growth_per_level at least 0");
+		}
+		if (s.quests.maxPerCategory < 1 || s.quests.maxDimension < 1) {
+			throw new IllegalArgumentException("quests: max_per_category and max_dimension must be at least 1");
+		}
+		if (s.trades.marketDayMinutes < 1) {
+			throw new IllegalArgumentException("trades.market_day_minutes must be at least 1");
 		}
 		if (s.builder.secondsPerBlock <= 0) {
 			throw new IllegalArgumentException("builder.seconds_per_block must be more than 0");
