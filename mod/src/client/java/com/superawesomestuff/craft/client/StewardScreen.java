@@ -198,9 +198,8 @@ public class StewardScreen extends Screen {
 		}
 	}
 
-	private static final String[] BANDS = {"newcomer", "friend", "trusted", "hero"};
-	private static final int[] BAND_FROM = {0, 20, 60, 150};
-	private static final int[] BAND_OFF = {0, 10, 20, 30};
+	/** Band names by {@code Standing.Band} order; their thresholds and discounts come from the server. */
+	private static final String[] BANDS = {"newcomer", "friend", "trusted", "hero", "champion", "legend"};
 
 	private void extractYou(GuiGraphicsExtractor graphics, int x, int y) {
 		StewardScreenSync.Payload p = this.info;
@@ -209,10 +208,10 @@ public class StewardScreen extends Screen {
 		List<Line> lines = new ArrayList<>();
 		lines.add(new Line(Component.translatable("superawesomecraft.standing.title", total), TEXT));
 		lines.add(new Line(Component.translatable("superawesomecraft.standing.band_line",
-			Component.translatable("superawesomecraft.standing.band." + BANDS[band]), BAND_OFF[band]), DONE));
-		if (band + 1 < BANDS.length) {
-			lines.add(new Line(Component.translatable("superawesomecraft.standing.next_band", BAND_FROM[band + 1] - total,
-				Component.translatable("superawesomecraft.standing.band." + BANDS[band + 1]), BAND_OFF[band + 1]), SUBTLE));
+			Component.translatable("superawesomecraft.standing.band." + BANDS[band]), p.bandOff()), DONE));
+		if (p.nextBandFrom() >= 0 && band + 1 < BANDS.length) {
+			lines.add(new Line(Component.translatable("superawesomecraft.standing.next_band", Math.max(1, p.nextBandFrom() - total),
+				Component.translatable("superawesomecraft.standing.band." + BANDS[band + 1]), p.nextBandOff()), SUBTLE));
 		} else {
 			lines.add(new Line(Component.translatable("superawesomecraft.standing.top_band"), SUBTLE));
 		}

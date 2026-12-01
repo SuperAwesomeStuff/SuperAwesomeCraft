@@ -47,8 +47,11 @@ public class VillageConfigTests {
 		for (String broken : new String[] {
 			"{\"prosperity\": {\"levels\": []}}",
 			"{\"quests\": {\"offers\": 0}}",
-			"{\"standing\": {\"bands\": {\"friend\": {\"from\": 1, \"percent_off\": 5}}}}",
-			"{\"builder\": {\"seconds_per_block\": 0}}"}) {
+			"{\"standing\": {\"bands\": {\"friend\": {\"from\": 0, \"percent_off\": 5}}}}",
+			"{\"standing\": {\"bands\": {\"legend\": {\"from\": 100, \"percent_off\": 50}}}}",
+			"{\"builder\": {\"seconds_per_block\": 0}}",
+			"{\"quests\": {\"max_per_category\": 0}}",
+			"{\"trades\": {\"market_day_minutes\": 0}}"}) {
 			boolean refused = false;
 			try {
 				VillageConfig.fromJson(broken);
@@ -68,7 +71,9 @@ public class VillageConfigTests {
 		old.prosperity.levels.get(3).quests = 50;
 		old.prosperity.levels.get(3).dimensionQuests = 8;
 		old.prosperity.levels.get(1).quests = 12;
-		String json = VillageConfig.toJson(old).replaceFirst("\"version\": 2,", "");
+		old.standing.bands.remove("champion");
+		old.standing.bands.remove("legend");
+		String json = VillageConfig.toJson(old).replaceFirst("\"version\": 3,", "");
 		helper.assertFalse(json.contains("\"version\""), "an old file has no version");
 		VillageConfig.Settings read = VillageConfig.fromJson(json);
 		helper.assertValueEqual(read.version, 1, "read as version 1");
@@ -77,10 +82,11 @@ public class VillageConfigTests {
 		helper.assertValueEqual(read.prosperity.levels.get(3).quests, 35, "level 5's too");
 		helper.assertValueEqual(read.prosperity.levels.get(3).dimensionQuests, 6, "and its End quests");
 		helper.assertValueEqual(read.prosperity.levels.get(1).quests, 12, "a server's own choice stays");
+		helper.assertValueEqual(read.standing.bands.get("legend").percentOff, 50, "bands added later are filled in");
 		helper.assertValueEqual(read.version, VillageConfig.VERSION, "now current");
 		helper.assertFalse(VillageConfig.migrate(read), "and only once");
 
-		VillageConfig.Settings custom = VillageConfig.fromJson(VillageConfig.toJson(old).replaceFirst("\"version\": 2,", "").replace("\"quests\": 50", "\"quests\": 60"));
+		VillageConfig.Settings custom = VillageConfig.fromJson(VillageConfig.toJson(old).replaceFirst("\"version\": 3,", "").replace("\"quests\": 50", "\"quests\": 60"));
 		VillageConfig.migrate(custom);
 		helper.assertValueEqual(custom.prosperity.levels.get(3).quests, 60, "a changed level 5 count stays");
 		helper.succeed();

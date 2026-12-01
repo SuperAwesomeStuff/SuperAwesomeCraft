@@ -47,7 +47,7 @@ public final class VillageConfig {
 		+ "quests the board shows. trades.market_day_minutes: how often the Market's daily demand resets (20 = one "
 		+ "Minecraft day).";
 	/** Bump when a default changes in a way older files should pick up (see {@link #migrate}). */
-	public static final int VERSION = 2;
+	public static final int VERSION = 3;
 
 	/** Everything in the file. Public fields so Gson can fill them; read them through {@link #get()}. */
 	public static final class Settings {
@@ -151,6 +151,8 @@ public final class VillageConfig {
 			this.bands.put("friend", new Band(20, 10));
 			this.bands.put("trusted", new Band(60, 20));
 			this.bands.put("hero", new Band(150, 30));
+			this.bands.put("champion", new Band(400, 40));
+			this.bands.put("legend", new Band(1000, 50));
 		}
 	}
 
@@ -303,6 +305,10 @@ public final class VillageConfig {
 		if (settings.quests.templates == null) settings.quests.templates = new LinkedHashMap<>();
 		// Quests added in a later build, missing from an older file, keep their built-in numbers.
 		fallback.quests.templates.forEach(settings.quests.templates::putIfAbsent);
+		// So do bands added later (Champion and Legend, 0.2.17).
+		if (settings.standing.bands != null) {
+			fallback.standing.bands.forEach(settings.standing.bands::putIfAbsent);
+		}
 		check(settings);
 		return settings;
 	}
@@ -323,6 +329,7 @@ public final class VillageConfig {
 			if (five.quests == 50) five.quests = 35;
 			if (five.dimensionQuests == 8) five.dimensionQuests = 6;
 		}
+		// Version 3 (0.2.17) only adds the Champion and Legend bands, which fromJson fills in; writing the file back shows them.
 		settings.version = VERSION;
 		return true;
 	}
@@ -341,10 +348,15 @@ public final class VillageConfig {
 				throw new IllegalArgumentException("prosperity.levels dimension must be nether, end or null");
 			}
 		}
-		for (String band : List.of("friend", "trusted", "hero")) {
+		int previous = 0;
+		for (String band : List.of("friend", "trusted", "hero", "champion", "legend")) {
 			if (s.standing.bands == null || s.standing.bands.get(band) == null) {
 				throw new IllegalArgumentException("standing.bands needs " + band);
 			}
+			if (s.standing.bands.get(band).from <= previous) {
+				throw new IllegalArgumentException("standing.bands: each band needs more standing than the one before");
+			}
+			previous = s.standing.bands.get(band).from;
 		}
 		if (s.quests.offers < 1 || s.quests.maxInProgress < 1 || s.quests.refreshMinutes < 1 || s.quests.rerollFee < 0 || s.quests.growthPerLevel < 0) {
 			throw new IllegalArgumentException("quests: offers, max_in_progress and refresh_minutes must be at least 1; reroll_fee and growth_per_level at least 0");

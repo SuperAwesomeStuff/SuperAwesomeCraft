@@ -31,9 +31,12 @@ public final class Standing {
 
 	private static final long DAY_MILLIS = 24L * 60L * 60L * 1000L;
 
-	/** First-pass bands to tune in the playtest. */
+	/**
+	 * First-pass bands to tune in the playtest. Hero is reachable in a few days; Champion and Legend reward a long stay,
+	 * mostly in level 4 and 5 Villages where quests pay more.
+	 */
 	public enum Band {
-		NEWCOMER, FRIEND, TRUSTED, HERO;
+		NEWCOMER, FRIEND, TRUSTED, HERO, CHAMPION, LEGEND;
 
 		/** The standing this band starts at (config). */
 		public int from() {

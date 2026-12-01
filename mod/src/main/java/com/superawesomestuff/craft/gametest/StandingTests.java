@@ -29,6 +29,13 @@ public class StandingTests {
 		helper.assertValueEqual(Standing.Band.of(60), Standing.Band.TRUSTED, "60 is Trusted");
 		helper.assertValueEqual(Standing.Band.of(150), Standing.Band.HERO, "150 is a Hero");
 		helper.assertValueEqual(Standing.Band.HERO.percentOff(), 30, "Heroes get 30% off");
+		helper.assertValueEqual(Standing.Band.of(399), Standing.Band.HERO, "399 still a Hero");
+		helper.assertValueEqual(Standing.Band.of(400), Standing.Band.CHAMPION, "400 is a Champion");
+		helper.assertValueEqual(Standing.Band.CHAMPION.percentOff(), 40, "Champions get 40% off");
+		helper.assertValueEqual(Standing.Band.of(1000), Standing.Band.LEGEND, "1000 is a Legend");
+		helper.assertValueEqual(Standing.Band.LEGEND.percentOff(), 50, "Legends get 50% off");
+		helper.assertTrue(Standing.Band.LEGEND.next() == null, "Legend is the top band");
+		helper.assertValueEqual(VillageTrades.price(16, 1, 64, -50), new VillageTrades.Price(32, 1), "a Legend: 16 for 1 Emerald becomes 32");
 
 		var level = helper.getLevel();
 		Village village = new Village(UUID.randomUUID(), "Testmere", GlobalPos.of(level.dimension(), helper.absolutePos(new BlockPos(1, 1, 1))), 1, 0);
