@@ -139,7 +139,7 @@ Design: [Season 1 Villages](season-1/villages/README.md). Settled in a design gr
   - Standing from quests, raids, items handed over, and capped time and kills. Its sources are always visible. Buildings don't count. Quest and raid standing is permanent; the rest fades to that floor. No salary: standing earns discount bands (first pass 0, 10, 20, 30%) on that Village's trades.
   - Fixed prices: demand, gossip and curing don't move prices; standing bands and vanilla's Hero of the Village are the only discounts and crowding the only surcharge. Unenchanted diamond gear at level 4.
   - Buy trades: farmed and hunted goods only, up to a visible daily demand per item, shared per Village.
-  - Catalogues split to about 25 trades per menu. More Emerald uses come from more trades, not new costs. No Market Villager.
+  - Catalogues grouped by profession and matched to each level's stage (passing through, first base, first Nether trips, End prep, late game), with no cap on menu length. More Emerald uses come from more trades, not new costs. No Market Villager.
   - The Wandering Trader gives 4 free Charters per visit (adult, unemployed Villager). Leads work on Villagers.
   - Vanilla raids and Ravagers unchanged. No guards in Season 1.
 - **Ideas:**

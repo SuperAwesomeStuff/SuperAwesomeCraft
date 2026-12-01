@@ -34,11 +34,12 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The fixed trade catalogues (docs/season-1/villages/README.md#trades). Every Villager of a profession at a level
- * offers the same trades at the same prices, unlocked level by level with the Village. Level 1 is bulk blocks and basic
- * tools; levels 2 and 3 add fancier blocks and the rest of the gear; level 4 adds the Nether's building blocks,
- * unenchanted diamond gear and horse armour; level 5 the End's blocks and post-dragon luxuries (Ender Chests, Firework
- * Rockets, Sponges, froglights, anvils, armour trims). Every level from 3 gives most professions something new. Menus stay at about 25 trades or fewer: redstone moved from the
- * Cleric to the new Engineer.
+ * offers the same trades at the same prices, unlocked level by level with the Village, matched to where players are:
+ * level 1 is passing through (bulk blocks, copper gear, food, a bucket); level 2 a first base (iron gear, base blocks,
+ * saplings, first redstone, colours); level 3 the first Nether trips and enchanting (Obsidian, gold armour, an Anvil,
+ * cave and farm blocks); level 4 the Nether done and the End ahead (Nether blocks, diamond gear, Ender Chests, Golden
+ * Apples, Blue Ice); level 5 late-game mega projects (End blocks, froglights, Sponges, Firework Rockets, trims). There's
+ * no cap on menu length.
  *
  * <p>Rules the catalogue keeps (checked by tests): nothing on the never-sold list or any ore, ingot or Diamond is sold;
  * buy trades take only farmed and hunted goods; no item is both bought and sold; and no quest asks for an item a
@@ -47,7 +48,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Catalogue {
 	/** Bump when the catalogue changes, so existing Villagers rebuild their offers. */
-	public static final int VERSION = 2;
+	public static final int VERSION = 3;
 	private static final int UNLIMITED = 100_000;
 
 	/** One trade. {@code sell}: the player pays Emeralds for {@code count} items. Otherwise the Villager buys them. */
@@ -59,85 +60,110 @@ public final class Catalogue {
 	private static final Map<String, Integer> DEMAND = new HashMap<>();
 	private static ResourceKey<VillagerProfession> current;
 
+	/** Dye colours by the level their dye unlocks; concrete, stained glass and coloured terracotta follow, from level 2. */
+	private static final List<List<String>> COLOURS = List.of(
+		List.of("white", "black", "brown", "gray", "light_gray"),
+		List.of("red", "yellow", "blue", "green"),
+		List.of("orange", "lime", "light_blue", "cyan"),
+		List.of("purple", "magenta", "pink"));
+
 	static {
+		// Level 1 is for passing through, 2 for a first base, 3 for the first Nether trips, 4 for getting ready for the
+		// End, 5 for late-game mega projects (docs/season-1/villages/README.md#trades).
 		profession(VillagerProfession.MASON);
 		sell(1, "cobblestone", 16, 1); sell(1, "stone", 16, 1); sell(1, "dirt", 16, 1); sell(1, "gravel", 16, 1);
 		sell(1, "andesite", 16, 1); sell(1, "diorite", 16, 1); sell(1, "granite", 16, 1); sell(1, "cobbled_deepslate", 16, 1);
+		sell(1, "sandstone", 8, 1, "desert");
 		sell(2, "stone_bricks", 8, 1); sell(2, "deepslate", 16, 1); sell(2, "tuff", 16, 1); sell(2, "bricks", 8, 1);
-		sell(2, "terracotta", 8, 1, "desert", "savanna");
+		sell(2, "terracotta", 8, 1, "desert", "savanna"); sell(2, "mossy_cobblestone", 8, 1); sell(2, "mossy_stone_bricks", 8, 1);
+		sell(2, "polished_andesite", 16, 1); sell(2, "polished_diorite", 16, 1); sell(2, "polished_granite", 16, 1);
+		sell(2, "red_sandstone", 8, 1, "savanna"); sell(2, "smooth_sandstone", 8, 1, "desert"); sell(2, "grass_block", 8, 1, "plains");
+		sell(2, "mud", 8, 1, "swamp");
+		for (int tier = 0; tier < COLOURS.size(); tier++) {
+			for (String colour : COLOURS.get(tier)) {
+				sell(Math.max(2, tier + 1), colour + "_terracotta", 8, 1);
+			}
+		}
 		sell(3, "mud_bricks", 8, 1, "swamp"); sell(3, "prismarine", 4, 1); sell(3, "obsidian", 2, 1); sell(3, "smooth_stone", 8, 1);
+		sell(3, "packed_mud", 8, 1, "swamp"); sell(3, "deepslate_bricks", 8, 1); sell(3, "deepslate_tiles", 8, 1); sell(3, "polished_deepslate", 8, 1);
+		sell(3, "tuff_bricks", 8, 1); sell(3, "polished_tuff", 8, 1); sell(3, "cracked_stone_bricks", 8, 1); sell(3, "chiseled_stone_bricks", 8, 1);
+		sell(3, "calcite", 8, 1); sell(3, "dripstone_block", 8, 1); sell(3, "amethyst_block", 2, 1);
 		sell(4, "netherrack", 16, 1); sell(4, "nether_bricks", 8, 1); sell(4, "basalt", 16, 1); sell(4, "blackstone", 16, 1);
-		sell(4, "soul_sand", 8, 1);
-		sell(5, "end_stone", 16, 1); sell(5, "end_stone_bricks", 8, 1); sell(5, "purpur_block", 8, 1);
+		sell(4, "soul_sand", 8, 1); sell(4, "soul_soil", 8, 1); sell(4, "polished_blackstone_bricks", 8, 1); sell(4, "smooth_basalt", 8, 1);
+		sell(4, "red_nether_bricks", 8, 1); sell(4, "quartz_block", 2, 1); sell(4, "quartz_bricks", 2, 1); sell(4, "smooth_quartz", 2, 1);
+		sell(4, "prismarine_bricks", 4, 1); sell(4, "dark_prismarine", 2, 1);
+		sell(5, "end_stone", 16, 1); sell(5, "end_stone_bricks", 8, 1); sell(5, "purpur_block", 8, 1); sell(5, "purpur_pillar", 8, 1);
+		sell(5, "sculk", 8, 1);
 
 		profession(VillagerProfession.CARTOGRAPHER);
 		sell(1, "sand", 8, 1, "desert"); sell(1, "red_sand", 8, 1, "savanna"); sell(1, "glass", 8, 1); sell(1, "map", 1, 1);
 		sell(1, "compass", 1, 2);
-		sell(2, "glass_pane", 16, 1); sell(2, "tinted_glass", 2, 1);
+		sell(2, "glass_pane", 16, 1); sell(2, "tinted_glass", 2, 1); sell(2, "clock", 1, 2);
 		vanilla(2, "cartographer/2/emerald_and_compass_explorer_jungle_map");
 		vanilla(2, "cartographer/2/emerald_and_compass_explorer_swamp_map");
-		sell(3, "spyglass", 1, 2); sell(3, "ice", 8, 1, "snow"); sell(3, "item_frame", 4, 1);
+		sell(3, "spyglass", 1, 2); sell(3, "ice", 8, 1, "snow"); sell(3, "packed_ice", 4, 1, "snow"); sell(3, "item_frame", 4, 1);
 		vanilla(3, "cartographer/3/emerald_and_compass_ocean_monument_map");
 		vanilla(3, "cartographer/3/emerald_and_compass_buried_trial_chambers_map");
-		sell(4, "packed_ice", 4, 1, "snow"); sell(4, "sea_lantern", 2, 1); sell(4, "glow_item_frame", 2, 1);
-		sell(5, "blue_ice", 1, 2, "snow"); sell(5, "end_rod", 4, 1);
-		sell(5, "ochre_froglight", 4, 1); sell(5, "verdant_froglight", 4, 1); sell(5, "pearlescent_froglight", 4, 1);
+		sell(4, "blue_ice", 1, 2, "snow"); sell(4, "sea_lantern", 2, 1); sell(4, "glow_item_frame", 2, 1);
+		sell(5, "end_rod", 4, 1); sell(5, "ochre_froglight", 4, 1); sell(5, "verdant_froglight", 4, 1); sell(5, "pearlescent_froglight", 4, 1);
 		vanilla(5, "cartographer/5/emerald_and_compass_woodland_mansion_map");
 
 		profession(VillagerProfession.FLETCHER);
 		sell(1, "oak_log", 16, 1, "plains"); sell(1, "birch_log", 16, 1); sell(1, "spruce_log", 16, 1, "taiga", "snow");
-		sell(1, "arrow", 16, 1); sell(1, "bow", 1, 1);
+		sell(1, "arrow", 16, 1); sell(1, "bow", 1, 1); sell(1, "ladder", 8, 1);
 		sell(2, "jungle_log", 16, 1, "jungle"); sell(2, "acacia_log", 16, 1, "savanna"); sell(2, "dark_oak_log", 16, 1);
 		sell(2, "cherry_log", 16, 1); sell(2, "mangrove_log", 16, 1, "swamp"); sell(2, "pale_oak_log", 16, 1);
-		sell(2, "crossbow", 1, 2); sell(2, "bamboo_block", 8, 1, "jungle");
+		sell(2, "crossbow", 1, 2); sell(2, "bamboo_block", 8, 1, "jungle"); sell(2, "bamboo", 16, 1, "jungle");
 		sell(3, "scaffolding", 16, 1);
 		sell(4, "crimson_stem", 16, 1); sell(4, "warped_stem", 16, 1); sell(4, "spectral_arrow", 8, 1);
 		sell(5, "firework_rocket", 16, 1);
 
 		profession(VillagerProfession.SHEPHERD);
 		buy(1, "white_wool", 16, 1, 64);
-		for (String dye : List.of("white", "black", "brown", "gray", "light_gray")) {
-			sell(1, dye + "_dye", 8, 1);
+		for (int tier = 0; tier < COLOURS.size(); tier++) {
+			for (String colour : COLOURS.get(tier)) {
+				sell(tier + 1, colour + "_dye", 8, 1);
+			}
 		}
-		for (String dye : List.of("red", "yellow", "blue", "green")) {
-			sell(2, dye + "_dye", 8, 1);
+		for (int tier = 0; tier < COLOURS.size(); tier++) {
+			for (String colour : COLOURS.get(tier)) {
+				sell(Math.max(2, tier + 1), colour + "_concrete", 8, 1);
+				sell(Math.max(2, tier + 1), colour + "_stained_glass", 8, 1);
+			}
 		}
-		for (String dye : List.of("orange", "lime", "light_blue", "cyan")) {
-			sell(3, dye + "_dye", 8, 1);
-		}
+		sell(2, "painting", 2, 1);
 		sell(3, "candle", 4, 1);
-		for (String dye : List.of("purple", "magenta", "pink")) {
-			sell(4, dye + "_dye", 8, 1);
-		}
 
 		profession(VillagerProfession.LEATHERWORKER);
 		sell(1, "leather_helmet", 1, 1); sell(1, "leather_boots", 1, 1); sell(1, "leather_chestplate", 1, 2); sell(1, "leather_leggings", 1, 2);
 		sell(2, "saddle", 1, 6); sell(2, "bundle", 1, 2);
-		sell(3, "leather_horse_armor", 1, 4);
+		sell(3, "leather_horse_armor", 1, 4); sell(3, "armadillo_scute", 2, 1);
 		sell(4, "iron_horse_armor", 1, 4); sell(4, "golden_horse_armor", 1, 6); sell(4, "diamond_horse_armor", 1, 10);
+		sell(4, "white_harness", 1, 4); sell(4, "dried_ghast", 1, 8);
 
 		profession(VillagerProfession.ARMORER);
 		sell(1, "copper_helmet", 1, 1); sell(1, "copper_chestplate", 1, 2); sell(1, "copper_leggings", 1, 2); sell(1, "copper_boots", 1, 1);
+		sell(1, "shield", 1, 1);
 		sell(2, "iron_helmet", 1, 2); sell(2, "iron_chestplate", 1, 3); sell(2, "iron_leggings", 1, 3); sell(2, "iron_boots", 1, 2);
-		sell(2, "shield", 1, 1);
+		sell(2, "chainmail_helmet", 1, 1); sell(2, "chainmail_chestplate", 1, 2); sell(2, "chainmail_leggings", 1, 2); sell(2, "chainmail_boots", 1, 1);
+		// Gold armour keeps piglins calm on the first Nether trips.
 		sell(3, "golden_helmet", 1, 4); sell(3, "golden_chestplate", 1, 5); sell(3, "golden_leggings", 1, 5); sell(3, "golden_boots", 1, 3);
 		sell(4, "diamond_helmet", 1, 25); sell(4, "diamond_chestplate", 1, 40); sell(4, "diamond_leggings", 1, 35); sell(4, "diamond_boots", 1, 20);
-		for (String trim : List.of("coast", "dune", "wild", "sentry")) {
+		for (String trim : List.of("coast", "dune", "wild", "sentry", "tide", "vex")) {
 			sell(5, trim + "_armor_trim_smithing_template", 1, 8);
 		}
 
 		profession(VillagerProfession.TOOLSMITH);
 		sell(1, "copper_pickaxe", 1, 1); sell(1, "copper_axe", 1, 1); sell(1, "copper_shovel", 1, 1); sell(1, "copper_hoe", 1, 1);
-		sell(1, "shears", 1, 1); sell(1, "flint_and_steel", 1, 1);
-		sell(2, "iron_pickaxe", 1, 1); sell(2, "iron_axe", 1, 1); sell(2, "iron_shovel", 1, 1); sell(2, "iron_hoe", 1, 1); sell(2, "bucket", 1, 1);
-		sell(3, "golden_pickaxe", 1, 2); sell(3, "golden_axe", 1, 2); sell(3, "golden_shovel", 1, 1); sell(3, "golden_hoe", 1, 2);
+		sell(1, "shears", 1, 1); sell(1, "flint_and_steel", 1, 1); sell(1, "bucket", 1, 1);
+		sell(2, "iron_pickaxe", 1, 1); sell(2, "iron_axe", 1, 1); sell(2, "iron_shovel", 1, 1); sell(2, "iron_hoe", 1, 1); sell(2, "brush", 1, 1);
+		// Enchanting starts around level 3, and with it combining books.
+		sell(3, "anvil", 1, 10); sell(3, "grindstone", 1, 1); sell(3, "smithing_table", 1, 1);
 		sell(4, "diamond_pickaxe", 1, 16); sell(4, "diamond_axe", 1, 16); sell(4, "diamond_shovel", 1, 6); sell(4, "diamond_hoe", 1, 11);
-		sell(5, "anvil", 1, 12);
 
 		profession(VillagerProfession.WEAPONSMITH);
 		sell(1, "copper_sword", 1, 1); sell(1, "copper_spear", 1, 1);
 		sell(2, "iron_sword", 1, 1); sell(2, "iron_spear", 1, 1);
-		sell(3, "golden_sword", 1, 2); sell(3, "golden_spear", 1, 2);
 		sell(4, "diamond_sword", 1, 11); sell(4, "diamond_spear", 1, 12);
 
 		profession(VillagerProfession.CLERIC);
@@ -146,8 +172,10 @@ public final class Catalogue {
 		buy(2, "spider_eye", 8, 1, 32); buy(2, "gunpowder", 8, 1, 32);
 		sell(2, "amethyst_shard", 8, 1); sell(2, "fermented_spider_eye", 2, 1); sell(2, "slime_ball", 4, 1); sell(2, "ink_sac", 8, 1);
 		sell(3, "glistering_melon_slice", 2, 1); sell(3, "rabbit_foot", 1, 2); sell(3, "phantom_membrane", 1, 2); sell(3, "golden_carrot", 4, 1);
+		sell(3, "glow_ink_sac", 4, 1);
 		sell(4, "quartz", 8, 1); sell(4, "glowstone", 4, 1); sell(4, "crying_obsidian", 2, 1); sell(4, "magma_block", 4, 1);
-		sell(5, "ender_chest", 1, 6);
+		sell(4, "golden_apple", 1, 4); sell(4, "ender_chest", 1, 6); sell(4, "respawn_anchor", 1, 6);
+		sell(5, "end_crystal", 1, 4);
 
 		profession(Engineers.KEY);
 		sell(1, "lever", 8, 1); sell(1, "stone_button", 8, 1); sell(1, "redstone_torch", 8, 1); sell(1, "rail", 8, 1);
@@ -156,35 +184,48 @@ public final class Catalogue {
 		sell(2, "dispenser", 1, 1); sell(2, "dropper", 2, 1); sell(2, "minecart", 1, 2); sell(2, "powered_rail", 2, 1);
 		sell(2, "detector_rail", 2, 1); sell(2, "activator_rail", 2, 1);
 		sell(3, "sticky_piston", 1, 2); sell(3, "redstone_lamp", 1, 1); sell(3, "daylight_detector", 1, 1); sell(3, "target", 1, 1);
-		sell(3, "note_block", 4, 1); sell(3, "tripwire_hook", 4, 1);
+		sell(3, "note_block", 4, 1); sell(3, "tripwire_hook", 4, 1); sell(3, "redstone_block", 2, 1); sell(3, "lightning_rod", 2, 1);
 		sell(4, "slime_block", 1, 3); sell(4, "crafter", 1, 3); sell(4, "tnt", 1, 2);
+		sell(5, "sculk_sensor", 1, 2);
 
 		profession(VillagerProfession.FARMER);
 		buy(1, "wheat", 16, 1, 64); buy(1, "carrot", 16, 1, 64); buy(1, "potato", 16, 1, 64); buy(1, "beetroot", 8, 1, 32);
 		sell(1, "wheat_seeds", 16, 1); sell(1, "beetroot_seeds", 16, 1); sell(1, "bone_meal", 16, 1);
+		sell(1, "oak_sapling", 4, 1, "plains"); sell(1, "birch_sapling", 4, 1); sell(1, "spruce_sapling", 4, 1, "taiga", "snow");
 		buy(2, "pumpkin", 4, 1, 16); buy(2, "melon_slice", 32, 1, 64);
-		sell(2, "pumpkin_seeds", 8, 1); sell(2, "melon_seeds", 8, 1); sell(2, "oak_sapling", 4, 1); sell(2, "sweet_berries", 8, 1, "taiga");
-		sell(3, "moss_block", 8, 1); sell(3, "glow_berries", 8, 1); sell(3, "cocoa_beans", 8, 1, "jungle");
+		sell(2, "pumpkin_seeds", 8, 1); sell(2, "melon_seeds", 8, 1); sell(2, "sweet_berries", 8, 1, "taiga");
+		sell(2, "jungle_sapling", 4, 1, "jungle"); sell(2, "acacia_sapling", 4, 1, "savanna"); sell(2, "dark_oak_sapling", 4, 1);
+		sell(2, "cherry_sapling", 4, 1); sell(2, "mangrove_propagule", 4, 1, "swamp"); sell(2, "pale_oak_sapling", 4, 1);
+		sell(2, "brown_mushroom", 8, 1); sell(2, "red_mushroom", 8, 1); sell(2, "pink_petals", 8, 1);
+		sell(3, "moss_block", 8, 1); sell(3, "glow_berries", 8, 1); sell(3, "cocoa_beans", 8, 1, "jungle"); sell(3, "azalea", 4, 1);
+		sell(3, "flowering_azalea", 4, 1); sell(3, "big_dripleaf", 4, 1); sell(3, "podzol", 8, 1, "taiga"); sell(3, "mycelium", 8, 1);
+		sell(3, "rooted_dirt", 8, 1); sell(3, "jack_o_lantern", 4, 1);
 		buy(4, "nether_wart", 16, 1, 64); sell(4, "crimson_fungus", 4, 1); sell(4, "warped_fungus", 4, 1);
-		buy(5, "chorus_fruit", 16, 1, 64); sell(5, "torchflower_seeds", 4, 1); sell(5, "pitcher_pod", 2, 1);
+		buy(5, "chorus_fruit", 16, 1, 64); sell(5, "torchflower_seeds", 4, 1); sell(5, "pitcher_pod", 2, 1); sell(5, "spore_blossom", 1, 2);
+		sell(5, "sniffer_egg", 1, 8);
 
 		profession(VillagerProfession.BUTCHER);
 		buy(1, "beef", 4, 1, 32); buy(1, "porkchop", 4, 1, 32); buy(1, "mutton", 4, 1, 32); buy(1, "chicken", 6, 1, 32);
-		sell(1, "lead", 1, 1);
+		// Food for anyone passing through: bread and steak are quests, so the Butcher cooks pork, mutton and chicken.
+		sell(1, "lead", 1, 1); sell(1, "cooked_porkchop", 6, 1); sell(1, "cooked_mutton", 6, 1); sell(1, "cooked_chicken", 6, 1);
 		buy(2, "rabbit", 2, 1, 16);
 		sell(2, "dried_kelp_block", 8, 1);
-		sell(3, "cooked_porkchop", 6, 1); sell(3, "cooked_mutton", 6, 1);
+		sell(3, "cooked_rabbit", 4, 1); sell(3, "rabbit_stew", 1, 1);
 
 		profession(VillagerProfession.FISHERMAN);
 		buy(1, "cod", 16, 1, 64); buy(1, "salmon", 16, 1, 64);
-		sell(1, "fishing_rod", 1, 1); sell(1, "oak_boat", 1, 1); sell(1, "campfire", 1, 1);
+		sell(1, "fishing_rod", 1, 1); sell(1, "oak_boat", 1, 1); sell(1, "campfire", 1, 1); sell(1, "cooked_cod", 6, 1);
 		buy(2, "pufferfish", 8, 1, 16); buy(2, "tropical_fish", 8, 1, 16);
+		sell(2, "kelp", 16, 1); sell(2, "cooked_salmon", 6, 1);
 		sell(3, "prismarine_shard", 8, 1); sell(3, "lily_pad", 8, 1, "swamp");
-		sell(4, "sea_pickle", 4, 1);
-		sell(5, "sponge", 1, 4);
+		sell(4, "sea_pickle", 4, 1); sell(4, "nautilus_shell", 1, 4);
+		for (String coral : List.of("tube", "brain", "bubble", "fire", "horn")) {
+			sell(4, coral + "_coral_block", 4, 1);
+		}
+		sell(5, "sponge", 1, 4); sell(5, "turtle_egg", 1, 2);
 
 		profession(VillagerProfession.LIBRARIAN);
-		sell(1, "paper", 16, 1); sell(1, "book", 1, 1); sell(3, "name_tag", 1, 4);
+		sell(1, "paper", 16, 1); sell(1, "book", 1, 1); sell(3, "name_tag", 1, 4); sell(3, "lectern", 1, 2); sell(3, "chiseled_bookshelf", 1, 1);
 		book(1, "minecraft:efficiency", 2); book(1, "minecraft:unbreaking", 4); book(1, "minecraft:lure", 2); book(1, "minecraft:feather_falling", 4);
 		book(2, "minecraft:silk_touch", 6); book(2, "minecraft:respiration", 4); book(2, "minecraft:aqua_affinity", 4);
 		book(2, "minecraft:depth_strider", 4); book(2, "superawesomecraft:step_assist", 4); book(2, "superawesomecraft:magnetism", 4);

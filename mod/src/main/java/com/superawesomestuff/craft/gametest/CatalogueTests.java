@@ -56,7 +56,6 @@ public class CatalogueTests {
 		for (var profession : Catalogue.all().entrySet()) {
 			String name = profession.getKey().identifier().getPath();
 			List<Catalogue.Entry> entries = profession.getValue();
-			helper.assertTrue(entries.size() <= 25, name + " has at most 25 trades (" + entries.size() + ")");
 			for (Catalogue.Entry entry : entries) {
 				helper.assertTrue(entry.level() >= 1 && entry.level() <= 5, name + ": level 1 to 5");
 				for (String type : entry.bonusTypes()) {

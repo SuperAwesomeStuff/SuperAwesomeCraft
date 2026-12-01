@@ -34,12 +34,28 @@ def nice(item_id):
 def parse():
     text = io.open(SOURCE, encoding='utf-8').read()
     body = text[text.index('static {'):text.index('private Catalogue()')]
-    # Expand the dye loops.
-    def expand(match):
-        names = re.findall(r'"([a-z_]+)"', match.group(1))
-        level = match.group(2)
-        return ' '.join('sell(%s, "%s_dye", 8, 1);' % (level, n) for n in names)
-    body = re.sub(r'for \(String dye : List\.of\(([^)]*)\)\) \{\s*sell\((\d), dye \+ "_dye", 8, 1\);\s*\}', expand, body)
+    # Expand the colour loops: COLOURS lists colours by the level their dye unlocks.
+    colours_src = text[text.index('COLOURS = List.of('):]
+    colours_src = colours_src[:colours_src.index(';')]
+    tiers = [re.findall(r'"([a-z_]+)"', group) for group in re.findall(r'List\.of\(([^()]*)\)', colours_src)]
+
+    def expand_colours(match):
+        out = []
+        for tier, names in enumerate(tiers):
+            for colour in names:
+                for call in re.finditer(r'sell\(([^;]*?), colour \+ "(\w+)", (\d+), (\d+)\);', match.group(1)):
+                    level_expr = call.group(1).replace('tier', str(tier))
+                    level = eval(level_expr.replace('Math.max', 'max'))
+                    out.append('sell(%d, "%s%s", %s, %s);' % (level, colour, call.group(2), call.group(3), call.group(4)))
+        return ' '.join(out)
+    body = re.sub(r'for \(int tier = 0; tier < COLOURS\.size\(\); tier\+\+\) \{\s*for \(String colour : COLOURS\.get\(tier\)\) \{(.*?)\}\s*\}', expand_colours, body, flags=re.S)
+
+    # Expand simple loops over a list of names, such as armour trims and coral blocks.
+    def expand_list(match):
+        names = re.findall(r'"([a-z_]+)"', match.group(2))
+        var, call = match.group(1), match.group(3)
+        return ' '.join(re.sub(r'\b%s \+ "' % var, '"' + n, call) for n in names)
+    body = re.sub(r'for \(String (\w+) : List\.of\(([^)]*)\)\) \{\s*(sell\([^;]*\);)\s*\}', expand_list, body)
     catalogue = []
     current = None
     for match in re.finditer(r'profession\(([\w.]+)\)|(sell|buy|book|vanilla)\(([^;]*)\);', body):
