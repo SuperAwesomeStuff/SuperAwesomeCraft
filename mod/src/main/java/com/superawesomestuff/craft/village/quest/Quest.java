@@ -57,6 +57,12 @@ public final class Quest {
 		return Math.max(0, this.amount - this.progress);
 	}
 
+	/** The quest's total pay, which grows with its amount (see {@link QuestTemplate#emeraldsFor}). 0 if it was retired. */
+	public int emeralds() {
+		QuestTemplate template = this.template();
+		return template == null ? 0 : template.emeraldsFor(this.amount);
+	}
+
 	public @Nullable QuestTemplate template() {
 		return QuestTemplates.get(this.template);
 	}

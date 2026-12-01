@@ -20,6 +20,8 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.raid.Raid;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -131,7 +133,6 @@ public class VillageTests {
 					GlobalPos.of(level.dimension(), bellAbs.offset(10, 0, 0)), GlobalPos.of(level.dimension(), bellAbs.offset(20, 0, 0)));
 				census = VillageMembers.census(level, village);
 				helper.assertValueEqual(census.withBedAndJob(), 1, "Villagers with a bed and a job");
-				helper.assertValueEqual(census.jobs(), 1, "different jobs (the Steward has no bed, so only the Toolsmith counts)");
 				smith.discard();
 
 				// The Steward's screen shows the Village and the next level's needs.
@@ -139,7 +140,6 @@ public class VillageTests {
 				helper.assertValueEqual(screen.name(), village.name, "screen: Village name");
 				helper.assertValueEqual(screen.level(), 1, "screen: level");
 				helper.assertValueEqual(screen.needVillagers(), 5, "screen: level 2 needs 5 Villagers with a bed and a job");
-				helper.assertValueEqual(screen.needJobs(), 3, "screen: and 3 different jobs");
 				helper.assertValueEqual(screen.needQuests(), 5, "screen: and 5 quests");
 				helper.assertValueEqual(screen.raidOmen(), 1, "screen: and a Raid Omen I raid");
 
@@ -251,7 +251,6 @@ public class VillageTests {
 				}
 				var census = VillageMembers.census(level, village);
 				helper.assertValueEqual(census.withBedAndJob(), 5, "5 Villagers with a bed and a job");
-				helper.assertValueEqual(census.jobs(), 3, "3 different jobs");
 				helper.assertFalse(LevelUps.ready(village, census), "not ready without 5 quests");
 				ServerPlayer starter = helper.makeMockServerPlayerInLevel();
 				helper.assertValueEqual(LevelUps.start(level, village, starter), LevelUps.Start.NOT_READY, "can't start yet");
@@ -263,6 +262,7 @@ public class VillageTests {
 				var raid = LevelUps.raidOf(level, village);
 				helper.assertTrue(raid != null, "a vanilla raid begins");
 				helper.assertValueEqual(raid.getRaidOmenLevel(), 1, "at Raid Omen I for level 2");
+				helper.assertTrue(LevelUps.waves(raid) <= 3, "the first level-up raid has at most 3 waves, got " + LevelUps.waves(raid));
 				helper.assertValueEqual(LevelUps.start(level, village, starter), LevelUps.Start.RAID_UNDER_WAY, "only one at a time");
 				helper.assertTrue(StewardScreenSync.build(level, steward).raidActive(), "the screen shows the raid");
 				// Losing (or the raid stopping) keeps everything.
@@ -353,5 +353,27 @@ public class VillageTests {
 				steward.discard();
 			})
 			.thenSucceed();
+	}
+
+	@GameTest
+	public void levelUpRaidsAreShorterAtFirst(GameTestHelper helper) {
+		BlockPos center = helper.absolutePos(new BlockPos(1, 1, 1));
+		record Case(int level, Difficulty difficulty, int omen, int waves, String why) {
+		}
+		for (Case c : List.of(
+			new Case(2, Difficulty.NORMAL, 1, 3, "level 2 on Normal: 3 waves, not 5"),
+			new Case(2, Difficulty.HARD, 1, 3, "level 2 on Hard: 3, not 7"),
+			new Case(2, Difficulty.EASY, 1, 3, "level 2 on Easy: vanilla's 3"),
+			new Case(3, Difficulty.NORMAL, 2, 5, "level 3 on Normal: 5, counting the bonus wave, not 6"),
+			new Case(3, Difficulty.HARD, 2, 5, "level 3 on Hard: 5, not 8"),
+			new Case(3, Difficulty.EASY, 2, 4, "level 3 on Easy: vanilla's 4 is already fewer"),
+			new Case(4, Difficulty.NORMAL, 3, 6, "level 4: vanilla's raid"),
+			new Case(5, Difficulty.HARD, 4, 8, "level 5: vanilla's raid"))) {
+			Raid raid = new Raid(center, c.difficulty());
+			raid.setRaidOmenLevel(c.omen());
+			LevelUps.shorten(raid, c.level());
+			helper.assertValueEqual(LevelUps.waves(raid), c.waves(), c.why());
+		}
+		helper.succeed();
 	}
 }

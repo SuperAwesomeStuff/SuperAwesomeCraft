@@ -7,6 +7,12 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -25,66 +31,84 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Run with {@code ./gradlew runGametest}. Covers docs/season-1/villages/README.md#crowding and #getting-villagers:
- * crowding's count and surcharge, Villager Charters, the Wandering Trader's free Charters, and leads on Villagers.
+ * crowding from beds and how it moves prices, Villager Charters, the Wandering Trader's free Charters, and leads on Villagers.
  */
 public class CrowdingAndCharterTests {
-	private static Villager sleeper(GameTestHelper helper, BlockPos at) {
+	/** A bed whose head (where vanilla's bed point of interest is) is at {@code head}, foot to the south. */
+	private static BlockPos bed(GameTestHelper helper, BlockPos head) {
+		BlockState foot = Blocks.BED.red().defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH).setValue(BedBlock.PART, BedPart.FOOT);
+		helper.setBlock(head.south(), foot);
+		helper.setBlock(head, foot.setValue(BedBlock.PART, BedPart.HEAD));
+		return helper.absolutePos(head);
+	}
+
+	private static Villager villagerWithBed(GameTestHelper helper, BlockPos at, BlockPos bed) {
 		Villager villager = helper.spawn(EntityTypes.VILLAGER, at);
 		villager.setNoAi(true);
-		// Asleep without needing a bed: the count only looks at who is asleep.
-		villager.setSleepingPos(helper.absolutePos(at));
+		villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(helper.getLevel().dimension(), bed));
 		return villager;
 	}
 
 	@GameTest
-	public void crowdingCountsSleepersNearby(GameTestHelper helper) {
+	public void crowdingCountsBedsNearHisBed(GameTestHelper helper) {
 		var level = helper.getLevel();
-		Villager awake = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
-		awake.setNoAi(true);
-		helper.assertValueEqual(Crowding.surcharge(level, awake), Crowding.MAX, "a Villager who isn't asleep at midnight is fully crowded");
+		Villager homeless = helper.spawn(EntityTypes.VILLAGER, new BlockPos(7, 1, 7));
+		homeless.setNoAi(true);
+		helper.assertValueEqual(Crowding.surcharge(level, homeless), Crowding.MAX, "a Villager with no bed is fully crowded");
 
-		// A house of four: three others nearby is fine.
-		List<Villager> sleepers = new ArrayList<>();
-		Villager me = sleeper(helper, new BlockPos(3, 1, 3));
+		// A house of four: three other beds nearby is fine.
+		BlockPos mine = bed(helper, new BlockPos(1, 1, 1));
+		Villager me = villagerWithBed(helper, new BlockPos(7, 1, 0), mine);
 		for (int i = 0; i < 3; i++) {
-			sleepers.add(sleeper(helper, new BlockPos(4 + i, 1, 3)));
+			bed(helper, new BlockPos(2 + i, 1, 1));
 		}
-		helper.assertValueEqual(Crowding.surcharge(level, me), 0, "3 others asleep nearby: not crowded");
-		sleepers.add(sleeper(helper, new BlockPos(3, 1, 5)));
+		helper.assertValueEqual(Crowding.bedsAround(level, mine), 3, "three other beds");
+		helper.assertValueEqual(Crowding.surcharge(level, me), 0, "3 other beds nearby: not crowded");
+		bed(helper, new BlockPos(5, 1, 1));
 		helper.assertValueEqual(Crowding.surcharge(level, me), 10, "4 others: +10%");
+		// A bed 4 up is outside the box.
+		bed(helper, new BlockPos(1, 5, 1));
+		helper.assertValueEqual(Crowding.surcharge(level, me), 10, "beds more than 3 up don't count");
 		for (int i = 0; i < 6; i++) {
-			sleepers.add(sleeper(helper, new BlockPos(4 + i % 3, 1, 5 + i / 3)));
+			bed(helper, new BlockPos(1 + i, 1, 4));
 		}
 		helper.assertValueEqual(Crowding.surcharge(level, me), Crowding.MAX, "a wall of beds: capped at +50%");
 
-		// The check records the surcharge for prices until the next night.
-		Crowding.check(level, me);
-		helper.assertValueEqual(Crowding.surchargeOf(me), Crowding.MAX, "recorded");
+		// It's live: it doesn't wait for a night, and doesn't care who is awake.
+		helper.assertValueEqual(Crowding.surchargeOf(me), Crowding.MAX, "read straight from the beds, awake or not");
 
-		// It only raises what a Villager sells for Emeralds, rounded.
-		MerchantOffer sells = new MerchantOffer(new ItemCost(Items.EMERALD, 10), new ItemStack(Items.IRON_AXE), 12, 0, 0.2F);
-		MerchantOffer buys = new MerchantOffer(new ItemCost(Items.WHEAT, 20), new ItemStack(Items.EMERALD), 16, 0, 0.05F);
-		MerchantOffer cheap = new MerchantOffer(new ItemCost(Items.EMERALD, 1), new ItemStack(Items.BREAD), 16, 0, 0.05F);
-		helper.assertValueEqual(Crowding.extra(sells, 20), 2, "+20% on 10 Emeralds is 2");
-		helper.assertValueEqual(Crowding.extra(buys, 50), 0, "what a Villager pays for goods never changes");
-		helper.assertValueEqual(Crowding.extra(cheap, 10), 0, "+10% on 1 Emerald rounds to nothing");
-
-		// And it shows on real trades.
-		Villager smith = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 7));
+		// It shows on real trades: a single item costs more Emeralds; a stack gives fewer items.
+		Villager smith = helper.spawn(EntityTypes.VILLAGER, new BlockPos(7, 1, 3));
 		smith.setNoAi(true);
 		smith.setVillagerData(smith.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.TOOLSMITH));
-		smith.setAttached(Crowding.SURCHARGE, 50);
-		MerchantOffer offer = new MerchantOffer(new ItemCost(Items.EMERALD, 8), new ItemStack(Items.IRON_SHOVEL), 12, 0, 0.2F);
-		smith.getOffers().add(offer);
+		MerchantOffer shovel = new MerchantOffer(new ItemCost(Items.EMERALD, 8), new ItemStack(Items.IRON_SHOVEL), 12, 0, 0.2F);
+		smith.getOffers().add(shovel);
 		var buyer = helper.makeMockPlayer(GameType.SURVIVAL);
 		smith.mobInteract(buyer, InteractionHand.MAIN_HAND);
-		helper.assertValueEqual(offer.getCostA().getCount(), 12, "a crowded Villager charges +50%");
+		helper.assertValueEqual(shovel.getCostA().getCount(), 12, "a Villager with no bed charges +50%");
 		smith.setTradingPlayer(null);
 
-		awake.discard();
+		Villager mason = helper.spawn(EntityTypes.VILLAGER, new BlockPos(7, 1, 5));
+		mason.setNoAi(true);
+		mason.setVillagerData(mason.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.MASON));
+		MerchantOffer cobble = new MerchantOffer(new ItemCost(Items.EMERALD, 1), new ItemStack(Items.COBBLESTONE, 16), 12, 0, 0.2F);
+		MerchantOffer buys = new MerchantOffer(new ItemCost(Items.WHEAT, 16), new ItemStack(Items.EMERALD), 16, 0, 0.05F);
+		mason.getOffers().add(cobble);
+		mason.getOffers().add(buys);
+		mason.mobInteract(buyer, InteractionHand.MAIN_HAND);
+		helper.assertValueEqual(cobble.getResult().getCount(), 11, "16 Cobblestone for 1 Emerald becomes 11 at +50%");
+		helper.assertValueEqual(cobble.getCostA().getCount(), 1, "for the same Emerald");
+		helper.assertValueEqual(buys.getCostA().getCount(), 16, "what a Villager pays for goods never changes");
+		mason.setTradingPlayer(null);
+		// Opening the trade again starts from the catalogue's count, so it never drifts.
+		mason.mobInteract(buyer, InteractionHand.MAIN_HAND);
+		helper.assertValueEqual(cobble.getResult().getCount(), 11, "the same again, not 11 * 2/3");
+		mason.setTradingPlayer(null);
+
+		homeless.discard();
 		me.discard();
 		smith.discard();
-		sleepers.forEach(Villager::discard);
+		mason.discard();
 		helper.succeed();
 	}
 

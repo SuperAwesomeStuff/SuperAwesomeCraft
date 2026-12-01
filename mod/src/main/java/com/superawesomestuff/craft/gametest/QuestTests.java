@@ -28,7 +28,8 @@ import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 
 /**
  * Run with {@code ./gradlew runGametest}. Covers docs/season-1/villages/README.md#quests: the board, hand-ins, pay and
- * the completion bonus, the in-progress limit, abandoning, kills, breeding, visits, and quests counting toward levels.
+ * the completion bonus, new quests replacing finished ones, the in-progress limit, rerolling, amounts growing with the
+ * Village's level, kills, breeding, visits, and quests counting toward levels.
  *
  * <p>The Village here has a record but no bell in the world, so it never reaches any Villager and can't disturb the
  * Village tests.
@@ -78,6 +79,14 @@ public class QuestTests {
 		helper.assertTrue(categories.size() >= QuestBoard.MIN_CATEGORIES, "at least 4 categories, got " + categories);
 		helper.assertTrue(village.nextRefresh >= before + QuestBoard.REFRESH_MILLIS, "the next refresh is an hour away");
 
+		// A grown Village's board asks for more of the lower quests.
+		Village grown = village(helper, 4);
+		QuestBoard.refresh(helper.getLevel(), grown);
+		for (Quest quest : grown.quests) {
+			helper.assertValueEqual(quest.amount, quest.template().amountAt(4), "scaled to the Village's level: " + quest.template);
+		}
+		VillageData.get(helper.getLevel().getServer()).remove(grown.id);
+
 		// Untouched quests rotate out at the refresh; started ones stay.
 		Quest kept = village.quests.getFirst();
 		kept.progress = 1;
@@ -100,35 +109,38 @@ public class QuestTests {
 	public void handInPaysAsYouGoAndTheBonusAtTheEnd(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		Village village = village(helper, 1);
-		Quest logs = quest(village, "apples");
+		Quest wheat = quest(village, "wheat");
 		ServerPlayer alice = helper.makeMockServerPlayerInLevel();
-		alice.getInventory().add(new ItemStack(Items.APPLE, 8));
+		alice.getInventory().add(new ItemStack(Items.WHEAT, 16));
 		alice.getInventory().add(new ItemStack(Items.DIRT, 10));
 
-		helper.assertValueEqual(QuestBoard.handInAvailable(alice, logs), 8, "Alice can hand in 8 Apples");
-		helper.assertValueEqual(QuestBoard.handIn(level, village, logs, alice), 8, "hands in 8");
-		helper.assertValueEqual(logs.progress, 8, "progress");
-		helper.assertValueEqual(emeralds(alice), 1, "contribution pay: half the pool for half the work (3 * 8/16, rounded down)");
+		helper.assertValueEqual(QuestBoard.handInAvailable(alice, wheat), 16, "Alice can hand in 16 Wheat");
+		helper.assertValueEqual(QuestBoard.handIn(level, village, wheat, alice), 16, "hands in 16");
+		helper.assertValueEqual(wheat.progress, 16, "progress");
+		helper.assertValueEqual(emeralds(alice), 1, "contribution pay: half the pool for half the work (2 * 16/32)");
 		helper.assertTrue(alice.getInventory().countItem(Items.DIRT) == 10, "other items are left alone");
 
-		alice.getInventory().add(new ItemStack(Items.APPLE, 10));
-		helper.assertValueEqual(QuestBoard.handIn(level, village, logs, alice), 8, "only what's still needed is taken");
-		helper.assertValueEqual(alice.getInventory().countItem(Items.APPLE), 2, "the rest stays in the inventory");
-		helper.assertFalse(village.quests.contains(logs), "a finished quest leaves the board");
-		helper.assertValueEqual(village.questsAtLevel, 1, "and counts toward the next level");
-		helper.assertValueEqual(emeralds(alice), 6, "all 6 Emeralds: 3 as she contributed, 3 as the bonus");
-		helper.assertValueEqual(village.questStanding.get(alice.getUUID()), 6, "standing from quests equals the Emeralds earned");
+		alice.getInventory().add(new ItemStack(Items.WHEAT, 20));
+		helper.assertValueEqual(QuestBoard.handIn(level, village, wheat, alice), 16, "only what's still needed is taken");
+		helper.assertValueEqual(alice.getInventory().countItem(Items.WHEAT), 4, "the rest stays in the inventory");
+		helper.assertFalse(village.quests.contains(wheat), "a finished quest leaves the board");
+		helper.assertValueEqual(village.quests.size(), 1, "and a new quest takes its place straight away");
+		helper.assertFalse(village.quests.getFirst().template.equals("wheat"), "a different one");
+		helper.assertFalse(village.quests.getFirst().started(), "untouched");
+		helper.assertValueEqual(village.questsAtLevel, 1, "the finished quest counts toward the next level");
+		helper.assertValueEqual(emeralds(alice), 4, "all 4 Emeralds: 2 as she contributed, 2 as the bonus");
+		helper.assertValueEqual(village.questStanding.get(alice.getUUID()), 4, "standing from quests equals the Emeralds earned");
 
 		// Splitting: two players, half each.
-		Quest wheat = quest(village, "wheat");
+		Quest carrots = quest(village, "carrots");
 		ServerPlayer carol = helper.makeMockServerPlayerInLevel();
 		UUID dave = UUID.randomUUID();
-		carol.getInventory().add(new ItemStack(Items.WHEAT, 16));
-		QuestBoard.handIn(level, village, wheat, carol);
-		wheat.contributions.put(dave, 16);
-		wheat.progress += 15;
-		carol.getInventory().add(new ItemStack(Items.WHEAT, 1));
-		QuestBoard.handIn(level, village, wheat, carol);
+		carol.getInventory().add(new ItemStack(Items.CARROT, 16));
+		QuestBoard.handIn(level, village, carrots, carol);
+		carrots.contributions.put(dave, 16);
+		carrots.progress += 15;
+		carol.getInventory().add(new ItemStack(Items.CARROT, 1));
+		QuestBoard.handIn(level, village, carrots, carol);
 		int carolTotal = emeralds(carol);
 		int daveOwed = village.owedEmeralds.getOrDefault(dave, 0);
 		helper.assertTrue(carolTotal > 0 && daveOwed > 0, "both are paid");
@@ -146,11 +158,11 @@ public class QuestTests {
 	}
 
 	@GameTest
-	public void onlySixInProgressAndDroppingFreesASlot(GameTestHelper helper) {
+	public void onlySixInProgressAndRerollingSwapsAQuest(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		Village village = village(helper, 1);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		String[] ids = {"apples", "flint", "wheat", "wool", "bones", "string"};
+		String[] ids = {"apples", "flint", "feathers", "wool", "bones", "string"};
 		Quest first = null;
 		for (String id : ids) {
 			Quest quest = quest(village, id);
@@ -165,10 +177,23 @@ public class QuestTests {
 		helper.assertValueEqual(QuestBoard.handIn(level, village, seventh, player), 0, "so nothing is handed in");
 		helper.assertTrue(QuestBoard.canContribute(village, first), "started quests still take contributions");
 
-		QuestBoard.abandon(level, village, first, player);
-		helper.assertFalse(village.quests.contains(first), "a dropped quest leaves the board");
-		helper.assertValueEqual(village.questsAtLevel, 0, "and doesn't count toward the level");
+		// Rerolling costs Emeralds, swaps the quest in place, and frees its slot.
+		helper.assertValueEqual(QuestBoard.reroll(level, village, first, player), QuestBoard.Reroll.NOT_ENOUGH_EMERALDS, "no Emeralds, no reroll");
+		helper.assertTrue(village.quests.contains(first), "so it stays");
+		player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.REROLL_FEE + 1));
+		helper.assertValueEqual(QuestBoard.reroll(level, village, first, player), QuestBoard.Reroll.REROLLED, "rerolled");
+		helper.assertFalse(village.quests.contains(first), "the old quest leaves the board");
+		Quest swapped = village.quests.getFirst();
+		helper.assertFalse(swapped.template.equals("apples") || swapped.started(), "a different, untouched quest takes its place");
+		helper.assertValueEqual(QuestBoard.countEmeralds(player), 1, "the fee is taken");
+		helper.assertValueEqual(village.questsAtLevel, 0, "a rerolled quest doesn't count toward the level");
 		helper.assertValueEqual(QuestBoard.handIn(level, village, seventh, player), 5, "now the seventh can start");
+
+		// Offers can be rerolled too: quests done in one go (a visit) never sit in progress to be dropped.
+		player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.REROLL_FEE));
+		int size = village.quests.size();
+		helper.assertValueEqual(QuestBoard.reroll(level, village, swapped, player), QuestBoard.Reroll.REROLLED, "an untouched offer can be rerolled");
+		helper.assertValueEqual(village.quests.size(), size, "the board keeps its size");
 
 		// A quest whose kind was retired (it asked for something a Villager now sells) leaves the board.
 		Quest retired = new Quest(village.nextQuestId++, "logs", 64, 20, null, new HashMap<>(), new HashMap<>());
@@ -259,6 +284,15 @@ public class QuestTests {
 			helper.assertFalse(template.target().contains("_ore") || template.target().contains("raw_"), "never asks for ores: " + template.id());
 		}
 		helper.assertValueEqual(level1.size(), QuestTemplate.Category.values().length, "level 1 has every category");
+
+		// Lower quests ask for more (and pay more) as the Village grows: half again per level above their own.
+		QuestTemplate wheat = QuestTemplates.get("wheat");
+		helper.assertValueEqual(wheat.amountAt(2), 32, "at its own level, the base amount");
+		helper.assertValueEqual(wheat.amountAt(3), 48, "one level up: half again");
+		helper.assertValueEqual(wheat.amountAt(5), 80, "three levels up: two and a half times");
+		helper.assertValueEqual(wheat.emeraldsFor(80), 10, "pay grows with it");
+		helper.assertValueEqual(QuestTemplates.get("desert").amountAt(5), 1, "a visit is always one visit");
+		helper.assertValueEqual(QuestTemplates.get("desert").emeraldsFor(1), 4, "and pays the same");
 		helper.succeed();
 	}
 }

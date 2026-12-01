@@ -271,6 +271,26 @@ public final class Catalogue {
 		return new MerchantOffer(new ItemCost(item, entry.count()), new ItemStack(Items.EMERALD, entry.emeralds()), UNLIMITED, 0, 0.0F);
 	}
 
+	/**
+	 * How many items a sell offer gives before any discount or surcharge: the catalogue's count, with the biome bonus.
+	 * -1 if the offer isn't one of {@code villager}'s catalogue sell trades.
+	 */
+	public static int baseCount(Villager villager, MerchantOffer offer) {
+		ResourceKey<VillagerProfession> key = villager.getVillagerData().profession().unwrapKey().orElse(null);
+		String type = villager.getVillagerData().type().unwrapKey().map(k -> k.identifier().getPath()).orElse("");
+		String item = BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()).toString();
+		for (Entry entry : entries(key)) {
+			if (entry.sell() && entry.vanillaTrade() == null && entry.book() == null && entry.item().equals(item)) {
+				int count = entry.count();
+				if (entry.bonusTypes().contains(type)) {
+					count = Math.min(offer.getResult().getMaxStackSize(), count + count / 2);
+				}
+				return count;
+			}
+		}
+		return -1;
+	}
+
 	/** A vanilla trade (the Cartographer's explorer maps), made the way vanilla makes it. Null if it doesn't apply. */
 	private static @Nullable MerchantOffer vanillaOffer(ServerLevel level, Villager villager, String id) {
 		var trade = level.registryAccess().lookupOrThrow(Registries.VILLAGER_TRADE).get(ResourceKey.create(Registries.VILLAGER_TRADE, Identifier.parse(id)));

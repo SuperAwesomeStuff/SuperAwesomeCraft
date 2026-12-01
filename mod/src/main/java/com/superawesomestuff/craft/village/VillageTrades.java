@@ -29,7 +29,7 @@ import net.minecraft.world.item.trading.TradeSet;
  * <p>The Villager's own level stays vanilla's (normally 1), so vanilla's job rules still apply; only the offers and the
  * level shown on the trade screen follow the Village. Prices are fixed: demand, gossip, curing and Hero of the Village
  * don't move them. The only discount is the player's standing band ({@link Standing}); the only surcharge is
- * {@link Crowding}.
+ * {@link Crowding}. Both are applied by {@link #price}.
  */
 public final class VillageTrades {
 	/** The highest level whose trades a Villager's offers currently include. */
@@ -52,7 +52,7 @@ public final class VillageTrades {
 				int crowding = Crowding.surchargeOf(villager);
 				if (crowding > 0 && trades(villager) && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
 					serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
-						crowding >= Crowding.MAX && !villager.isSleeping() ? "superawesomecraft.crowding.trade_no_sleep" : "superawesomecraft.crowding.trade", crowding));
+						Crowding.bed(villager).isEmpty() ? "superawesomecraft.crowding.trade_no_bed" : "superawesomecraft.crowding.trade", crowding));
 				}
 			}
 			return InteractionResult.PASS;
@@ -145,15 +145,40 @@ public final class VillageTrades {
 		return true;
 	}
 
+	/** A sell offer's price after standing and crowding: how many items it gives for how many Emeralds. */
+	public record Price(int count, int emeralds) {
+	}
+
 	/**
-	 * How many Emeralds a standing discount takes off an offer. Only offers paid for in Emeralds (things a Villager
-	 * sells) get cheaper; what a Villager pays you for goods never changes, so a discount can't make a trade loop.
+	 * Moves a sell offer's price by {@code percent} (negative is cheaper: the standing discount minus crowding). Most
+	 * offers are a handful of items for 1 Emerald, where a percentage of the Emeralds would round to nothing, so a
+	 * stackable offer changes how many items you get instead: 16 for 1 Emerald at 30% off becomes 23. When the count
+	 * is too small to move (or the item doesn't stack), the Emeralds change instead, never below 1. Only offers paid for
+	 * in Emeralds change; what a Villager pays you for goods never does, so a discount can't make a trade loop.
 	 */
-	public static int discount(MerchantOffer offer, int percentOff) {
-		if (percentOff <= 0 || !offer.getBaseCostA().is(Items.EMERALD)) {
-			return 0;
+	public static Price price(int count, int emeralds, int maxStack, int percent) {
+		if (percent == 0) {
+			return new Price(count, emeralds);
 		}
-		return Math.round(offer.getBaseCostA().getCount() * percentOff / 100.0F);
+		if (maxStack > 1) {
+			int adjusted = Math.max(1, Math.min(maxStack, Math.round(count * 100.0F / (100 + percent))));
+			if (adjusted != count) {
+				return new Price(adjusted, emeralds);
+			}
+		}
+		return new Price(count, Math.max(1, emeralds + Math.round(emeralds * percent / 100.0F)));
+	}
+
+	/** The percent a player's prices move at {@code villager}: crowding up, the standing discount down. */
+	public static int percent(Villager villager, Player player) {
+		int percent = Crowding.surchargeOf(villager);
+		if (villager.level() instanceof ServerLevel level) {
+			Village village = VillageMembers.cachedVillageOf(level, villager);
+			if (village != null) {
+				percent -= Standing.band(village, player.getUUID()).percentOff;
+			}
+		}
+		return percent;
 	}
 
 	/** The level the trade screen shows. */
@@ -168,19 +193,20 @@ public final class VillageTrades {
 	 */
 	public static void updatePrices(Villager villager, Player player) {
 		MerchantOffers offers = villager.getOffers();
-		int percentOff = 0;
-		Village village = null;
-		if (villager.level() instanceof ServerLevel level) {
-			village = VillageMembers.cachedVillageOf(level, villager);
-			if (village != null) {
-				percentOff = Standing.band(village, player.getUUID()).percentOff;
-			}
-		}
-		int crowding = Crowding.surchargeOf(villager);
+		Village village = villager.level() instanceof ServerLevel level ? VillageMembers.cachedVillageOf(level, villager) : null;
+		int percent = percent(villager, player);
 		for (MerchantOffer offer : offers) {
 			offer.resetSpecialPriceDiff();
-			int marketSurcharge = village == null ? 0 : Market.surcharge(village, offer);
-			offer.addToSpecialPriceDiff(Crowding.extra(offer, crowding) - discount(offer, percentOff) + marketSurcharge);
+			if (offer.getBaseCostA().is(Items.EMERALD)) {
+				int base = Catalogue.baseCount(villager, offer);
+				int count = base > 0 ? base : offer.getResult().getCount();
+				int maxStack = base > 0 ? offer.getResult().getMaxStackSize() : 1;
+				Price price = price(count, offer.getBaseCostA().getCount(), maxStack, percent);
+				offer.getResult().setCount(price.count());
+				offer.addToSpecialPriceDiff(price.emeralds() - offer.getBaseCostA().getCount());
+			} else if (village != null) {
+				offer.addToSpecialPriceDiff(Market.surcharge(village, offer));
+			}
 		}
 		Player trading = villager.getTradingPlayer();
 		if (trading != null && !offers.isEmpty()) {

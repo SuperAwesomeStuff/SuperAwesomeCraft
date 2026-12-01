@@ -95,7 +95,7 @@ def main():
         out.append('# Village Trades\n')
         out.append('**Status:** Decided for the test builds. The prices will change once we\'ve playtested.\n')
         out.append('Every villager of a job sells the same things at the same prices. A village\'s level decides how far down each list its villagers go: a level 3 village sells everything marked level 1 to 3. Villagers outside a village only sell level 1.\n')
-        out.append('- **Discounts for helping** (up to 30% off) and **crowding** (up to 50% more) change what villagers sell you. What they pay you never changes.')
+        out.append('- **Discounts for helping** (up to 30% better prices) and **crowding** (up to 50% worse) change what villagers sell you. On things sold by the stack you get more (or fewer) items for the same Emerald: at the top discount, 16 Cobblestone becomes 23. On single items, like tools and books, the Emerald price changes instead. What villagers pay you never changes.')
         out.append('- **Buying from you:** villagers only buy farmed and hunted stuff. Each village buys a set amount of each thing per day at the listed price (see the Steward\'s **Market** tab). After that it pays almost nothing until the next day.')
         out.append('- **Never sold:** blaze rods, wither skeleton skulls, shulker shells, ancient debris, netherite, elytra, dragon\'s breath, the dragon egg, chorus fruit, diamonds, ingots and ores, combat or loot enchanted books, and enchanted gear.')
         out.append('- **The Engineer** is a new villager who sells redstone. His job block is the Crafter.\n')
@@ -105,7 +105,7 @@ def main():
         out.append('**Status: Decided** as the first pass to tune in the playtest. Generated from `Catalogue.java` by `tools/villages/trades_page.py`; don\'t edit by hand. Rules: [Season 1 Villages](README.md#trades).\n')
         out.append('- Every Villager of a profession at a level offers the same trades at the same prices; a Village offers every level up to its own, a Villager with no Village level 1.')
         out.append('- Prices follow the Super Awesome Villagers ladder: stackables cost 1 Emerald and the quantity carries the value ([research](../../research/super-awesome-villagers.md)).')
-        out.append('- Standing bands discount, and crowding raises, only what Villagers sell for Emeralds. Buy trades pay the listed price up to their daily demand, shared by the Village, then a full stack for the same pay until the next real day.')
+        out.append('- Standing bands discount, and crowding raises, only what Villagers sell for Emeralds. A stackable offer changes its item count (16 for 1 Emerald at 30% off is 23, at +50% is 11); a single item, or a stack too small to move, changes its Emerald price instead, never below 1. Buy trades pay the listed price up to their daily demand, shared by the Village, then a full stack for the same pay until the next real day.')
         out.append('- The tests check: nothing on the never-sold list, no ores, ingots, Diamonds or Netherite; buy trades only take farmed and hunted goods; nothing is both bought and sold; no quest asks for anything a Villager sells; at most 25 trades per profession.')
         out.append('- **Biome variety:** trades marked with Villager types give half again as many per Emerald in Villages of that type.\n')
     for name, entries in catalogue:

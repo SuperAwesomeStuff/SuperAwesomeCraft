@@ -39,8 +39,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A Village's quest board (docs/season-1/villages/README.md#quests). Quests belong to the Village: anyone can work on
- * any quest with no setup. Six fresh offers every real hour covering at least four categories; at most six in
- * progress; quests never expire but can be abandoned. Half a quest's Emeralds are paid as people contribute, half as
+ * any quest with no setup. Six fresh offers every real hour covering at least four categories, and a new quest
+ * whenever one finishes; at most six in progress; quests never expire, but anyone can pay a small fee to swap any
+ * quest for a new one. Half a quest's Emeralds are paid as people contribute, half as
  * a completion bonus split by contribution. Standing from quests equals the Emeralds earned from them.
  */
 public final class QuestBoard {
@@ -50,6 +51,8 @@ public final class QuestBoard {
 	public static final int VILLAGE_RADIUS = 64;
 	public static final int OUTPOST_RADIUS = 48;
 	public static final long REFRESH_MILLIS = 60L * 60L * 1000L;
+	/** What swapping a quest for a new one costs. A first pass to tune. */
+	public static final int REROLL_FEE = 2;
 	/** How far (in chunks) to look for a pillager outpost to name in a kill quest. */
 	private static final int OUTPOST_SEARCH_CHUNKS = 32;
 	private static final int VISIT_CHECK_TICKS = 40;
@@ -128,12 +131,7 @@ public final class QuestBoard {
 		removeRetired(village);
 		village.quests.removeIf(quest -> !quest.started());
 		RandomSource random = level.getRandom();
-		List<QuestTemplate> pool = new ArrayList<>(QuestTemplates.unlocked(village.level));
-		Set<String> onBoard = new HashSet<>();
-		for (Quest quest : village.quests) {
-			onBoard.add(quest.template);
-		}
-		pool.removeIf(t -> onBoard.contains(t.id()));
+		List<QuestTemplate> pool = pool(village, Set.of());
 		Collections.shuffle(pool, new java.util.Random(random.nextLong()));
 
 		List<QuestTemplate> picked = new ArrayList<>();
@@ -164,20 +162,114 @@ public final class QuestBoard {
 			if (added >= OFFERS) {
 				break;
 			}
-			GlobalPos location = null;
-			if (template.place() == QuestTemplate.Place.OUTPOST) {
-				location = freeOutpost(level, village);
-				if (location == null) {
-					continue;
-				}
-			} else if (template.place() == QuestTemplate.Place.VILLAGE) {
-				location = village.bell;
+			Quest quest = create(level, village, template);
+			if (quest != null) {
+				village.quests.add(quest);
+				added++;
 			}
-			village.quests.add(new Quest(village.nextQuestId++, template.id(), template.amount(), 0, location, new java.util.HashMap<>(), new java.util.HashMap<>()));
-			added++;
 		}
 		village.nextRefresh = clock.getAsLong() + REFRESH_MILLIS;
 		VillageData.get(level.getServer()).changed();
+	}
+
+	/** The quests the Village could be offered now: unlocked, not already on the board and not in {@code exclude}. */
+	private static List<QuestTemplate> pool(Village village, Set<String> exclude) {
+		List<QuestTemplate> pool = new ArrayList<>(QuestTemplates.unlocked(village.level));
+		Set<String> onBoard = new HashSet<>(exclude);
+		for (Quest quest : village.quests) {
+			onBoard.add(quest.template);
+		}
+		pool.removeIf(t -> onBoard.contains(t.id()));
+		return pool;
+	}
+
+	/** A new quest from {@code template}, or null if it needs an outpost and none is free. */
+	private static @Nullable Quest create(ServerLevel level, Village village, QuestTemplate template) {
+		GlobalPos location = null;
+		if (template.place() == QuestTemplate.Place.OUTPOST) {
+			location = freeOutpost(level, village);
+			if (location == null) {
+				return null;
+			}
+		} else if (template.place() == QuestTemplate.Place.VILLAGE) {
+			location = village.bell;
+		}
+		return new Quest(village.nextQuestId++, template.id(), template.amountAt(village.level), 0, location, new java.util.HashMap<>(), new java.util.HashMap<>());
+	}
+
+	/**
+	 * One fresh quest, for a slot that just opened (a quest finished or was rerolled). If the Village is working toward
+	 * the Nether or End level and no quest on the board is from that dimension, it's one of those. Null if every
+	 * unlocked quest is already on the board.
+	 */
+	public static @Nullable Quest freshQuest(ServerLevel level, Village village, Set<String> exclude) {
+		List<QuestTemplate> pool = pool(village, exclude);
+		Collections.shuffle(pool, new java.util.Random(level.getRandom().nextLong()));
+		Prosperity.Requirement next = Prosperity.next(village.level);
+		if (next != null && next.dimension() != null && village.quests.stream()
+			.noneMatch(q -> q.template() != null && next.dimension().equals(q.template().dimension()))) {
+			pool.sort(java.util.Comparator.comparing(t -> !next.dimension().equals(t.dimension())));
+		}
+		for (QuestTemplate template : pool) {
+			Quest quest = create(level, village, template);
+			if (quest != null) {
+				return quest;
+			}
+		}
+		return null;
+	}
+
+	public enum Reroll {
+		REROLLED, NOT_ENOUGH_EMERALDS, NOTHING_NEW
+	}
+
+	/**
+	 * Swaps any quest on the board, offered or in progress, for a fresh one, for {@link #REROLL_FEE} Emeralds. Pay
+	 * already given for contributions is kept; the completion bonus is lost. The new quest takes the old one's place.
+	 */
+	public static Reroll reroll(ServerLevel level, Village village, Quest quest, ServerPlayer player) {
+		int index = village.quests.indexOf(quest);
+		if (index < 0) {
+			return Reroll.NOTHING_NEW;
+		}
+		if (countEmeralds(player) < REROLL_FEE) {
+			return Reroll.NOT_ENOUGH_EMERALDS;
+		}
+		village.quests.remove(index);
+		Quest fresh = freshQuest(level, village, Set.of(quest.template));
+		if (fresh == null) {
+			village.quests.add(index, quest);
+			return Reroll.NOTHING_NEW;
+		}
+		village.quests.add(index, fresh);
+		takeEmeralds(player, REROLL_FEE);
+		JsonObject data = new JsonObject();
+		data.addProperty("village", village.id.toString());
+		data.addProperty("quest", quest.template);
+		data.addProperty("new_quest", fresh.template);
+		data.addProperty("progress", quest.progress);
+		data.addProperty("amount", quest.amount);
+		data.addProperty("fee", REROLL_FEE);
+		PlaytestLog.event(player, "quest_rerolled", data);
+		VillageData.get(level.getServer()).changed();
+		return Reroll.REROLLED;
+	}
+
+	public static int countEmeralds(ServerPlayer player) {
+		return player.getInventory().countItem(Items.EMERALD);
+	}
+
+	private static void takeEmeralds(ServerPlayer player, int count) {
+		Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize() && count > 0; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (stack.is(Items.EMERALD)) {
+				int take = Math.min(count, stack.getCount());
+				stack.shrink(take);
+				count -= take;
+			}
+		}
+		inventory.setChanged();
 	}
 
 	/** The nearest pillager outpost to the Village that no quest (on any board) names yet, or null. */
@@ -221,7 +313,7 @@ public final class QuestBoard {
 		UUID id = player.getUUID();
 		quest.progress += accepted;
 		int total = quest.contributions.merge(id, accepted, Integer::sum);
-		int pool = contributionPool(template);
+		int pool = contributionPool(quest);
 		int earned = pool * total / quest.amount - quest.paid.getOrDefault(id, 0);
 		if (earned > 0) {
 			int before = Standing.total(village, id);
@@ -247,23 +339,30 @@ public final class QuestBoard {
 		return accepted;
 	}
 
-	public static int contributionPool(QuestTemplate template) {
-		return template.emeralds() / 2;
+	public static int contributionPool(Quest quest) {
+		return quest.emeralds() / 2;
 	}
 
-	public static int bonusPool(QuestTemplate template) {
-		return template.emeralds() - contributionPool(template);
+	public static int bonusPool(Quest quest) {
+		return quest.emeralds() - contributionPool(quest);
 	}
 
 	private static void complete(MinecraftServer server, Village village, Quest quest) {
 		QuestTemplate template = quest.template();
+		int index = village.quests.indexOf(quest);
 		village.quests.remove(quest);
+		// A finished quest makes way for a new one straight away, so a busy server never runs out.
+		ServerLevel level = server.getLevel(village.bell.dimension());
+		Quest fresh = level == null ? null : freshQuest(level, village, Set.of(quest.template));
+		if (fresh != null) {
+			village.quests.add(Math.max(0, Math.min(index, village.quests.size())), fresh);
+		}
 		village.questsAtLevel++;
 		Prosperity.Requirement next = Prosperity.next(village.level);
 		if (next != null && next.dimension() != null && next.dimension().equals(template.dimension())) {
 			village.dimensionQuestsAtLevel++;
 		}
-		int bonus = bonusPool(template);
+		int bonus = bonusPool(quest);
 		UUID top = null;
 		int given = 0;
 		JsonObject split = new JsonObject();
@@ -314,19 +413,6 @@ public final class QuestBoard {
 		player.sendSystemMessage(Component.translatable("superawesomecraft.quest.owed", village.name, owed));
 		VillageData.get(server).changed();
 		return owed;
-	}
-
-	public static void abandon(ServerLevel level, Village village, Quest quest, ServerPlayer player) {
-		if (!village.quests.remove(quest)) {
-			return;
-		}
-		JsonObject data = new JsonObject();
-		data.addProperty("village", village.id.toString());
-		data.addProperty("quest", quest.template);
-		data.addProperty("progress", quest.progress);
-		data.addProperty("amount", quest.amount);
-		PlaytestLog.event(player, "quest_abandoned", data);
-		VillageData.get(level.getServer()).changed();
 	}
 
 	/** Hands in matching items from {@code player}'s inventory, up to what the quest still needs. Returns the count. */

@@ -1,6 +1,8 @@
 package com.superawesomestuff.craft.client;
 
+import com.superawesomestuff.craft.village.LevelUps;
 import com.superawesomestuff.craft.village.StewardScreenSync;
+import com.superawesomestuff.craft.village.quest.QuestBoard;
 import com.superawesomestuff.craft.village.StewardScreenSync.QuestView;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +48,7 @@ public class StewardScreen extends Screen {
 	private boolean onMarket;
 	private int scroll;
 	/** The quest whose Drop button was clicked once; a second click drops it. */
-	private int confirmDrop = -1;
+	private int confirmReroll = -1;
 
 	public StewardScreen(StewardScreenSync.Payload info) {
 		super(Component.translatable("superawesomecraft.steward.title"));
@@ -74,8 +76,8 @@ public class StewardScreen extends Screen {
 		return new int[] {this.left() + WIDTH - 12 - 2 * BUTTON_W - 4 + BUTTON_W / 2, this.top() + LIST_Y + row * ROW_H + 6 + 7};
 	}
 
-	/** The middle of the Drop button on visible quest row {@code row}. For tests. */
-	public int[] dropCenter(int row) {
+	/** The middle of the Reroll button on visible quest row {@code row}. For tests. */
+	public int[] rerollCenter(int row) {
 		return new int[] {this.left() + WIDTH - 12 - BUTTON_W + BUTTON_W / 2, this.top() + LIST_Y + row * ROW_H + 6 + 7};
 	}
 
@@ -112,12 +114,14 @@ public class StewardScreen extends Screen {
 		}
 		lines.add(new Line(Component.translatable("superawesomecraft.steward.next", p.level() + 1), TEXT));
 		lines.add(progress("superawesomecraft.steward.need_villagers", p.withBedAndJob(), p.needVillagers()));
-		lines.add(progress("superawesomecraft.steward.need_jobs", p.jobs(), p.needJobs()));
 		lines.add(progress("superawesomecraft.steward.need_quests", p.questsAtLevel(), p.needQuests()));
 		if (p.needDimensionQuests() > 0) {
 			lines.add(progress("superawesomecraft.steward.need_dimension_quests." + p.dimension(), p.dimensionQuestsAtLevel(), p.needDimensionQuests()));
 		}
-		lines.add(new Line(Component.translatable("superawesomecraft.steward.raid", roman(p.raidOmen())), TEXT));
+		int waves = LevelUps.maxWaves(p.level() + 1);
+		lines.add(new Line(waves < Integer.MAX_VALUE
+			? Component.translatable("superawesomecraft.steward.raid_short", roman(p.raidOmen()), waves)
+			: Component.translatable("superawesomecraft.steward.raid", roman(p.raidOmen())), TEXT));
 		return lines;
 	}
 
@@ -279,12 +283,13 @@ public class StewardScreen extends Screen {
 					graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.quest.full"), mouseX, mouseY);
 				}
 			}
-			if (quest.started()) {
-				Component label = this.confirmDrop == quest.id() ? Component.literal("Sure?") : Component.translatable("superawesomecraft.steward.quest.abandon");
-				this.button(graphics, dropX, buttonY, BUTTON_W, label, true, mouseX, mouseY);
-				if (hovering(mouseX, mouseY, dropX, buttonY, BUTTON_W)) {
-					graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.quest.abandon_hint"), mouseX, mouseY);
-				}
+			Component label = this.confirmReroll == quest.id()
+				? Component.translatable("superawesomecraft.steward.quest.reroll_confirm", QuestBoard.REROLL_FEE)
+				: Component.translatable("superawesomecraft.steward.quest.reroll");
+			this.button(graphics, dropX, buttonY, BUTTON_W, label, true, mouseX, mouseY);
+			if (hovering(mouseX, mouseY, dropX, buttonY, BUTTON_W)) {
+				graphics.setTooltipForNextFrame(Component.translatable(quest.started()
+					? "superawesomecraft.steward.quest.reroll_hint_started" : "superawesomecraft.steward.quest.reroll_hint", QuestBoard.REROLL_FEE), mouseX, mouseY);
 			}
 			if (quest.dimension() && mouseX >= x + 32 && mouseX < handX && mouseY >= rowY && mouseY < rowY + ROW_H - 2) {
 				graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.quest.needed_for_level"), mouseX, mouseY);
@@ -333,17 +338,18 @@ public class StewardScreen extends Screen {
 					this.send(StewardScreenSync.Action.HAND_IN, quest.id());
 					return true;
 				}
-				if (quest.started() && hovering(mx, my, dropX, buttonY, BUTTON_W)) {
-					if (this.confirmDrop == quest.id()) {
-						this.send(StewardScreenSync.Action.ABANDON, quest.id());
+				if (hovering(mx, my, dropX, buttonY, BUTTON_W)) {
+					if (this.confirmReroll == quest.id()) {
+						this.confirmReroll = -1;
+						this.send(StewardScreenSync.Action.REROLL, quest.id());
 					} else {
-						this.confirmDrop = quest.id();
+						this.confirmReroll = quest.id();
 					}
 					return true;
 				}
 			}
 		}
-		this.confirmDrop = -1;
+		this.confirmReroll = -1;
 		return super.mouseClicked(event, doubleClick);
 	}
 

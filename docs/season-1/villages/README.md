@@ -2,7 +2,7 @@
 
 **Status: Decided.** The rules below were settled in a design grilling and design-lens reviews in November 2026. Anything marked **Idea** or **Open** isn't decided yet. The numbers are a first pass to tune in the playtest. This grew out of the Villager trading rework on the [playtest wishlist](../playtest-wishlist.md) and brings the vision's Settlements (now Villages) forward from a later Season.
 
-**Built (mod 0.2.0):** craftable bells; the Steward (one per bell, taken by an unemployed adult within 16 blocks); marking a bell and starting a Village; moving a Village with its bell; membership and the Prosperity counts; the marked bell item (immune to fire, lava, cactus and explosions, never despawns, comes back from the void); clearing a Village with Paper; and the Steward's screen showing the next level's checklist. **0.2.1:** Villagers trade at their Village's level (level 1 with no Village), with every level's trades up to it; their own vanilla level stays as it was, so vanilla's job rules still apply, and the trade screen shows the Village's level with no XP bar. No trading XP levels. Fixed prices: demand, gossip, curing and Hero of the Village (its discount; the effect and gifts stay) don't move them. The catalogues are still vanilla's, picked at random per level, until the trades page is drafted. **0.2.2:** quests: the board (6 fresh offers each real hour covering at least 4 categories, unlocking with Prosperity, a guaranteed Nether or End quest when the next level needs them), hand-ins at the Steward, kill quests near the Village, an outpost or anywhere, breeding quests, visit quests (structures and biomes, each player once), at most 6 in progress, dropping a quest, pay as you contribute plus a completion bonus split by contribution (owed to offline players until their next Steward visit), quest standing recorded, and quests counting toward the next level. Exploration quests are visits (standing inside the structure or biome) and animal quests count breeding. The first-pass quest list is in `QuestTemplates.java`. **0.2.3:** level-ups: the Steward's Start the level-up button once every requirement is met, a vanilla raid centred on the Village at Raid Omen N−1, the level rising when it's won (quest counts reset, the board refreshes with the new level's quests, and each Hero of the Village gets raid standing of 10 × the new level), and nothing lost when it's lost or stopped. **0.2.4:** standing and discount bands: quest standing (the Emeralds earned from quests) and raid standing are permanent; being within 64 blocks of the bell (a point per 10 minutes) and killing hostile mobs near it give up to 5 a day, fading by 1 a day since the last gain; bands Newcomer 0%, Friend 10% (20), Trusted 20% (60) and Hero 30% (150), applied only to what Villagers sell for Emeralds; the Steward's You tab shows the total, band, next band and every source. Items handed over count through quest hand-ins; there's no separate donation yet. **0.2.5:** crowding (checked at midnight, see [Crowding](#crowding)), with angry-villager particles over crowded Villagers and a message when you trade; Villager Charters (the Wandering Trader hands one over when right-clicked, 4 per visit; using one on the ground spawns an adult, unemployed Villager); leads on Villagers. **0.2.6:** the fixed catalogues for every profession ([trades page](trades.md)), unlocked level by level, with slight biome variety; buy trades for farmed and hunted goods with a daily demand shared by the Village (a real day), shown on the Steward's Market tab; the Engineer, a new Villager type for redstone whose job block is the Crafter. Quests that asked for something a Villager now sells were swapped (logs, Cobblestone, Barrels, Sand, Glowstone Dust, Soul Sand, Crimson and Warped Stems, Purpur), so quests and their standing can't be bought. **0.2.7:** retired quests already on a board are dropped (contributors keep what they were paid). Bells now always drop when broken, explosions included, so a marked bell is never lost to a creeper. **0.2.8:** the Builder (see [The Builder](#the-builder)), with the Builder's Bench, all 152 vanilla village buildings and a particle preview. **0.2.9:** the plan's ghost, plans turned so the door faces you, a new look for the Steward, and the Steward's tabs moved left so notices in the corner can't cover them. **0.2.10:** fix: the Steward's and Builder's screens ignored every click, because Minecraft 26.3 numbers the left mouse button 1, not 0; the real-input test now uses the game's own constant. **0.2.11:** the Litematica-style ghost, the 3D preview on the Builder's screen, and both screens restyled to match vanilla containers and the enchanting screen. Code: `com.superawesomestuff.craft.village`. Every part of this page is now built.
+**Built (mod 0.2.0):** craftable bells; the Steward (one per bell, taken by an unemployed adult within 16 blocks); marking a bell and starting a Village; moving a Village with its bell; membership and the Prosperity counts; the marked bell item (immune to fire, lava, cactus and explosions, never despawns, comes back from the void); clearing a Village with Paper; and the Steward's screen showing the next level's checklist. **0.2.1:** Villagers trade at their Village's level (level 1 with no Village), with every level's trades up to it; their own vanilla level stays as it was, so vanilla's job rules still apply, and the trade screen shows the Village's level with no XP bar. No trading XP levels. Fixed prices: demand, gossip, curing and Hero of the Village (its discount; the effect and gifts stay) don't move them. The catalogues are still vanilla's, picked at random per level, until the trades page is drafted. **0.2.2:** quests: the board (6 fresh offers each real hour covering at least 4 categories, unlocking with Prosperity, a guaranteed Nether or End quest when the next level needs them), hand-ins at the Steward, kill quests near the Village, an outpost or anywhere, breeding quests, visit quests (structures and biomes, each player once), at most 6 in progress, dropping a quest, pay as you contribute plus a completion bonus split by contribution (owed to offline players until their next Steward visit), quest standing recorded, and quests counting toward the next level. Exploration quests are visits (standing inside the structure or biome) and animal quests count breeding. The first-pass quest list is in `QuestTemplates.java`. **0.2.3:** level-ups: the Steward's Start the level-up button once every requirement is met, a vanilla raid centred on the Village at Raid Omen N−1, the level rising when it's won (quest counts reset, the board refreshes with the new level's quests, and each Hero of the Village gets raid standing of 10 × the new level), and nothing lost when it's lost or stopped. **0.2.4:** standing and discount bands: quest standing (the Emeralds earned from quests) and raid standing are permanent; being within 64 blocks of the bell (a point per 10 minutes) and killing hostile mobs near it give up to 5 a day, fading by 1 a day since the last gain; bands Newcomer 0%, Friend 10% (20), Trusted 20% (60) and Hero 30% (150), applied only to what Villagers sell for Emeralds; the Steward's You tab shows the total, band, next band and every source. Items handed over count through quest hand-ins; there's no separate donation yet. **0.2.5:** crowding (checked at midnight, see [Crowding](#crowding)), with angry-villager particles over crowded Villagers and a message when you trade; Villager Charters (the Wandering Trader hands one over when right-clicked, 4 per visit; using one on the ground spawns an adult, unemployed Villager); leads on Villagers. **0.2.6:** the fixed catalogues for every profession ([trades page](trades.md)), unlocked level by level, with slight biome variety; buy trades for farmed and hunted goods with a daily demand shared by the Village (a real day), shown on the Steward's Market tab; the Engineer, a new Villager type for redstone whose job block is the Crafter. Quests that asked for something a Villager now sells were swapped (logs, Cobblestone, Barrels, Sand, Glowstone Dust, Soul Sand, Crimson and Warped Stems, Purpur), so quests and their standing can't be bought. **0.2.7:** retired quests already on a board are dropped (contributors keep what they were paid). Bells now always drop when broken, explosions included, so a marked bell is never lost to a creeper. **0.2.8:** the Builder (see [The Builder](#the-builder)), with the Builder's Bench, all 152 vanilla village buildings and a particle preview. **0.2.9:** the plan's ghost, plans turned so the door faces you, a new look for the Steward, and the Steward's tabs moved left so notices in the corner can't cover them. **0.2.10:** fix: the Steward's and Builder's screens ignored every click, because Minecraft 26.3 numbers the left mouse button 1, not 0; the real-input test now uses the game's own constant. **0.2.11:** the Litematica-style ghost, the 3D preview on the Builder's screen, and both screens restyled to match vanilla containers and the enchanting screen. **0.2.12:** a finished quest is replaced straight away; rerolling any quest for 2 Emeralds replaces dropping; quests retiered to where players are at each level, with amounts and pay growing for lower quests in bigger Villages ([quest page](quests.md)); discounts and crowding change a stack's item count; crowding worked out from beds instead of a midnight check; the first two level-up raids capped at 3 and 5 waves; the different-jobs requirement dropped. Code: `com.superawesomestuff.craft.village`. Every part of this page is now built.
 
 ## The problem
 
@@ -66,7 +66,7 @@ In vanilla Java a village has no centre: any chunk section with a claimed bed, b
 
 **Talk to a Steward to:**
 
-- see and contribute to quests, abandon one, and open your quest log,
+- see and contribute to quests, reroll one, and open your quest log,
 - see what the next level needs and how close the Village is, and start the level-up,
 - see Village stats: Villagers, jobs, and your standing by source and discount band.
 
@@ -86,21 +86,21 @@ The name leaves "chief" free for players who want to roleplay as the Village's l
 
 **First-pass requirements:**
 
-| Level | Villagers with a bed and a job | Different jobs | Quests completed | Of which from the newest set | Raid |
-| --- | ---: | ---: | ---: | --- | --- |
-| 1 | starting level | | | | |
-| 2 | 5 | 3 | 5 | | Omen I |
-| 3 | 10 | 5 | 15 | | Omen II |
-| 4 | 16 | 8 | 30 | 6 Nether quests | Omen III |
-| 5 | 24 | 11 | 50 | 8 End quests | Omen IV |
+| Level | Villagers with a bed and a job | Quests completed | Of which from the newest set | Raid |
+| --- | ---: | ---: | --- | --- |
+| 1 | starting level | | | |
+| 2 | 5 | 5 | | Omen I, at most 3 waves |
+| 3 | 10 | 15 | | Omen II, at most 5 waves |
+| 4 | 16 | 30 | 6 Nether quests | Omen III |
+| 5 | 24 | 50 | 8 End quests | Omen IV |
 
 - **"Villagers with a bed and a job"** means vanilla's own claims: a Villager who has claimed a bed and a job site. Nothing else is checked.
-- **Where generated villages land:** a survey of 160 vanilla villages after one in-game day found that **18% already have 5 or more Villagers with a bed and a job and 3 or more different jobs**, and the rest don't ([research](../../research/vanilla-village-population.md)). So roughly 4 in 5 generated villages start at level 1 and need growing, and about 1 in 5 can go straight to level 2 once a few quests are done. The numbers rose about 10% on a second day, so a long-running village is slightly more likely to qualify. Most fall short on job blocks: only about two thirds get claimed.
+- **No different-jobs requirement.** An earlier draft also asked for 3 to 11 different jobs. It was dropped: a Village growing toward 24 working Villagers ends up with a spread of jobs anyway, and the count was one more box to tick without changing how anyone plays.
+- **Where generated villages land:** a survey of 160 vanilla villages after one in-game day found that **18% already have 5 or more Villagers with a bed and a job and 3 or more different jobs**, and the rest don't (the survey predates dropping the jobs count, so slightly more now qualify) ([research](../../research/vanilla-village-population.md)). So roughly 4 in 5 generated villages start at level 1 and need growing, and about 1 in 5 can go straight to level 2 once a few quests are done. The numbers rose about 10% on a second day, so a long-running village is slightly more likely to qualify. Most fall short on job blocks: only about two thirds get claimed.
 - **Quests are the cost, not materials.** Handing a pile of blocks to Villagers who never use them felt arbitrary. Quests already take items the Village plausibly uses (meals cooked, things crafted, goods gathered), they cover every playstyle, and the whole server feeds a level-up by playing however it likes.
-- **Counting:** quests completed while the Village is at its current level count toward the next one. Abandoned quests don't count.
+- **Counting:** quests completed while the Village is at its current level count toward the next one. Rerolled quests don't count.
 - **Dimensions stay gated** because quests unlock with Prosperity (see [Quests](#quests)): Nether quests appear from level 3, so level 4 needs a trip into the Nether, and End quests from level 4, so level 5 needs the End. Levels 2 and 3 need nothing beyond the overworld.
 - **Rough pacing:** 5 quests is a first session, 50 is several weeks of a group playing. The counts are a first pass to tune once the vision sets target hours per Era.
-- **Different jobs** count the new Villager types too (see [Trades](#trades)), so 11 different jobs at level 5 is reachable.
 - **Level-ups never cost Emeralds** or anything else beyond the quests.
 - **A failed raid keeps the quests counted,** so trying again costs only time.
 
@@ -109,7 +109,8 @@ The name leaves "chief" free for players who want to roleplay as the Village's l
 - **Starting it:** once a level's requirements are met, any player can start the level-up at a Steward. Nearby raiders notice the Village prospering, and a vanilla raid begins.
 - **Win:** the Village reaches the next level. **Lose:** nothing breaks and nothing is lost; try again whenever you're ready.
 - **Strength:** the raid for level N uses vanilla Raid Omen N−1, so level 2 uses Omen I and level 5 uses Omen IV.
-- **The raid is entirely vanilla,** Ravagers included: the same waves, win and loss rules, and Hero of the Village. Raiders never break player blocks; Ravagers still trample crops and break leaves, as in vanilla. Friends can help. A little combat is fine: vanilla already asks some of everyone through mobs, and raids are a fun mechanic few players otherwise see.
+- **Shorter first raids:** the raid to level 2 has at most 3 waves and the raid to level 3 at most 5, counting the bonus wave Omen II adds. Vanilla gives 3, 5 or 7 waves on Easy, Normal and Hard, plus a bonus wave above Omen I ([research](../../research/vanilla-raids.md)), so on Normal the first two would be 5 and 6. If the difficulty already gives fewer (Easy's 4 at level 3), vanilla's count stands. The cap removes waves from the end, and the bonus wave copies the new last wave, as vanilla's copies its last; every wave is otherwise vanilla's own.
+- **Otherwise the raid is vanilla,** Ravagers included: the same raiders per wave, win and loss rules, and Hero of the Village. Raiders never break player blocks; Ravagers still trample crops and break leaves, as in vanilla. Friends can help. A little combat is fine: vanilla already asks some of everyone through mobs, and raids are a fun mechanic few players otherwise see.
 
 ## No building rules
 
@@ -122,9 +123,10 @@ The name leaves "chief" free for players who want to roleplay as the Village's l
 
 **Villagers dislike sleeping packed together.** It's the one nudge against trading halls, and it changes prices, never whether a Villager counts.
 
-- **The check:** once a night, at midnight, each Villager counts the other Villagers asleep within 6 blocks horizontally and 3 vertically. Midnight rather than waking up, because Villagers wake one by one: the last to wake would find nobody still asleep. One check per Villager per night keeps it cheap.
-- **Crowded:** more than 3 others nearby makes him crowded until the next night. Each extra sleeper raises his prices by 10%, up to +50%.
-- **No sleep, no rest:** a Villager who isn't asleep at midnight counts as fully crowded (+50%), whether he has no bed or can't reach it. Otherwise a Villager shut in a 1×1 cell with his job site, his bed out of reach, would dodge the check. Nights with a raid on the Village don't count.
+- **From beds, not from sleepers:** a Villager's crowding comes from the bed he has claimed: the other beds within 6 blocks horizontally and 3 vertically of it. It's worked out whenever it's needed, not at a set time of night.
+- **Why not count sleepers:** the first version counted who was asleep at midnight. When players slept through the night, time skipped past midnight before some Villagers had reached their beds, and they were charged as if they had none.
+- **Crowded:** more than 3 other beds nearby makes him crowded. Each extra bed raises his prices by 10%, up to +50%. Moving beds apart lowers prices straight away.
+- **No bed, no rest:** a Villager with no bed counts as fully crowded (+50%). Shutting a Villager in a cell away from his bed doesn't dodge this: vanilla already makes a Villager give up a bed he hasn't been able to reach for a minute (`SetWalkTargetFromBlockMemory`), so he soon has no bed.
 - **Vanilla villages never trigger it.** In the survey of 160 villages, no bed had more than 2 other beds within that box, and 98% had at most 1 ([research](../../research/vanilla-village-population.md)). A house of four with a shared bedroom is fine; a wall of beds is not.
 - **Visible:** a crowded Villager grumbles (angry-villager particles over his head), and trading with him shows a message with the surcharge; the trade screen shows the raised price.
 - **Raises prices only.** It applies to what the Villager sells, not what he pays, so it can't create a trade loop.
@@ -157,11 +159,11 @@ Rewards are never Era ores, Power, or anything on the never-sold list.
 
 **The board.**
 
-- **Six fresh offers,** refreshed every real hour, always covering at least 4 categories. The countdown is shown on the board. No category is weighted up or down. Fishing, brewing, Trial Chambers and Bastions went unused in September because players found them boring, and quests won't push people into them.
+- **Six fresh offers,** refreshed every real hour, always covering at least 4 categories. **When a quest is finished, a new one takes its place straight away,** so a busy server never runs out. Six an hour would last a group of friends minutes. The countdown is shown on the board. No category is weighted up or down. Fishing, brewing, Trial Chambers and Bastions went unused in September because players found them boring, and quests won't push people into them.
 - **Quests never expire.** Quests anyone has contributed to stay until done, as extra entries. Untouched quests rotate out at the refresh.
-- **At most 6 in progress,** shown on the board ("In progress 6/6"). When it's full, nobody can start another until one finishes or is abandoned.
-- **Abandoning:** any player can abandon an in-progress quest at a Steward. Its contribution pay has already been paid, so nobody's work is wasted; only the completion bonus is lost. This frees a slot when a quest is stuck, for example one that needs a biome nobody has found, and the worst a griefer can do with it is end a quest early.
-- **No invisible numbers.** The only pacing is the visible refresh and the in-progress limit.
+- **At most 6 in progress,** shown on the board ("In progress 6/6"). When it's full, nobody can start another until one finishes or is rerolled.
+- **Rerolling:** any player can swap any quest on the board, offered or in progress, for a new one at a Steward, for **2 Emeralds** (first pass). The new quest takes its place. Contribution pay already given is kept; only the completion bonus is lost, and a rerolled quest doesn't count toward the level. It replaces dropping in-progress quests, which never helped with quests done in one go (most visits finish the moment someone arrives, so they were never in progress to drop). The fee keeps it a choice, not a free shuffle until the best quest shows up, and it's a small Emerald sink.
+- **No invisible numbers.** The only pacing is the visible refresh, the in-progress limit and the reroll fee.
 
 **Contributing.**
 
@@ -190,7 +192,15 @@ There's no "finish a building" category, because it's hard to say who built some
 | 4 | Getting to the End: Ender Pearls, Eyes of Ender, finding a stronghold |
 | 5 | The End: End cities and the outer islands |
 
-Lower-level quests keep appearing at higher levels, and the board still covers at least 4 categories. **Each refresh offers at least one quest from the Village's newest set,** so a Village working toward level 4 or 5 is never stuck waiting for Nether or End quests to come up.
+**Each level's quests match where players are by then:**
+
+1. **Passing through:** things you could do in your first hours, or while exploring, with what's around a village: a few apples or bones, torches, bread, zombies near the Village, a nearby biome, breeding a couple of animals.
+2. **Settling in:** players have done some mining and maybe started a small base and farm: crops by the stack, baking, lanterns, bookshelves, an outpost, nearby structures, farther biomes.
+3. **The Nether:** getting ready for it and starting to explore it.
+4. **Getting ready for the End:** Blaze Rods, Ender Pearls, Eyes of Ender, a stronghold.
+5. **After the dragon:** the End's outer islands, End cities, chorus.
+
+Lower-level quests keep appearing at higher levels, and the board still covers at least 4 categories. **They grow with the Village:** each level a Village is above a quest's own adds half the base amount again, with pay growing in proportion, so Emeralds per item stay the same and an early quest isn't trivial for a grown Village (Bring 6 Apples is 18 at level 5). Visits stay one visit. **Each refresh offers at least one quest from the Village's newest set,** and so does a replacement when the board has none, so a Village working toward level 4 or 5 is never stuck waiting for Nether or End quests to come up. Every quest, with its amount and pay at each level, is on the [quest page](quests.md).
 
 ## Standing and discounts
 
@@ -206,6 +216,8 @@ Lower-level quests keep appearing at higher levels, and the board still covers a
 - **Fading:** standing from quests and raids is permanent. Standing from time, kills and donations fades slowly down to that floor, so lasting standing comes from deeds.
 
 **Discount bands.** Standing moves you up visible bands, and each band makes that Village's trades cheaper for you. First pass: Newcomer 0%, Friend 10%, Trusted 20%, Hero 30%. The band and its discount show at the Steward and on the trade screen.
+
+- **More items, not fewer Emeralds:** most trades are a stack for 1 Emerald, where 10% or even 30% of the Emeralds rounds to nothing. So on stackable trades the discount gives more items for the same Emerald, at the same price per item: 16 Cobblestone for 1 Emerald is 18 for a Friend, 20 when Trusted and 23 for a Hero. Single items (tools, armour, books) and stacks too small to grow cost fewer Emeralds instead, never below 1. Crowding works the same way in reverse (16 becomes 11 at +50%), and the two add up: a Hero at a +50% Villager pays 20% more.
 
 - **There's no salary.** Nobody is paid for having been around, so veterans can't pull ahead on income, and there's no stored pay or daily timer.
 - **The top band is reachable in a few days of play,** so a late joiner catches up quickly. Quests still pay without limit; only the discount tops out.
@@ -254,7 +266,7 @@ Lower-level quests keep appearing at higher levels, and the board still covers a
 From the [design-lens](../../../.claude/skills/design-lens/SKILL.md) reviews and the grilling:
 
 - **Several Villages multiplying income.** Not planned around for now. The playtest log will show whether anyone does it.
-- **One player finishing most quests.** Accepted: everyone is paid per contribution, and the board refreshes hourly.
+- **One player finishing most quests.** Accepted: everyone is paid per contribution, and finished quests are replaced straight away.
 - **Farmed standing** from AFK time or mob farms. Covered by the low daily cap on time and kills, the fading of those sources, and discount bands topping out.
 - **Trading halls.** With no building rules, a hall of cells counts toward Prosperity. Crowding makes a packed hall cost more to trade with; the playtest log shows how often halls happen anyway.
 - **Discount loops.** Covered by fixed prices, the 30% top band, and checking the buy list against every sell trade and recipe.
@@ -271,10 +283,10 @@ Events to add to `PlaytestLog` ([tools/playtest](../../../tools/playtest/README.
 - Village created, moved (bell placed elsewhere), cleared
 - Steward assigned
 - Charter given or used
-- Villager claimed a bed or job site in a Village (to spot trading halls by density), crowding check result
+- Villager claimed a bed or job site in a Village (to spot trading halls by density)
 - Builder commissioned and finished
 - level-up started, raid won or lost, level reached (with quests completed and time since the last level)
-- quest contribution (category, amount, pay), quest completed (bonus split) or abandoned
+- quest contribution (category, amount, pay), quest completed (bonus split) or rerolled (fee, old and new quest)
 - standing gained (with source), discount band reached
 - trade made (profession, level, buy or sell, price, discount)
 
@@ -287,7 +299,8 @@ Events to add to `PlaytestLog` ([tools/playtest](../../../tools/playtest/README.
 - Are the buy list and each item's daily demand right? (Demand resets each real day, which limits farms more than an in-game day.)
 - Where does the sky dimension fit in the level ladder (later Season)?
 - Is the Builder's Bench recipe right (2 Paper over a Brick and a Crafting Table), and is 5 Gold Ingots and a Stick right for the bell? Is a block every half second the right pace?
-- Are the crowding numbers right (6-block box, more than 3 others, +10% each, +50% cap)?
+- Are the crowding numbers right (6-block box around his bed, more than 3 other beds, +10% each, +50% cap)?
+- Is 2 Emeralds the right reroll fee, and is half again per level the right growth for lower quests?
 - What do the level 4 diamond gear trades cost?
 
 ## Background

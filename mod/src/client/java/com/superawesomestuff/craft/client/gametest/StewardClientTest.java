@@ -57,13 +57,13 @@ public class StewardClientTest implements FabricClientGameTest {
 				new StewardScreenSync.MarketRow(new ItemStack(Items.WHEAT), 40, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.CARROT), 64, 64),
 				new StewardScreenSync.MarketRow(new ItemStack(Items.BEEF), 8, 32), new StewardScreenSync.MarketRow(new ItemStack(Items.COD), 0, 64),
 				new StewardScreenSync.MarketRow(new ItemStack(Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE)), 16, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.BONE), 64, 64));
-			StewardScreenSync.Payload levelOne = new StewardScreenSync.Payload(42, "Hazelmere", 1, 7, 4, 3, 2, 0, 5, 3, 5, 0, "", 1, quests, 2, 1500, false, false, 26, 0, 3, 3, 1, market);
+			StewardScreenSync.Payload levelOne = new StewardScreenSync.Payload(42, "Hazelmere", 1, 7, 4, 2, 0, 5, 5, 0, "", 1, quests, 2, 1500, false, false, 26, 0, 3, 3, 1, market);
 			context.setScreen(() -> new StewardScreen(levelOne));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-1");
 
 			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(
-				43, "Hazelmere", 3, 18, 16, 8, 31, 6, 16, 8, 30, 6, "nether", 3, quests, 2, 1500, true, false, 140, 60, 4, 2, 3, market)));
+				43, "Hazelmere", 3, 18, 16, 31, 6, 16, 30, 6, "nether", 3, quests, 2, 1500, true, false, 140, 60, 4, 2, 3, market)));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-3");
 
@@ -97,7 +97,7 @@ public class StewardClientTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-market");
 
-			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(44, "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, List.of())));
+			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(44, "", 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, List.of())));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-no-village");
 			context.setScreen(() -> null);

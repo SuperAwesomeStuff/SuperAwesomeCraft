@@ -2,7 +2,6 @@ package com.superawesomestuff.craft.village;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -44,7 +42,7 @@ public final class VillageMembers {
 	}
 
 	/** Counts for Prosperity: Villagers with a bed and a job, and how many different jobs they have. */
-	public record Census(List<Villager> members, int withBedAndJob, int jobs) {
+	public record Census(List<Villager> members, int withBedAndJob) {
 	}
 
 	private VillageMembers() {
@@ -184,14 +182,12 @@ public final class VillageMembers {
 	public static Census census(ServerLevel level, Village village) {
 		List<Villager> members = new ArrayList<>(members(level, village));
 		int withBedAndJob = 0;
-		Set<ResourceKey<VillagerProfession>> jobs = new HashSet<>();
 		for (Villager villager : members) {
 			if (hasBedAndJob(villager)) {
 				withBedAndJob++;
-				villager.getVillagerData().profession().unwrapKey().ifPresent(jobs::add);
 			}
 		}
-		return new Census(members, withBedAndJob, jobs.size());
+		return new Census(members, withBedAndJob);
 	}
 
 	/** A Villager who has claimed a bed and a job site, as in vanilla. Nothing else is checked. */

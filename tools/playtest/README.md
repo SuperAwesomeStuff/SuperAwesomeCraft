@@ -30,8 +30,8 @@ Vanilla stats can't see what was enchanted, what it cost, or when gear hit 0, so
 | `steward_assigned` | a Villager takes a bell | `claim` (`new_village`, `continued`, `extra_bell`), `x`, `y`, `z`, `village` |
 | `quest_contribution` | a player hands in items, or a kill, breed or visit counts toward a quest | `village`, `quest` (template id), `category`, `amount`, `emeralds` (contribution pay) |
 | `quest_completed` | a quest finishes | `village`, `quest`, `category`, `bonus`, `split` (player UUID → bonus Emeralds) |
-| `quest_abandoned` | a player drops a quest | `village`, `quest`, `progress`, `amount` |
-| `level_up_started` | a player starts a Village's level-up raid | the Village fields, `to_level`, `raid_omen` |
+| `quest_rerolled` | a player pays to swap a quest for a new one | `village`, `quest`, `new_quest`, `progress`, `amount`, `fee` |
+| `level_up_started` | a player starts a Village's level-up raid | the Village fields, `to_level`, `raid_omen`, `waves` |
 | `raid_won`, `raid_lost` | a level-up raid ends | the Village fields (`level` is the new level after a win), `heroes` (wins) |
 | `standing_gained` | standing from being in a Village or killing mobs near it (quest and raid standing are in their own events) | `village`, `source` (`time`, `kill`), `amount` |
 | `band_reached` | a player reaches a new discount band | `village`, `band` |

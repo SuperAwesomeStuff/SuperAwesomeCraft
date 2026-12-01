@@ -4,7 +4,7 @@
 
 - Every Villager of a profession at a level offers the same trades at the same prices; a Village offers every level up to its own, a Villager with no Village level 1.
 - Prices follow the Super Awesome Villagers ladder: stackables cost 1 Emerald and the quantity carries the value ([research](../../research/super-awesome-villagers.md)).
-- Standing bands discount, and crowding raises, only what Villagers sell for Emeralds. Buy trades pay the listed price up to their daily demand, shared by the Village, then a full stack for the same pay until the next real day.
+- Standing bands discount, and crowding raises, only what Villagers sell for Emeralds. A stackable offer changes its item count (16 for 1 Emerald at 30% off is 23, at +50% is 11); a single item, or a stack too small to move, changes its Emerald price instead, never below 1. Buy trades pay the listed price up to their daily demand, shared by the Village, then a full stack for the same pay until the next real day.
 - The tests check: nothing on the never-sold list, no ores, ingots, Diamonds or Netherite; buy trades only take farmed and hunted goods; nothing is both bought and sold; no quest asks for anything a Villager sells; at most 25 trades per profession.
 - **Biome variety:** trades marked with Villager types give half again as many per Emerald in Villages of that type.
 

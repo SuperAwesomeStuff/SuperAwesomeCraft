@@ -121,6 +121,28 @@ public record QuestTemplate(
 			: biome.is(ResourceKey.create(Registries.BIOME, this.targetId()));
 	}
 
+	/** How much each level above {@link #minLevel} adds to a quest's amount and pay: half the base again. */
+	public static final double GROWTH_PER_LEVEL = 0.5;
+
+	/**
+	 * How much the quest asks for at a Village of {@code villageLevel}: the base amount, plus half again for each level
+	 * the Village is above the quest's own, so an early quest isn't trivial for a grown Village. Visits stay at 1.
+	 */
+	public int amountAt(int villageLevel) {
+		if (this.amount <= 1) {
+			return this.amount;
+		}
+		return (int) Math.round(this.amount * (1 + GROWTH_PER_LEVEL * Math.max(0, villageLevel - this.minLevel)));
+	}
+
+	/** The total pay for a quest asking for {@code asked}: the same Emeralds per item (or kill) as the base. */
+	public int emeraldsFor(int asked) {
+		if (this.amount <= 1) {
+			return this.emeralds;
+		}
+		return Math.max(1, (int) Math.round((double) this.emeralds * asked / this.amount));
+	}
+
 	/** The translation key for the quest's line on the board, such as "Kill %s Pillagers near the outpost at %s". */
 	public String titleKey() {
 		return "superawesomecraft.quest." + this.id;

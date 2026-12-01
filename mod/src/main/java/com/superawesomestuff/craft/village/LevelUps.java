@@ -16,8 +16,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Levelling a Village up (docs/season-1/villages/README.md#prosperity): once a level's requirements are met, any player
- * can start the level-up at a Steward. Raiders notice the Village prospering and an entirely vanilla raid begins, at
- * Raid Omen N−1 for level N. Win and the Village reaches the next level; lose and nothing is lost, so try again.
+ * can start the level-up at a Steward. Raiders notice the Village prospering and a vanilla raid begins, at Raid Omen
+ * N−1 for level N. The first two level-ups are shorter: at most {@link #maxWaves} waves, counting the bonus wave, or
+ * vanilla's own count if the difficulty makes that fewer. Everything else is vanilla. Win and the Village reaches the
+ * next level; lose and nothing is lost, so try again.
  */
 public final class LevelUps {
 	/** Raid standing per Hero of the Village, times the level reached. A first pass to tune. */
@@ -49,7 +51,6 @@ public final class LevelUps {
 		Prosperity.Requirement next = Prosperity.next(village.level);
 		return next != null
 			&& census.withBedAndJob() >= next.villagers()
-			&& census.jobs() >= next.jobs()
 			&& village.questsAtLevel >= next.quests()
 			&& village.dimensionQuestsAtLevel >= next.dimensionQuests();
 	}
@@ -71,14 +72,39 @@ public final class LevelUps {
 			return Start.NO_RAIDS_HERE;
 		}
 		raid.setRaidOmenLevel(next.raidOmen());
+		shorten(raid, next.level());
 		village.raidId = level.getRaids().getId(raid).orElse(0);
 		VillageData.get(level.getServer()).changed();
 		announce(level.getServer(), village, Component.translatable("superawesomecraft.village.raid_started", village.name, next.level()));
 		JsonObject data = Villages.describe(village);
 		data.addProperty("to_level", next.level());
 		data.addProperty("raid_omen", next.raidOmen());
+		data.addProperty("waves", waves(raid));
 		PlaytestLog.event(player, "level_up_started", data);
 		return Start.STARTED;
+	}
+
+	/** The most waves the raid to reach {@code level} has, counting the bonus wave: 3 for level 2, 5 for level 3, else vanilla's. */
+	public static int maxWaves(int level) {
+		return switch (level) {
+			case 2 -> 3;
+			case 3 -> 5;
+			default -> Integer.MAX_VALUE;
+		};
+	}
+
+	/** How many waves vanilla would give {@code raid}: its groups, plus the bonus wave above Raid Omen I. */
+	public static int waves(Raid raid) {
+		return ((RaidAccessor) raid).superawesomecraft$numGroups() + (raid.getRaidOmenLevel() > 1 ? 1 : 0);
+	}
+
+	/** Cuts a new level-up raid down to {@link #maxWaves}, keeping the bonus wave if it has one. Never adds waves. */
+	public static void shorten(Raid raid, int level) {
+		int extra = waves(raid) - maxWaves(level);
+		if (extra > 0) {
+			RaidAccessor accessor = (RaidAccessor) raid;
+			accessor.superawesomecraft$setNumGroups(accessor.superawesomecraft$numGroups() - extra);
+		}
 	}
 
 	private static void check(MinecraftServer server, Village village) {

@@ -13,14 +13,14 @@ public final class Prosperity {
 	 * The requirements to reach a level. {@code dimensionQuests} of the {@code quests} must come from {@code dimension}'s
 	 * quests, which unlock at the level before, so the Nether and End levels need those dimensions.
 	 */
-	public record Requirement(int level, int villagers, int jobs, int quests, int dimensionQuests, @Nullable String dimension, int raidOmen) {
+	public record Requirement(int level, int villagers, int quests, int dimensionQuests, @Nullable String dimension, int raidOmen) {
 	}
 
 	private static final Requirement[] LEVELS = {
-		new Requirement(2, 5, 3, 5, 0, null, 1),
-		new Requirement(3, 10, 5, 15, 0, null, 2),
-		new Requirement(4, 16, 8, 30, 6, "nether", 3),
-		new Requirement(5, 24, 11, 50, 8, "end", 4),
+		new Requirement(2, 5, 5, 0, null, 1),
+		new Requirement(3, 10, 15, 0, null, 2),
+		new Requirement(4, 16, 30, 6, "nether", 3),
+		new Requirement(5, 24, 50, 8, "end", 4),
 	};
 
 	private Prosperity() {

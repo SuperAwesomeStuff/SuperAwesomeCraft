@@ -70,8 +70,8 @@ public final class StewardScreenSync {
 	 * fields are the next level's requirements; {@code needVillagers} 0 means the Village is at the top level.
 	 */
 	public record Payload(
-		int steward, String name, int level, int members, int withBedAndJob, int jobs, int questsAtLevel, int dimensionQuestsAtLevel,
-		int needVillagers, int needJobs, int needQuests, int needDimensionQuests, String dimension, int raidOmen,
+		int steward, String name, int level, int members, int withBedAndJob, int questsAtLevel, int dimensionQuestsAtLevel,
+		int needVillagers, int needQuests, int needDimensionQuests, String dimension, int raidOmen,
 		List<QuestView> quests, int inProgress, long refreshSeconds, boolean ready, boolean raidActive,
 		int standingQuests, int standingRaids, int standingPresence, int presenceToday, int band, List<MarketRow> market
 	) implements CustomPacketPayload {
@@ -81,7 +81,7 @@ public final class StewardScreenSync {
 			public Payload decode(RegistryFriendlyByteBuf buf) {
 				int steward = ByteBufCodecs.VAR_INT.decode(buf);
 				String name = ByteBufCodecs.STRING_UTF8.decode(buf);
-				int[] n = new int[11];
+				int[] n = new int[9];
 				for (int i = 0; i < n.length; i++) {
 					n[i] = ByteBufCodecs.VAR_INT.decode(buf);
 				}
@@ -97,7 +97,7 @@ public final class StewardScreenSync {
 					s[i] = ByteBufCodecs.VAR_INT.decode(buf);
 				}
 				List<MarketRow> market = MarketRow.CODEC.apply(ByteBufCodecs.list()).decode(buf);
-				return new Payload(steward, name, n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], dimension, raidOmen,
+				return new Payload(steward, name, n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], dimension, raidOmen,
 					quests, inProgress, refresh, ready, raidActive, s[0], s[1], s[2], s[3], s[4], market);
 			}
 
@@ -105,8 +105,8 @@ public final class StewardScreenSync {
 			public void encode(RegistryFriendlyByteBuf buf, Payload p) {
 				ByteBufCodecs.VAR_INT.encode(buf, p.steward);
 				ByteBufCodecs.STRING_UTF8.encode(buf, p.name);
-				for (int value : new int[] {p.level, p.members, p.withBedAndJob, p.jobs, p.questsAtLevel, p.dimensionQuestsAtLevel,
-					p.needVillagers, p.needJobs, p.needQuests, p.needDimensionQuests, 0}) {
+				for (int value : new int[] {p.level, p.members, p.withBedAndJob, p.questsAtLevel, p.dimensionQuestsAtLevel,
+					p.needVillagers, p.needQuests, p.needDimensionQuests, 0}) {
 					ByteBufCodecs.VAR_INT.encode(buf, value);
 				}
 				ByteBufCodecs.STRING_UTF8.encode(buf, p.dimension);
@@ -132,7 +132,8 @@ public final class StewardScreenSync {
 	/** A button on the Steward's screen. */
 	public record Action(int steward, int action, int quest) implements CustomPacketPayload {
 		public static final int HAND_IN = 1;
-		public static final int ABANDON = 2;
+		/** Swap a quest for a new one, for {@link QuestBoard#REROLL_FEE} Emeralds. */
+		public static final int REROLL = 2;
 		public static final int START_LEVEL_UP = 3;
 		public static final Type<Action> TYPE = new Type<>(SuperAwesomeCraft.id("steward_action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC = StreamCodec.composite(
@@ -194,8 +195,11 @@ public final class StewardScreenSync {
 		if (quest != null) {
 			if (action.action == Action.HAND_IN) {
 				QuestBoard.handIn(level, village, quest, player);
-			} else if (action.action == Action.ABANDON && quest.started()) {
-				QuestBoard.abandon(level, village, quest, player);
+			} else if (action.action == Action.REROLL) {
+				QuestBoard.Reroll result = QuestBoard.reroll(level, village, quest, player);
+				if (result != QuestBoard.Reroll.REROLLED) {
+					player.sendOverlayMessage(Component.translatable("superawesomecraft.quest.reroll_" + result.name().toLowerCase(), QuestBoard.REROLL_FEE));
+				}
 			}
 		}
 		open(player, level, steward);
@@ -208,7 +212,7 @@ public final class StewardScreenSync {
 	public static Payload build(ServerLevel level, Villager steward, ServerPlayer viewer) {
 		Village village = VillageMembers.villageOf(level, steward);
 		if (village == null) {
-			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, List.of());
+			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, List.of());
 		}
 		VillageMembers.Census census = VillageMembers.census(level, village);
 		Prosperity.Requirement next = Prosperity.next(village.level);
@@ -222,7 +226,7 @@ public final class StewardScreenSync {
 			int available = viewer == null ? 0 : QuestBoard.handInAvailable(viewer, quest);
 			boolean forNext = next != null && next.dimension() != null && next.dimension().equals(template.dimension());
 			quests.add(new QuestView(quest.id, QuestBoard.title(template, quest), template.icon(), template.category().ordinal(),
-				template.kind() == QuestTemplate.Kind.HAND_IN, quest.progress, quest.amount, template.emeralds(), mine, quest.started(), available, forNext));
+				template.kind() == QuestTemplate.Kind.HAND_IN, quest.progress, quest.amount, quest.emeralds(), mine, quest.started(), available, forNext));
 		}
 		long refresh = Math.max(0, (village.nextRefresh - QuestBoard.clock.getAsLong()) / 1000);
 		int inProgress = QuestBoard.inProgress(village);
@@ -245,11 +249,11 @@ public final class StewardScreenSync {
 			}
 		}
 		if (next == null) {
-			return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(), census.jobs(),
-				village.questsAtLevel, village.dimensionQuestsAtLevel, 0, 0, 0, 0, "", 0, quests, inProgress, refresh, false, raidActive, sq, sr, sp, today, band, market);
+			return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(),
+				village.questsAtLevel, village.dimensionQuestsAtLevel, 0, 0, 0, "", 0, quests, inProgress, refresh, false, raidActive, sq, sr, sp, today, band, market);
 		}
-		return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(), census.jobs(),
-			village.questsAtLevel, village.dimensionQuestsAtLevel, next.villagers(), next.jobs(), next.quests(), next.dimensionQuests(),
+		return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(),
+			village.questsAtLevel, village.dimensionQuestsAtLevel, next.villagers(), next.quests(), next.dimensionQuests(),
 			next.dimension() == null ? "" : next.dimension(), next.raidOmen(), quests, inProgress, refresh, ready, raidActive, sq, sr, sp, today, band, market);
 	}
 }

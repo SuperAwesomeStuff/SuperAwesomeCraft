@@ -56,13 +56,17 @@ public class StandingTests {
 		helper.assertValueEqual(Standing.total(village, id), 65, "quests 40 + raids 20 + being here 5");
 		helper.assertValueEqual(Standing.band(village, id), Standing.Band.TRUSTED, "Trusted");
 
-		// Discounts: only on what Villagers sell for Emeralds, rounded.
-		MerchantOffer sells = new MerchantOffer(new ItemCost(Items.EMERALD, 10), new ItemStack(Items.IRON_PICKAXE), 12, 0, 0.2F);
-		MerchantOffer buys = new MerchantOffer(new ItemCost(Items.WHEAT, 20), new ItemStack(Items.EMERALD), 16, 0, 0.05F);
-		helper.assertValueEqual(VillageTrades.discount(sells, 30), 3, "30% off 10 Emeralds is 3");
-		helper.assertValueEqual(VillageTrades.discount(sells, 10), 1, "10% off 10 Emeralds is 1");
-		helper.assertValueEqual(VillageTrades.discount(sells, 0), 0, "Newcomers pay full price");
-		helper.assertValueEqual(VillageTrades.discount(buys, 30), 0, "what a Villager pays for goods never changes");
+		// Discounts: a stack gives more items for the same Emerald; a single item costs fewer Emeralds.
+		helper.assertValueEqual(VillageTrades.price(16, 1, 64, -30), new VillageTrades.Price(23, 1), "Hero: 16 for 1 Emerald becomes 23");
+		helper.assertValueEqual(VillageTrades.price(16, 1, 64, -10), new VillageTrades.Price(18, 1), "Friend: 18");
+		helper.assertValueEqual(VillageTrades.price(8, 1, 64, -20), new VillageTrades.Price(10, 1), "Trusted: 8 becomes 10");
+		helper.assertValueEqual(VillageTrades.price(2, 1, 64, -30), new VillageTrades.Price(3, 1), "even small stacks: 2 becomes 3");
+		helper.assertValueEqual(VillageTrades.price(1, 10, 1, -30), new VillageTrades.Price(1, 7), "a pickaxe: 30% off 10 Emeralds is 7");
+		helper.assertValueEqual(VillageTrades.price(1, 2, 64, -30), new VillageTrades.Price(1, 1), "too few to add one: the Emeralds drop instead");
+		helper.assertValueEqual(VillageTrades.price(1, 1, 1, -30), new VillageTrades.Price(1, 1), "never below 1 Emerald");
+		helper.assertValueEqual(VillageTrades.price(16, 1, 64, 0), new VillageTrades.Price(16, 1), "Newcomers pay full price");
+		helper.assertValueEqual(VillageTrades.price(16, 1, 16, -30), new VillageTrades.Price(16, 1), "never more than a stack"
+			+ " (and a full stack can't grow, but 1 Emerald can't drop either)");
 
 		VillageData.get(level.getServer()).remove(village.id);
 		helper.succeed();

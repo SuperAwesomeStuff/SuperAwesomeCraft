@@ -119,7 +119,7 @@ public class WikiScreenshotsClientTest implements FabricClientGameTest {
 				new StewardScreenSync.MarketRow(new ItemStack(Items.WHEAT), 40, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.CARROT), 64, 64),
 				new StewardScreenSync.MarketRow(new ItemStack(Items.BEEF), 8, 32), new StewardScreenSync.MarketRow(new ItemStack(Items.COD), 0, 64),
 				new StewardScreenSync.MarketRow(new ItemStack(Items.WOOL.pick(DyeColor.WHITE)), 16, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.BONE), 64, 64));
-			StewardScreenSync.Payload village = new StewardScreenSync.Payload(42, "Hazelmere", 2, 12, 11, 6, 15, 0, 10, 5, 15, 0, "", 2, quests, 3, 1500,
+			StewardScreenSync.Payload village = new StewardScreenSync.Payload(42, "Hazelmere", 2, 12, 11, 15, 0, 10, 15, 0, "", 2, quests, 3, 1500,
 				true, false, 74, 20, 4, 2, 2, market);
 			context.setScreen(() -> new StewardScreen(village));
 			shot(context, "steward-village");

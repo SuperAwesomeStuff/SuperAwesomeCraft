@@ -12,6 +12,7 @@ import com.superawesomestuff.craft.village.build.BuilderScreenSync;
 import com.superawesomestuff.craft.village.build.BuildingCatalogue;
 import com.superawesomestuff.craft.village.build.Builders;
 import com.superawesomestuff.craft.village.quest.Quest;
+import com.superawesomestuff.craft.village.quest.QuestBoard;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -179,12 +180,22 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> stewardScreen(client).tab()).equals("quests"), where, "the Quests tab should stay open after handing in");
 		context.takeScreenshot(where + "-steward-handed-in");
 
-		// Drop takes two clicks.
-		click(context, context.computeOnClient(client -> stewardScreen(client).dropCenter(0)));
+		// Reroll takes two clicks and the fee.
+		onServer(server, player -> player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.REROLL_FEE)));
+		int emeraldsBefore = onServer(server, player -> player.getInventory().countItem(Items.EMERALD));
+		click(context, context.computeOnClient(client -> stewardScreen(client).rerollCenter(0)));
 		context.waitTicks(5);
-		check(onServer(server, player -> villageOf(player).quests.size()) == 1, where, "one click on Drop should only ask to confirm");
-		click(context, context.computeOnClient(client -> stewardScreen(client).dropCenter(0)));
-		waitOnServer(server, player -> villageOf(player).quests.isEmpty());
+		check(onServer(server, player -> villageOf(player).quests.getFirst().template.equals("flint")), where,
+			"one click on Reroll should only ask to confirm");
+		click(context, context.computeOnClient(client -> stewardScreen(client).rerollCenter(0)));
+		waitOnServer(server, player -> !villageOf(player).quests.getFirst().template.equals("flint"));
+		check(onServer(server, player -> player.getInventory().countItem(Items.EMERALD)) == emeraldsBefore - QuestBoard.REROLL_FEE, where,
+			"Reroll should take the fee");
+		check(onServer(server, player -> villageOf(player).quests.size()) == 1, where, "a new quest should take the rerolled one's place");
+		onServer(server, player -> {
+			villageOf(player).quests.clear();
+			return true;
+		});
 		context.setScreen(() -> null);
 
 		// Start the level-up, once the Village has everything level 2 needs.
