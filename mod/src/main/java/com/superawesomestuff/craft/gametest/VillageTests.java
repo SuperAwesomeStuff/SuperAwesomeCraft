@@ -285,7 +285,7 @@ public class VillageTests {
 				LevelUps.win(level.getServer(), village, Set.of(hero));
 				helper.assertValueEqual(village.level, 2, "a won raid levels up");
 				helper.assertValueEqual(village.questsAtLevel, 0, "quests count again from zero");
-				helper.assertValueEqual(village.raidStanding.get(hero), LevelUps.RAID_STANDING_PER_LEVEL * 2, "Heroes get raid standing");
+				helper.assertValueEqual(village.raidStanding.get(hero), LevelUps.raidStandingPerLevel() * 2, "Heroes get raid standing");
 				helper.assertFalse(village.quests.isEmpty(), "the board refreshes for the new level");
 				helper.assertValueEqual(StewardScreenSync.build(level, steward).needVillagers(), 10, "level 3 needs 10 Villagers");
 

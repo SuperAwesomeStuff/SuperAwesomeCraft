@@ -7,6 +7,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.superawesomestuff.craft.village.VillageConfig;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,6 +44,8 @@ public class BuilderTests {
 	private static final Identifier LAMP = Identifier.withDefaultNamespace("village/plains/houses/plains_accessory_1");
 
 	private static Villager builder(GameTestHelper helper, BlockPos at, BlockPos bench) {
+		// The Builder is off by default for now; these tests cover him for when he's back.
+		VillageConfig.get().builder.enabled = true;
 		ServerLevel level = helper.getLevel();
 		helper.setBlock(bench, Builders.BENCH);
 		Villager villager = helper.spawn(EntityTypes.VILLAGER, at);
@@ -301,6 +306,34 @@ public class BuilderTests {
 		helper.assertTrue(villager.getAttached(Builders.JOB) == null, "a job can be dropped; what's built stays");
 		helper.assertTrue(!level.getBlockState(firstPos).isAir(), "the first block is still there");
 		clear(level, box);
+		villager.discard();
+		helper.succeed();
+	}
+
+	@GameTest
+	public void turningTheBuilderOffRetiresHim(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		BuildingCatalogue.Building house = BuildingCatalogue.all(level.getServer()).getFirst();
+		Builders.planAt(villager, house, helper.absolutePos(new BlockPos(2, 1, 2)), Rotation.NONE, null);
+		helper.assertTrue(villager.getAttached(Builders.JOB) != null, "he has a plan");
+		helper.assertTrue(new VillageConfig.BuilderEnabled().test(null), "the recipe and job site load while he's on");
+
+		VillageConfig.get().builder.enabled = false;
+		try {
+			helper.assertFalse(new VillageConfig.BuilderEnabled().test(null), "and don't while he's off");
+			var poi = level.registryAccess().lookupOrThrow(Registries.POINT_OF_INTEREST_TYPE).getOrThrow(Builders.POI);
+			var profession = level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION).getOrThrow(Builders.KEY).value();
+			helper.assertFalse(profession.acquirableJobSite().test(poi), "nobody can take the job");
+			Builders.tick(level, villager);
+			helper.assertFalse(Builders.isBuilder(villager), "an existing Builder loses the job");
+			helper.assertTrue(villager.getVillagerData().profession().is(VillagerProfession.NONE), "and is free to take another");
+			helper.assertTrue(villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).isEmpty(), "he lets go of the bench");
+			helper.assertTrue(villager.getAttached(Builders.JOB) == null, "his plan goes");
+			helper.assertTrue(helper.getLevel().getBlockState(helper.absolutePos(new BlockPos(0, 1, 0))).is(Builders.BENCH), "the bench itself stays");
+		} finally {
+			VillageConfig.get().builder.enabled = true;
+		}
 		villager.discard();
 		helper.succeed();
 	}

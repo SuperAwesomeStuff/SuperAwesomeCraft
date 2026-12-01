@@ -22,8 +22,10 @@ import org.jspecify.annotations.Nullable;
  * next level; lose and nothing is lost, so try again.
  */
 public final class LevelUps {
-	/** Raid standing per Hero of the Village, times the level reached. A first pass to tune. */
-	public static final int RAID_STANDING_PER_LEVEL = 10;
+	/** Raid standing per Hero of the Village, times the level reached (config). */
+	public static int raidStandingPerLevel() {
+		return VillageConfig.get().prosperity.raidStandingPerLevel;
+	}
 	private static final int CHECK_TICKS = 10;
 	private static final int ANNOUNCE_RADIUS = 160;
 
@@ -84,13 +86,10 @@ public final class LevelUps {
 		return Start.STARTED;
 	}
 
-	/** The most waves the raid to reach {@code level} has, counting the bonus wave: 3 for level 2, 5 for level 3, else vanilla's. */
+	/** The most waves the raid to reach {@code level} has, counting the bonus wave (config: 3 for level 2, 5 for level 3), or {@link Integer#MAX_VALUE} for vanilla's. */
 	public static int maxWaves(int level) {
-		return switch (level) {
-			case 2 -> 3;
-			case 3 -> 5;
-			default -> Integer.MAX_VALUE;
-		};
+		Prosperity.Requirement requirement = Prosperity.next(level - 1);
+		return requirement == null ? Integer.MAX_VALUE : requirement.maxWaves();
 	}
 
 	/** How many waves vanilla would give {@code raid}: its groups, plus the bonus wave above Raid Omen I. */
@@ -133,7 +132,7 @@ public final class LevelUps {
 		village.dimensionQuestsAtLevel = 0;
 		for (UUID hero : heroes) {
 			int before = Standing.total(village, hero);
-			village.raidStanding.merge(hero, RAID_STANDING_PER_LEVEL * village.level, Integer::sum);
+			village.raidStanding.merge(hero, raidStandingPerLevel() * village.level, Integer::sum);
 			Standing.checkBand(server, village, hero, before);
 		}
 		VillageMembers.clearCache();

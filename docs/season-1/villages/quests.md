@@ -7,6 +7,7 @@
 - **Growth:** amount = base x (1 + 0.5 x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.
 - Marked quests count toward the next level's dimension requirement (Nether quests for level 4, End quests for level 5).
 - The tests check: every level 1 category is covered, no quest asks for ores or for anything a Villager sells.
+- These are the defaults. Servers can change every number (and turn quests off) in `config/superawesomecraft/villages.json`, read by `VillageConfig.java`.
 
 ## Level 1: Passing through
 

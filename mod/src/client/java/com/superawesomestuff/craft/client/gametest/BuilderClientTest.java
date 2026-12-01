@@ -34,6 +34,8 @@ public class BuilderClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		// The Builder is off by default for now; turn him on to test him.
+		com.superawesomestuff.craft.village.VillageConfig.get().builder.enabled = true;
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			singleplayer.getConnection().waitForChunksRender();
 			singleplayer.getServer().runCommand("time set day");

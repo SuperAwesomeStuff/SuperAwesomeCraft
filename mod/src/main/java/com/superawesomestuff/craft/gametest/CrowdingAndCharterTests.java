@@ -56,7 +56,7 @@ public class CrowdingAndCharterTests {
 		var level = helper.getLevel();
 		Villager homeless = helper.spawn(EntityTypes.VILLAGER, new BlockPos(7, 1, 7));
 		homeless.setNoAi(true);
-		helper.assertValueEqual(Crowding.surcharge(level, homeless), Crowding.MAX, "a Villager with no bed is fully crowded");
+		helper.assertValueEqual(Crowding.surcharge(level, homeless), Crowding.max(), "a Villager with no bed is fully crowded");
 
 		// A house of four: three other beds nearby is fine.
 		BlockPos mine = bed(helper, new BlockPos(1, 1, 1));
@@ -74,10 +74,10 @@ public class CrowdingAndCharterTests {
 		for (int i = 0; i < 6; i++) {
 			bed(helper, new BlockPos(1 + i, 1, 4));
 		}
-		helper.assertValueEqual(Crowding.surcharge(level, me), Crowding.MAX, "a wall of beds: capped at +50%");
+		helper.assertValueEqual(Crowding.surcharge(level, me), Crowding.max(), "a wall of beds: capped at +50%");
 
 		// It's live: it doesn't wait for a night, and doesn't care who is awake.
-		helper.assertValueEqual(Crowding.surchargeOf(me), Crowding.MAX, "read straight from the beds, awake or not");
+		helper.assertValueEqual(Crowding.surchargeOf(me), Crowding.max(), "read straight from the beds, awake or not");
 
 		// It shows on real trades: a single item costs more Emeralds; a stack gives fewer items.
 		Villager smith = helper.spawn(EntityTypes.VILLAGER, new BlockPos(7, 1, 3));
@@ -129,11 +129,11 @@ public class CrowdingAndCharterTests {
 		// The Wandering Trader gives away 4 Charters a visit.
 		WanderingTrader trader = helper.spawn(EntityTypes.WANDERING_TRADER, new BlockPos(1, 1, 1));
 		trader.setNoAi(true);
-		for (int i = 0; i < Charters.PER_VISIT; i++) {
+		for (int i = 0; i < Charters.perVisit(); i++) {
 			helper.assertTrue(Charters.give(trader, player), "Charter " + (i + 1));
 		}
 		helper.assertFalse(Charters.give(trader, player), "no fifth Charter this visit");
-		helper.assertValueEqual(player.getInventory().countItem(Charters.CHARTER), Charters.PER_VISIT, "4 Charters in the inventory");
+		helper.assertValueEqual(player.getInventory().countItem(Charters.CHARTER), Charters.perVisit(), "4 Charters in the inventory");
 
 		// A Charter spawns an adult, unemployed Villager and is used up.
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Charters.CHARTER, 2));

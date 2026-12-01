@@ -3,7 +3,8 @@
     python -I tools/villages/quests_page.py docs   # writes docs/season-1/villages/quests.md
     python -I tools/villages/quests_page.py wiki   # writes wiki/Village-Quests.md
 
-The numbers it reads (growth per level, reroll fee, board size, Prosperity requirements) come from the Java sources too.
+The numbers it reads (growth per level, reroll fee, board size, Prosperity requirements) are the defaults in
+VillageConfig.java; servers can change them in config/superawesomecraft/villages.json.
 """
 import io
 import math
@@ -14,9 +15,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 JAVA = os.path.join(ROOT, 'mod', 'src', 'main', 'java', 'com', 'superawesomestuff', 'craft', 'village')
 TEMPLATES = os.path.join(JAVA, 'quest', 'QuestTemplates.java')
-TEMPLATE = os.path.join(JAVA, 'quest', 'QuestTemplate.java')
-BOARD = os.path.join(JAVA, 'quest', 'QuestBoard.java')
-PROSPERITY = os.path.join(JAVA, 'Prosperity.java')
+CONFIG = os.path.join(JAVA, 'VillageConfig.java')
 
 STAGES = {
     1: ('Passing through', 'things you could do in your first hours, or while exploring, with what\'s around a village'),
@@ -38,7 +37,7 @@ def java_round(x):
 
 
 def constant(text, name):
-    return re.search(r'\b%s\s*=\s*([\d.]+)' % name, text).group(1)
+    return re.search(r'\b%s\s*=\s*([\d.]+);' % name, text).group(1)
 
 
 def parse():
@@ -66,7 +65,7 @@ def parse():
     return quests
 
 
-GROWTH = float(constant(read(TEMPLATE), 'GROWTH_PER_LEVEL'))
+GROWTH = float(constant(read(CONFIG), 'growthPerLevel'))
 
 
 def amount_at(q, village_level):
@@ -87,17 +86,18 @@ def title(q, amount):
 
 
 def requirements():
-    text = read(PROSPERITY)
-    rows = re.findall(r'new Requirement\((\d+), (\d+), (\d+), (\d+), (null|"\w+"), (\d+)\)', text)
-    return [(int(l), int(v), int(qs), int(d), None if dim == 'null' else dim.strip('"'), int(omen)) for l, v, qs, d, dim, omen in rows]
+    text = read(CONFIG)
+    rows = re.findall(r'new Level\((\d+), (\d+), (\d+), (\d+), (null|"\w+"), (\d+), (\d+)\)', text)
+    return [(int(l), int(v), int(qs), int(d), None if dim == 'null' else dim.strip('"'), int(omen), int(w))
+            for l, v, qs, d, dim, omen, w in rows]
 
 
 def main():
     target = sys.argv[1] if len(sys.argv) > 1 else 'docs'
     plain = target == 'wiki'
     quests = parse()
-    board = read(BOARD)
-    offers, in_progress, fee = constant(board, 'OFFERS'), constant(board, 'MAX_IN_PROGRESS'), constant(board, 'REROLL_FEE')
+    config = read(CONFIG)
+    offers, in_progress, fee = constant(config, 'offers'), constant(config, 'maxInProgress'), constant(config, 'rerollFee')
     growth_pct = int(GROWTH * 100)
     reqs = requirements()
     out = []
@@ -111,15 +111,16 @@ def main():
         out.append('- **Pay:** half of a quest\'s Emeralds are paid as you contribute (handing items in, kills, breeding). The other half is a bonus when the quest is finished, split by how much each person did. Your standing with the Village goes up by the same number.')
         out.append('- **Reroll:** don\'t like a quest? Anyone can swap any quest on the board for a new one for **%s Emeralds**. If people already worked on it, they keep what they were paid, but the finished-quest bonus is lost. A rerolled quest doesn\'t count toward the next level.' % fee)
         out.append('- **Visits** count once per person. The first player to stand in the place finishes the quest.')
-        out.append('- **Kills near the Village** count within 64 blocks of its bell. Outpost quests name an outpost, and kills within 48 blocks of it count.\n')
+        out.append('- **Kills near the Village** count within 64 blocks of its bell. Outpost quests name an outpost, and kills within 48 blocks of it count.')
+        out.append('- **Server owners can change every number on this page** in `config/superawesomecraft/villages.json` (see [Playing the Test Build](Playing-the-Test-Build)). This page shows the defaults.\n')
         out.append('## Bigger villages ask for more\n')
         out.append('A quest starts appearing at its own level and keeps appearing at every level after. For each level the village is above the quest\'s own, the quest asks for **%d%% more** and pays %d%% more, so the Emeralds you get per item stay the same. Visits are always one visit for the same pay. The tables below show the amount and pay at each village level.\n' % (growth_pct, growth_pct))
         out.append('## What levelling up needs\n')
         out.append('| To reach level | Villagers with a bed and a job | Quests finished | Of which | Raid |')
         out.append('| ---: | ---: | ---: | --- | --- |')
-        for l, v, qs, d, dim, omen in reqs:
+        for l, v, qs, d, dim, omen, w in reqs:
             which = ('%d %s quests (marked below)' % (d, {'nether': 'Nether', 'end': 'End'}[dim])) if dim else ''
-            waves = {2: ', at most 3 waves', 3: ', at most 5 waves'}.get(l, '')
+            waves = (', at most %d waves' % w) if w else ''
             out.append('| %d | %d | %d | %s | Raid Omen %s%s |' % (l, v, qs, which, 'I II III IV V'.split()[omen - 1], waves))
         out.append('')
     else:
@@ -129,7 +130,8 @@ def main():
         out.append('- Pay: half the Emeralds as people contribute, half as the completion bonus split by contribution. Standing equals Emeralds earned.')
         out.append('- **Growth:** amount = base x (1 + %s x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.' % GROWTH)
         out.append('- Marked quests count toward the next level\'s dimension requirement (Nether quests for level 4, End quests for level 5).')
-        out.append('- The tests check: every level 1 category is covered, no quest asks for ores or for anything a Villager sells.\n')
+        out.append('- The tests check: every level 1 category is covered, no quest asks for ores or for anything a Villager sells.')
+        out.append('- These are the defaults. Servers can change every number (and turn quests off) in `config/superawesomecraft/villages.json`, read by `VillageConfig.java`.\n')
     for level in range(1, 6):
         name, blurb = STAGES[level]
         out.append('## Level %d: %s\n' % (level, name))

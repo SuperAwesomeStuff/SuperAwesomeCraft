@@ -39,6 +39,7 @@ public class SuperAwesomeCraft implements ModInitializer {
 		Harvesting.init();
 		EnchantingRecipesSync.init();
 		PlaytestLog.init();
+		com.superawesomestuff.craft.village.VillageConfig.init();
 		VillageComponents.init();
 		Stewards.init();
 		MarkedBells.init();

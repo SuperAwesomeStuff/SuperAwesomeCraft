@@ -56,6 +56,8 @@ public class VillageInputClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		// The Builder is off by default for now; turn him on to test him.
+		com.superawesomestuff.craft.village.VillageConfig.get().builder.enabled = true;
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			singleplayer.getConnection().waitForChunksRender();
 			play(context, singleplayer.getServer(), "singleplayer");
@@ -181,7 +183,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		context.takeScreenshot(where + "-steward-handed-in");
 
 		// Reroll takes two clicks and the fee.
-		onServer(server, player -> player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.REROLL_FEE)));
+		onServer(server, player -> player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.rerollFee())));
 		int emeraldsBefore = onServer(server, player -> player.getInventory().countItem(Items.EMERALD));
 		click(context, context.computeOnClient(client -> stewardScreen(client).rerollCenter(0)));
 		context.waitTicks(5);
@@ -189,7 +191,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 			"one click on Reroll should only ask to confirm");
 		click(context, context.computeOnClient(client -> stewardScreen(client).rerollCenter(0)));
 		waitOnServer(server, player -> !villageOf(player).quests.getFirst().template.equals("flint"));
-		check(onServer(server, player -> player.getInventory().countItem(Items.EMERALD)) == emeraldsBefore - QuestBoard.REROLL_FEE, where,
+		check(onServer(server, player -> player.getInventory().countItem(Items.EMERALD)) == emeraldsBefore - QuestBoard.rerollFee(), where,
 			"Reroll should take the fee");
 		check(onServer(server, player -> villageOf(player).quests.size()) == 1, where, "a new quest should take the rerolled one's place");
 		onServer(server, player -> {

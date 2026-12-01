@@ -90,7 +90,7 @@ A Villager whose job block is the bell, and players' interface to a Village's qu
 _Avoid_: Chief, mayor, leader
 
 **Builder**:
-A Villager whose job block is the Builder's Bench. He builds any vanilla village building block by block from the chest next to his bench, only into air or replaceable blocks.
+A Villager whose job block is the Builder's Bench. He builds any vanilla village building block by block from the chest next to his bench, only into air or replaceable blocks. Turned off by default for now (`builder.enabled` in `villages.json`).
 _Avoid_: Architect, constructor
 
 **Prosperity**:

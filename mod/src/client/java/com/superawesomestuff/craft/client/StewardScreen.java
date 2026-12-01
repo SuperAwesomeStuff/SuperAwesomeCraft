@@ -1,8 +1,6 @@
 package com.superawesomestuff.craft.client;
 
-import com.superawesomestuff.craft.village.LevelUps;
 import com.superawesomestuff.craft.village.StewardScreenSync;
-import com.superawesomestuff.craft.village.quest.QuestBoard;
 import com.superawesomestuff.craft.village.StewardScreenSync.QuestView;
 import java.util.ArrayList;
 import java.util.List;
@@ -118,8 +116,8 @@ public class StewardScreen extends Screen {
 		if (p.needDimensionQuests() > 0) {
 			lines.add(progress("superawesomecraft.steward.need_dimension_quests." + p.dimension(), p.dimensionQuestsAtLevel(), p.needDimensionQuests()));
 		}
-		int waves = LevelUps.maxWaves(p.level() + 1);
-		lines.add(new Line(waves < Integer.MAX_VALUE
+		int waves = p.maxWaves();
+		lines.add(new Line(waves > 0
 			? Component.translatable("superawesomecraft.steward.raid_short", roman(p.raidOmen()), waves)
 			: Component.translatable("superawesomecraft.steward.raid", roman(p.raidOmen())), TEXT));
 		return lines;
@@ -250,7 +248,7 @@ public class StewardScreen extends Screen {
 
 	private void extractQuests(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
 		StewardScreenSync.Payload p = this.info;
-		graphics.text(this.font, Component.translatable("superawesomecraft.steward.quests.header", p.inProgress(), 6, time(p.refreshSeconds())),
+		graphics.text(this.font, Component.translatable("superawesomecraft.steward.quests.header", p.inProgress(), p.maxInProgress(), time(p.refreshSeconds())),
 			x + 12, y + 30, SUBTLE, false);
 		List<QuestView> quests = p.quests();
 		if (quests.isEmpty()) {
@@ -258,7 +256,7 @@ public class StewardScreen extends Screen {
 			return;
 		}
 		this.scroll = Math.max(0, Math.min(this.scroll, quests.size() - VISIBLE_ROWS));
-		boolean full = p.inProgress() >= 6;
+		boolean full = p.inProgress() >= p.maxInProgress();
 		for (int i = 0; i < VISIBLE_ROWS && i + this.scroll < quests.size(); i++) {
 			QuestView quest = quests.get(i + this.scroll);
 			int rowY = y + LIST_Y + i * ROW_H;
@@ -284,12 +282,12 @@ public class StewardScreen extends Screen {
 				}
 			}
 			Component label = this.confirmReroll == quest.id()
-				? Component.translatable("superawesomecraft.steward.quest.reroll_confirm", QuestBoard.REROLL_FEE)
+				? Component.translatable("superawesomecraft.steward.quest.reroll_confirm", this.info.rerollFee())
 				: Component.translatable("superawesomecraft.steward.quest.reroll");
 			this.button(graphics, dropX, buttonY, BUTTON_W, label, true, mouseX, mouseY);
 			if (hovering(mouseX, mouseY, dropX, buttonY, BUTTON_W)) {
 				graphics.setTooltipForNextFrame(Component.translatable(quest.started()
-					? "superawesomecraft.steward.quest.reroll_hint_started" : "superawesomecraft.steward.quest.reroll_hint", QuestBoard.REROLL_FEE), mouseX, mouseY);
+					? "superawesomecraft.steward.quest.reroll_hint_started" : "superawesomecraft.steward.quest.reroll_hint", this.info.rerollFee()), mouseX, mouseY);
 			}
 			if (quest.dimension() && mouseX >= x + 32 && mouseX < handX && mouseY >= rowY && mouseY < rowY + ROW_H - 2) {
 				graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.quest.needed_for_level"), mouseX, mouseY);
@@ -328,7 +326,7 @@ public class StewardScreen extends Screen {
 		}
 		if (this.onQuests) {
 			List<QuestView> quests = this.info.quests();
-			boolean full = this.info.inProgress() >= 6;
+			boolean full = this.info.inProgress() >= this.info.maxInProgress();
 			for (int i = 0; i < VISIBLE_ROWS && i + this.scroll < quests.size(); i++) {
 				QuestView quest = quests.get(i + this.scroll);
 				int buttonY = y + LIST_Y + i * ROW_H + 6;

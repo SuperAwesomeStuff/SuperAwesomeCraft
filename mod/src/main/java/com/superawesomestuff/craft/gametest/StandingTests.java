@@ -28,7 +28,7 @@ public class StandingTests {
 		helper.assertValueEqual(Standing.Band.of(20), Standing.Band.FRIEND, "20 is a Friend");
 		helper.assertValueEqual(Standing.Band.of(60), Standing.Band.TRUSTED, "60 is Trusted");
 		helper.assertValueEqual(Standing.Band.of(150), Standing.Band.HERO, "150 is a Hero");
-		helper.assertValueEqual(Standing.Band.HERO.percentOff, 30, "Heroes get 30% off");
+		helper.assertValueEqual(Standing.Band.HERO.percentOff(), 30, "Heroes get 30% off");
 
 		var level = helper.getLevel();
 		Village village = new Village(UUID.randomUUID(), "Testmere", GlobalPos.of(level.dimension(), helper.absolutePos(new BlockPos(1, 1, 1))), 1, 0);

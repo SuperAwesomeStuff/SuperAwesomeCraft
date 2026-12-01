@@ -8,6 +8,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.superawesomestuff.craft.village.Prosperity;
+import com.superawesomestuff.craft.village.VillageConfig;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -25,7 +27,10 @@ import org.jspecify.annotations.Nullable;
  * pass to tune in the playtest.
  */
 public final class QuestTemplates {
-	private static final Map<String, QuestTemplate> ALL = new LinkedHashMap<>();
+	/** The built-in list, in the order written below. */
+	private static final Map<String, QuestTemplate> DEFAULTS = new LinkedHashMap<>();
+	/** The live list: the built-in one with the config's amounts, pay and levels, minus disabled quests. */
+	private static volatile Map<String, QuestTemplate> live = DEFAULTS;
 
 	static {
 		// Level 1: passing through.
@@ -131,7 +136,7 @@ public final class QuestTemplates {
 	}
 
 	private static void add(QuestTemplate template) {
-		ALL.put(template.id(), template);
+		DEFAULTS.put(template.id(), template);
 	}
 
 	private static void hand(String id, Category category, String item, int amount, int emeralds, int level, @Nullable String dimension, String title) {
@@ -154,18 +159,47 @@ public final class QuestTemplates {
 		add(new QuestTemplate(id, Category.EXPLORATION, Kind.VISIT_BIOME, biome, 1, emeralds, level, dimension, Place.ANYWHERE, title));
 	}
 
+	/** The built-in quests, ignoring the config. */
+	public static List<QuestTemplate> defaults() {
+		return List.copyOf(DEFAULTS.values());
+	}
+
+	/**
+	 * Rebuilds the live list from the config (docs: {@code villages.json}, {@code quests.templates}). Quests the config
+	 * doesn't mention keep their built-in numbers; visits always ask for one visit; nonsense values are ignored.
+	 */
+	public static void applyOverrides(Map<String, VillageConfig.QuestOverride> overrides) {
+		Map<String, QuestTemplate> next = new LinkedHashMap<>();
+		for (QuestTemplate template : DEFAULTS.values()) {
+			VillageConfig.QuestOverride override = overrides.get(template.id());
+			if (override == null) {
+				next.put(template.id(), template);
+				continue;
+			}
+			if (!override.enabled) {
+				continue;
+			}
+			int amount = template.amount() <= 1 || override.amount < 1 ? template.amount() : override.amount;
+			int emeralds = override.emeralds < 0 ? template.emeralds() : override.emeralds;
+			int minLevel = override.minLevel < 1 || override.minLevel > Prosperity.MAX_LEVEL ? template.minLevel() : override.minLevel;
+			next.put(template.id(), new QuestTemplate(template.id(), template.category(), template.kind(), template.target(), amount, emeralds,
+				minLevel, template.dimension(), template.place(), template.title()));
+		}
+		live = next;
+	}
+
 	public static @Nullable QuestTemplate get(String id) {
-		return ALL.get(id);
+		return live.get(id);
 	}
 
 	public static List<QuestTemplate> all() {
-		return Collections.unmodifiableList(new ArrayList<>(ALL.values()));
+		return Collections.unmodifiableList(new ArrayList<>(live.values()));
 	}
 
 	/** The quests a Village at {@code level} can be offered. */
 	public static List<QuestTemplate> unlocked(int level) {
 		List<QuestTemplate> list = new ArrayList<>();
-		for (QuestTemplate template : ALL.values()) {
+		for (QuestTemplate template : live.values()) {
 			if (template.minLevel() <= level) {
 				list.add(template);
 			}

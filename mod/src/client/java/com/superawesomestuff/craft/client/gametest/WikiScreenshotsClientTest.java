@@ -79,6 +79,8 @@ public class WikiScreenshotsClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		// The Builder is off by default for now; turn him on to test him.
+		com.superawesomestuff.craft.village.VillageConfig.get().builder.enabled = true;
 		context.getInput().resizeWindow(1280, 720);
 		context.runOnClient(client -> client.options.guiScale().set(3));
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
@@ -120,7 +122,7 @@ public class WikiScreenshotsClientTest implements FabricClientGameTest {
 				new StewardScreenSync.MarketRow(new ItemStack(Items.BEEF), 8, 32), new StewardScreenSync.MarketRow(new ItemStack(Items.COD), 0, 64),
 				new StewardScreenSync.MarketRow(new ItemStack(Items.WOOL.pick(DyeColor.WHITE)), 16, 64), new StewardScreenSync.MarketRow(new ItemStack(Items.BONE), 64, 64));
 			StewardScreenSync.Payload village = new StewardScreenSync.Payload(42, "Hazelmere", 2, 12, 11, 15, 0, 10, 15, 0, "", 2, quests, 3, 1500,
-				true, false, 74, 20, 4, 2, 2, market);
+				true, false, 74, 20, 4, 2, 2, 2, 6, 5, market);
 			context.setScreen(() -> new StewardScreen(village));
 			shot(context, "steward-village");
 			String[] tabs = {"quests", "market", "you"};

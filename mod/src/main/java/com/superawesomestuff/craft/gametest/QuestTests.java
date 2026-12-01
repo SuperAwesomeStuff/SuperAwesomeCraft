@@ -66,7 +66,7 @@ public class QuestTests {
 		Village village = village(helper, 1);
 		long before = System.currentTimeMillis();
 		QuestBoard.refresh(helper.getLevel(), village);
-		helper.assertValueEqual(village.quests.size(), QuestBoard.OFFERS, "fresh offers");
+		helper.assertValueEqual(village.quests.size(), QuestBoard.offers(), "fresh offers");
 		Set<QuestTemplate.Category> categories = new HashSet<>();
 		Set<String> templates = new HashSet<>();
 		for (Quest quest : village.quests) {
@@ -76,8 +76,8 @@ public class QuestTests {
 			helper.assertValueEqual(template.minLevel(), 1, "a level 1 Village only gets level 1 quests: " + template.id());
 			helper.assertFalse(quest.started(), "offers start untouched");
 		}
-		helper.assertTrue(categories.size() >= QuestBoard.MIN_CATEGORIES, "at least 4 categories, got " + categories);
-		helper.assertTrue(village.nextRefresh >= before + QuestBoard.REFRESH_MILLIS, "the next refresh is an hour away");
+		helper.assertTrue(categories.size() >= QuestBoard.minCategories(), "at least 4 categories, got " + categories);
+		helper.assertTrue(village.nextRefresh >= before + QuestBoard.refreshMillis(), "the next refresh is an hour away");
 
 		// A grown Village's board asks for more of the lower quests.
 		Village grown = village(helper, 4);
@@ -92,7 +92,7 @@ public class QuestTests {
 		kept.progress = 1;
 		QuestBoard.refresh(helper.getLevel(), village);
 		helper.assertTrue(village.quests.contains(kept), "a started quest stays");
-		helper.assertValueEqual(village.quests.size(), QuestBoard.OFFERS + 1, "plus six fresh offers");
+		helper.assertValueEqual(village.quests.size(), QuestBoard.offers() + 1, "plus six fresh offers");
 
 		// A level 3 Village always gets a Nether quest, since level 4 needs them.
 		Village nether = village(helper, 3);
@@ -180,7 +180,7 @@ public class QuestTests {
 		// Rerolling costs Emeralds, swaps the quest in place, and frees its slot.
 		helper.assertValueEqual(QuestBoard.reroll(level, village, first, player), QuestBoard.Reroll.NOT_ENOUGH_EMERALDS, "no Emeralds, no reroll");
 		helper.assertTrue(village.quests.contains(first), "so it stays");
-		player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.REROLL_FEE + 1));
+		player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.rerollFee() + 1));
 		helper.assertValueEqual(QuestBoard.reroll(level, village, first, player), QuestBoard.Reroll.REROLLED, "rerolled");
 		helper.assertFalse(village.quests.contains(first), "the old quest leaves the board");
 		Quest swapped = village.quests.getFirst();
@@ -190,7 +190,7 @@ public class QuestTests {
 		helper.assertValueEqual(QuestBoard.handIn(level, village, seventh, player), 5, "now the seventh can start");
 
 		// Offers can be rerolled too: quests done in one go (a visit) never sit in progress to be dropped.
-		player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.REROLL_FEE));
+		player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.rerollFee()));
 		int size = village.quests.size();
 		helper.assertValueEqual(QuestBoard.reroll(level, village, swapped, player), QuestBoard.Reroll.REROLLED, "an untouched offer can be rerolled");
 		helper.assertValueEqual(village.quests.size(), size, "the board keeps its size");

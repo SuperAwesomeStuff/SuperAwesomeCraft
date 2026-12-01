@@ -22,29 +22,37 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Standing {
 	/** The most standing being here (time and kills together) can give in one day. */
-	public static final int DAILY_CAP = 5;
+	public static int dailyCap() {
+		return VillageConfig.get().standing.dailyCap;
+	}
 	/** How close to a Village's bell counts as being in it. */
 	public static final int RADIUS = 64;
 	/** Minutes in a Village for one point. */
-	private static final int MINUTES_PER_POINT = 10;
+
 	private static final long DAY_MILLIS = 24L * 60L * 60L * 1000L;
 
 	/** First-pass bands to tune in the playtest. */
 	public enum Band {
-		NEWCOMER(0, 0), FRIEND(20, 10), TRUSTED(60, 20), HERO(150, 30);
+		NEWCOMER, FRIEND, TRUSTED, HERO;
 
-		public final int from;
-		public final int percentOff;
+		/** The standing this band starts at (config). */
+		public int from() {
+			return this == NEWCOMER ? 0 : setting().from;
+		}
 
-		Band(int from, int percentOff) {
-			this.from = from;
-			this.percentOff = percentOff;
+		/** This band's discount, in percent (config). */
+		public int percentOff() {
+			return this == NEWCOMER ? 0 : setting().percentOff;
+		}
+
+		private VillageConfig.Band setting() {
+			return VillageConfig.get().standing.bands.get(this.name().toLowerCase());
 		}
 
 		public static Band of(int standing) {
 			Band band = NEWCOMER;
 			for (Band b : values()) {
-				if (standing >= b.from) {
+				if (standing >= b.from()) {
 					band = b;
 				}
 			}
@@ -124,7 +132,7 @@ public final class Standing {
 	private static void tickMinute(MinecraftServer server, Village village, ServerPlayer player) {
 		Presence presence = village.presence.getOrDefault(player.getUUID(), Presence.NONE);
 		int minutes = presence.minutes() + 1;
-		if (minutes >= MINUTES_PER_POINT) {
+		if (minutes >= Math.max(1, VillageConfig.get().standing.minutesPerPoint)) {
 			village.presence.put(player.getUUID(), new Presence(presence.points(), presence.today(), presence.day(), 0));
 			gainPresence(server, village, player, 1, "time");
 		} else {
@@ -140,7 +148,7 @@ public final class Standing {
 		long today = today();
 		Presence presence = village.presence.getOrDefault(id, Presence.NONE);
 		int gainedToday = presence.gainedToday(today);
-		int added = Math.min(amount, DAILY_CAP - gainedToday);
+		int added = Math.min(amount, dailyCap() - gainedToday);
 		if (added <= 0) {
 			return 0;
 		}
@@ -189,7 +197,7 @@ public final class Standing {
 		ServerPlayer player = server.getPlayerList().getPlayer(id);
 		if (player != null) {
 			player.sendSystemMessage(Component.translatable("superawesomecraft.standing.band_reached", village.name,
-				Component.translatable("superawesomecraft.standing.band." + now.name().toLowerCase()), now.percentOff));
+				Component.translatable("superawesomecraft.standing.band." + now.name().toLowerCase()), now.percentOff()));
 			JsonObject data = new JsonObject();
 			data.addProperty("village", village.id.toString());
 			data.addProperty("band", now.name().toLowerCase());

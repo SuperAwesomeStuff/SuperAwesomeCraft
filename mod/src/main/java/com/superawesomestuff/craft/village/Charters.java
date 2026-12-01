@@ -28,11 +28,13 @@ import net.minecraft.world.item.context.UseOnContext;
 
 /**
  * Villager Charters (docs/season-1/villages/README.md#getting-villagers): each one spawns an adult, unemployed
- * Villager. The Wandering Trader gives away {@link #PER_VISIT} per visit, free, because a player with no Village has no
+ * Villager. The Wandering Trader gives away {@link #perVisit} per visit, free, because a player with no Village has no
  * way to earn Emeralds yet. A trade can't cost nothing, so he hands one over when a player right-clicks him.
  */
 public final class Charters {
-	public static final int PER_VISIT = 4;
+	public static int perVisit() {
+		return VillageConfig.get().charters.perWanderingTrader;
+	}
 	public static final ResourceKey<Item> KEY = ResourceKey.create(Registries.ITEM, SuperAwesomeCraft.id("villager_charter"));
 	public static final Item CHARTER = Registry.register(BuiltInRegistries.ITEM, KEY, new CharterItem(new Item.Properties().setId(KEY).stacksTo(16)));
 	/** How many Charters a Wandering Trader still has to give. */
@@ -54,7 +56,7 @@ public final class Charters {
 
 	/** The Wandering Trader hands {@code player} a Charter if he has any left. Returns true if he did. */
 	public static boolean give(WanderingTrader trader, ServerPlayer player) {
-		int left = trader.getAttachedOrElse(LEFT, PER_VISIT);
+		int left = trader.getAttachedOrElse(LEFT, perVisit());
 		if (left <= 0) {
 			return false;
 		}

@@ -6,6 +6,7 @@ import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.village.Prosperity;
 import com.superawesomestuff.craft.village.Standing;
 import com.superawesomestuff.craft.village.Village;
+import com.superawesomestuff.craft.village.VillageConfig;
 import com.superawesomestuff.craft.village.VillageData;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -45,14 +46,30 @@ import org.jspecify.annotations.Nullable;
  * a completion bonus split by contribution. Standing from quests equals the Emeralds earned from them.
  */
 public final class QuestBoard {
-	public static final int OFFERS = 6;
-	public static final int MAX_IN_PROGRESS = 6;
-	public static final int MIN_CATEGORIES = 4;
+	/** Fresh offers at each refresh (config). */
+	public static int offers() {
+		return VillageConfig.get().quests.offers;
+	}
+
+	/** How many quests can be in progress at once (config). */
+	public static int maxInProgress() {
+		return VillageConfig.get().quests.maxInProgress;
+	}
+
+	/** How many categories each refresh covers, at least (config). */
+	public static int minCategories() {
+		return VillageConfig.get().quests.minCategories;
+	}
 	public static final int VILLAGE_RADIUS = 64;
 	public static final int OUTPOST_RADIUS = 48;
-	public static final long REFRESH_MILLIS = 60L * 60L * 1000L;
-	/** What swapping a quest for a new one costs. A first pass to tune. */
-	public static final int REROLL_FEE = 2;
+	/** Real time between refreshes (config). */
+	public static long refreshMillis() {
+		return VillageConfig.get().quests.refreshMinutes * 60L * 1000L;
+	}
+	/** What swapping a quest for a new one costs, in Emeralds (config). */
+	public static int rerollFee() {
+		return VillageConfig.get().quests.rerollFee;
+	}
 	/** How far (in chunks) to look for a pillager outpost to name in a kill quest. */
 	private static final int OUTPOST_SEARCH_CHUNKS = 32;
 	private static final int VISIT_CHECK_TICKS = 40;
@@ -90,9 +107,9 @@ public final class QuestBoard {
 		return count;
 	}
 
-	/** A quest can take contributions if it's already started, or if fewer than {@link #MAX_IN_PROGRESS} are. */
+	/** A quest can take contributions if it's already started, or if fewer than {@link #maxInProgress} are. */
 	public static boolean canContribute(Village village, Quest quest) {
-		return village.quests.contains(quest) && (quest.started() || inProgress(village) < MAX_IN_PROGRESS);
+		return village.quests.contains(quest) && (quest.started() || inProgress(village) < maxInProgress());
 	}
 
 	public static @Nullable Quest find(Village village, int id) {
@@ -123,8 +140,8 @@ public final class QuestBoard {
 	}
 
 	/**
-	 * Untouched offers rotate out and fresh ones come in: {@link #OFFERS} of them, covering at least
-	 * {@link #MIN_CATEGORIES} categories, none weighted. A Village working toward the Nether or End level always gets
+	 * Untouched offers rotate out and fresh ones come in: {@link #offers} of them, covering at least
+	 * {@link #minCategories} categories, none weighted. A Village working toward the Nether or End level always gets
 	 * at least one quest from that dimension.
 	 */
 	public static void refresh(ServerLevel level, Village village) {
@@ -139,7 +156,7 @@ public final class QuestBoard {
 		if (next != null && next.dimension() != null) {
 			pool.stream().filter(t -> next.dimension().equals(t.dimension())).findFirst().ifPresent(picked::add);
 		}
-		// One of each category first, so the board covers at least MIN_CATEGORIES.
+		// One of each category first, so the board covers at least minCategories().
 		List<QuestTemplate.Category> categories = new ArrayList<>(List.of(QuestTemplate.Category.values()));
 		Collections.shuffle(categories, new java.util.Random(random.nextLong()));
 		for (QuestTemplate.Category category : categories) {
@@ -149,7 +166,7 @@ public final class QuestBoard {
 			pool.stream().filter(t -> t.category() == category && !picked.contains(t)).findFirst().ifPresent(picked::add);
 		}
 		for (QuestTemplate template : pool) {
-			if (picked.size() >= OFFERS + 2) {
+			if (picked.size() >= offers() + 2) {
 				break;
 			}
 			if (!picked.contains(template)) {
@@ -159,7 +176,7 @@ public final class QuestBoard {
 
 		int added = 0;
 		for (QuestTemplate template : picked) {
-			if (added >= OFFERS) {
+			if (added >= offers()) {
 				break;
 			}
 			Quest quest = create(level, village, template);
@@ -168,7 +185,7 @@ public final class QuestBoard {
 				added++;
 			}
 		}
-		village.nextRefresh = clock.getAsLong() + REFRESH_MILLIS;
+		village.nextRefresh = clock.getAsLong() + refreshMillis();
 		VillageData.get(level.getServer()).changed();
 	}
 
@@ -224,7 +241,7 @@ public final class QuestBoard {
 	}
 
 	/**
-	 * Swaps any quest on the board, offered or in progress, for a fresh one, for {@link #REROLL_FEE} Emeralds. Pay
+	 * Swaps any quest on the board, offered or in progress, for a fresh one, for {@link #rerollFee} Emeralds. Pay
 	 * already given for contributions is kept; the completion bonus is lost. The new quest takes the old one's place.
 	 */
 	public static Reroll reroll(ServerLevel level, Village village, Quest quest, ServerPlayer player) {
@@ -232,7 +249,8 @@ public final class QuestBoard {
 		if (index < 0) {
 			return Reroll.NOTHING_NEW;
 		}
-		if (countEmeralds(player) < REROLL_FEE) {
+		int fee = rerollFee();
+		if (countEmeralds(player) < fee) {
 			return Reroll.NOT_ENOUGH_EMERALDS;
 		}
 		village.quests.remove(index);
@@ -242,14 +260,14 @@ public final class QuestBoard {
 			return Reroll.NOTHING_NEW;
 		}
 		village.quests.add(index, fresh);
-		takeEmeralds(player, REROLL_FEE);
+		takeEmeralds(player, fee);
 		JsonObject data = new JsonObject();
 		data.addProperty("village", village.id.toString());
 		data.addProperty("quest", quest.template);
 		data.addProperty("new_quest", fresh.template);
 		data.addProperty("progress", quest.progress);
 		data.addProperty("amount", quest.amount);
-		data.addProperty("fee", REROLL_FEE);
+		data.addProperty("fee", fee);
 		PlaytestLog.event(player, "quest_rerolled", data);
 		VillageData.get(level.getServer()).changed();
 		return Reroll.REROLLED;

@@ -121,8 +121,10 @@ public record QuestTemplate(
 			: biome.is(ResourceKey.create(Registries.BIOME, this.targetId()));
 	}
 
-	/** How much each level above {@link #minLevel} adds to a quest's amount and pay: half the base again. */
-	public static final double GROWTH_PER_LEVEL = 0.5;
+	/** How much each level above {@link #minLevel} adds to a quest's amount and pay (config: half the base again). */
+	public static double growthPerLevel() {
+		return com.superawesomestuff.craft.village.VillageConfig.get().quests.growthPerLevel;
+	}
 
 	/**
 	 * How much the quest asks for at a Village of {@code villageLevel}: the base amount, plus half again for each level
@@ -132,7 +134,7 @@ public record QuestTemplate(
 		if (this.amount <= 1) {
 			return this.amount;
 		}
-		return (int) Math.round(this.amount * (1 + GROWTH_PER_LEVEL * Math.max(0, villageLevel - this.minLevel)));
+		return (int) Math.round(this.amount * (1 + growthPerLevel() * Math.max(0, villageLevel - this.minLevel)));
 	}
 
 	/** The total pay for a quest asking for {@code asked}: the same Emeralds per item (or kill) as the base. */

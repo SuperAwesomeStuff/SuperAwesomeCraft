@@ -178,7 +178,7 @@ public final class VillageTrades {
 		if (villager.level() instanceof ServerLevel level) {
 			Village village = VillageMembers.cachedVillageOf(level, villager);
 			if (village != null) {
-				factor *= (100 - Standing.band(village, player.getUUID()).percentOff) / 100.0;
+				factor *= (100 - Standing.band(village, player.getUUID()).percentOff()) / 100.0;
 			}
 		}
 		return (int) Math.round((factor - 1) * 100);
@@ -187,7 +187,7 @@ public final class VillageTrades {
 	/** Vanilla's Hero of the Village discount: 30% at level I, 6.25% more per level. 0 without the effect. */
 	public static double heroDiscount(Player player) {
 		MobEffectInstance hero = player.getEffect(MobEffects.HERO_OF_THE_VILLAGE);
-		return hero == null ? 0 : 0.3F + 0.0625F * hero.getAmplifier();
+		return hero == null || !VillageConfig.get().trades.heroOfTheVillageDiscount ? 0 : 0.3F + 0.0625F * hero.getAmplifier();
 	}
 
 	/**

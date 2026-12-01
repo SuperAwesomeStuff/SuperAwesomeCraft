@@ -20,7 +20,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 /**
  * Crowding (docs/season-1/villages/README.md#crowding): Villagers dislike sleeping packed together. A Villager's
  * crowding comes from where his bed is: the other beds within 6 blocks horizontally and 3 vertically of it. More than
- * {@link #ALLOWED} raises what he sells by {@link #PER_EXTRA}% per extra bed, up to {@link #MAX}%. A Villager with no
+ * the allowed number raises what he sells by a set percent per extra bed, up to {@link #max}% (all in {@link VillageConfig}). A Villager with no
  * bed counts as fully crowded; vanilla already makes a Villager give up a bed he can't reach, so shutting him away from
  * it doesn't dodge this.
  *
@@ -29,11 +29,14 @@ import net.minecraft.world.level.entity.EntityTypeTest;
  * raises what he sells, so it can't make a trade loop, and it never stops a Villager counting for Prosperity.
  */
 public final class Crowding {
-	public static final int ALLOWED = 3;
-	public static final int PER_EXTRA = 10;
-	public static final int MAX = 50;
-	public static final int HORIZONTAL = 6;
-	public static final int VERTICAL = 3;
+	private static VillageConfig.CrowdingSettings settings() {
+		return VillageConfig.get().crowding;
+	}
+
+	/** The most surcharge, in percent: also what a Villager with no bed pays (config: 50). */
+	public static int max() {
+		return settings().max;
+	}
 	/**
 	 * Retired: crowding was once measured at midnight and stored here. Still registered so old saves load quietly; never
 	 * read.
@@ -67,11 +70,13 @@ public final class Crowding {
 
 	/** How many other beds are close enough to {@code bed} to crowd it. */
 	public static int bedsAround(ServerLevel level, BlockPos bed) {
-		int radius = (int) Math.ceil(Math.sqrt(2.0 * HORIZONTAL * HORIZONTAL + VERTICAL * VERTICAL));
+		int horizontal = settings().horizontal;
+		int vertical = settings().vertical;
+		int radius = (int) Math.ceil(Math.sqrt(2.0 * horizontal * horizontal + vertical * vertical));
 		return (int) level.getPoiManager().getInSquare(p -> p.is(PoiTypes.HOME), bed, radius, PoiManager.Occupancy.ANY)
 			.map(record -> record.getPos())
-			.filter(pos -> !pos.equals(bed) && Math.abs(pos.getY() - bed.getY()) <= VERTICAL
-				&& Math.abs(pos.getX() - bed.getX()) <= HORIZONTAL && Math.abs(pos.getZ() - bed.getZ()) <= HORIZONTAL)
+			.filter(pos -> !pos.equals(bed) && Math.abs(pos.getY() - bed.getY()) <= vertical
+				&& Math.abs(pos.getX() - bed.getX()) <= horizontal && Math.abs(pos.getZ() - bed.getZ()) <= horizontal)
 			.count();
 	}
 
@@ -82,9 +87,9 @@ public final class Crowding {
 		}
 		Optional<BlockPos> bed = bed(villager);
 		if (bed.isEmpty()) {
-			return MAX;
+			return max();
 		}
-		return Math.min(MAX, Math.max(0, bedsAround(level, bed.get()) - ALLOWED) * PER_EXTRA);
+		return Math.min(max(), Math.max(0, bedsAround(level, bed.get()) - settings().allowed) * settings().perExtra);
 	}
 
 	public static int surchargeOf(Villager villager) {
