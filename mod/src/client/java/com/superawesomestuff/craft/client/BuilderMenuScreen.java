@@ -26,10 +26,12 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 	private static final int PREVIEW_X = 8;
 	private static final int PREVIEW_Y = 18;
 	private static final int PREVIEW_W = 120;
-	private static final int PREVIEW_H = 94;
+	private static final int PREVIEW_H = 106;
 	private static final int INFO_X = 136;
-	private static final int BUTTON_W = 64;
-	private static final int BUTTON_Y = 118;
+	/** Beside the blueprint slot. */
+	private static final int BUTTON_X = 200;
+	private static final int BUTTON_W = 122;
+	private static final int BUTTON_Y = 141;
 
 	private Status status = Status.EMPTY;
 	private int ticks;
@@ -39,7 +41,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		super(menu, inventory, title, WIDTH, HEIGHT);
 		this.titleLabelX = 8;
 		this.titleLabelY = 7;
-		this.inventoryLabelX = BuilderMenu.INVENTORY_X - 1;
+		this.inventoryLabelX = BuilderMenu.INVENTORY_X;
 		this.inventoryLabelY = BuilderMenu.INVENTORY_Y - 11;
 	}
 
@@ -64,7 +66,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 	public int[] buttonCenter(int action) {
 		Button button = this.button();
 		return button != null && button.action == action && button.active
-			? new int[] {this.leftPos + WIDTH - 8 - BUTTON_W + BUTTON_W / 2, this.topPos + BUTTON_Y + 7} : null;
+			? new int[] {this.leftPos + BUTTON_X + BUTTON_W / 2, this.topPos + BUTTON_Y + 7} : null;
 	}
 
 	/** The middle of menu slot {@code index} (0 is his blueprint slot, then the inventory). */
@@ -106,10 +108,10 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		for (Slot slot : this.menu.slots) {
 			VillageUi.inset(graphics, x + slot.x - 1, y + slot.y - 1, 18, 18, VillageUi.SLOT);
 		}
-		graphics.text(this.font, Component.translatable("superawesomecraft.builder.blueprint_slot"), x + BuilderMenu.SLOT_X + 22, y + BuilderMenu.SLOT_Y + 4, VillageUi.TEXT, false);
+		graphics.text(this.font, Component.translatable("superawesomecraft.builder.blueprint_slot"), x + BuilderMenu.SLOT_X - 1, y + this.inventoryLabelY, VillageUi.TEXT, false);
 		Button button = this.button();
 		if (button != null) {
-			VillageUi.button(graphics, this.font, x + WIDTH - 8 - BUTTON_W, y + BUTTON_Y, BUTTON_W, 14, button.label, button.active, false, mouseX, mouseY);
+			VillageUi.button(graphics, this.font, x + BUTTON_X, y + BUTTON_Y, BUTTON_W, 14, button.label, button.active, false, mouseX, mouseY);
 		}
 		Status s = this.status;
 		int infoX = x + INFO_X;
@@ -153,7 +155,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		List<Material> needs = s.needs();
 		graphics.text(this.font, Component.translatable(needs.isEmpty() ? "superawesomecraft.builder.has_everything" : "superawesomecraft.builder.still_needs"),
 			infoX, lineY, needs.isEmpty() ? VillageUi.GOOD : VillageUi.TEXT, false);
-		BuilderUi.materials(graphics, this.font, needs, infoX, lineY + 10, y + BUTTON_Y - 4, mouseX, mouseY);
+		BuilderUi.materials(graphics, this.font, needs, infoX, lineY + 10, y + this.inventoryLabelY - 2, mouseX, mouseY);
 	}
 
 	// Input
@@ -162,7 +164,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		Button button = this.button();
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && button != null && button.active
-			&& VillageUi.hovering(event.x(), event.y(), this.leftPos + WIDTH - 8 - BUTTON_W, this.topPos + BUTTON_Y, BUTTON_W, 14)) {
+			&& VillageUi.hovering(event.x(), event.y(), this.leftPos + BUTTON_X, this.topPos + BUTTON_Y, BUTTON_W, 14)) {
 			ClientPlayNetworking.send(new Action(this.builder(), button.action, ""));
 			return true;
 		}

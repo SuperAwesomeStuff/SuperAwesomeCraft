@@ -32,9 +32,11 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 	private static final int VISIBLE = 6;
 	private static final int PANE_X = 136;
 	private static final int PANE_W = WIDTH - PANE_X - 8;
-	private static final int PREVIEW_H = 44;
-	private static final int CHOOSE_X = 158;
-	private static final int CHOOSE_Y = 118;
+	private static final int PREVIEW_H = 58;
+	/** Beside the blueprint slot. */
+	private static final int CHOOSE_X = 200;
+	private static final int CHOOSE_Y = 141;
+	private static final int CHOOSE_W = 122;
 
 	private String biome = BIOMES[0];
 	private String selected = "";
@@ -46,7 +48,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 		super(menu, inventory, title, WIDTH, HEIGHT);
 		this.titleLabelX = 8;
 		this.titleLabelY = 7;
-		this.inventoryLabelX = BenchMenu.INVENTORY_X - 1;
+		this.inventoryLabelX = BenchMenu.INVENTORY_X;
 		this.inventoryLabelY = BenchMenu.INVENTORY_Y - 11;
 	}
 
@@ -85,7 +87,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 
 	/** The middle of Choose, or null while there's nothing to choose (no building picked or no blueprint in the slot). */
 	public int[] chooseCenter() {
-		return this.canChoose() ? new int[] {this.leftPos + CHOOSE_X + (WIDTH - 8 - CHOOSE_X) / 2, this.topPos + CHOOSE_Y + 7} : null;
+		return this.canChoose() ? new int[] {this.leftPos + CHOOSE_X + CHOOSE_W / 2, this.topPos + CHOOSE_Y + 7} : null;
 	}
 
 	/** The middle of menu slot {@code index} (0 is the blueprint slot, then the inventory). */
@@ -137,7 +139,8 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 		}
 		this.extractList(graphics, x, y, mouseX, mouseY);
 		this.extractEntry(graphics, x, y, mouseX, mouseY);
-		VillageUi.button(graphics, this.font, x + CHOOSE_X, y + CHOOSE_Y, WIDTH - 8 - CHOOSE_X, 14,
+		graphics.text(this.font, Component.translatable("superawesomecraft.builder.blueprint_slot"), x + BenchMenu.SLOT_X - 1, y + this.inventoryLabelY, VillageUi.TEXT, false);
+		VillageUi.button(graphics, this.font, x + CHOOSE_X, y + CHOOSE_Y, CHOOSE_W, 14,
 			Component.translatable("superawesomecraft.builder.choose"), this.canChoose(), false, mouseX, mouseY);
 	}
 
@@ -183,7 +186,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 		graphics.text(this.font, entry.name(), paneX, lineY, VillageUi.TEXT, false);
 		Component size = Component.translatable("superawesomecraft.builder.size", entry.sizeX(), entry.sizeZ(), entry.sizeY(), entry.blocks());
 		graphics.text(this.font, size, paneX + PANE_W - this.font.width(size), lineY, VillageUi.SUBTLE, false);
-		BuilderUi.materials(graphics, this.font, entry.materials(), paneX, lineY + 11, y + CHOOSE_Y - 4, mouseX, mouseY);
+		BuilderUi.materials(graphics, this.font, entry.materials(), paneX, lineY + 11, y + this.inventoryLabelY - 2, mouseX, mouseY);
 	}
 
 	// Input
@@ -212,7 +215,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 					return true;
 				}
 			}
-			if (this.canChoose() && VillageUi.hovering(mx, my, x + CHOOSE_X, y + CHOOSE_Y, WIDTH - 8 - CHOOSE_X, 14)) {
+			if (this.canChoose() && VillageUi.hovering(mx, my, x + CHOOSE_X, y + CHOOSE_Y, CHOOSE_W, 14)) {
 				ClientPlayNetworking.send(new Action(BuilderScreenSync.BENCH, Action.CHOOSE, this.selected));
 				return true;
 			}
