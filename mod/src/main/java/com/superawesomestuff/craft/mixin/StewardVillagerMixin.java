@@ -17,5 +17,6 @@ public abstract class StewardVillagerMixin {
 		Stewards.tick(level, (Villager) (Object) this);
 		VillageTrades.tick(level, (Villager) (Object) this);
 		com.superawesomestuff.craft.village.build.Builders.tick(level, (Villager) (Object) this);
+		com.superawesomestuff.craft.village.Talking.tick(level, (Villager) (Object) this);
 	}
 }

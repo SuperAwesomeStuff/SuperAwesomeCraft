@@ -79,6 +79,11 @@ public class CrowdingAndCharterTests {
 		// It's live: it doesn't wait for a night, and doesn't care who is awake.
 		helper.assertValueEqual(Crowding.surchargeOf(me), Crowding.max(), "read straight from the beds, awake or not");
 
+		// A crowded Villager shakes his head (vanilla's "no") when someone goes to trade; one who isn't stays calm.
+		ServerPlayer trader = helper.makeMockServerPlayerInLevel();
+		Crowding.complain(level, me, trader);
+		helper.assertValueEqual(me.getUnhappyCounter(), 40, "a crowded Villager shakes his head");
+
 		// It shows on real trades: a single item costs more Emeralds; a stack gives fewer items.
 		Villager smith = helper.spawn(EntityTypes.VILLAGER, new BlockPos(7, 1, 3));
 		smith.setNoAi(true);
@@ -156,5 +161,28 @@ public class CrowdingAndCharterTests {
 		trader.discard();
 		villagers.forEach(Villager::discard);
 		helper.succeed();
+	}
+
+	/** A Villager with no trades (a Steward or Builder) stays with the player whose screen is open, as a trader does. */
+	@GameTest
+	public void aVillagerStaysWithThePlayerWhoseScreenIsOpen(GameTestHelper helper) {
+		Villager villager = helper.spawn(EntityTypes.VILLAGER, new BlockPos(2, 1, 2));
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Vec3 near = helper.absoluteVec(new Vec3(5, 1, 2));
+		player.setPos(near.x, near.y, near.z);
+		com.superawesomestuff.craft.village.Talking.start(villager, player);
+		helper.startSequence()
+			.thenIdle(10)
+			.thenExecute(() -> {
+				helper.assertTrue(villager.getTradingPlayer() == player, "still with the player after vanilla's no-trades check");
+				helper.assertTrue(villager.getBrain().getMemory(MemoryModuleType.LOOK_TARGET).isPresent(), "looking at them, as vanilla traders do");
+				player.setPos(near.x + 30, near.y, near.z);
+			})
+			.thenIdle(2)
+			.thenExecute(() -> {
+				helper.assertTrue(villager.getTradingPlayer() == null, "lets go once the player walks off");
+				helper.assertTrue(com.superawesomestuff.craft.village.Talking.with(villager) == null, "and the conversation is over");
+			})
+			.thenSucceed();
 	}
 }

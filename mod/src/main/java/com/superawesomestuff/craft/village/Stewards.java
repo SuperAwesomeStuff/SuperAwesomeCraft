@@ -143,7 +143,7 @@ public final class Stewards {
 		}
 		Component message = Component.translatable("superawesomecraft.village.bell_refused", mark.name(), covering.name);
 		for (ServerPlayer player : level.getPlayers(p -> p.blockPosition().closerThan(bell, 16))) {
-			player.sendOverlayMessage(message);
+			player.sendSystemMessage(message);
 		}
 	}
 }

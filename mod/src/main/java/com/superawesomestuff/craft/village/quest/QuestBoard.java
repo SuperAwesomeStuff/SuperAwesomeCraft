@@ -406,7 +406,13 @@ public final class QuestBoard {
 			village.questStanding.merge(id, earned, Integer::sum);
 			Standing.checkBand(level.getServer(), village, id, before);
 		}
-		player.sendOverlayMessage(Component.translatable("superawesomecraft.quest.progress", village.name, title(template, quest), quest.progress, quest.amount));
+		// Progress goes to chat: every hand-in, but kills, breeding and visits only each quarter of the way, so chat
+		// isn't flooded. Finishing has its own message.
+		int before = quest.progress - accepted;
+		boolean quarter = before * 4 / quest.amount != quest.progress * 4 / quest.amount;
+		if (quest.progress < quest.amount && (template.kind() == QuestTemplate.Kind.HAND_IN || quarter)) {
+			player.sendSystemMessage(Component.translatable("superawesomecraft.quest.progress", village.name, title(template, quest), quest.progress, quest.amount));
+		}
 
 		JsonObject data = new JsonObject();
 		data.addProperty("village", village.id.toString());

@@ -50,10 +50,9 @@ public final class VillageTrades {
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (entity instanceof Villager villager && level instanceof ServerLevel serverLevel && !Stewards.isSteward(villager)) {
 				sync(serverLevel, villager);
-				int crowding = Crowding.surchargeOf(villager);
-				if (crowding > 0 && trades(villager) && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-					serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
-						Crowding.bed(villager).isEmpty() ? "superawesomecraft.crowding.trade_no_bed" : "superawesomecraft.crowding.trade", crowding));
+				if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && trades(villager) && !villager.isBaby()
+					&& player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+					Crowding.complain(serverLevel, villager, serverPlayer);
 				}
 			}
 			return InteractionResult.PASS;

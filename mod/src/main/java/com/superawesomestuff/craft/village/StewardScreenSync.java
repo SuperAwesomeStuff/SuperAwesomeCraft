@@ -145,6 +145,8 @@ public final class StewardScreenSync {
 		/** Swap a quest for a new one, for {@link QuestBoard#REROLL_FEE} Emeralds. */
 		public static final int REROLL = 2;
 		public static final int START_LEVEL_UP = 3;
+		/** The screen was closed: the Steward can go about his day. */
+		public static final int CLOSE = 4;
 		public static final Type<Action> TYPE = new Type<>(SuperAwesomeCraft.id("steward_action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, Action::steward,
@@ -176,6 +178,7 @@ public final class StewardScreenSync {
 		}
 		Payload payload = build(level, steward, player);
 		if (ServerPlayNetworking.canSend(player, Payload.TYPE)) {
+			Talking.start(steward, player);
 			ServerPlayNetworking.send(player, payload);
 		} else {
 			player.sendSystemMessage(Component.literal(payload.name));
@@ -185,6 +188,12 @@ public final class StewardScreenSync {
 	private static void handle(ServerPlayer player, Action action) {
 		ServerLevel level = player.level();
 		Entity entity = level.getEntity(action.steward);
+		if (action.action == Action.CLOSE) {
+			if (entity instanceof Villager villager) {
+				Talking.stop(villager, player);
+			}
+			return;
+		}
 		if (!(entity instanceof Villager steward) || !Stewards.isSteward(steward) || !steward.isAlive()
 			|| steward.distanceToSqr(player) > 10 * 10) {
 			return;
@@ -196,7 +205,7 @@ public final class StewardScreenSync {
 		if (action.action == Action.START_LEVEL_UP) {
 			LevelUps.Start result = LevelUps.start(level, village, player);
 			if (result != LevelUps.Start.STARTED) {
-				player.sendOverlayMessage(Component.translatable("superawesomecraft.village.level_up_" + result.name().toLowerCase()));
+				player.sendSystemMessage(Component.translatable("superawesomecraft.village.level_up_" + result.name().toLowerCase()));
 			}
 			open(player, level, steward);
 			return;
@@ -208,7 +217,7 @@ public final class StewardScreenSync {
 			} else if (action.action == Action.REROLL) {
 				QuestBoard.Reroll result = QuestBoard.reroll(level, village, quest, player);
 				if (result != QuestBoard.Reroll.REROLLED) {
-					player.sendOverlayMessage(Component.translatable("superawesomecraft.quest.reroll_" + result.name().toLowerCase(), QuestBoard.rerollFee()));
+					player.sendSystemMessage(Component.translatable("superawesomecraft.quest.reroll_" + result.name().toLowerCase(), QuestBoard.rerollFee()));
 				}
 			}
 		}

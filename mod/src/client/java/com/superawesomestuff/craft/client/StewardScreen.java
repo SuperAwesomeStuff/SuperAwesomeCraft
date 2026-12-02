@@ -372,6 +372,30 @@ public class StewardScreen extends Screen {
 		ClientPlayNetworking.send(new StewardScreenSync.Action(this.info.steward(), action, quest));
 	}
 
+	/** Whether the villager this screen belongs to has been seen in the world since it opened. */
+	private boolean seenVillager;
+
+	@Override
+	public void onClose() {
+		ClientPlayNetworking.send(new StewardScreenSync.Action(this.info.steward(), StewardScreenSync.Action.CLOSE, 0));
+		super.onClose();
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		// Like vanilla's trade screen, close once the Steward is gone or out of reach.
+		// (Only once he's been seen, so a screen opened without him, as the tests do, stays open.)
+		var entity = this.minecraft.level == null ? null : this.minecraft.level.getEntity(this.info.steward());
+		if (entity != null) {
+			this.seenVillager = true;
+		}
+		if (this.seenVillager && (entity == null || !entity.isAlive() || this.minecraft.player == null
+			|| this.minecraft.player.distanceToSqr(entity) > com.superawesomestuff.craft.village.Talking.RANGE * com.superawesomestuff.craft.village.Talking.RANGE)) {
+			this.onClose();
+		}
+	}
+
 	@Override
 	public void removed() {
 		lastOnQuests = this.onQuests;

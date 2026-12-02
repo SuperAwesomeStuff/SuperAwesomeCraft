@@ -96,6 +96,23 @@ public final class Crowding {
 		return villager.level() instanceof ServerLevel level ? surcharge(level, villager) : 0;
 	}
 
+	/**
+	 * A crowded Villager complains when someone goes to trade with him: he shakes his head with vanilla's "no" sound and
+	 * angry particles, and the player gets a line in chat saying why his prices are up. Nothing if he isn't crowded.
+	 */
+	public static void complain(ServerLevel level, Villager villager, net.minecraft.server.level.ServerPlayer player) {
+		int surcharge = surcharge(level, villager);
+		if (surcharge <= 0) {
+			return;
+		}
+		villager.setUnhappyCounter(40);
+		level.playSound(null, villager.getX(), villager.getY(), villager.getZ(), net.minecraft.sounds.SoundEvents.VILLAGER_NO,
+			villager.getSoundSource(), 1.0F, 1.0F);
+		level.sendParticles(ParticleTypes.ANGRY_VILLAGER, villager.getX(), villager.getEyeY() + 0.4, villager.getZ(), 4, 0.35, 0.2, 0.35, 0);
+		player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+			bed(villager).isEmpty() ? "superawesomecraft.crowding.trade_no_bed" : "superawesomecraft.crowding.trade", surcharge));
+	}
+
 	/** Crowded Villagers grumble now and then, so it's visible. */
 	private static void grumble(ServerLevel level) {
 		for (Villager villager : level.getEntities(EntityTypeTest.forClass(Villager.class), v -> v.isAlive() && VillageTrades.trades(v))) {
