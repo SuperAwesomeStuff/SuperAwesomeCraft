@@ -562,4 +562,57 @@ public class BuilderTests {
 		villager.discard();
 		helper.succeed();
 	}
+
+	/** He builds bottom up, and anything the chest lacks is skipped until it turns up, rather than stopping him. */
+	@GameTest(maxTicks = 200)
+	public void builderSkipsWhatsMissingAndBuildsBottomUp(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), SMALL_HOUSE);
+		int lastY = Integer.MIN_VALUE;
+		for (BuildingCatalogue.Step step : house.steps()) {
+			helper.assertTrue(step.pos().getY() >= lastY, "the plan goes bottom up, a layer at a time");
+			lastY = step.pos().getY();
+		}
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Container chest = chest(helper, new BlockPos(1, 1, 0));
+		Builders.planAt(villager, house, helper.absolutePos(new BlockPos(2, 1, 2)), Rotation.CLOCKWISE_90, null);
+		Builders.Job job = villager.getAttached(Builders.JOB);
+		clear(level, Builders.box(house, job));
+		helper.assertValueEqual(Builders.start(level, villager, null), Builders.Start.STARTED, "started");
+
+		// Everything but one material: he places all the rest, then waits for it.
+		Item held = house.materials().keySet().iterator().next();
+		java.util.Map<Item, Integer> most = new java.util.LinkedHashMap<>(house.materials());
+		int heldBack = most.remove(held);
+		fill(helper, chest, most);
+		Builders.Result result = Builders.Result.PLACED;
+		for (int tries = 0; result == Builders.Result.PLACED && tries < house.blocks() + 5; tries++) {
+			result = Builders.step(level, villager);
+		}
+		helper.assertValueEqual(result, Builders.Result.MISSING, "with only that left, he waits for it");
+		int placed = 0;
+		int missing = 0;
+		for (BuildingCatalogue.Step step : house.steps()) {
+			boolean there = level.getBlockState(house.place(step, job.origin(), job.rotation())).equals(step.state().rotate(job.rotation()));
+			boolean needsHeld = step.costs().stream().anyMatch(cost -> cost.is(held));
+			if (needsHeld) {
+				missing += there ? 0 : 1;
+			} else if (there || !step.costs().isEmpty()) {
+				placed += there ? 1 : 0;
+				helper.assertTrue(there, "everything not needing " + held + " is built: " + step.state());
+			}
+		}
+		helper.assertTrue(missing > 0, "the blocks needing it wait");
+
+		// It turns up: he finishes.
+		fill(helper, chest, java.util.Map.of(held, heldBack));
+		result = Builders.Result.PLACED;
+		for (int tries = 0; result == Builders.Result.PLACED && tries < house.blocks() + 5; tries++) {
+			result = Builders.step(level, villager);
+		}
+		helper.assertValueEqual(result, Builders.Result.DONE, "and he finishes");
+		clear(level, Builders.box(house, job));
+		villager.discard();
+		helper.succeed();
+	}
 }

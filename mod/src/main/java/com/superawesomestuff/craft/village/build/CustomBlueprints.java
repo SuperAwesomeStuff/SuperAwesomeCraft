@@ -132,9 +132,9 @@ public final class CustomBlueprints extends SavedData {
 				steps.add(step);
 			}
 		}
-		// The same order as the catalogue: bottom up, solid blocks before what hangs on them.
-		steps.sort(Comparator.comparing((BuildingCatalogue.Step step) -> !step.state().isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO))
-			.thenComparingInt(step -> step.pos().getY())
+		// Bottom up, a layer at a time: each layer's solid blocks first, then what hangs on them (torches, doors, ladders).
+		steps.sort(Comparator.comparingInt((BuildingCatalogue.Step step) -> step.pos().getY())
+			.thenComparing(step -> !step.state().isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO))
 			.thenComparingInt(step -> step.pos().getZ())
 			.thenComparingInt(step -> step.pos().getX()));
 		Map<Item, Integer> materials = new LinkedHashMap<>();

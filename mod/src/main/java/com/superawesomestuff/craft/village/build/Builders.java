@@ -676,45 +676,78 @@ public final class Builders {
 			finish(level, builder, building, job);
 			return Result.DONE;
 		}
-		BuildingCatalogue.Step step = steps.get(next);
-		BlockPos pos = building.place(step, job.origin(), job.rotation());
-		BlockState target = step.state().rotate(job.rotation());
-		if (!level.isLoaded(pos)) {
-			return Result.IN_THE_WAY;
-		}
-		if (!canBuildInto(level.getBlockState(pos), target)) {
-			return Result.IN_THE_WAY;
-		}
-		if (!target.getCollisionShape(level, pos).isEmpty()
-			&& !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), LivingEntity::isAlive).isEmpty()) {
-			return Result.SOMEONE_IN_THE_WAY;
-		}
 		Optional<BlockPos> bench = benchOf(builder);
 		if (bench.isEmpty()) {
 			return Result.NO_BENCH;
 		}
-		if (!step.costs().isEmpty()) {
-			List<Container> chests = chests(level, bench.get());
-			if (chests.isEmpty()) {
-				return Result.NO_CHEST;
+		List<Container> chests = chests(level, bench.get());
+		// The next block he can place: anything whose items are missing, or whose spot is blocked, is skipped for now
+		// and comes round again once he's placed the rest.
+		Result waiting = null;
+		for (int i = next; i < steps.size(); i++) {
+			BuildingCatalogue.Step step = steps.get(i);
+			BlockPos pos = building.place(step, job.origin(), job.rotation());
+			BlockState target = step.state().rotate(job.rotation());
+			if (!level.isLoaded(pos)) {
+				waiting = waiting == null ? Result.IN_THE_WAY : waiting;
+				continue;
 			}
-			if (!take(chests, step.costs())) {
-				return Result.MISSING;
+			BlockState current = level.getBlockState(pos);
+			if (current.equals(target)) {
+				continue;
 			}
+			if (!canBuildInto(current, target)) {
+				waiting = waiting == null ? Result.IN_THE_WAY : waiting;
+				continue;
+			}
+			if (!target.getCollisionShape(level, pos).isEmpty()
+				&& !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), LivingEntity::isAlive).isEmpty()) {
+				waiting = waiting == null ? Result.SOMEONE_IN_THE_WAY : waiting;
+				continue;
+			}
+			if (step.costs().isEmpty() && !partnerPlaced(level, pos, target)) {
+				// A door's top half or a bed's head waits for the half that carries the cost.
+				continue;
+			}
+			if (!step.costs().isEmpty()) {
+				if (chests.isEmpty()) {
+					return Result.NO_CHEST;
+				}
+				if (!take(chests, step.costs())) {
+					waiting = Result.MISSING;
+					continue;
+				}
+			}
+			// Placed as the template has it, without updating neighbours, so torches and doors stay put while the walls
+			// they hang on go up around them.
+			level.setBlock(pos, target, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			SoundType sound = target.getSoundType();
+			level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+			level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.0);
+			builder.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+			if (i == next) {
+				builder.setAttached(JOB, job.withNext(next + 1));
+			}
+			if (i == next && next + 1 >= steps.size()) {
+				finish(level, builder, building, job);
+				return Result.DONE;
+			}
+			return Result.PLACED;
 		}
-		// Placed as the template has it, without updating neighbours, so torches and doors stay put while the walls
-		// they hang on go up around them.
-		level.setBlock(pos, target, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-		SoundType sound = target.getSoundType();
-		level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
-		level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.0);
-		builder.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-		builder.setAttached(JOB, job.withNext(next + 1));
-		if (next + 1 >= steps.size()) {
-			finish(level, builder, building, job);
-			return Result.DONE;
+		return waiting == null ? Result.IN_THE_WAY : waiting;
+	}
+
+	/** For the free half of a pair (a door's or tall plant's top, a bed's head): whether the other half is already there. */
+	private static boolean partnerPlaced(ServerLevel level, BlockPos pos, BlockState target) {
+		if (target.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+			return level.getBlockState(pos.below()).is(target.getBlock());
 		}
-		return Result.PLACED;
+		if (target.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.BED_PART)
+			&& target.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)) {
+			Direction facing = target.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+			return level.getBlockState(pos.relative(facing.getOpposite())).is(target.getBlock());
+		}
+		return true;
 	}
 
 	private static void finish(ServerLevel level, Villager builder, BuildingCatalogue.Building building, Job job) {

@@ -173,9 +173,9 @@ public final class BuildingCatalogue {
 				steps.add(step);
 			}
 		}
-		// Bottom up, solid blocks before the things that hang on them (torches, doors, ladders), row by row.
-		steps.sort(Comparator.comparing((Step step) -> !isSolid(step.state()))
-			.thenComparingInt(step -> step.pos().getY())
+		// Bottom up, a layer at a time: each layer's solid blocks first, then what hangs on them (torches, doors, ladders).
+		steps.sort(Comparator.comparingInt((Step step) -> step.pos().getY())
+			.thenComparing(step -> !isSolid(step.state()))
 			.thenComparingInt(step -> step.pos().getZ())
 			.thenComparingInt(step -> step.pos().getX()));
 		Map<Item, Integer> materials = new LinkedHashMap<>();
