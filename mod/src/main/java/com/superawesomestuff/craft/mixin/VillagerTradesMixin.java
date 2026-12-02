@@ -52,6 +52,9 @@ public abstract class VillagerTradesMixin {
 			Village village = VillageMembers.cachedVillageOf(level, villager);
 			if (village != null && Market.isBuy(offer)) {
 				Market.recordSale(level.getServer(), village, offer, villager.getTradingPlayer());
+				if (villager.getTradingPlayer() instanceof net.minecraft.server.level.ServerPlayer trader) {
+					com.superawesomestuff.craft.village.trade.MarketSync.send(trader, village);
+				}
 				VillageTrades.updatePrices(villager, villager.getTradingPlayer());
 			}
 		}

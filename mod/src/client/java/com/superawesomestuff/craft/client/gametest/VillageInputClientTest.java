@@ -133,6 +133,11 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		return steward == null ? null : VillageMembers.villageOf(player.level(), steward);
 	}
 
+	/** The Flint quest's id on the open Steward screen. */
+	private static int villageOfClient(Minecraft client) {
+		return stewardScreen(client).info().quests().getFirst().id();
+	}
+
 	private static StewardScreen stewardScreen(Minecraft client) {
 		return client.gui.screen() instanceof StewardScreen screen ? screen : null;
 	}
@@ -164,32 +169,27 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		openSteward(context, server);
 		context.takeScreenshot(where + "-steward-opened");
 
-		// Every tab.
-		String[] tabs = {"village", "quests", "market", "you"};
-		for (int i : new int[] {1, 2, 3, 0, 2, 1}) {
-			final int index = i;
-			click(context, context.computeOnClient(client -> stewardScreen(client).tabCenter(index)));
-			String showing = context.computeOnClient(client -> stewardScreen(client) == null ? "closed" : stewardScreen(client).tab());
-			check(showing.equals(tabs[i]), where, "clicking the " + tabs[i] + " tab should show it, but the screen shows " + showing);
-			context.takeScreenshot(where + "-steward-tab-" + tabs[i]);
-		}
-
-		// Hand in.
-		click(context, context.computeOnClient(client -> stewardScreen(client).handInCenter(0)));
+		// Hand in, as a trade: pick the Flint quest (offer 1, after the level-up), then take the Emeralds.
+		int flint = context.computeOnClient(client -> stewardScreen(client).indexOf(villageOfClient(client)));
+		check(flint == 1, where, "the Flint quest should be the offer after the level-up, but it's at " + flint);
+		click(context, context.computeOnClient(client -> stewardScreen(client).offerCenter(1)));
+		context.takeScreenshot(where + "-steward-quest-picked");
+		click(context, context.computeOnClient(client -> stewardScreen(client).outputCenter()));
 		waitOnServer(server, player -> villageOf(player).quests.getFirst().progress == 16);
-		check(onServer(server, player -> player.getInventory().countItem(Items.FLINT)) == 0, where, "Hand in should take the player's Flint");
+		check(onServer(server, player -> player.getInventory().countItem(Items.FLINT)) == 0, where, "taking the Emeralds should hand in the Flint");
 		context.waitFor(client -> stewardScreen(client) != null && stewardScreen(client).info().quests().getFirst().progress() == 16, 40);
-		check(context.computeOnClient(client -> stewardScreen(client).tab()).equals("quests"), where, "the Quests tab should stay open after handing in");
 		context.takeScreenshot(where + "-steward-handed-in");
 
-		// Reroll takes two clicks and the fee.
+		// Reroll takes two shift-clicks and the fee.
 		onServer(server, player -> player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.rerollFee())));
 		int emeraldsBefore = onServer(server, player -> player.getInventory().countItem(Items.EMERALD));
-		click(context, context.computeOnClient(client -> stewardScreen(client).rerollCenter(0)));
+		context.getInput().holdShift();
+		click(context, context.computeOnClient(client -> stewardScreen(client).offerCenter(1)));
 		context.waitTicks(5);
 		check(onServer(server, player -> villageOf(player).quests.getFirst().template.equals("flint")), where,
-			"one click on Reroll should only ask to confirm");
-		click(context, context.computeOnClient(client -> stewardScreen(client).rerollCenter(0)));
+			"one shift-click should only ask to confirm");
+		click(context, context.computeOnClient(client -> stewardScreen(client).offerCenter(1)));
+		context.getInput().releaseShift();
 		waitOnServer(server, player -> !villageOf(player).quests.getFirst().template.equals("flint"));
 		check(onServer(server, player -> player.getInventory().countItem(Items.EMERALD)) == emeraldsBefore - QuestBoard.rerollFee(), where,
 			"Reroll should take the fee");
@@ -222,10 +222,10 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5);
 		openSteward(context, server);
-		click(context, context.computeOnClient(client -> stewardScreen(client).tabCenter(0)));
 		check(context.computeOnClient(client -> stewardScreen(client).info().ready()), where, "the Village should be ready to level up");
+		click(context, context.computeOnClient(client -> stewardScreen(client).offerCenter(0)));
 		context.takeScreenshot(where + "-steward-ready");
-		click(context, context.computeOnClient(client -> stewardScreen(client).levelUpCenter()));
+		click(context, context.computeOnClient(client -> stewardScreen(client).outputCenter()));
 		waitOnServer(server, player -> villageOf(player).raidId > 0);
 		context.waitTicks(3);
 		context.takeScreenshot(where + "-steward-raid-started");
@@ -233,6 +233,33 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		server.runCommand("raid stop");
 		server.runCommand("kill @e[type=!player,type=!villager]");
 		context.waitTicks(5);
+
+		// A Farmer in the Village: his trade screen shows how much Wheat the Village still wants today.
+		onServer(server, player -> {
+			Villager farmer = EntityTypes.VILLAGER.create(player.level(), EntitySpawnReason.COMMAND);
+			farmer.setNoAi(true);
+			farmer.setPos(player.getX() + 2.5, player.getY(), player.getZ());
+			farmer.setVillagerData(farmer.getVillagerData().withProfession(player.level().registryAccess(), VillagerProfession.FARMER));
+			// A job site by the bell makes him one of the Village's Villagers.
+			BlockPos bell = villageOf(player).bellPos();
+			farmer.getBrain().setMemory(MemoryModuleType.JOB_SITE, GlobalPos.of(player.level().dimension(), bell.offset(2, 0, 2)));
+			player.level().addFreshEntity(farmer);
+			// The Village has already bought 40 of its 64 Wheat today.
+			villageOf(player).market = new com.superawesomestuff.craft.village.trade.Market.Sales(
+				com.superawesomestuff.craft.village.trade.Market.today(), new HashMap<>(java.util.Map.of("minecraft:wheat", 40)));
+			return null;
+		});
+		context.waitTicks(5);
+		rightClick(context, onServer(server, player -> player.position().add(2.5, 1.6, 0)));
+		context.waitForScreen(net.minecraft.client.gui.screens.inventory.MerchantScreen.class);
+		context.waitTicks(5);
+		check(context.computeOnClient(client -> com.superawesomestuff.craft.client.ClientMarket.rows().stream()
+			.anyMatch(row -> row.item().is(Items.WHEAT) && row.sold() == 40 && row.demand() == 64)), where,
+			"the Farmer's trade screen should know the Village has bought 40 of its 64 Wheat today");
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.waitTicks(20);
+		context.takeScreenshot(where + "-trade-demand");
+		context.setScreen(() -> null);
 	}
 
 	// The Builder

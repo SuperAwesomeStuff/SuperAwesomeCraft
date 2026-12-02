@@ -1,132 +1,153 @@
 package com.superawesomestuff.craft.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.superawesomestuff.craft.village.StewardScreenSync;
 import com.superawesomestuff.craft.village.StewardScreenSync.QuestView;
+import com.superawesomestuff.craft.village.Talking;
 import java.util.ArrayList;
 import java.util.List;
-import com.mojang.blaze3d.platform.InputConstants;
+import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.raid.Raid;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jspecify.annotations.Nullable;
 
 /**
- * The Steward's screen (docs/season-1/villages/README.md#the-steward). The Village tab shows the level and what the next
- * one needs; the Quests tab shows the board, with Hand in and Drop buttons.
+ * The Steward's screen (docs/season-1/villages/README.md#the-steward), laid out as vanilla's villager trade screen:
+ * the Steward's "trades" are the Village's quests. A hand-in quest is a trade (the items it still needs for its
+ * Emeralds): pick it and the items you have go in the input slot, and taking the Emeralds from the output hands them
+ * in. Kills, breeding and visits show their progress instead of an arrow. The first offer starts the level-up (a red
+ * X until the Village is ready), and the bar under the title, where a vanilla villager shows his level progress, shows
+ * the Village's progress toward its next level. Shift-click a quest twice to reroll it. Tooltips carry the details:
+ * the bar the checklist, the title your standing, the Quests label the board's timer.
  */
 public class StewardScreen extends Screen {
-	private static final int WIDTH = 300;
-	private static final int HEIGHT = 222;
-	private static final int TEXT = VillageUi.TEXT;
-	private static final int SUBTLE = VillageUi.SUBTLE;
-	private static final int DONE = VillageUi.GOOD;
-	private static final int TODO = VillageUi.BAD;
-	private static final int GOLD = VillageUi.GOLD;
-	private static final int LINE = 11;
-	private static final int ROW_H = 28;
-	private static final int LIST_Y = 46;
-	private static final int VISIBLE_ROWS = 6;
-	private static final int BUTTON_W = 50;
-	private static final int LEVEL_UP_W = 140;
-	/** How wide a quest's title can be before it's cut short (every built-in title fits; a test checks). */
-	public static final int TITLE_W = WIDTH - 50 - 2 * BUTTON_W;
-	private static final int TAB_W = 44;
-	/** Tabs sit on the left: toasts (advancements, chat notices) cover the top right of the window. */
-	private static final int[] TAB_X = {8, 54, 100, 146};
+	private static final Identifier VILLAGER_LOCATION = Identifier.withDefaultNamespace("textures/gui/container/villager.png");
+	private static final Identifier OUT_OF_STOCK = Identifier.withDefaultNamespace("container/villager/out_of_stock");
+	private static final Identifier BAR_BACKGROUND = Identifier.withDefaultNamespace("container/villager/experience_bar_background");
+	private static final Identifier BAR_CURRENT = Identifier.withDefaultNamespace("container/villager/experience_bar_current");
+	private static final Identifier SCROLLER = Identifier.withDefaultNamespace("container/villager/scroller");
+	private static final Identifier SCROLLER_DISABLED = Identifier.withDefaultNamespace("container/villager/scroller_disabled");
+	private static final Identifier ARROW = Identifier.withDefaultNamespace("container/villager/trade_arrow");
+	private static final Identifier ARROW_OUT = Identifier.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
+	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+	private static final Identifier BUTTON_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/button_highlighted");
+	private static final int IMAGE_W = 276;
+	private static final int IMAGE_H = 166;
+	private static final int LABEL = 0xFF404040;
+	private static final int OFFERS = 7;
+	private static final int OFFER_X = 5;
+	private static final int OFFER_Y = 18;
+	private static final int OFFER_W = 88;
+	private static final int OFFER_H = 20;
+	private static final int INPUT_X = 136;
+	private static final int OUTPUT_X = 220;
+	private static final int SLOT_Y = 37;
+	private static final int BAR_X = 136;
+	private static final int BAR_Y = 16;
+	private static final int BAR_W = 102;
+	/** {@link #selected} for the level-up offer. */
+	private static final int LEVEL_UP = -2;
+	/** Band names by {@code Standing.Band} order; their thresholds and discounts come from the server. */
+	private static final String[] BANDS = {"newcomer", "friend", "trusted", "hero", "champion", "legend"};
 
-	/** Remembered between openings, so pressing a button (which reopens the screen with fresh data) keeps your place. */
+	/** Remembered between openings: each button reopens the screen with fresh data, and you keep your place. */
 	private static int lastSteward = -1;
-	private static boolean lastOnQuests = false;
-	private static boolean lastOnYou = false;
-	private static boolean lastOnMarket = false;
 	private static int lastScroll = 0;
+	private static int lastSelected = -1;
 
 	private final StewardScreenSync.Payload info;
-	private boolean onQuests;
-	private boolean onYou;
-	private boolean onMarket;
+	/** The offers in order: the level-up (a null entry) when there's a next level, then the quests. */
+	private final List<@Nullable QuestView> offers = new ArrayList<>();
 	private int scroll;
-	/** The quest whose Drop button was clicked once; a second click drops it. */
+	/** The selected quest's id, {@link #LEVEL_UP}, or -1 for nothing. */
+	private int selected = -1;
+	/** The quest shift-clicked once; a second shift-click rerolls it. */
 	private int confirmReroll = -1;
+	/** Whether the villager this screen belongs to has been seen in the world since it opened. */
+	private boolean seenVillager;
 
 	public StewardScreen(StewardScreenSync.Payload info) {
 		super(Component.translatable("superawesomecraft.steward.title"));
 		this.info = info;
+		if (info.needVillagers() > 0) {
+			this.offers.add(null);
+		}
+		this.offers.addAll(info.quests());
 		if (info.steward() == lastSteward) {
-			this.onQuests = lastOnQuests;
-			this.onYou = lastOnYou;
-			this.onMarket = lastOnMarket;
 			this.scroll = lastScroll;
+			this.selected = lastSelected;
 		}
 		lastSteward = info.steward();
-	}
-
-	/** Which tab is showing: "village", "quests", "market" or "you". For tests. */
-	public String tab() {
-		return this.onQuests ? "quests" : this.onMarket ? "market" : this.onYou ? "you" : "village";
+		this.scroll = Math.max(0, Math.min(this.scroll, this.offers.size() - OFFERS));
 	}
 
 	public StewardScreenSync.Payload info() {
 		return this.info;
 	}
 
-	/** The middle of the Hand in button on visible quest row {@code row}, in screen coordinates. For tests. */
-	public int[] handInCenter(int row) {
-		return new int[] {this.left() + WIDTH - 12 - 2 * BUTTON_W - 4 + BUTTON_W / 2, this.top() + LIST_Y + row * ROW_H + 6 + 7};
-	}
-
-	/** The middle of the Reroll button on visible quest row {@code row}. For tests. */
-	public int[] rerollCenter(int row) {
-		return new int[] {this.left() + WIDTH - 12 - BUTTON_W + BUTTON_W / 2, this.top() + LIST_Y + row * ROW_H + 6 + 7};
-	}
-
-	/** The middle of the Start the level-up button. For tests. */
-	public int[] levelUpCenter() {
-		return new int[] {this.left() + WIDTH / 2, this.top() + HEIGHT - 28 + 7};
-	}
-
-	/** Where tab {@code i}'s button is, in screen coordinates. For tests. */
-	public int[] tabCenter(int i) {
-		return new int[] {this.left() + TAB_X[i] + TAB_W / 2, this.top() + 7 + 7};
-	}
-
 	private int left() {
-		return (this.width - WIDTH) / 2;
+		return (this.width - IMAGE_W) / 2;
 	}
 
 	private int top() {
-		return (this.height - HEIGHT) / 2;
+		return (this.height - IMAGE_H) / 2;
 	}
 
-	private record Line(Component text, int color) {
+	// For tests: where to click, in screen coordinates.
+
+	/** The middle of offer {@code index} (0 is the level-up when there is one), scrolled into view. */
+	public int[] offerCenter(int index) {
+		this.scroll = Math.max(0, Math.min(index, this.offers.size() - OFFERS));
+		return new int[] {this.left() + OFFER_X + OFFER_W / 2, this.top() + OFFER_Y + (index - this.scroll) * OFFER_H + OFFER_H / 2};
 	}
 
-	private List<Line> villageLines() {
-		List<Line> lines = new ArrayList<>();
-		StewardScreenSync.Payload p = this.info;
-		lines.add(new Line(Component.translatable("superawesomecraft.steward.level", p.level(), 5), TEXT));
-		lines.add(new Line(Component.translatable("superawesomecraft.steward.members", p.members()), TEXT));
-		lines.add(new Line(Component.empty(), TEXT));
-		if (p.needVillagers() == 0) {
-			lines.add(new Line(Component.translatable("superawesomecraft.steward.max_level"), TEXT));
-			return lines;
+	/** The middle of the output slot, where you take the Emeralds (or the bell) from. */
+	public int[] outputCenter() {
+		return new int[] {this.left() + OUTPUT_X + 8, this.top() + SLOT_Y + 8};
+	}
+
+	/** Which offer index quest {@code id} is at, for tests. */
+	public int indexOf(int questId) {
+		for (int i = 0; i < this.offers.size(); i++) {
+			QuestView quest = this.offers.get(i);
+			if (quest != null && quest.id() == questId) {
+				return i;
+			}
 		}
-		lines.add(new Line(Component.translatable("superawesomecraft.steward.next", p.level() + 1), TEXT));
-		lines.add(progress("superawesomecraft.steward.need_villagers", p.withBedAndJob(), p.needVillagers()));
-		lines.add(progress("superawesomecraft.steward.need_quests", p.questsAtLevel(), p.needQuests()));
-		if (p.needDimensionQuests() > 0) {
-			lines.add(progress("superawesomecraft.steward.need_dimension_quests." + p.dimension(), p.dimensionQuestsAtLevel(), p.needDimensionQuests()));
-		}
-		int waves = p.maxWaves();
-		lines.add(new Line(waves > 0
-			? Component.translatable("superawesomecraft.steward.raid_short", roman(p.raidOmen()), waves)
-			: Component.translatable("superawesomecraft.steward.raid", roman(p.raidOmen())), TEXT));
-		return lines;
+		return -1;
 	}
 
-	private static Line progress(String key, int have, int need) {
-		return new Line(Component.translatable(key, Math.min(have, need), need), have >= need ? DONE : TODO);
+	private @Nullable QuestView selectedQuest() {
+		for (QuestView quest : this.info.quests()) {
+			if (quest.id() == this.selected) {
+				return quest;
+			}
+		}
+		return null;
+	}
+
+	private boolean canLevelUp() {
+		return this.info.ready() && !this.info.raidActive();
+	}
+
+	/** How many of {@code quest}'s items would go in now: what you have, up to what it needs, if it can take more. */
+	private int giving(QuestView quest) {
+		boolean full = this.info.inProgress() >= this.info.maxInProgress();
+		if (!quest.handIn() || (!quest.started() && full)) {
+			return 0;
+		}
+		return Math.max(0, Math.min(quest.available(), quest.amount() - quest.progress()));
 	}
 
 	private static String roman(int n) {
@@ -141,166 +162,280 @@ public class StewardScreen extends Screen {
 	}
 
 	private static String time(long seconds) {
-		long minutes = (seconds + 59) / 60;
-		return minutes >= 60 ? (minutes / 60) + "h " + (minutes % 60) + "m" : minutes + "m";
+		return ClientMarket.time(seconds);
+	}
+
+	private Component titleLine() {
+		return this.info.level() == 0 ? this.title
+			: Component.translatable("superawesomecraft.steward.title_level", this.info.name(), this.info.level());
+	}
+
+	// Tooltips
+
+	private List<Component> checklist() {
+		StewardScreenSync.Payload p = this.info;
+		List<Component> lines = new ArrayList<>();
+		if (p.needVillagers() == 0) {
+			lines.add(Component.translatable("superawesomecraft.steward.max_level"));
+			return lines;
+		}
+		lines.add(Component.translatable("superawesomecraft.steward.next", p.level() + 1).withStyle(ChatFormatting.YELLOW));
+		lines.add(progress("superawesomecraft.steward.need_villagers", p.withBedAndJob(), p.needVillagers()));
+		lines.add(progress("superawesomecraft.steward.need_quests", p.questsAtLevel(), p.needQuests()));
+		if (p.needDimensionQuests() > 0) {
+			lines.add(progress("superawesomecraft.steward.need_dimension_quests." + p.dimension(), p.dimensionQuestsAtLevel(), p.needDimensionQuests()));
+		}
+		lines.add((p.maxWaves() > 0 ? Component.translatable("superawesomecraft.steward.raid_short", roman(p.raidOmen()), p.maxWaves())
+			: Component.translatable("superawesomecraft.steward.raid", roman(p.raidOmen()))).withStyle(ChatFormatting.GRAY));
+		lines.add(Component.translatable("superawesomecraft.steward.members", p.members()).withStyle(ChatFormatting.GRAY));
+		return lines;
+	}
+
+	private static Component progress(String key, int have, int need) {
+		return Component.literal(have >= need ? "✔ " : "✘ ").withStyle(have >= need ? ChatFormatting.GREEN : ChatFormatting.RED)
+			.append(Component.translatable(key, Math.min(have, need), need).withStyle(ChatFormatting.WHITE));
+	}
+
+	private List<Component> standing() {
+		StewardScreenSync.Payload p = this.info;
+		int total = p.standingQuests() + p.standingRaids() + p.standingPresence();
+		int band = Math.max(0, Math.min(p.band(), BANDS.length - 1));
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("superawesomecraft.standing.band_line",
+			Component.translatable("superawesomecraft.standing.band." + BANDS[band]), p.bandOff()).withStyle(ChatFormatting.GREEN));
+		lines.add(Component.translatable("superawesomecraft.standing.title", total));
+		if (p.nextBandFrom() >= 0 && band + 1 < BANDS.length) {
+			lines.add(Component.translatable("superawesomecraft.standing.next_band", Math.max(1, p.nextBandFrom() - total),
+				Component.translatable("superawesomecraft.standing.band." + BANDS[band + 1]), p.nextBandOff()).withStyle(ChatFormatting.GRAY));
+		} else {
+			lines.add(Component.translatable("superawesomecraft.standing.top_band").withStyle(ChatFormatting.GRAY));
+		}
+		lines.add(Component.translatable("superawesomecraft.standing.quests", p.standingQuests()).withStyle(ChatFormatting.GRAY));
+		lines.add(Component.translatable("superawesomecraft.standing.raids", p.standingRaids()).withStyle(ChatFormatting.GRAY));
+		lines.add(Component.translatable("superawesomecraft.standing.presence", p.standingPresence()).withStyle(ChatFormatting.GRAY));
+		lines.add(Component.translatable("superawesomecraft.standing.today", p.presenceToday(), 5).withStyle(ChatFormatting.GRAY));
+		return lines;
+	}
+
+	private List<Component> questLines(QuestView quest) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(quest.title().copy().withStyle(quest.dimension() ? ChatFormatting.GOLD : ChatFormatting.YELLOW));
+		lines.add(Component.translatable("superawesomecraft.steward.offer.progress", quest.progress(), quest.amount()));
+		lines.add(Component.translatable("superawesomecraft.steward.offer.pays", quest.emeralds()));
+		if (quest.mine() > 0) {
+			lines.add(Component.translatable("superawesomecraft.steward.quest.yours", quest.mine()).withStyle(ChatFormatting.GRAY));
+		}
+		if (quest.dimension()) {
+			lines.add(Component.translatable("superawesomecraft.steward.quest.needed_for_level").withStyle(ChatFormatting.GOLD));
+		}
+		boolean full = this.info.inProgress() >= this.info.maxInProgress();
+		if (quest.handIn()) {
+			if (!quest.started() && full) {
+				lines.add(Component.translatable("superawesomecraft.steward.quest.full").withStyle(ChatFormatting.RED));
+			} else if (quest.available() == 0) {
+				lines.add(Component.translatable("superawesomecraft.steward.offer.none_to_hand_in").withStyle(ChatFormatting.GRAY));
+			} else {
+				lines.add(Component.translatable("superawesomecraft.steward.offer.hand_in_hint").withStyle(ChatFormatting.GREEN));
+			}
+		} else {
+			lines.add(Component.translatable("superawesomecraft.steward.offer.anywhere_hint").withStyle(ChatFormatting.GRAY));
+		}
+		lines.add((this.confirmReroll == quest.id()
+			? Component.translatable("superawesomecraft.steward.offer.reroll_confirm", this.info.rerollFee()).withStyle(ChatFormatting.YELLOW)
+			: Component.translatable(quest.started() ? "superawesomecraft.steward.offer.reroll_hint_started" : "superawesomecraft.steward.offer.reroll_hint",
+				this.info.rerollFee()).withStyle(ChatFormatting.GRAY)));
+		return lines;
+	}
+
+	private List<Component> levelUpLines() {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("superawesomecraft.steward.start_level_up").withStyle(ChatFormatting.YELLOW));
+		if (this.info.raidActive()) {
+			lines.add(Component.translatable("superawesomecraft.steward.raid_active").withStyle(ChatFormatting.RED));
+			return lines;
+		}
+		lines.add(Component.translatable("superawesomecraft.steward.start_hint", this.info.level() + 1));
+		lines.addAll(this.checklist());
+		return lines;
+	}
+
+	private void tooltip(GuiGraphicsExtractor graphics, List<Component> lines, int mouseX, int mouseY) {
+		graphics.setTooltipForNextFrame(this.font, lines, Optional.empty(), mouseX, mouseY);
 	}
 
 	// Drawing
-
-	private void button(GuiGraphicsExtractor graphics, int x, int y, int w, Component label, boolean active, int mouseX, int mouseY) {
-		VillageUi.button(graphics, this.font, x, y, w, 14, label, active, false, mouseX, mouseY);
-	}
-
-	private void tab(GuiGraphicsExtractor graphics, int x, int y, String key, boolean current, int mouseX, int mouseY) {
-		VillageUi.button(graphics, this.font, x, y, TAB_W, 14, Component.translatable(key), true, current, mouseX, mouseY);
-	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		int x = this.left();
 		int y = this.top();
-		VillageUi.panel(graphics, x, y, WIDTH, HEIGHT);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, VILLAGER_LOCATION, x, y, 0.0F, 0.0F, IMAGE_W, IMAGE_H, 512, 256);
+
+		Component title = this.titleLine();
+		int titleX = x + 49 + IMAGE_W / 2 - this.font.width(title) / 2;
+		graphics.text(this.font, title, titleX, y + 6, LABEL, false);
+		Component questsLabel = Component.translatable("superawesomecraft.steward.quests_label");
+		int questsX = x + 5 - this.font.width(questsLabel) / 2 + 48;
+		graphics.text(this.font, questsLabel, questsX, y + 6, LABEL, false);
+		graphics.text(this.font, Component.translatable("container.inventory"), x + 107, y + 72, LABEL, false);
+		this.extractInventory(graphics, x, y, mouseX, mouseY);
+
 		if (this.info.level() == 0) {
-			graphics.text(this.font, this.title, x + (WIDTH - this.font.width(this.title)) / 2, y + 10, TEXT, false);
-			graphics.text(this.font, Component.translatable("superawesomecraft.steward.no_village"), x + 12, y + 30, TEXT, false);
+			int lineY = y + OFFER_Y + 4;
+			for (var line : this.font.split(Component.translatable("superawesomecraft.steward.no_village"), OFFER_W - 4)) {
+				graphics.text(this.font, line, x + OFFER_X + 2, lineY, LABEL, false);
+				lineY += 10;
+			}
 			return;
 		}
-		Component name = Component.literal(this.info.name());
-		graphics.text(this.font, name, x + WIDTH - 12 - this.font.width(name), y + 10, TEXT, false);
-		boolean onVillage = !this.onQuests && !this.onYou && !this.onMarket;
-		this.tab(graphics, x + TAB_X[0], y + 7, "superawesomecraft.steward.tab.village", onVillage, mouseX, mouseY);
-		this.tab(graphics, x + TAB_X[1], y + 7, "superawesomecraft.steward.tab.quests", this.onQuests, mouseX, mouseY);
-		this.tab(graphics, x + TAB_X[2], y + 7, "superawesomecraft.steward.tab.market", this.onMarket, mouseX, mouseY);
-		this.tab(graphics, x + TAB_X[3], y + 7, "superawesomecraft.steward.tab.you", this.onYou, mouseX, mouseY);
-		if (this.onMarket) {
-			this.extractMarket(graphics, x, y);
-		} else if (this.onYou) {
-			this.extractYou(graphics, x, y);
-		} else if (this.onQuests) {
-			this.extractQuests(graphics, x, y, mouseX, mouseY);
-		} else {
-			int lineY = y + 32;
-			for (Line line : this.villageLines()) {
-				graphics.text(this.font, line.text(), x + 12, lineY, line.color(), false);
-				lineY += LINE;
+
+		// The level's progress, in vanilla's experience bar.
+		if (this.info.needVillagers() > 0) {
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BAR_BACKGROUND, x + BAR_X, y + BAR_Y, BAR_W, 5);
+			int w = Math.min(BAR_W, (int) (BAR_W * this.levelProgress()));
+			if (w > 0) {
+				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BAR_CURRENT, BAR_W, 5, 0, 0, x + BAR_X, y + BAR_Y, w, 5);
 			}
-			if (this.info.raidActive()) {
-				graphics.text(this.font, Component.translatable("superawesomecraft.steward.raid_active"), x + 12, y + HEIGHT - 26, TODO, false);
-			} else if (this.info.needVillagers() > 0) {
-				int bx = x + (WIDTH - LEVEL_UP_W) / 2;
-				int by = y + HEIGHT - 28;
-				this.button(graphics, bx, by, LEVEL_UP_W, Component.translatable("superawesomecraft.steward.start_level_up"), this.info.ready(), mouseX, mouseY);
-				if (this.info.ready() && hovering(mouseX, mouseY, bx, by, LEVEL_UP_W)) {
-					graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.start_hint", this.info.level() + 1), mouseX, mouseY);
+		}
+
+		this.extractOffers(graphics, x, y, mouseX, mouseY);
+		this.extractSlots(graphics, x, y, mouseX, mouseY);
+
+		if (mouseY >= y + 4 && mouseY < y + 15 && mouseX >= titleX && mouseX < titleX + this.font.width(title)) {
+			this.tooltip(graphics, this.standing(), mouseX, mouseY);
+		} else if (mouseY >= y + 4 && mouseY < y + 15 && mouseX >= questsX && mouseX < questsX + this.font.width(questsLabel)) {
+			this.tooltip(graphics, List.of(Component.translatable("superawesomecraft.steward.quests.header", this.info.inProgress(),
+				this.info.maxInProgress(), time(this.info.refreshSeconds()))), mouseX, mouseY);
+		} else if (mouseX >= x + BAR_X && mouseX < x + BAR_X + BAR_W && mouseY >= y + BAR_Y - 2 && mouseY < y + BAR_Y + 7) {
+			this.tooltip(graphics, this.checklist(), mouseX, mouseY);
+		}
+	}
+
+	/** How far along the next level is: each requirement counts equally. */
+	private float levelProgress() {
+		StewardScreenSync.Payload p = this.info;
+		float sum = Math.min(1F, (float) p.withBedAndJob() / p.needVillagers()) + Math.min(1F, (float) p.questsAtLevel() / Math.max(1, p.needQuests()));
+		int parts = 2;
+		if (p.needDimensionQuests() > 0) {
+			sum += Math.min(1F, (float) p.dimensionQuestsAtLevel() / p.needDimensionQuests());
+			parts++;
+		}
+		return sum / parts;
+	}
+
+	private void extractOffers(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		ItemStack banner = this.minecraft.level == null ? new ItemStack(Items.CROSSBOW)
+			: Raid.getOminousBannerInstance(this.minecraft.level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN));
+		List<Component> hover = null;
+		for (int i = 0; i < OFFERS && i + this.scroll < this.offers.size(); i++) {
+			QuestView quest = this.offers.get(i + this.scroll);
+			int bx = x + OFFER_X;
+			int by = y + OFFER_Y + i * OFFER_H;
+			boolean over = mouseX >= bx && mouseX < bx + OFFER_W && mouseY >= by && mouseY < by + OFFER_H;
+			boolean chosen = quest == null ? this.selected == LEVEL_UP : this.selected == quest.id();
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, over || chosen ? BUTTON_HIGHLIGHTED : BUTTON, bx, by, OFFER_W, OFFER_H);
+			int iy = by + 2;
+			if (quest == null) {
+				graphics.fakeItem(banner, bx + 5, iy);
+				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.canLevelUp() ? ARROW : ARROW_OUT, bx + 55, iy + 3, 10, 9);
+				ItemStack bell = new ItemStack(Items.BELL);
+				graphics.fakeItem(bell, bx + 68, iy);
+				graphics.itemDecorations(this.font, bell, bx + 68, iy, Integer.toString(this.info.level() + 1));
+				if (over) {
+					hover = this.levelUpLines();
 				}
+				continue;
 			}
-		}
-	}
-
-	/** Band names by {@code Standing.Band} order; their thresholds and discounts come from the server. */
-	private static final String[] BANDS = {"newcomer", "friend", "trusted", "hero", "champion", "legend"};
-
-	private void extractYou(GuiGraphicsExtractor graphics, int x, int y) {
-		StewardScreenSync.Payload p = this.info;
-		int total = p.standingQuests() + p.standingRaids() + p.standingPresence();
-		int band = Math.max(0, Math.min(p.band(), BANDS.length - 1));
-		List<Line> lines = new ArrayList<>();
-		lines.add(new Line(Component.translatable("superawesomecraft.standing.title", total), TEXT));
-		lines.add(new Line(Component.translatable("superawesomecraft.standing.band_line",
-			Component.translatable("superawesomecraft.standing.band." + BANDS[band]), p.bandOff()), DONE));
-		if (p.nextBandFrom() >= 0 && band + 1 < BANDS.length) {
-			lines.add(new Line(Component.translatable("superawesomecraft.standing.next_band", Math.max(1, p.nextBandFrom() - total),
-				Component.translatable("superawesomecraft.standing.band." + BANDS[band + 1]), p.nextBandOff()), SUBTLE));
-		} else {
-			lines.add(new Line(Component.translatable("superawesomecraft.standing.top_band"), SUBTLE));
-		}
-		lines.add(new Line(Component.empty(), TEXT));
-		lines.add(new Line(Component.translatable("superawesomecraft.standing.from"), TEXT));
-		lines.add(new Line(Component.translatable("superawesomecraft.standing.quests", p.standingQuests()), TEXT));
-		lines.add(new Line(Component.translatable("superawesomecraft.standing.raids", p.standingRaids()), TEXT));
-		lines.add(new Line(Component.translatable("superawesomecraft.standing.presence", p.standingPresence()), TEXT));
-		lines.add(new Line(Component.translatable("superawesomecraft.standing.today", p.presenceToday(), 5), SUBTLE));
-		int lineY = y + 32;
-		for (Line line : lines) {
-			graphics.text(this.font, line.text(), x + 12, lineY, line.color(), false);
-			lineY += LINE;
-		}
-	}
-
-	private void extractMarket(GuiGraphicsExtractor graphics, int x, int y) {
-		graphics.text(this.font, Component.translatable("superawesomecraft.market.header", time(this.info.marketResetSeconds())), x + 12, y + 30, SUBTLE, false);
-		List<StewardScreenSync.MarketRow> rows = this.info.market();
-		if (rows.isEmpty()) {
-			graphics.text(this.font, Component.translatable("superawesomecraft.market.none"), x + 12, y + 46, TEXT, false);
-			return;
-		}
-		for (int i = 0; i < rows.size(); i++) {
-			StewardScreenSync.MarketRow row = rows.get(i);
-			int column = i % 3;
-			int rowY = y + 44 + (i / 3) * 18;
-			int rowX = x + 12 + column * 94;
-			VillageUi.inset(graphics, rowX - 1, rowY - 1, 18, 18, VillageUi.SLOT);
-			graphics.item(row.item(), rowX, rowY);
-			int color = row.sold() >= row.demand() ? TODO : TEXT;
-			graphics.text(this.font, Component.literal(row.sold() + " / " + row.demand()), rowX + 20, rowY + 4, color, false);
-		}
-	}
-
-	private void extractQuests(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
-		StewardScreenSync.Payload p = this.info;
-		graphics.text(this.font, Component.translatable("superawesomecraft.steward.quests.header", p.inProgress(), p.maxInProgress(), time(p.refreshSeconds())),
-			x + 12, y + 30, SUBTLE, false);
-		List<QuestView> quests = p.quests();
-		if (quests.isEmpty()) {
-			graphics.text(this.font, Component.translatable("superawesomecraft.steward.quests.empty"), x + 12, y + LIST_Y + 4, TEXT, false);
-			return;
-		}
-		this.scroll = Math.max(0, Math.min(this.scroll, quests.size() - VISIBLE_ROWS));
-		boolean full = p.inProgress() >= p.maxInProgress();
-		for (int i = 0; i < VISIBLE_ROWS && i + this.scroll < quests.size(); i++) {
-			QuestView quest = quests.get(i + this.scroll);
-			int rowY = y + LIST_Y + i * ROW_H;
-			VillageUi.row(graphics, x + 8, rowY, WIDTH - 16, ROW_H - 2, VillageUi.ROW);
-			graphics.item(quest.icon(), x + 12, rowY + 5);
-			boolean cut = this.font.width(quest.title()) > TITLE_W;
-			Component title = cut ? Component.literal(this.font.plainSubstrByWidth(quest.title().getString(), TITLE_W - 6) + "…") : quest.title();
-			graphics.text(this.font, title, x + 32, rowY + 4, quest.dimension() ? GOLD : TEXT, false);
-			String detail = quest.progress() + " / " + quest.amount() + "   " + Component.translatable("superawesomecraft.steward.quest.reward", quest.emeralds()).getString();
-			if (quest.mine() > 0) {
-				detail += "   " + Component.translatable("superawesomecraft.steward.quest.yours", quest.mine()).getString();
-			}
-			graphics.text(this.font, detail, x + 32, rowY + 15, SUBTLE, false);
-			int buttonY = rowY + 6;
-			int handX = x + WIDTH - 12 - 2 * BUTTON_W - 4;
-			int dropX = x + WIDTH - 12 - BUTTON_W;
+			graphics.fakeItem(quest.icon(), bx + 5, iy);
 			if (quest.handIn()) {
-				boolean canStart = quest.started() || !full;
-				this.button(graphics, handX, buttonY, BUTTON_W, Component.translatable("superawesomecraft.steward.quest.hand_in"),
-					quest.available() > 0 && canStart, mouseX, mouseY);
-				if (!canStart && hovering(mouseX, mouseY, handX, buttonY, BUTTON_W)) {
-					graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.quest.full"), mouseX, mouseY);
+				graphics.itemDecorations(this.font, quest.icon(), bx + 5, iy, Integer.toString(quest.amount() - quest.progress()));
+				if (quest.dimension()) {
+					graphics.text(this.font, "✦", bx + 38, iy + 4, 0xFFFFAA00, true);
 				}
+				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARROW, bx + 55, iy + 3, 10, 9);
+			} else {
+				String done = quest.progress() + "/" + quest.amount();
+				graphics.text(this.font, done, bx + 46 - this.font.width(done) / 2, iy + 4, quest.dimension() ? 0xFFFFAA00 : 0xFFFFFFFF, true);
 			}
-			Component label = this.confirmReroll == quest.id()
-				? Component.translatable("superawesomecraft.steward.quest.reroll_confirm", this.info.rerollFee())
-				: Component.translatable("superawesomecraft.steward.quest.reroll");
-			this.button(graphics, dropX, buttonY, BUTTON_W, label, true, mouseX, mouseY);
-			if (hovering(mouseX, mouseY, dropX, buttonY, BUTTON_W)) {
-				graphics.setTooltipForNextFrame(Component.translatable(quest.started()
-					? "superawesomecraft.steward.quest.reroll_hint_started" : "superawesomecraft.steward.quest.reroll_hint", this.info.rerollFee()), mouseX, mouseY);
+			ItemStack pay = new ItemStack(Items.EMERALD, Math.max(1, Math.min(64, quest.emeralds())));
+			graphics.fakeItem(pay, bx + 68, iy);
+			graphics.itemDecorations(this.font, pay, bx + 68, iy, Integer.toString(quest.emeralds()));
+			if (over) {
+				hover = this.questLines(quest);
 			}
-			boolean overText = mouseX >= x + 32 && mouseX < handX && mouseY >= rowY && mouseY < rowY + ROW_H - 2;
-			if (overText && cut) {
-				graphics.setTooltipForNextFrame(quest.title(), mouseX, mouseY);
-			} else if (overText && quest.dimension()) {
-				graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.steward.quest.needed_for_level"), mouseX, mouseY);
-			}
+		}
+		// Vanilla's scroller.
+		int steps = this.offers.size() + 1 - OFFERS;
+		if (steps > 1) {
+			int leftOver = 139 - (27 + (steps - 1) * 139 / steps);
+			int stepHeight = 1 + leftOver / steps + 139 / steps;
+			int offset = this.scroll == steps - 1 ? 113 : Math.min(113, this.scroll * stepHeight);
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER, x + 94, y + 18 + offset, 6, 27);
+		} else {
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_DISABLED, x + 94, y + 18, 6, 27);
+		}
+		if (hover != null) {
+			this.tooltip(graphics, hover, mouseX, mouseY);
 		}
 	}
 
-	private static boolean hovering(double mouseX, double mouseY, int x, int y, int w) {
-		return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 14;
+	private void extractSlots(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		boolean overOutput = mouseX >= x + OUTPUT_X && mouseX < x + OUTPUT_X + 16 && mouseY >= y + SLOT_Y && mouseY < y + SLOT_Y + 16;
+		if (this.selected == LEVEL_UP && this.info.needVillagers() > 0) {
+			if (!this.canLevelUp()) {
+				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, OUT_OF_STOCK, x + 83 + 99, y + 35, 28, 21);
+				return;
+			}
+			graphics.item(new ItemStack(Items.BELL), x + OUTPUT_X, y + SLOT_Y);
+			if (overOutput) {
+				graphics.fill(x + OUTPUT_X, y + SLOT_Y, x + OUTPUT_X + 16, y + SLOT_Y + 16, 0x80FFFFFF);
+				this.tooltip(graphics, List.of(Component.translatable("superawesomecraft.steward.level_up_take", this.info.level() + 1)), mouseX, mouseY);
+			}
+			return;
+		}
+		QuestView quest = this.selectedQuest();
+		if (quest == null) {
+			return;
+		}
+		int giving = this.giving(quest);
+		if (giving <= 0) {
+			return;
+		}
+		ItemStack items = quest.icon().copyWithCount(1);
+		graphics.item(items, x + INPUT_X, y + SLOT_Y);
+		graphics.itemDecorations(this.font, items, x + INPUT_X, y + SLOT_Y, Integer.toString(giving));
+		ItemStack pay = new ItemStack(Items.EMERALD, Math.max(1, Math.min(64, quest.payNow())));
+		graphics.item(pay, x + OUTPUT_X, y + SLOT_Y);
+		graphics.itemDecorations(this.font, pay, x + OUTPUT_X, y + SLOT_Y, Integer.toString(quest.payNow()));
+		if (overOutput) {
+			graphics.fill(x + OUTPUT_X, y + SLOT_Y, x + OUTPUT_X + 16, y + SLOT_Y + 16, 0x80FFFFFF);
+			MutableComponent line = Component.translatable("superawesomecraft.steward.offer.take", giving, quest.payNow());
+			this.tooltip(graphics, List.of(line, Component.translatable("superawesomecraft.steward.offer.bonus").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+		}
+	}
+
+	/** Your inventory, where vanilla's trade screen has it, so you can see what you can hand in. */
+	private void extractInventory(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		if (this.minecraft.player == null) {
+			return;
+		}
+		var inventory = this.minecraft.player.getInventory();
+		for (int slot = 0; slot < 36; slot++) {
+			int sx = x + 108 + (slot % 9) * 18;
+			int sy = slot < 9 ? y + 142 : y + 84 + (slot / 9 - 1) * 18;
+			ItemStack stack = inventory.getItem(slot);
+			if (!stack.isEmpty()) {
+				graphics.item(stack, sx, sy);
+				graphics.itemDecorations(this.font, stack, sx, sy);
+			}
+			if (mouseX >= sx && mouseX < sx + 16 && mouseY >= sy && mouseY < sy + 16) {
+				graphics.fill(sx, sy, sx + 16, sy + 16, 0x80FFFFFF);
+				if (!stack.isEmpty()) {
+					graphics.setTooltipForNextFrame(this.font, stack, mouseX, mouseY);
+				}
+			}
+		}
 	}
 
 	// Input
@@ -315,32 +450,11 @@ public class StewardScreen extends Screen {
 		double my = event.y();
 		int x = this.left();
 		int y = this.top();
-		for (int tab = 0; tab < TAB_X.length; tab++) {
-			if (hovering(mx, my, x + TAB_X[tab], y + 7, TAB_W)) {
-				this.onQuests = tab == 1;
-				this.onMarket = tab == 2;
-				this.onYou = tab == 3;
-				return true;
-			}
-		}
-		if (!this.onQuests && !this.onYou && !this.onMarket && this.info.ready() && !this.info.raidActive()
-			&& hovering(mx, my, x + (WIDTH - LEVEL_UP_W) / 2, y + HEIGHT - 28, LEVEL_UP_W)) {
-			this.send(StewardScreenSync.Action.START_LEVEL_UP, 0);
-			return true;
-		}
-		if (this.onQuests) {
-			List<QuestView> quests = this.info.quests();
-			boolean full = this.info.inProgress() >= this.info.maxInProgress();
-			for (int i = 0; i < VISIBLE_ROWS && i + this.scroll < quests.size(); i++) {
-				QuestView quest = quests.get(i + this.scroll);
-				int buttonY = y + LIST_Y + i * ROW_H + 6;
-				int handX = x + WIDTH - 12 - 2 * BUTTON_W - 4;
-				int dropX = x + WIDTH - 12 - BUTTON_W;
-				if (quest.handIn() && quest.available() > 0 && (quest.started() || !full) && hovering(mx, my, handX, buttonY, BUTTON_W)) {
-					this.send(StewardScreenSync.Action.HAND_IN, quest.id());
-					return true;
-				}
-				if (hovering(mx, my, dropX, buttonY, BUTTON_W)) {
+		for (int i = 0; i < OFFERS && i + this.scroll < this.offers.size(); i++) {
+			int by = y + OFFER_Y + i * OFFER_H;
+			if (mx >= x + OFFER_X && mx < x + OFFER_X + OFFER_W && my >= by && my < by + OFFER_H) {
+				QuestView quest = this.offers.get(i + this.scroll);
+				if (quest != null && (event.hasShiftDown() || this.minecraft.hasShiftDown())) {
 					if (this.confirmReroll == quest.id()) {
 						this.confirmReroll = -1;
 						this.send(StewardScreenSync.Action.REROLL, quest.id());
@@ -349,6 +463,20 @@ public class StewardScreen extends Screen {
 					}
 					return true;
 				}
+				this.confirmReroll = -1;
+				this.selected = quest == null ? LEVEL_UP : quest.id();
+				return true;
+			}
+		}
+		if (mx >= x + OUTPUT_X && mx < x + OUTPUT_X + 16 && my >= y + SLOT_Y && my < y + SLOT_Y + 16) {
+			if (this.selected == LEVEL_UP && this.canLevelUp()) {
+				this.send(StewardScreenSync.Action.START_LEVEL_UP, 0);
+				return true;
+			}
+			QuestView quest = this.selectedQuest();
+			if (quest != null && this.giving(quest) > 0) {
+				this.send(StewardScreenSync.Action.HAND_IN, quest.id());
+				return true;
 			}
 		}
 		this.confirmReroll = -1;
@@ -357,23 +485,18 @@ public class StewardScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		if (this.onQuests) {
-			this.scroll = Math.max(0, Math.min(this.scroll - (int) Math.signum(scrollY), this.info.quests().size() - VISIBLE_ROWS));
+		if (this.offers.size() > OFFERS) {
+			this.scroll = Math.max(0, Math.min(this.scroll - (int) Math.signum(scrollY), this.offers.size() - OFFERS));
 			return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
 	private void send(int action, int quest) {
-		lastOnQuests = this.onQuests;
-		lastOnYou = this.onYou;
-		lastOnMarket = this.onMarket;
 		lastScroll = this.scroll;
+		lastSelected = this.selected;
 		ClientPlayNetworking.send(new StewardScreenSync.Action(this.info.steward(), action, quest));
 	}
-
-	/** Whether the villager this screen belongs to has been seen in the world since it opened. */
-	private boolean seenVillager;
 
 	@Override
 	public void onClose() {
@@ -391,17 +514,15 @@ public class StewardScreen extends Screen {
 			this.seenVillager = true;
 		}
 		if (this.seenVillager && (entity == null || !entity.isAlive() || this.minecraft.player == null
-			|| this.minecraft.player.distanceToSqr(entity) > com.superawesomestuff.craft.village.Talking.RANGE * com.superawesomestuff.craft.village.Talking.RANGE)) {
+			|| this.minecraft.player.distanceToSqr(entity) > Talking.RANGE * Talking.RANGE)) {
 			this.onClose();
 		}
 	}
 
 	@Override
 	public void removed() {
-		lastOnQuests = this.onQuests;
-		lastOnYou = this.onYou;
-		lastOnMarket = this.onMarket;
 		lastScroll = this.scroll;
+		lastSelected = this.selected;
 		super.removed();
 	}
 

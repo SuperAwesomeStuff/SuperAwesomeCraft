@@ -429,6 +429,18 @@ public final class QuestBoard {
 		return accepted;
 	}
 
+	/**
+	 * The contribution pay {@code id} would get now for handing in {@code units} more (no more than the quest still
+	 * needs). The completion bonus comes on top when the quest finishes.
+	 */
+	public static int payFor(Quest quest, UUID id, int units) {
+		if (quest.amount <= 0) {
+			return 0;
+		}
+		int total = quest.contributions.getOrDefault(id, 0) + Math.max(0, Math.min(units, quest.remaining()));
+		return Math.max(0, contributionPool(quest) * total / quest.amount - quest.paid.getOrDefault(id, 0));
+	}
+
 	public static int contributionPool(Quest quest) {
 		return quest.emeralds() / 2;
 	}

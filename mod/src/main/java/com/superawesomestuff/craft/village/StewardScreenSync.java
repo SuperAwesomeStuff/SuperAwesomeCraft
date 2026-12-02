@@ -27,14 +27,15 @@ import net.minecraft.world.item.ItemStack;
 public final class StewardScreenSync {
 	/** One quest as the screen shows it. {@code available} is how many items the player could hand in now. */
 	public record QuestView(int id, Component title, ItemStack icon, int category, boolean handIn, int progress, int amount,
-		int emeralds, int mine, boolean started, int available, boolean dimension) {
+		int emeralds, int mine, boolean started, int available, boolean dimension, int payNow) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, QuestView> CODEC = new StreamCodec<>() {
 			@Override
 			public QuestView decode(RegistryFriendlyByteBuf buf) {
 				return new QuestView(ByteBufCodecs.VAR_INT.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf),
 					ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), buf.readBoolean(),
 					ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
-					ByteBufCodecs.VAR_INT.decode(buf), buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf), buf.readBoolean());
+					ByteBufCodecs.VAR_INT.decode(buf), buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf), buf.readBoolean(),
+					ByteBufCodecs.VAR_INT.decode(buf));
 			}
 
 			@Override
@@ -51,20 +52,12 @@ public final class StewardScreenSync {
 				buf.writeBoolean(q.started);
 				ByteBufCodecs.VAR_INT.encode(buf, q.available);
 				buf.writeBoolean(q.dimension);
+				ByteBufCodecs.VAR_INT.encode(buf, q.payNow);
 			}
 		};
 	}
 
 	/** One buy trade's demand today. */
-	public record MarketRow(ItemStack item, int sold, int demand) {
-		public static final StreamCodec<RegistryFriendlyByteBuf, MarketRow> CODEC = StreamCodec.composite(
-			ItemStack.OPTIONAL_STREAM_CODEC, MarketRow::item,
-			ByteBufCodecs.VAR_INT, MarketRow::sold,
-			ByteBufCodecs.VAR_INT, MarketRow::demand,
-			MarketRow::new
-		);
-	}
-
 	/**
 	 * What the Steward shows. {@code level} 0 means the Steward's bell belongs to no Village yet. The {@code need*}
 	 * fields are the next level's requirements; {@code needVillagers} 0 means the Village is at the top level.
@@ -74,7 +67,7 @@ public final class StewardScreenSync {
 		int needVillagers, int needQuests, int needDimensionQuests, String dimension, int raidOmen,
 		List<QuestView> quests, int inProgress, long refreshSeconds, boolean ready, boolean raidActive,
 		int standingQuests, int standingRaids, int standingPresence, int presenceToday, int band, int rerollFee, int maxInProgress,
-		int maxWaves, List<MarketRow> market, long marketResetSeconds, int bandOff, int nextBandFrom, int nextBandOff
+		int maxWaves, int bandOff, int nextBandFrom, int nextBandOff
 	) implements CustomPacketPayload {
 		public static final Type<Payload> TYPE = new Type<>(SuperAwesomeCraft.id("steward"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = new StreamCodec<>() {
@@ -97,13 +90,11 @@ public final class StewardScreenSync {
 				for (int i = 0; i < s.length; i++) {
 					s[i] = ByteBufCodecs.VAR_INT.decode(buf);
 				}
-				List<MarketRow> market = MarketRow.CODEC.apply(ByteBufCodecs.list()).decode(buf);
-				long marketReset = ByteBufCodecs.VAR_LONG.decode(buf);
 				int bandOff = ByteBufCodecs.VAR_INT.decode(buf);
 				int nextBandFrom = ByteBufCodecs.VAR_INT.decode(buf);
 				int nextBandOff = ByteBufCodecs.VAR_INT.decode(buf);
 				return new Payload(steward, name, n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], dimension, raidOmen,
-					quests, inProgress, refresh, ready, raidActive, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], market, marketReset, bandOff, nextBandFrom, nextBandOff);
+					quests, inProgress, refresh, ready, raidActive, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], bandOff, nextBandFrom, nextBandOff);
 			}
 
 			@Override
@@ -125,8 +116,6 @@ public final class StewardScreenSync {
 					p.rerollFee, p.maxInProgress, p.maxWaves}) {
 					ByteBufCodecs.VAR_INT.encode(buf, value);
 				}
-				MarketRow.CODEC.apply(ByteBufCodecs.list()).encode(buf, p.market);
-				ByteBufCodecs.VAR_LONG.encode(buf, p.marketResetSeconds);
 				ByteBufCodecs.VAR_INT.encode(buf, p.bandOff);
 				ByteBufCodecs.VAR_INT.encode(buf, p.nextBandFrom);
 				ByteBufCodecs.VAR_INT.encode(buf, p.nextBandOff);
@@ -231,7 +220,7 @@ public final class StewardScreenSync {
 	public static Payload build(ServerLevel level, Villager steward, ServerPlayer viewer) {
 		Village village = VillageMembers.villageOf(level, steward);
 		if (village == null) {
-			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, QuestBoard.rerollFee(), QuestBoard.maxInProgress(), 0, List.of(), 0, 0, 0, 0);
+			return new Payload(steward.getId(), "", 0, 0, 0, 0, 0, 0, 0, 0, "", 0, List.of(), 0, 0, false, false, 0, 0, 0, 0, 0, QuestBoard.rerollFee(), QuestBoard.maxInProgress(), 0, 0, 0, 0);
 		}
 		VillageMembers.Census census = VillageMembers.census(level, village);
 		Prosperity.Requirement next = Prosperity.next(village.level);
@@ -244,8 +233,9 @@ public final class StewardScreenSync {
 			int mine = viewer == null ? 0 : quest.contributions.getOrDefault(viewer.getUUID(), 0);
 			int available = viewer == null ? 0 : QuestBoard.handInAvailable(viewer, quest);
 			boolean forNext = next != null && next.dimension() != null && next.dimension().equals(template.dimension());
+			int payNow = viewer == null ? 0 : QuestBoard.payFor(quest, viewer.getUUID(), available);
 			quests.add(new QuestView(quest.id, QuestBoard.title(template, quest), template.icon(), template.category().ordinal(),
-				template.kind() == QuestTemplate.Kind.HAND_IN, quest.progress, quest.amount, quest.emeralds(), mine, quest.started(), available, forNext));
+				template.kind() == QuestTemplate.Kind.HAND_IN, quest.progress, quest.amount, quest.emeralds(), mine, quest.started(), available, forNext, payNow));
 		}
 		long refresh = Math.max(0, (village.nextRefresh - QuestBoard.clock.getAsLong()) / 1000);
 		int inProgress = QuestBoard.inProgress(village);
@@ -262,26 +252,14 @@ public final class StewardScreenSync {
 		int bandOff = myBand.percentOff();
 		int nextBandFrom = nextBand == null ? -1 : nextBand.from();
 		int nextBandOff = nextBand == null ? 0 : nextBand.percentOff();
-		List<MarketRow> market = new ArrayList<>();
-		java.util.Set<String> seen = new java.util.HashSet<>();
-		for (var entries : com.superawesomestuff.craft.village.trade.Catalogue.all().values()) {
-			for (var entry : entries) {
-				if (!entry.sell() && entry.level() <= village.level && seen.add(entry.item())) {
-					var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(entry.item()));
-					market.add(new MarketRow(new ItemStack(item), com.superawesomestuff.craft.village.trade.Market.soldToday(village, item), entry.dailyDemand()));
-				}
-			}
-		}
 		if (next == null) {
 			return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(),
 				village.questsAtLevel, village.dimensionQuestsAtLevel, 0, 0, 0, "", 0, quests, inProgress, refresh, false, raidActive, sq, sr, sp, today, band,
-				QuestBoard.rerollFee(), QuestBoard.maxInProgress(), 0, market, com.superawesomestuff.craft.village.trade.Market.secondsToNextDay(),
-				bandOff, nextBandFrom, nextBandOff);
+				QuestBoard.rerollFee(), QuestBoard.maxInProgress(), 0, bandOff, nextBandFrom, nextBandOff);
 		}
 		return new Payload(steward.getId(), village.name, village.level, census.members().size(), census.withBedAndJob(),
 			village.questsAtLevel, village.dimensionQuestsAtLevel, next.villagers(), next.quests(), next.dimensionQuests(),
 			next.dimension() == null ? "" : next.dimension(), next.raidOmen(), quests, inProgress, refresh, ready, raidActive, sq, sr, sp, today, band,
-			QuestBoard.rerollFee(), QuestBoard.maxInProgress(), next.maxWaves() == Integer.MAX_VALUE ? 0 : next.maxWaves(), market,
-			com.superawesomestuff.craft.village.trade.Market.secondsToNextDay(), bandOff, nextBandFrom, nextBandOff);
+			QuestBoard.rerollFee(), QuestBoard.maxInProgress(), next.maxWaves() == Integer.MAX_VALUE ? 0 : next.maxWaves(), bandOff, nextBandFrom, nextBandOff);
 	}
 }

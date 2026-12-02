@@ -26,6 +26,8 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 				SuperAwesomeCraft.LOGGER.error("Couldn't read the server's enchanting recipes", e);
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.trade.MarketSync.Payload.TYPE,
+			(payload, context) -> ClientMarket.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(StewardScreenSync.Payload.TYPE,
 			(payload, context) -> context.client().gui.setScreen(new StewardScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuilderScreenSync.Payload.TYPE, (payload, context) -> {

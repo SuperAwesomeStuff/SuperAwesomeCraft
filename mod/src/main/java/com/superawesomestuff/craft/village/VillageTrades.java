@@ -48,11 +48,17 @@ public final class VillageTrades {
 	public static void init() {
 		// Bring a Villager's trades up to date the moment someone tries to trade, not just on the next check.
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (entity instanceof net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader
+				&& player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+				// No Village's demand on a Wandering Trader's trades.
+				com.superawesomestuff.craft.village.trade.MarketSync.send(serverPlayer, null);
+			}
 			if (entity instanceof Villager villager && level instanceof ServerLevel serverLevel && !Stewards.isSteward(villager)) {
 				sync(serverLevel, villager);
 				if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && trades(villager) && !villager.isBaby()
 					&& player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
 					Crowding.complain(serverLevel, villager, serverPlayer);
+					com.superawesomestuff.craft.village.trade.MarketSync.send(serverPlayer, VillageMembers.cachedVillageOf(serverLevel, villager));
 				}
 			}
 			return InteractionResult.PASS;

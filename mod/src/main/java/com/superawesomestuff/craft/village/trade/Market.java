@@ -45,6 +45,7 @@ public final class Market {
 	}
 
 	public static void init() {
+		MarketSync.init();
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> ticks = () -> server.overworld() == null ? 0L : server.overworld().getGameTime());
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ticks = () -> 0L);
 	}
