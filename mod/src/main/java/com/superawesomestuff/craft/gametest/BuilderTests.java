@@ -523,4 +523,43 @@ public class BuilderTests {
 		helper.assertTrue(menu.getSlot(com.superawesomestuff.craft.village.build.BenchMenu.OUTPUT).getItem().isEmpty(), "so nothing's left in the output");
 		helper.succeed();
 	}
+
+	/** No building asks for an item a survival player can't have: a Large Fern costs a Fern, Tall Grass Short Grass. */
+	@GameTest
+	public void noBuildingNeedsAnItemSurvivalCantGet(GameTestHelper helper) {
+		var unobtainable = java.util.Set.of(Items.LARGE_FERN, Items.TALL_GRASS, Items.PETRIFIED_OAK_SLAB, Items.BEDROCK, Items.SPAWNER,
+			Items.BUDDING_AMETHYST, Items.REINFORCED_DEEPSLATE, Items.FARMLAND, Items.DIRT_PATH, Items.INFESTED_STONE, Items.INFESTED_COBBLESTONE);
+		for (BuildingCatalogue.Building building : BuildingCatalogue.all(helper.getLevel().getServer())) {
+			for (Item item : building.materials().keySet()) {
+				helper.assertFalse(unobtainable.contains(item), building.id() + " asks for " + item);
+			}
+		}
+		var fern = BuildingCatalogue.step(BlockPos.ZERO, Blocks.LARGE_FERN.defaultBlockState());
+		helper.assertTrue(fern != null && fern.costs().getFirst().is(Items.FERN), "a Large Fern costs a Fern");
+		helper.assertTrue(BuildingCatalogue.step(BlockPos.ZERO, Blocks.BEDROCK.defaultBlockState()) == null, "Bedrock isn't built at all");
+		helper.succeed();
+	}
+
+	/** Closing his screen with a blueprint still in his slot, he throws it back, and a plan he hadn't started goes. */
+	@GameTest
+	public void leavingTheBuilderGetsTheBlueprintBack(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), SMALL_HOUSE);
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack blueprint = new ItemStack(Blueprints.BLUEPRINT);
+		Blueprints.choose(blueprint, house);
+		Blueprints.place(level, player, blueprint, helper.absolutePos(new BlockPos(4, 1, 1)));
+		var menu = new com.superawesomestuff.craft.village.build.BuilderMenu(1, player.getInventory(), villager);
+		Builders.setBlueprint(villager, blueprint.copy());
+		helper.assertTrue(villager.getAttached(Builders.JOB) != null, "it's his plan while it's in his slot");
+		menu.removed(player);
+		helper.assertTrue(Builders.blueprintOf(villager).isEmpty(), "his slot is empty once the screen closes");
+		helper.assertTrue(villager.getAttached(Builders.JOB) == null, "and the plan he hadn't started goes with it");
+		boolean thrown = !level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, villager.getBoundingBox().inflate(4),
+			item -> item.getItem().is(Blueprints.BLUEPRINT)).isEmpty();
+		helper.assertTrue(thrown, "he throws it back");
+		villager.discard();
+		helper.succeed();
+	}
 }

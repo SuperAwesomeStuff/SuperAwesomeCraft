@@ -1,11 +1,11 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft:item/filled_map",
+    "model": "superawesomecraft:item/blueprint_drawn",
     "tints": [
       {
         "type": "minecraft:constant",
-        "value": -8408833
+        "value": -10842144
       }
     ]
   }
