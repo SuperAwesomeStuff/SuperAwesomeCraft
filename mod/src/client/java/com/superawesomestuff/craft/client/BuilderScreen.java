@@ -21,9 +21,14 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /**
- * The Builder's screen (docs/season-1/villages/README.md#the-builder): pick a vanilla village building from any biome,
- * see it in 3D (drag to turn it), plan it in front of you, turn or move it, then start. While he builds it shows his
- * progress and what's stopping him.
+ * The Builder's screens (docs/season-1/villages/README.md#the-builder).
+ *
+ * <ul>
+ * <li>At the Builder's Bench, with a blueprint in hand: pick a vanilla village building from any biome, see it in 3D
+ * (drag to turn it) with what it costs, and choose it for the blueprint.</li>
+ * <li>On the Builder: what he's building and where, his progress, what's stopping him and what the chest still needs,
+ * with Build and Drop for a plan that's waiting and Stop while he builds.</li>
+ * </ul>
  */
 public class BuilderScreen extends Screen {
 	private static final int WIDTH = 330;
@@ -40,9 +45,6 @@ public class BuilderScreen extends Screen {
 	private static final int LIST_W = 120;
 	private static final int ROW = 12;
 	private static final int VISIBLE = 13;
-	private static final int PANE_X = 136;
-	private static final int PANE_W = WIDTH - PANE_X - 8;
-	private static final int PREVIEW_Y = 37;
 	private static final int PREVIEW_H = 72;
 	private static final int GRID_COLUMNS = 4;
 	private static final int GRID_ROWS = 3;
@@ -52,6 +54,8 @@ public class BuilderScreen extends Screen {
 	private static final Map<String, BuildGhosts.Preview> PREVIEWS = new ConcurrentHashMap<>();
 
 	private final int builder;
+	/** True at the bench (picking a building for a blueprint), false on a Builder (his job). */
+	private final boolean bench;
 	private final List<Entry> buildings;
 	private Status status;
 	private String biome = BIOMES[0];
@@ -60,15 +64,16 @@ public class BuilderScreen extends Screen {
 	private int ticks;
 	private float yaw = 0.0F;
 	private String yawFor = "";
+	/** Whether the villager this screen belongs to has been seen in the world since it opened. */
+	private boolean seenVillager;
 
 	public BuilderScreen(BuilderScreenSync.Payload payload) {
-		super(Component.translatable("superawesomecraft.builder.title"));
+		super(Component.translatable(payload.builder() == BuilderScreenSync.BENCH ? "superawesomecraft.builder.bench_title" : "superawesomecraft.builder.title"));
 		this.builder = payload.builder();
+		this.bench = payload.builder() == BuilderScreenSync.BENCH;
 		this.buildings = payload.buildings();
 		this.status = payload.status();
-		if (!this.status.building().isEmpty()) {
-			this.select(this.status.building());
-		}
+		this.selected = this.status.building();
 	}
 
 	/** Keeps a building's blocks for the preview. */
@@ -78,6 +83,10 @@ public class BuilderScreen extends Screen {
 
 	public int builder() {
 		return this.builder;
+	}
+
+	public boolean bench() {
+		return this.bench;
 	}
 
 	public Status status() {
@@ -122,7 +131,7 @@ public class BuilderScreen extends Screen {
 
 	/** The middle of the 3D preview. For tests. */
 	public int[] previewCenter() {
-		return new int[] {this.left() + PANE_X + PANE_W / 2, this.top() + PREVIEW_Y + PREVIEW_H / 2};
+		return new int[] {this.paneX() + this.paneW() / 2, this.previewTop() + this.previewH() / 2};
 	}
 
 	public float yaw() {
@@ -130,25 +139,9 @@ public class BuilderScreen extends Screen {
 	}
 
 	public void update(Status status) {
-		boolean changedBuilding = !status.building().equals(this.status.building());
 		this.status = status;
-		if (changedBuilding && !status.building().isEmpty()) {
-			this.select(status.building());
-		}
-	}
-
-	private void select(String id) {
-		for (Entry entry : this.buildings) {
-			if (entry.id().equals(id)) {
-				this.selected = id;
-				this.biome = entry.biome();
-				List<Entry> shown = this.shown();
-				int index = shown.indexOf(entry);
-				if (index >= 0 && (index < this.scroll || index >= this.scroll + VISIBLE)) {
-					this.scroll = Math.max(0, Math.min(index, shown.size() - VISIBLE));
-				}
-				return;
-			}
+		if (!this.bench) {
+			this.selected = status.building();
 		}
 	}
 
@@ -173,18 +166,41 @@ public class BuilderScreen extends Screen {
 		return (this.height - HEIGHT) / 2;
 	}
 
-	/** Whether the villager this screen belongs to has been seen in the world since it opened. */
-	private boolean seenVillager;
+	/** The right-hand pane: beside the list at the bench, the whole width on a Builder. */
+	private int paneX() {
+		return this.left() + (this.bench ? 136 : 8);
+	}
+
+	private int paneW() {
+		return this.bench ? WIDTH - 136 - 8 : 150;
+	}
+
+	private int previewTop() {
+		return this.top() + LIST_Y - (this.bench ? 0 : 16);
+	}
+
+	private int previewH() {
+		return this.bench ? PREVIEW_H : 150;
+	}
 
 	@Override
 	public void onClose() {
-		ClientPlayNetworking.send(new Action(this.builder, Action.CLOSE, ""));
+		if (!this.bench) {
+			ClientPlayNetworking.send(new Action(this.builder, Action.CLOSE, ""));
+		}
 		super.onClose();
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
+		if (!this.selected.isEmpty() && !PREVIEWS.containsKey(this.selected) && this.ticks % 10 == 0) {
+			ClientPlayNetworking.send(new Action(this.builder, Action.PREVIEW, this.selected));
+		}
+		this.ticks++;
+		if (this.bench) {
+			return;
+		}
 		// Like vanilla's trade screen, close once the Builder is gone or out of reach.
 		// (Only once he's been seen, so a screen opened without him, as the tests do, stays open.)
 		var entity = this.minecraft.level == null ? null : this.minecraft.level.getEntity(this.builder);
@@ -196,10 +212,7 @@ public class BuilderScreen extends Screen {
 			this.onClose();
 			return;
 		}
-		if (!this.selected.isEmpty() && !PREVIEWS.containsKey(this.selected) && this.ticks % 10 == 0) {
-			ClientPlayNetworking.send(new Action(this.builder, Action.PREVIEW, this.selected));
-		}
-		if (++this.ticks % 20 == 0) {
+		if (this.ticks % 20 == 0) {
 			ClientPlayNetworking.send(new Action(this.builder, Action.REFRESH, ""));
 		}
 	}
@@ -210,30 +223,18 @@ public class BuilderScreen extends Screen {
 	}
 
 	private List<Button> buttons() {
-		int x = this.left() + PANE_X;
 		int y = this.top() + HEIGHT - 22;
-		int state = this.status.state();
-		Component plan = Component.translatable(state == BuilderScreenSync.PLANNED ? "superawesomecraft.builder.replan" : "superawesomecraft.builder.plan");
-		if (state == BuilderScreenSync.BUILDING) {
-			return List.of(new Button(x + PANE_W - 60, y, 60, Component.translatable("superawesomecraft.builder.stop"), true, Action.CANCEL));
+		if (this.bench) {
+			return List.of(new Button(this.paneX(), y, this.paneW(), Component.translatable("superawesomecraft.builder.choose"), !this.selected.isEmpty(), Action.CHOOSE));
 		}
-		if (state == BuilderScreenSync.PLANNED) {
-			boolean clear = this.status.inTheWay() == 0;
-			int w = (PANE_W - 8) / 5;
-			return List.of(
-				new Button(x, y - 17, PANE_W, plan, !this.selected.isEmpty(), Action.PLAN),
-				new Button(x, y, w, Component.translatable("superawesomecraft.builder.turn"), true, Action.ROTATE),
-				new Button(x + (w + 2), y, w, Component.literal("▲"), true, Action.UP),
-				new Button(x + 2 * (w + 2), y, w, Component.literal("▼"), true, Action.DOWN),
-				new Button(x + 3 * (w + 2), y, w, Component.translatable("superawesomecraft.builder.build"), clear, Action.START),
-				new Button(x + 4 * (w + 2), y, w, Component.translatable("superawesomecraft.builder.cancel"), true, Action.CANCEL)
-			);
-		}
-		return List.of(new Button(x, y, PANE_W, plan, !this.selected.isEmpty(), Action.PLAN));
-	}
-
-	private int buttonsTop() {
-		return this.top() + HEIGHT - 22 - (this.status.state() == BuilderScreenSync.PLANNED ? 17 : 0);
+		int right = this.left() + WIDTH - 8;
+		return switch (this.status.state()) {
+			case BuilderScreenSync.BUILDING -> List.of(new Button(right - 60, y, 60, Component.translatable("superawesomecraft.builder.stop"), true, Action.CANCEL));
+			case BuilderScreenSync.PLANNED -> List.of(
+				new Button(right - 124, y, 60, Component.translatable("superawesomecraft.builder.build"), this.status.inTheWay() == 0, Action.START),
+				new Button(right - 60, y, 60, Component.translatable("superawesomecraft.builder.cancel"), true, Action.CANCEL));
+			default -> List.of();
+		};
 	}
 
 	// Drawing
@@ -245,12 +246,16 @@ public class BuilderScreen extends Screen {
 		int y = this.top();
 		VillageUi.panel(graphics, x, y, WIDTH, HEIGHT);
 		VillageUi.title(graphics, this.font, this.title, x + 8, y + 7);
-		for (int i = 0; i < BIOMES.length; i++) {
-			VillageUi.button(graphics, this.font, x + LIST_X + i * (TAB_W + 2), y + TAB_Y, TAB_W, 14,
-				Component.translatable("superawesomecraft.builder.biome." + BIOMES[i]), true, BIOMES[i].equals(this.biome), mouseX, mouseY);
+		if (this.bench) {
+			for (int i = 0; i < BIOMES.length; i++) {
+				VillageUi.button(graphics, this.font, x + LIST_X + i * (TAB_W + 2), y + TAB_Y, TAB_W, 14,
+					Component.translatable("superawesomecraft.builder.biome." + BIOMES[i]), true, BIOMES[i].equals(this.biome), mouseX, mouseY);
+			}
+			this.extractList(graphics, x, y, mouseX, mouseY);
+			this.extractCatalogueEntry(graphics, y, mouseX, mouseY);
+		} else {
+			this.extractJob(graphics, x, y, mouseX, mouseY);
 		}
-		this.extractList(graphics, x, y, mouseX, mouseY);
-		this.extractPane(graphics, x, y, mouseX, mouseY);
 		for (Button button : this.buttons()) {
 			VillageUi.button(graphics, this.font, button.x, button.y, button.w, 14, button.label, button.active, false, mouseX, mouseY);
 		}
@@ -265,7 +270,6 @@ public class BuilderScreen extends Screen {
 		for (int i = 0; i < VISIBLE && i + this.scroll < shown.size(); i++) {
 			Entry entry = shown.get(i + this.scroll);
 			int rowY = listY + 2 + i * ROW;
-			boolean planned = entry.id().equals(this.status.building());
 			boolean hover = VillageUi.hovering(mouseX, mouseY, listX + 2, rowY, LIST_W - 4, ROW);
 			if (entry.id().equals(this.selected)) {
 				graphics.fill(listX + 1, rowY, listX + LIST_W - 1, rowY + ROW, VillageUi.ROW_SELECTED);
@@ -274,7 +278,7 @@ public class BuilderScreen extends Screen {
 			}
 			boolean light = !entry.id().equals(this.selected) && !hover;
 			String name = this.font.plainSubstrByWidth(entry.name(), LIST_W - 10);
-			graphics.text(this.font, name, listX + 5, rowY + 2, planned ? (light ? 0xFFB0FFB0 : DONE) : (light ? 0xFFFFFFFF : TEXT), light);
+			graphics.text(this.font, name, listX + 5, rowY + 2, light ? 0xFFFFFFFF : TEXT, light);
 		}
 		if (shown.size() > VISIBLE) {
 			graphics.text(this.font, Component.translatable("superawesomecraft.builder.scroll", this.scroll + 1, Math.min(shown.size(), this.scroll + VISIBLE), shown.size()),
@@ -282,63 +286,96 @@ public class BuilderScreen extends Screen {
 		}
 	}
 
-	private void extractPane(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
-		int paneX = x + PANE_X;
-		Entry entry = this.selectedEntry();
-		Status s = this.status;
-		int previewY = y + PREVIEW_Y;
-		VillageUi.inset(graphics, paneX, previewY, PANE_W, PREVIEW_H, 0xFF6B6B6B);
-		if (entry == null) {
-			graphics.text(this.font, Component.translatable("superawesomecraft.builder.pick"), paneX + 6, previewY + PREVIEW_H / 2 - 9, 0xFFFFFFFF, true);
-			graphics.text(this.font, Component.translatable("superawesomecraft.builder.how"), paneX + 6, previewY + PREVIEW_H / 2 + 2, 0xFFDDDDDD, true);
+	/** The 3D preview of {@code building}, or a placeholder while its blocks are on the way. */
+	private void extractPreview(GuiGraphicsExtractor graphics, String building, int px, int py, int pw, int ph) {
+		VillageUi.inset(graphics, px, py, pw, ph, 0xFF6B6B6B);
+		BuildGhosts.Preview preview = PREVIEWS.get(building);
+		if (preview == null) {
+			graphics.text(this.font, "…", px + pw / 2 - 3, py + ph / 2 - 4, 0xFFFFFFFF, true);
 			return;
 		}
-		BuildGhosts.Preview preview = PREVIEWS.get(entry.id());
-		if (preview != null) {
-			if (!this.yawFor.equals(entry.id())) {
-				this.yaw = frontYaw(preview);
-				this.yawFor = entry.id();
-			}
-			graphics.enableScissor(paneX + 1, previewY + 1, paneX + PANE_W - 1, previewY + PREVIEW_H - 1);
-			BuildingPreviewRenderer.submit(graphics, preview.blocks(), preview.sizeX(), preview.sizeY(), preview.sizeZ(), this.yaw, PITCH,
-				paneX + 1, previewY + 1, paneX + PANE_W - 1, previewY + PREVIEW_H - 1);
-			graphics.disableScissor();
-			graphics.text(this.font, Component.translatable("superawesomecraft.builder.drag"), paneX + 4, previewY + PREVIEW_H - 11, 0xFFE0E0E0, true);
-		} else {
-			graphics.text(this.font, "…", paneX + PANE_W / 2 - 3, previewY + PREVIEW_H / 2 - 4, 0xFFFFFFFF, true);
+		if (!this.yawFor.equals(building)) {
+			this.yaw = frontYaw(preview);
+			this.yawFor = building;
 		}
+		graphics.enableScissor(px + 1, py + 1, px + pw - 1, py + ph - 1);
+		BuildingPreviewRenderer.submit(graphics, preview.blocks(), preview.sizeX(), preview.sizeY(), preview.sizeZ(), this.yaw, PITCH,
+			px + 1, py + 1, px + pw - 1, py + ph - 1);
+		graphics.disableScissor();
+		graphics.text(this.font, Component.translatable("superawesomecraft.builder.drag"), px + 4, py + ph - 11, 0xFFE0E0E0, true);
+	}
+
+	/** At the bench: the picked building, what it costs, and how blueprints work. */
+	private void extractCatalogueEntry(GuiGraphicsExtractor graphics, int y, int mouseX, int mouseY) {
+		int paneX = this.paneX();
+		int paneW = this.paneW();
+		int previewY = y + LIST_Y;
+		Entry entry = this.selectedEntry();
+		if (entry == null) {
+			VillageUi.inset(graphics, paneX, previewY, paneW, PREVIEW_H, 0xFF6B6B6B);
+			int lineY = previewY + 8;
+			for (var line : this.font.split(Component.translatable("superawesomecraft.builder.bench_how"), paneW - 12)) {
+				graphics.text(this.font, line, paneX + 6, lineY, 0xFFFFFFFF, true);
+				lineY += 10;
+			}
+			return;
+		}
+		this.extractPreview(graphics, entry.id(), paneX, previewY, paneW, PREVIEW_H);
 		int lineY = previewY + PREVIEW_H + 4;
-		boolean showingJob = s.state() != BuilderScreenSync.NONE && entry.id().equals(s.building());
 		graphics.text(this.font, entry.name(), paneX, lineY, TEXT, false);
 		Component size = Component.translatable("superawesomecraft.builder.size", entry.sizeX(), entry.sizeZ(), entry.sizeY(), entry.blocks());
-		graphics.text(this.font, size, paneX + PANE_W - this.font.width(size), lineY, SUBTLE, false);
+		graphics.text(this.font, size, paneX + paneW - this.font.width(size), lineY, SUBTLE, false);
 		lineY += 11;
-		List<Material> grid = entry.materials();
-		Component gridTitle = Component.translatable("superawesomecraft.builder.materials");
-		if (showingJob) {
-			if (s.state() == BuilderScreenSync.BUILDING) {
-				graphics.text(this.font, Component.translatable("superawesomecraft.builder.progress", s.placed(), s.total()), paneX, lineY, DONE, false);
-			} else {
-				graphics.text(this.font, Component.translatable("superawesomecraft.builder.planned_at", s.x(), s.y(), s.z()), paneX, lineY, DONE, false);
+		graphics.text(this.font, Component.translatable("superawesomecraft.builder.materials"), paneX, lineY, TEXT, false);
+		this.extractMaterials(graphics, entry.materials(), paneX, lineY + 10, this.top() + HEIGHT - 24, mouseX, mouseY);
+	}
+
+	/** On a Builder: his job, or how to give him one. */
+	private void extractJob(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		Status s = this.status;
+		int infoX = this.paneX() + this.paneW() + 8;
+		int infoW = x + WIDTH - 8 - infoX;
+		if (s.state() == BuilderScreenSync.NONE) {
+			int lineY = y + LIST_Y;
+			graphics.text(this.font, Component.translatable("superawesomecraft.builder.no_job"), x + 8, lineY, TEXT, false);
+			lineY += 14;
+			for (var line : this.font.split(Component.translatable("superawesomecraft.builder.job_how"), WIDTH - 16)) {
+				graphics.text(this.font, line, x + 8, lineY, SUBTLE, false);
+				lineY += 10;
 			}
-			lineY += 10;
-			for (Component problem : s.problems()) {
-				for (var line : this.font.split(problem, PANE_W)) {
-					graphics.text(this.font, line, paneX, lineY, TODO, false);
-					lineY += 9;
-				}
-			}
-			grid = s.needs();
-			gridTitle = Component.translatable(grid.isEmpty() ? "superawesomecraft.builder.has_everything" : "superawesomecraft.builder.still_needs");
+			return;
 		}
-		graphics.text(this.font, gridTitle, paneX, lineY, grid.isEmpty() && showingJob ? DONE : TEXT, false);
+		this.extractPreview(graphics, s.building(), this.paneX(), this.previewTop(), this.paneW(), this.previewH());
+		int lineY = y + LIST_Y - 16;
+		graphics.text(this.font, this.font.plainSubstrByWidth(s.name(), infoW), infoX, lineY, TEXT, false);
 		lineY += 10;
-		int maxRows = Math.max(0, Math.min(GRID_ROWS, (this.buttonsTop() - 2 - lineY) / 18));
+		graphics.text(this.font, Component.translatable("superawesomecraft.builder.size", s.sizeX(), s.sizeZ(), s.sizeY(), s.total()), infoX, lineY, SUBTLE, false);
+		lineY += 11;
+		Component where = s.state() == BuilderScreenSync.BUILDING
+			? Component.translatable("superawesomecraft.builder.progress", s.placed(), s.total())
+			: Component.translatable("superawesomecraft.builder.planned_at", s.x(), s.y(), s.z());
+		graphics.text(this.font, where, infoX, lineY, DONE, false);
+		lineY += 11;
+		for (Component problem : s.problems()) {
+			for (var line : this.font.split(problem, infoW)) {
+				graphics.text(this.font, line, infoX, lineY, TODO, false);
+				lineY += 9;
+			}
+		}
+		lineY += 2;
+		List<Material> needs = s.needs();
+		graphics.text(this.font, Component.translatable(needs.isEmpty() ? "superawesomecraft.builder.has_everything" : "superawesomecraft.builder.still_needs"),
+			infoX, lineY, needs.isEmpty() ? DONE : TEXT, false);
+		this.extractMaterials(graphics, needs, infoX, lineY + 10, this.top() + HEIGHT - 24, mouseX, mouseY);
+	}
+
+	private void extractMaterials(GuiGraphicsExtractor graphics, List<Material> grid, int gx, int gy, int bottom, int mouseX, int mouseY) {
+		int maxRows = Math.max(0, Math.min(GRID_ROWS, (bottom - gy) / 18));
 		int cells = maxRows * GRID_COLUMNS;
 		for (int i = 0; i < grid.size() && i < cells; i++) {
 			Material material = grid.get(i);
-			int cellX = paneX + (i % GRID_COLUMNS) * 46;
-			int cellY = lineY + (i / GRID_COLUMNS) * 18;
+			int cellX = gx + (i % GRID_COLUMNS) * 40;
+			int cellY = gy + (i / GRID_COLUMNS) * 18;
 			if (i == cells - 1 && grid.size() > cells) {
 				graphics.text(this.font, Component.translatable("superawesomecraft.builder.more", grid.size() - cells + 1), cellX + 2, cellY + 5, SUBTLE, false);
 				break;
@@ -347,7 +384,7 @@ public class BuilderScreen extends Screen {
 			VillageUi.inset(graphics, cellX, cellY, 18, 18, VillageUi.SLOT);
 			graphics.item(stack, cellX + 1, cellY + 1);
 			graphics.text(this.font, "×" + material.count(), cellX + 20, cellY + 5, TEXT, false);
-			if (VillageUi.hovering(mouseX, mouseY, cellX, cellY, 44, 18)) {
+			if (VillageUi.hovering(mouseX, mouseY, cellX, cellY, 38, 18)) {
 				graphics.setTooltipForNextFrame(Component.translatable("superawesomecraft.builder.material_tooltip", stack.getHoverName(), material.count()), mouseX, mouseY);
 			}
 		}
@@ -386,26 +423,31 @@ public class BuilderScreen extends Screen {
 		double my = event.y();
 		int x = this.left();
 		int y = this.top();
-		for (int i = 0; i < BIOMES.length; i++) {
-			if (VillageUi.hovering(mx, my, x + LIST_X + i * (TAB_W + 2), y + TAB_Y, TAB_W, 14)) {
-				this.biome = BIOMES[i];
-				this.scroll = 0;
-				return true;
-			}
-		}
-		List<Entry> shown = this.shown();
-		for (int i = 0; i < VISIBLE && i + this.scroll < shown.size(); i++) {
-			if (VillageUi.hovering(mx, my, x + LIST_X + 2, y + LIST_Y + 2 + i * ROW, LIST_W - 4, ROW)) {
-				this.selected = shown.get(i + this.scroll).id();
-				if (!PREVIEWS.containsKey(this.selected)) {
-					ClientPlayNetworking.send(new Action(this.builder, Action.PREVIEW, this.selected));
+		if (this.bench) {
+			for (int i = 0; i < BIOMES.length; i++) {
+				if (VillageUi.hovering(mx, my, x + LIST_X + i * (TAB_W + 2), y + TAB_Y, TAB_W, 14)) {
+					this.biome = BIOMES[i];
+					this.scroll = 0;
+					return true;
 				}
-				return true;
+			}
+			List<Entry> shown = this.shown();
+			for (int i = 0; i < VISIBLE && i + this.scroll < shown.size(); i++) {
+				if (VillageUi.hovering(mx, my, x + LIST_X + 2, y + LIST_Y + 2 + i * ROW, LIST_W - 4, ROW)) {
+					this.selected = shown.get(i + this.scroll).id();
+					if (!PREVIEWS.containsKey(this.selected)) {
+						ClientPlayNetworking.send(new Action(this.builder, Action.PREVIEW, this.selected));
+					}
+					return true;
+				}
 			}
 		}
 		for (Button button : this.buttons()) {
 			if (button.active && VillageUi.hovering(mx, my, button.x, button.y, button.w, 14)) {
-				ClientPlayNetworking.send(new Action(this.builder, button.action, button.action == Action.PLAN ? this.selected : ""));
+				ClientPlayNetworking.send(new Action(this.builder, button.action, button.action == Action.CHOOSE ? this.selected : ""));
+				if (button.action == Action.CHOOSE) {
+					this.onClose();
+				}
 				return true;
 			}
 		}
@@ -415,7 +457,7 @@ public class BuilderScreen extends Screen {
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT
-			&& VillageUi.hovering(event.x(), event.y(), this.left() + PANE_X, this.top() + PREVIEW_Y, PANE_W, PREVIEW_H)) {
+			&& VillageUi.hovering(event.x(), event.y(), this.paneX(), this.previewTop(), this.paneW(), this.previewH())) {
 			this.yaw = (this.yaw + (float) dx * 2.0F) % 360.0F;
 			return true;
 		}
@@ -424,7 +466,9 @@ public class BuilderScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		this.scroll = Math.max(0, Math.min(this.scroll - (int) Math.signum(scrollY), this.shown().size() - VISIBLE));
+		if (this.bench) {
+			this.scroll = Math.max(0, Math.min(this.scroll - (int) Math.signum(scrollY), this.shown().size() - VISIBLE));
+		}
 		return true;
 	}
 

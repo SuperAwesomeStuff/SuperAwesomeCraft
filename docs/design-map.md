@@ -134,7 +134,7 @@ Design: [Season 1 Villages](season-1/villages/README.md). Settled in a design gr
   - The Steward (bell job, several allowed) is the interface for quests, level-ups and stats.
   - Five Prosperity levels matching vanilla's Villager levels. Requirements are Villagers with a bed and a job and completed quests (5, 15, 25, 35; never Emeralds or materials), then a vanilla raid at Raid Omen N−1, capped at 3 waves for level 2 and 5 for level 3. Losing keeps the quests counted. Levels 1 to 3 are overworld only, level 4 needs 6 Nether quests, level 5 6 End quests; first-pass numbers are in the design. Level 2 (5 Villagers) is met by at least 18% of generated villages.
   - No building rules: a Villager counts once he has claimed a bed and a job site. Crowding: a Villager whose bed has more than 3 other beds within 6 blocks, or who has no bed, has higher prices (+10% each, up to +50%); discounts and crowding change a stack's item count. Bells are craftable (5 Gold Ingots and a Stick).
-  - Builder Villager with a Builder's Bench: any vanilla village building, from the chest by his bench, built block by block with a preview, no fee. No design is locked behind a level.
+  - Builder Villager with a Builder's Bench: any vanilla village building, from the chest by his bench, built block by block with a preview, no fee. No design is locked behind a level. Blueprints pick the building (at the bench) and the spot (a right-click), and copy players' own builds; he works at the site.
   - Quests belong to the Village: no setup, pay per contribution plus a completion bonus, six fresh offers each real hour and a new one whenever a quest finishes, at most 6 in progress, never expire, and any quest can be rerolled for a small Emerald fee (only the bonus is lost), no weighting. Kill quests name an outpost; gathering quests never ask for ores. Quests unlock with Prosperity, matched to where players are (passing through, settling in, the Nether, getting ready for the End, after the dragon), each dimension's one level before it's needed; lower quests grow with the Village; each refresh offers at least one quest from the newest set.
   - Standing from quests, raids, items handed over, and capped time and kills. Its sources are always visible. Buildings don't count. Quest and raid standing is permanent; the rest fades to that floor. No salary: standing earns discount bands (first pass 0, 10, 20, 30, 40, 50%; the last two take weeks) on that Village's trades.
   - Fixed prices: demand, gossip and curing don't move prices; standing bands and vanilla's Hero of the Village are the only discounts and crowding the only surcharge. Unenchanted diamond gear at level 4.
@@ -143,7 +143,7 @@ Design: [Season 1 Villages](season-1/villages/README.md). Settled in a design gr
   - The Wandering Trader gives 4 free Charters per visit (adult, unemployed Villager). Leads work on Villagers.
   - Vanilla raids and Ravagers unchanged. No guards in Season 1.
 - **Ideas:**
-  - The Builder copies players' own buildings; more building designs.
+  - More building designs for the Builder.
   - Guards (parked: mob-farm risk).
 - **Open:**
   - Quest counts per level and hours per level, quest tasks and rewards, standing amounts, caps and band thresholds.

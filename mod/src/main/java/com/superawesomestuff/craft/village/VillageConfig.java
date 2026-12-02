@@ -38,8 +38,9 @@ public final class VillageConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping()
 		.setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES).serializeNulls().create();
 	private static final String README = "Village settings. Edit, then run /reload or restart; delete this file to get the "
-		+ "defaults back. builder.enabled turns the Builder villager and his Builder's Bench (recipe and job site) on or off; "
-		+ "existing Builders lose the job while he's off. prosperity.levels: what each level needs; max_waves caps the "
+		+ "defaults back. builder.enabled turns the Builder villager, his Builder's Bench and blueprints (recipes and job site) "
+		+ "on or off; existing Builders lose the job while he's off. builder.work_range: how close to a building's edge he "
+		+ "must be to work on it; builder.max_blueprint_size: the longest side of a custom blueprint. prosperity.levels: what each level needs; max_waves caps the "
 		+ "level-up raid's waves (0 = vanilla's). quests.templates: each quest's base amount, pay and first level; set "
 		+ "enabled false to stop offering it (it leaves boards it's on). standing.bands: standing needed and percent off. "
 		+ "crowding: other beds allowed within horizontal/vertical blocks of a villager's bed, then per_extra percent each, "
@@ -47,7 +48,7 @@ public final class VillageConfig {
 		+ "quests the board shows. trades.market_day_minutes: how often the Market's daily demand resets (20 = one "
 		+ "Minecraft day).";
 	/** Bump when a default changes in a way older files should pick up (see {@link #migrate}). */
-	public static final int VERSION = 3;
+	public static final int VERSION = 4;
 
 	/** Everything in the file. Public fields so Gson can fill them; read them through {@link #get()}. */
 	public static final class Settings {
@@ -64,12 +65,14 @@ public final class VillageConfig {
 	}
 
 	public static final class BuilderSettings {
-		/** Off for now: the Builder is kept to expand on later. */
-		public boolean enabled = false;
+		/** The Builder villager, his bench and blueprints. On by default again from 0.2.20 (blueprints). */
+		public boolean enabled = true;
 		/** How often he places a block. */
 		public double secondsPerBlock = 0.5;
-		/** He builds while he's within this many blocks of the building. */
-		public int workRange = 48;
+		/** He builds while he's within this many blocks of the building's edge, and walks over when he's not resting. */
+		public int workRange = 6;
+		/** The biggest custom blueprint, in blocks along each side. */
+		public int maxBlueprintSize = 32;
 		/** Players within this many blocks see a plan's ghost. */
 		public int ghostRange = 96;
 	}
@@ -330,6 +333,12 @@ public final class VillageConfig {
 			if (five.dimensionQuests == 8) five.dimensionQuests = 6;
 		}
 		// Version 3 (0.2.17) only adds the Champion and Legend bands, which fromJson fills in; writing the file back shows them.
+		if (settings.version < 4) {
+			// 0.2.20: blueprints fix placing a building, so the Builder is back on; and he works at the site, so his
+			// range is measured from the building's edge.
+			if (!settings.builder.enabled) settings.builder.enabled = true;
+			if (settings.builder.workRange == 48) settings.builder.workRange = 6;
+		}
 		settings.version = VERSION;
 		return true;
 	}
@@ -366,6 +375,9 @@ public final class VillageConfig {
 		}
 		if (s.trades.marketDayMinutes < 1) {
 			throw new IllegalArgumentException("trades.market_day_minutes must be at least 1");
+		}
+		if (s.builder.maxBlueprintSize < 1 || s.builder.workRange < 1) {
+			throw new IllegalArgumentException("builder.max_blueprint_size and builder.work_range must be at least 1");
 		}
 		if (s.builder.secondsPerBlock <= 0) {
 			throw new IllegalArgumentException("builder.seconds_per_block must be more than 0");

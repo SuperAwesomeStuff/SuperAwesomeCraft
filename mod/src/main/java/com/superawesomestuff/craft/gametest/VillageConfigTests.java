@@ -24,7 +24,7 @@ public class VillageConfigTests {
 	@GameTest
 	public void defaultsRoundTripAndPartialFilesKeepTheRest(GameTestHelper helper) {
 		VillageConfig.Settings defaults = VillageConfig.defaults();
-		helper.assertFalse(defaults.builder.enabled, "the Builder is off by default for now");
+		helper.assertTrue(defaults.builder.enabled, "the Builder is on by default again, with blueprints");
 		helper.assertValueEqual(defaults.quests.templates.size(), QuestTemplates.defaults().size(), "every quest is listed");
 		VillageConfig.Settings back = VillageConfig.fromJson(VillageConfig.toJson(defaults));
 		helper.assertValueEqual(VillageConfig.toJson(back), VillageConfig.toJson(defaults), "the defaults survive a round trip");
@@ -33,7 +33,7 @@ public class VillageConfigTests {
 		// A file with just one setting keeps every default for the rest.
 		VillageConfig.Settings partial = VillageConfig.fromJson("{\"builder\": {\"enabled\": true}}");
 		helper.assertTrue(partial.builder.enabled, "the setting given");
-		helper.assertValueEqual(partial.builder.workRange, 48, "the rest of its section");
+		helper.assertValueEqual(partial.builder.workRange, 6, "the rest of its section");
 		helper.assertValueEqual(partial.quests.rerollFee, 2, "other sections");
 		helper.assertValueEqual(partial.prosperity.levels.size(), 4, "the level table");
 		helper.assertValueEqual(partial.quests.templates.size(), QuestTemplates.defaults().size(), "and every quest");
@@ -71,9 +71,11 @@ public class VillageConfigTests {
 		old.prosperity.levels.get(3).quests = 50;
 		old.prosperity.levels.get(3).dimensionQuests = 8;
 		old.prosperity.levels.get(1).quests = 12;
+		old.builder.enabled = false;
+		old.builder.workRange = 48;
 		old.standing.bands.remove("champion");
 		old.standing.bands.remove("legend");
-		String json = VillageConfig.toJson(old).replaceFirst("\"version\": 3,", "");
+		String json = VillageConfig.toJson(old).replaceFirst("\"version\": 4,", "");
 		helper.assertFalse(json.contains("\"version\""), "an old file has no version");
 		VillageConfig.Settings read = VillageConfig.fromJson(json);
 		helper.assertValueEqual(read.version, 1, "read as version 1");
@@ -83,10 +85,12 @@ public class VillageConfigTests {
 		helper.assertValueEqual(read.prosperity.levels.get(3).dimensionQuests, 6, "and its End quests");
 		helper.assertValueEqual(read.prosperity.levels.get(1).quests, 12, "a server's own choice stays");
 		helper.assertValueEqual(read.standing.bands.get("legend").percentOff, 50, "bands added later are filled in");
+		helper.assertTrue(read.builder.enabled, "the Builder comes back on");
+		helper.assertValueEqual(read.builder.workRange, 6, "and works within 6 blocks of the building's edge");
 		helper.assertValueEqual(read.version, VillageConfig.VERSION, "now current");
 		helper.assertFalse(VillageConfig.migrate(read), "and only once");
 
-		VillageConfig.Settings custom = VillageConfig.fromJson(VillageConfig.toJson(old).replaceFirst("\"version\": 3,", "").replace("\"quests\": 50", "\"quests\": 60"));
+		VillageConfig.Settings custom = VillageConfig.fromJson(VillageConfig.toJson(old).replaceFirst("\"version\": 4,", "").replace("\"quests\": 50", "\"quests\": 60"));
 		VillageConfig.migrate(custom);
 		helper.assertValueEqual(custom.prosperity.levels.get(3).quests, 60, "a changed level 5 count stays");
 		helper.succeed();
@@ -118,12 +122,14 @@ public class VillageConfigTests {
 		helper.succeed();
 	}
 
-	/** The test server loads its data with the default file, where the Builder is off. */
+	/** The test server loads its data with the default file, where the Builder is on. */
 	@GameTest
-	public void withTheBuilderOffHisBenchHasNoRecipeAndIsNoJobSite(GameTestHelper helper) {
+	public void theBuildersRecipesLoadAndTurningHimOffTakesHisJobSite(GameTestHelper helper) {
 		var server = helper.getLevel().getServer();
-		var recipe = ResourceKey.create(Registries.RECIPE, SuperAwesomeCraft.id("builders_bench"));
-		helper.assertTrue(server.getRecipeManager().byKey(recipe).isEmpty(), "no Builder's Bench recipe");
+		for (String id : new String[] {"builders_bench", "blueprint", "blueprint_clear"}) {
+			var recipe = ResourceKey.create(Registries.RECIPE, SuperAwesomeCraft.id(id));
+			helper.assertTrue(server.getRecipeManager().byKey(recipe).isPresent(), "the " + id + " recipe loads while he's on");
+		}
 		var pois = helper.getLevel().registryAccess().lookupOrThrow(Registries.POINT_OF_INTEREST_TYPE);
 		var jobless = helper.getLevel().registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION).getOrThrow(VillagerProfession.NONE).value();
 		boolean was = VillageConfig.get().builder.enabled;

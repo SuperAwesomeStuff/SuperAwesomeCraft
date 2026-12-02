@@ -144,11 +144,20 @@ public class WikiScreenshotsClientTest implements FabricClientGameTest {
 				BuildingCatalogue.Building house = BuildingCatalogue.get(s, HOUSE);
 				BlockPos inTheWay = house.place(house.steps().get(house.blocks() / 3), job.origin(), job.rotation());
 				player.level().setBlockAndUpdate(inTheWay, Blocks.OAK_LOG.defaultBlockState());
-				BuilderScreenSync.open(player, player.level(), builder, true);
+				BuilderScreenSync.open(player, player.level(), builder);
 			});
 			context.waitForScreen(BuilderScreen.class);
 			context.waitFor(client -> ((BuilderScreen) client.gui.screen()).previewReady(), 100);
 			shot(context, "builder-screen");
+			// The bench's catalogue, with the same house picked.
+			server.runOnServer(s -> BuilderScreenSync.openBench(s.getPlayerList().getPlayers().getFirst(), s.getPlayerList().getPlayers().getFirst().level()));
+			context.waitFor(client -> client.gui.screen() instanceof BuilderScreen screen && screen.bench(), 40);
+			int[] row = context.computeOnClient(client -> ((BuilderScreen) client.gui.screen()).rowCenter(HOUSE.toString()));
+			if (row != null) {
+				click(context, row[0], row[1]);
+				context.waitFor(client -> ((BuilderScreen) client.gui.screen()).previewReady(), 100);
+			}
+			shot(context, "builder-bench");
 			context.setScreen(() -> null);
 
 			// The ghost in the world, from the side.

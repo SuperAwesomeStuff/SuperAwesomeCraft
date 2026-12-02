@@ -38,6 +38,7 @@ public final class BuildGhostRenderer {
 	static final int WRONG_STATE = 0x4CFF9010;
 	static final int WRONG_STATE_EDGE = 0xFFFF9010;
 	static final int BOX = 0xFFFFB300;
+	static final int SELECTION = 0xFF55FFFF;
 	/** How far away ghost blocks are drawn. */
 	private static final double DRAW_DISTANCE = 128;
 
@@ -111,12 +112,13 @@ public final class BuildGhostRenderer {
 
 	private static void render(LevelRenderContext context) {
 		ClientLevel level = Minecraft.getInstance().level;
-		if (GHOSTS.isEmpty() || level == null) {
+		if (level == null) {
 			return;
 		}
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		PoseStack poseStack = context.poseStack();
 		SubmitNodeCollector out = context.submitNodeCollector();
+		renderSelection(level, camera, poseStack, out);
 		for (Ghost ghost : GHOSTS.values()) {
 			poseStack.pushPose();
 			poseStack.translate(ghost.min.getX() - camera.x, ghost.min.getY() - camera.y, ghost.min.getZ() - camera.z);
@@ -157,6 +159,37 @@ public final class BuildGhostRenderer {
 				poseStack.popPose();
 			}
 		}
+	}
+
+	/**
+	 * While a player marks a custom blueprint's corners, the box they'd copy: from the first corner to the second, or to
+	 * the block they're looking at until the second is set.
+	 */
+	private static void renderSelection(ClientLevel level, Vec3 camera, PoseStack poseStack, SubmitNodeCollector out) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.player == null) {
+			return;
+		}
+		var data = com.superawesomestuff.craft.village.build.Blueprints.data(com.superawesomestuff.craft.village.build.Blueprints.held(minecraft.player));
+		if (!data.blank() || data.cornerA().isEmpty() || !data.cornerA().get().dimension().equals(level.dimension())) {
+			return;
+		}
+		BlockPos a = data.cornerA().get().pos();
+		BlockPos b;
+		if (data.cornerB().isPresent()) {
+			b = data.cornerB().get().pos();
+		} else if (minecraft.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+			b = hit.getBlockPos();
+		} else {
+			b = a;
+		}
+		BlockPos min = BlockPos.min(a, b);
+		BlockPos max = BlockPos.max(a, b);
+		poseStack.pushPose();
+		poseStack.translate(min.getX() - camera.x, min.getY() - camera.y, min.getZ() - camera.z);
+		VoxelShape box = Shapes.create(-0.01, -0.01, -0.01, max.getX() - min.getX() + 1.01, max.getY() - min.getY() + 1.01, max.getZ() - min.getZ() + 1.01);
+		out.submitShapeOutline(poseStack, box, RenderTypes.lines(), SELECTION, 1.0F, false);
+		poseStack.popPose();
 	}
 
 	/** Faces against another solid ghost block (or a solid block already built there) are hidden, as in Litematica. */

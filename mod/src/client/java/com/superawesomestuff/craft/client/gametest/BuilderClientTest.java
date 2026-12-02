@@ -34,7 +34,6 @@ public class BuilderClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		// The Builder is off by default for now; turn him on to test him.
 		com.superawesomestuff.craft.village.VillageConfig.get().builder.enabled = true;
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			singleplayer.getConnection().waitForChunksRender();
@@ -58,7 +57,7 @@ public class BuilderClientTest implements FabricClientGameTest {
 				Villager builder = builder(player);
 				BlockPos bench = player.blockPosition().south(3).east();
 				builder.getBrain().setMemory(MemoryModuleType.JOB_SITE, GlobalPos.of(player.level().dimension(), bench));
-				BuilderScreenSync.open(player, player.level(), builder, true);
+				BuilderScreenSync.open(player, player.level(), builder);
 			});
 			context.waitTicks(5);
 			context.runOnClient(client -> {
@@ -67,6 +66,12 @@ public class BuilderClientTest implements FabricClientGameTest {
 				}
 			});
 			context.takeScreenshot("builder-screen");
+
+			// The bench's catalogue, where a blueprint gets its building.
+			singleplayer.getServer().runOnServer(server -> BuilderScreenSync.openBench(server.getPlayerList().getPlayers().getFirst(),
+				server.getPlayerList().getPlayers().getFirst().level()));
+			context.waitTicks(5);
+			context.takeScreenshot("builder-bench");
 
 			// Plan a house behind the player, facing away from the bench.
 			singleplayer.getServer().runOnServer(server -> {
@@ -77,7 +82,7 @@ public class BuilderClientTest implements FabricClientGameTest {
 				Villager builder = builder(player);
 				BuildingCatalogue.Building house = BuildingCatalogue.get(server, HOUSE);
 				Builders.plan(builder, house, player);
-				BuilderScreenSync.open(player, player.level(), builder, false);
+				BuilderScreenSync.open(player, player.level(), builder);
 			});
 			context.waitTicks(25);
 			context.takeScreenshot("builder-screen-planned");

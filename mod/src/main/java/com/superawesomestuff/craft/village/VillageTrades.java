@@ -72,10 +72,11 @@ public final class VillageTrades {
 		}
 	}
 
-	/** Whether a Villager trades at all: not unemployed, a Nitwit or a Steward. */
+	/** Whether a Villager trades at all: not unemployed, a Nitwit, a Steward or a Builder. */
 	public static boolean trades(Villager villager) {
 		Holder<VillagerProfession> profession = villager.getVillagerData().profession();
-		return !profession.is(VillagerProfession.NONE) && !profession.is(VillagerProfession.NITWIT) && !Stewards.isSteward(villager);
+		return !profession.is(VillagerProfession.NONE) && !profession.is(VillagerProfession.NITWIT) && !Stewards.isSteward(villager)
+			&& !com.superawesomestuff.craft.village.build.Builders.isBuilder(villager);
 	}
 
 	/** The level a Villager trades at: its Village's, or 1 with no Village. */

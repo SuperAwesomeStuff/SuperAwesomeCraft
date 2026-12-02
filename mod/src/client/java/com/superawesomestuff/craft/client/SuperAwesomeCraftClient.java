@@ -31,9 +31,9 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(StewardScreenSync.Payload.TYPE,
 			(payload, context) -> context.client().gui.setScreen(new StewardScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuilderScreenSync.Payload.TYPE, (payload, context) -> {
-			if (context.client().gui.screen() instanceof BuilderScreen open && open.builder() == payload.builder()) {
+			if (context.client().gui.screen() instanceof BuilderScreen open && open.builder() == payload.builder() && payload.buildings().isEmpty()) {
 				open.update(payload.status());
-			} else if (!payload.buildings().isEmpty()) {
+			} else {
 				context.client().gui.setScreen(new BuilderScreen(payload));
 			}
 		});
@@ -41,6 +41,7 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 			(payload, context) -> BuilderScreen.receivePreview(payload));
 		BuildGhostRenderer.init();
 		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(context -> new BuildingPreviewRenderer());
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> BlueprintTooltip.add(stack, lines));
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			VillageMark mark = stack.get(VillageComponents.VILLAGE);
 			if (mark != null) {
