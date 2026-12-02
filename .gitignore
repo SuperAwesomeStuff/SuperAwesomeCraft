@@ -2,10 +2,12 @@
 docs/private/
 
 # Java / Gradle / Fabric
+# Anchored to the Gradle project, so source packages named build/out/run aren't ignored too.
 .gradle/
-build/
-out/
-run/
+/build/
+/mod/build/
+/mod/out/
+/mod/run/
 *.class
 .idea/
 *.iml
