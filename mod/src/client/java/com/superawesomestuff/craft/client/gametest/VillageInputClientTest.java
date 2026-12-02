@@ -286,9 +286,14 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		context.waitForScreen(com.superawesomestuff.craft.client.BuilderMenuScreen.class);
 	}
 
-	/** The menu index of the hotbar slot the player is holding (after the screen's own slot and the 27 inventory slots). */
+	/** The menu index of the hotbar slot the player is holding (after the Builder's slot and the 27 inventory slots). */
 	private static int heldSlot(Minecraft client) {
 		return 1 + 27 + client.player.getInventory().getSelectedSlot();
+	}
+
+	/** The same at the bench, which has two slots of its own (blueprint in, drawn blueprint out). */
+	private static int benchHeldSlot(Minecraft client) {
+		return 2 + 27 + client.player.getInventory().getSelectedSlot();
 	}
 
 	/** Picks a stack up from one slot and puts it down in another, with the real mouse. */
@@ -346,14 +351,14 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		// Right-click the bench: it opens with a slot for the blueprint; put the blueprint in.
 		rightClick(context, onServer(server, player -> Vec3.atCenterOf(player.blockPosition().south(3).east()).add(0, 0.5, 0)));
 		context.waitForScreen(com.superawesomestuff.craft.client.BenchScreen.class);
-		move(context, context.computeOnClient(client -> benchScreen(client).slotCenter(heldSlot(client))), context.computeOnClient(client -> benchScreen(client).slotCenter(0)));
+		move(context, context.computeOnClient(client -> benchScreen(client).slotCenter(benchHeldSlot(client))), context.computeOnClient(client -> benchScreen(client).slotCenter(0)));
 		waitOnServer(server, player -> player.containerMenu instanceof com.superawesomestuff.craft.village.build.BenchMenu bench && !bench.blueprint().isEmpty());
 
 		// The biome tabs, and scrolling the list to a building.
 		click(context, context.computeOnClient(client -> benchScreen(client).biomeCenter("desert")));
 		click(context, context.computeOnClient(client -> benchScreen(client).biomeCenter("plains")));
 		int[] tab = context.computeOnClient(client -> benchScreen(client).biomeCenter("plains"));
-		double[] overList = raw(context, tab[0] + 0.5, tab[1] + 50.5);
+		double[] overList = raw(context, tab[0] + 0.5, tab[1] + 60.5);
 		context.getInput().setCursorPos(overList[0], overList[1]);
 		for (int i = 0; i < 40 && context.computeOnClient(client -> benchScreen(client).rowCenter(HOUSE.toString())) == null; i++) {
 			context.getInput().scroll(-1);
@@ -379,12 +384,13 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		check(context.computeOnClient(client -> benchScreen(client).yaw()) != yawBefore, where, "dragging the preview should turn it");
 
-		// Choose: it's written onto the blueprint in the slot. Then take it back out and close the bench.
-		click(context, context.computeOnClient(client -> benchScreen(client).chooseCenter()));
+		// Picking the house put the drawn blueprint in the output: take it, and the blank one is used up.
 		waitOnServer(server, player -> player.containerMenu instanceof com.superawesomestuff.craft.village.build.BenchMenu bench
-			&& HOUSE.equals(Blueprints.data(bench.blueprint()).building().orElse(null)));
-		move(context, context.computeOnClient(client -> benchScreen(client).slotCenter(0)), context.computeOnClient(client -> benchScreen(client).slotCenter(heldSlot(client))));
+			&& HOUSE.equals(Blueprints.data(bench.getSlot(com.superawesomestuff.craft.village.build.BenchMenu.OUTPUT).getItem()).building().orElse(null)));
+		move(context, context.computeOnClient(client -> benchScreen(client).slotCenter(1)), context.computeOnClient(client -> benchScreen(client).slotCenter(benchHeldSlot(client))));
 		waitOnServer(server, player -> player.getInventory().hasAnyMatching(stack -> HOUSE.equals(Blueprints.data(stack).building().orElse(null))));
+		check(onServer(server, player -> player.containerMenu instanceof com.superawesomestuff.craft.village.build.BenchMenu bench && bench.blueprint().isEmpty()), where,
+			"taking the drawn blueprint uses up the one that went in");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitFor(client -> client.gui.screen() == null, 40);
 		holdBlueprint(server);

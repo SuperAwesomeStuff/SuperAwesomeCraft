@@ -497,4 +497,30 @@ public class BuilderTests {
 		villager.discard();
 		helper.succeed();
 	}
+
+	/** The bench works like a stonecutter: blueprint in, pick a building, take the drawn blueprint out. */
+	@GameTest
+	public void theBenchDrawsABuildingOntoTheBlueprint(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		VillageConfig.get().builder.enabled = true;
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		var catalogue = com.superawesomestuff.craft.village.build.BuilderScreenSync.catalogue(level);
+		var menu = new com.superawesomestuff.craft.village.build.BenchMenu(1, player.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.NULL, catalogue);
+		menu.getSlot(com.superawesomestuff.craft.village.build.BenchMenu.INPUT).set(new ItemStack(Blueprints.BLUEPRINT));
+		helper.assertTrue(menu.getSlot(com.superawesomestuff.craft.village.build.BenchMenu.OUTPUT).getItem().isEmpty(), "nothing out until a building is picked");
+		int house = -1;
+		for (int i = 0; i < catalogue.size(); i++) {
+			if (catalogue.get(i).id().equals(SMALL_HOUSE.toString())) {
+				house = i;
+			}
+		}
+		helper.assertTrue(menu.clickMenuButton(player, house), "picking a building");
+		ItemStack out = menu.getSlot(com.superawesomestuff.craft.village.build.BenchMenu.OUTPUT).getItem();
+		helper.assertValueEqual(Blueprints.data(out).building().orElse(null), SMALL_HOUSE, "the drawn blueprint is in the output");
+		helper.assertValueEqual(out.getCount(), 1, "one at a time");
+		menu.getSlot(com.superawesomestuff.craft.village.build.BenchMenu.OUTPUT).onTake(player, out);
+		helper.assertTrue(menu.blueprint().isEmpty(), "taking it uses up the blank");
+		helper.assertTrue(menu.getSlot(com.superawesomestuff.craft.village.build.BenchMenu.OUTPUT).getItem().isEmpty(), "so nothing's left in the output");
+		helper.succeed();
+	}
 }

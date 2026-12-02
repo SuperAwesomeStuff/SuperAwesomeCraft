@@ -79,6 +79,44 @@ final class BuilderUi {
 		}
 	}
 
+	private static final net.minecraft.resources.Identifier BUTTON = net.minecraft.resources.Identifier.withDefaultNamespace("widget/button");
+	private static final net.minecraft.resources.Identifier BUTTON_HIGHLIGHTED = net.minecraft.resources.Identifier.withDefaultNamespace("widget/button_highlighted");
+	private static final net.minecraft.resources.Identifier BUTTON_DISABLED = net.minecraft.resources.Identifier.withDefaultNamespace("widget/button_disabled");
+	private static final net.minecraft.resources.Identifier SCROLLER = net.minecraft.resources.Identifier.withDefaultNamespace("container/villager/scroller");
+	private static final net.minecraft.resources.Identifier SCROLLER_DISABLED = net.minecraft.resources.Identifier.withDefaultNamespace("container/villager/scroller_disabled");
+	static final net.minecraft.resources.Identifier ARROW = net.minecraft.resources.Identifier.withDefaultNamespace("container/villager/trade_arrow");
+	/** Rows in a trade-screen list, and their size. */
+	static final int ROWS = 8;
+	static final int ROW_W = 88;
+	static final int ROW_H = 20;
+
+	/** A vanilla button, as the trade screen's offers and our Start/Stop use. */
+	static void button(GuiGraphicsExtractor graphics, int x, int y, int w, int h, boolean highlighted, boolean active) {
+		graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, !active ? BUTTON_DISABLED : highlighted ? BUTTON_HIGHLIGHTED : BUTTON, x, y, w, h);
+	}
+
+	/** A vanilla button with a centred label. */
+	static void button(GuiGraphicsExtractor graphics, Font font, int x, int y, int w, int h, Component label, boolean active, int mouseX, int mouseY) {
+		boolean over = VillageUi.hovering(mouseX, mouseY, x, y, w, h);
+		button(graphics, x, y, w, h, over, active);
+		graphics.text(font, label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, active ? 0xFFFFFFFF : 0xFFA0A0A0, true);
+	}
+
+	/** The trade screen's scroll bar beside a list of {@code count} rows scrolled by {@code scroll}. */
+	static void scroller(GuiGraphicsExtractor graphics, int x, int y, int count, int scroll) {
+		VillageUi.inset(graphics, x - 1, y - 1, 8, ROWS * ROW_H + 1, 0xFF373737);
+		int steps = count + 1 - ROWS;
+		if (steps > 1) {
+			int leftOver = ROWS * ROW_H - 1 - (27 + (steps - 1) * (ROWS * ROW_H - 1) / steps);
+			int stepHeight = 1 + leftOver / steps + (ROWS * ROW_H - 1) / steps;
+			int max = ROWS * ROW_H - 1 - 27;
+			int offset = scroll >= steps - 1 ? max : Math.min(max, scroll * stepHeight);
+			graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCROLLER, x, y + offset, 6, 27);
+		} else {
+			graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCROLLER_DISABLED, x, y, 6, 27);
+		}
+	}
+
 	/** The turn that shows the building's door side first. */
 	private static float frontYaw(BuildGhosts.Preview preview) {
 		for (BuildGhosts.GhostBlock block : preview.blocks()) {
