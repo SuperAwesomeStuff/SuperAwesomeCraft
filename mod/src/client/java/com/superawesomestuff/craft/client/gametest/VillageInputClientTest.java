@@ -2,7 +2,6 @@ package com.superawesomestuff.craft.client.gametest;
 
 import com.superawesomestuff.craft.village.build.Blueprints;
 import com.superawesomestuff.craft.client.BuildGhostRenderer;
-import com.superawesomestuff.craft.client.BuilderScreen;
 import com.superawesomestuff.craft.client.StewardScreen;
 import com.superawesomestuff.craft.village.Stewards;
 import com.superawesomestuff.craft.village.Village;
@@ -274,13 +273,43 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		return builderNear(player).getAttached(Builders.JOB);
 	}
 
-	private static BuilderScreen builderScreen(Minecraft client) {
-		return client.gui.screen() instanceof BuilderScreen screen ? screen : null;
+	private static com.superawesomestuff.craft.client.BuilderMenuScreen builderScreen(Minecraft client) {
+		return client.gui.screen() instanceof com.superawesomestuff.craft.client.BuilderMenuScreen screen ? screen : null;
+	}
+
+	private static com.superawesomestuff.craft.client.BenchScreen benchScreen(Minecraft client) {
+		return client.gui.screen() instanceof com.superawesomestuff.craft.client.BenchScreen screen ? screen : null;
 	}
 
 	private static void openBuilder(ClientGameTestContext context, TestServerContext server) {
 		rightClick(context, onServer(server, player -> builderNear(player).getEyePosition()));
-		context.waitForScreen(BuilderScreen.class);
+		context.waitForScreen(com.superawesomestuff.craft.client.BuilderMenuScreen.class);
+	}
+
+	/** The menu index of the hotbar slot the player is holding (after the screen's own slot and the 27 inventory slots). */
+	private static int heldSlot(Minecraft client) {
+		return 1 + 27 + client.player.getInventory().getSelectedSlot();
+	}
+
+	/** Picks a stack up from one slot and puts it down in another, with the real mouse. */
+	private static void move(ClientGameTestContext context, int[] from, int[] to) {
+		click(context, from);
+		click(context, to);
+	}
+
+	/** Puts the blueprint in the player's inventory back in their main hand. */
+	private static void holdBlueprint(TestServerContext server) {
+		onServer(server, player -> {
+			var inventory = player.getInventory();
+			for (int i = 0; i < inventory.getContainerSize(); i++) {
+				if (inventory.getItem(i).is(Blueprints.BLUEPRINT) && i != inventory.getSelectedSlot()) {
+					ItemStack stack = inventory.removeItemNoUpdate(i);
+					inventory.setItem(inventory.getSelectedSlot(), stack);
+					break;
+				}
+			}
+			return null;
+		});
 	}
 
 	private static void button(ClientGameTestContext context, int action) {
@@ -314,29 +343,30 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5);
 
-		// Right-click the bench with a blank blueprint: the catalogue opens.
+		// Right-click the bench: it opens with a slot for the blueprint; put the blueprint in.
 		rightClick(context, onServer(server, player -> Vec3.atCenterOf(player.blockPosition().south(3).east()).add(0, 0.5, 0)));
-		context.waitForScreen(BuilderScreen.class);
-		check(context.computeOnClient(client -> builderScreen(client).bench()), where, "right-clicking the bench with a blueprint opens its catalogue");
+		context.waitForScreen(com.superawesomestuff.craft.client.BenchScreen.class);
+		move(context, context.computeOnClient(client -> benchScreen(client).slotCenter(heldSlot(client))), context.computeOnClient(client -> benchScreen(client).slotCenter(0)));
+		waitOnServer(server, player -> player.containerMenu instanceof com.superawesomestuff.craft.village.build.BenchMenu bench && !bench.blueprint().isEmpty());
 
 		// The biome tabs, and scrolling the list to a building.
-		click(context, context.computeOnClient(client -> builderScreen(client).biomeCenter("desert")));
-		click(context, context.computeOnClient(client -> builderScreen(client).biomeCenter("plains")));
-		int[] tab = context.computeOnClient(client -> builderScreen(client).biomeCenter("plains"));
-		double[] overList = raw(context, tab[0] + 0.5, tab[1] + 60.5);
+		click(context, context.computeOnClient(client -> benchScreen(client).biomeCenter("desert")));
+		click(context, context.computeOnClient(client -> benchScreen(client).biomeCenter("plains")));
+		int[] tab = context.computeOnClient(client -> benchScreen(client).biomeCenter("plains"));
+		double[] overList = raw(context, tab[0] + 0.5, tab[1] + 50.5);
 		context.getInput().setCursorPos(overList[0], overList[1]);
-		for (int i = 0; i < 40 && context.computeOnClient(client -> builderScreen(client).rowCenter(HOUSE.toString())) == null; i++) {
+		for (int i = 0; i < 40 && context.computeOnClient(client -> benchScreen(client).rowCenter(HOUSE.toString())) == null; i++) {
 			context.getInput().scroll(-1);
 			context.waitTick();
 		}
-		click(context, context.computeOnClient(client -> builderScreen(client).rowCenter(HOUSE.toString())));
-		check(context.computeOnClient(client -> builderScreen(client).selected()).equals(HOUSE.toString()), where, "clicking a building should select it");
+		click(context, context.computeOnClient(client -> benchScreen(client).rowCenter(HOUSE.toString())));
+		check(context.computeOnClient(client -> benchScreen(client).selected()).equals(HOUSE.toString()), where, "clicking a building should select it");
 		// Its 3D preview arrives, and dragging turns it.
-		context.waitFor(client -> builderScreen(client).previewReady(), 60);
+		context.waitFor(client -> benchScreen(client).previewReady(), 60);
 		context.waitTicks(3);
 		context.takeScreenshot(where + "-builder-bench");
-		float yawBefore = context.computeOnClient(client -> builderScreen(client).yaw());
-		int[] middle = context.computeOnClient(client -> builderScreen(client).previewCenter());
+		float yawBefore = context.computeOnClient(client -> benchScreen(client).yaw());
+		int[] middle = context.computeOnClient(client -> benchScreen(client).previewCenter());
 		double[] from = raw(context, middle[0] + 0.5, middle[1] + 0.5);
 		context.getInput().setCursorPos(from[0], from[1]);
 		context.waitTick();
@@ -347,12 +377,17 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		check(context.computeOnClient(client -> builderScreen(client).yaw()) != yawBefore, where, "dragging the preview should turn it");
+		check(context.computeOnClient(client -> benchScreen(client).yaw()) != yawBefore, where, "dragging the preview should turn it");
 
-		// Choose it: the blueprint now names the house.
-		button(context, BuilderScreenSync.Action.CHOOSE);
-		waitOnServer(server, player -> HOUSE.equals(Blueprints.data(player.getMainHandItem()).building().orElse(null)));
-		context.waitFor(client -> builderScreen(client) == null, 40);
+		// Choose: it's written onto the blueprint in the slot. Then take it back out and close the bench.
+		click(context, context.computeOnClient(client -> benchScreen(client).chooseCenter()));
+		waitOnServer(server, player -> player.containerMenu instanceof com.superawesomestuff.craft.village.build.BenchMenu bench
+			&& HOUSE.equals(Blueprints.data(bench.blueprint()).building().orElse(null)));
+		move(context, context.computeOnClient(client -> benchScreen(client).slotCenter(0)), context.computeOnClient(client -> benchScreen(client).slotCenter(heldSlot(client))));
+		waitOnServer(server, player -> player.getInventory().hasAnyMatching(stack -> HOUSE.equals(Blueprints.data(stack).building().orElse(null))));
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitFor(client -> client.gui.screen() == null, 40);
+		holdBlueprint(server);
 
 		// Right-click the ground, looking away from the bench: the ghost appears, door facing the player.
 		BlockPos ground = onServer(server, player -> player.blockPosition().north(3).below());
@@ -371,7 +406,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.takeScreenshot(where + "-builder-blueprint-placed");
 
-		// Fill the chest, clear the site, and give him the blueprint: he starts and hands it back.
+		// Clear the site and fill the chest by his bench.
 		onServer(server, player -> {
 			ServerLevel level = player.level();
 			BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), HOUSE);
@@ -395,47 +430,69 @@ public class VillageInputClientTest implements FabricClientGameTest {
 			}
 			return null;
 		});
-		rightClick(context, onServer(server, player -> builderNear(player).getEyePosition()));
-		waitOnServer(server, player -> job(player) != null && job(player).started());
-		check(heldBlueprint(server).origin().isEmpty(), where, "the blueprint should come back without its placement");
-		check(onServer(server, player -> player.getMainHandItem().is(Blueprints.BLUEPRINT)), where, "and stay in the player's hand");
-		context.waitFor(client -> BuildGhostRenderer.showing() == 0, 60);
 
-		// His own screen shows the job; Stop ends it.
+		// His screen: put the blueprint in his slot, and it's his plan, with what it needs.
+		openBuilder(context, server);
+		move(context, context.computeOnClient(client -> builderScreen(client).slotCenter(heldSlot(client))), context.computeOnClient(client -> builderScreen(client).slotCenter(0)));
+		waitOnServer(server, player -> job(player) != null && !job(player).started());
+		context.waitFor(client -> builderScreen(client).status().state() == BuilderScreenSync.PLANNED && builderScreen(client).status().inTheWay() == 0, 60);
+		context.waitFor(client -> builderScreen(client).previewReady(), 60);
+		context.takeScreenshot(where + "-builder-planned");
+
+		// Start, then take the blueprint back out: he carries on.
+		button(context, BuilderScreenSync.Action.START);
+		waitOnServer(server, player -> job(player) != null && job(player).started());
+		check(onServer(server, player -> Blueprints.data(Builders.blueprintOf(builderNear(player))).origin().isEmpty()), where,
+			"starting takes the placement off the blueprint in his slot");
+		move(context, context.computeOnClient(client -> builderScreen(client).slotCenter(0)), context.computeOnClient(client -> builderScreen(client).slotCenter(heldSlot(client))));
+		waitOnServer(server, player -> Builders.blueprintOf(builderNear(player)).isEmpty());
+		check(onServer(server, player -> job(player) != null && job(player).started()), where, "taking the blueprint out doesn't stop him");
 		onServer(server, player -> {
-			player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			for (int i = 0; i < 40; i++) {
 				Builders.step(player.level(), builderNear(player));
 			}
 			return null;
 		});
-		openBuilder(context, server);
-		check(!context.computeOnClient(client -> builderScreen(client).bench()), where, "right-clicking the Builder empty-handed opens his job");
 		context.waitFor(client -> builderScreen(client).status().state() == BuilderScreenSync.BUILDING, 40);
 		context.waitTicks(10);
 		context.takeScreenshot(where + "-builder-building");
 		button(context, BuilderScreenSync.Action.CANCEL);
 		waitOnServer(server, player -> job(player) == null);
-		context.setScreen(() -> null);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitFor(client -> client.gui.screen() == null, 40);
 		context.waitTicks(2);
 
-		// A custom blueprint: two corners, then shift-right-click to lock it in.
-		BlockPos[] corners = onServer(server, player -> {
+		// A custom blueprint: right-click two corners, sneak-scroll to reach the planks in the air above, then lock it in.
+		BlockPos[] build = onServer(server, player -> {
 			ServerLevel level = player.level();
-			BlockPos base = player.blockPosition().west(4);
+			BlockPos base = player.blockPosition().west(3).south();
 			level.setBlockAndUpdate(base, Blocks.STONE_BRICKS.defaultBlockState());
-			level.setBlockAndUpdate(base.north(), Blocks.STONE_BRICKS.defaultBlockState());
-			level.setBlockAndUpdate(base.north(2).above(), Blocks.OAK_PLANKS.defaultBlockState());
+			level.setBlockAndUpdate(base.north(2), Blocks.STONE_BRICKS.defaultBlockState());
+			level.setBlockAndUpdate(base.north(2).above(2), Blocks.OAK_PLANKS.defaultBlockState());
 			player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Blueprints.BLUEPRINT));
-			return new BlockPos[] {base, base.north(2).above()};
+			return new BlockPos[] {base, base.north(2), base.north(2).above(2)};
 		});
-		rightClick(context, Vec3.atCenterOf(corners[0]).add(0, 0.5, 0));
+		rightClick(context, Vec3.atCenterOf(build[0]).add(0, 0.5, 0));
 		waitOnServer(server, player -> Blueprints.data(player.getMainHandItem()).cornerA().isPresent());
-		rightClick(context, Vec3.atCenterOf(corners[1]).add(0, 0.5, 0));
+		rightClick(context, Vec3.atCenterOf(build[1]).add(0, 0.5, 0));
 		waitOnServer(server, player -> Blueprints.data(player.getMainHandItem()).cornerB().isPresent());
+		int slotBefore = context.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
+		context.runOnClient(client -> client.player.setXRot(-80));
+		context.waitTicks(2);
+		context.getInput().holdShift();
+		for (int i = 0; i < 2; i++) {
+			context.getInput().scroll(1);
+			context.waitTicks(3);
+		}
+		context.getInput().releaseShift();
+		waitOnServer(server, player -> Blueprints.data(player.getMainHandItem()).cornerB().map(b -> b.pos().getY() == build[2].getY()).orElse(false));
+		check(context.computeOnClient(client -> client.player.getInventory().getSelectedSlot()) == slotBefore, where,
+			"sneak-scrolling sizes the box instead of changing the hotbar slot");
+		context.runOnClient(client -> client.player.setXRot(20));
+		context.waitTicks(3);
 		context.takeScreenshot(where + "-builder-custom-box");
 		context.getInput().holdShift();
-		rightClick(context, Vec3.atCenterOf(corners[1]).add(0, 0.5, 0));
+		rightClick(context, Vec3.atCenterOf(build[0]).add(0, 0.5, 0));
 		context.getInput().releaseShift();
 		waitOnServer(server, player -> Blueprints.data(player.getMainHandItem()).custom());
 		check(onServer(server, player -> BuildingCatalogue.get(player.level().getServer(), Blueprints.data(player.getMainHandItem()).building().orElseThrow()).blocks()) == 3,

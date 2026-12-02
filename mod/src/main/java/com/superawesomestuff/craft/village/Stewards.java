@@ -41,7 +41,7 @@ public final class Stewards {
 	/** How far an unemployed Villager looks for a bell to take. */
 	private static final int CLAIM_RANGE = 16;
 	/** How often (in ticks) each unemployed Villager looks. */
-	private static final int CLAIM_INTERVAL = 100;
+	private static final int CLAIM_INTERVAL = 20;
 
 	private Stewards() {
 	}
@@ -79,15 +79,27 @@ public final class Stewards {
 
 	/** Called every server tick for each Villager. */
 	public static void tick(ServerLevel level, Villager villager) {
-		if ((villager.tickCount + villager.getId()) % CLAIM_INTERVAL != 0 || !canTakeBell(villager)) {
-			return;
+		if ((villager.tickCount + villager.getId()) % CLAIM_INTERVAL == 0) {
+			tryTakeBell(level, villager);
 		}
+	}
+
+	/**
+	 * An unemployed adult near a bell with no Steward takes it. The bell comes first: a Villager who has only picked out a
+	 * workstation (vanilla's potential job site, not yet his job) drops it for a bell whose Village has no Steward yet.
+	 * Returns true if he became a Steward.
+	 */
+	public static boolean tryTakeBell(ServerLevel level, Villager villager) {
+		if (!canTakeBell(villager)) {
+			return false;
+		}
+		Optional<GlobalPos> workstation = villager.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE);
 		List<BlockPos> bells = level.getPoiManager()
 			.findAll(poi -> poi.is(PoiTypes.MEETING), pos -> true, villager.blockPosition(), CLAIM_RANGE, PoiManager.Occupancy.ANY)
 			.sorted(Comparator.comparingDouble(pos -> pos.distSqr(villager.blockPosition())))
 			.toList();
 		for (BlockPos bell : bells) {
-			if (hasSteward(level, bell)) {
+			if (hasSteward(level, bell) || workstation.isPresent() && villageHasSteward(level, bell)) {
 				continue;
 			}
 			Villages.Claim claim = Villages.claim(level, bell);
@@ -97,17 +109,41 @@ public final class Stewards {
 				refuseMessage(level, bell);
 				continue;
 			}
+			workstation.ifPresent(site -> {
+				// Let go of the workstation he'd picked, as vanilla does when a Villager gives up on one.
+				ServerLevel siteLevel = level.getServer().getLevel(site.dimension());
+				if (siteLevel != null) {
+					siteLevel.getPoiManager().release(site.pos());
+				}
+				villager.getBrain().eraseMemory(MemoryModuleType.POTENTIAL_JOB_SITE);
+			});
 			become(level, villager, bell, claim);
-			return;
+			return true;
 		}
+		return false;
 	}
 
 	private static boolean canTakeBell(Villager villager) {
 		return !villager.isBaby()
 			&& villager.getVillagerData().profession().is(VillagerProfession.NONE)
 			&& !villager.isSleeping()
-			&& villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).isEmpty()
-			&& villager.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE).isEmpty();
+			&& villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).isEmpty();
+	}
+
+	/** Whether the Village {@code bell} belongs to already has a Steward at any of its bells (or, unmarked, at this one). */
+	public static boolean villageHasSteward(ServerLevel level, BlockPos bell) {
+		VillageMark mark = Villages.markAt(level, bell);
+		if (mark == null) {
+			return hasSteward(level, bell);
+		}
+		return !level.getEntitiesOfClass(Villager.class, new AABB(bell).inflate(160, 96, 160), other -> {
+			if (!other.isAlive() || !isSteward(other)) {
+				return false;
+			}
+			Optional<BlockPos> theirs = bellOf(other);
+			VillageMark theirMark = theirs.map(pos -> Villages.markAt(level, pos)).orElse(null);
+			return theirMark != null && theirMark.id().equals(mark.id());
+		}).isEmpty();
 	}
 
 	public static boolean hasSteward(ServerLevel level, BlockPos bell) {

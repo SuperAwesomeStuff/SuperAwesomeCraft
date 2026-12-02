@@ -347,7 +347,7 @@ public class BuilderTests {
 	}
 
 	@GameTest(maxTicks = 100)
-	public void aBlueprintPlacesTheBuildingAndTheBuilderTakesItFromThere(GameTestHelper helper) {
+	public void aPlacedBlueprintInTheBuildersSlotIsHisPlan(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), SMALL_HOUSE);
 		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
@@ -356,40 +356,48 @@ public class BuilderTests {
 		ItemStack blueprint = new ItemStack(Blueprints.BLUEPRINT);
 		helper.assertTrue(Blueprints.data(blueprint).blank(), "a new blueprint is blank");
 
-		// A blank blueprint tells him nothing: he shakes his head.
-		Blueprints.handTo(level, villager, player, blueprint);
-		helper.assertTrue(villager.getAttached(Builders.JOB) == null, "no job from a blank blueprint");
-		helper.assertValueEqual(villager.getUnhappyCounter(), 40, "he shakes his head");
+		// A blank blueprint in his slot is no plan, and his screen says why.
+		Builders.setBlueprint(villager, blueprint.copy());
+		helper.assertTrue(villager.getAttached(Builders.JOB) == null, "no plan from a blank blueprint");
+		helper.assertFalse(com.superawesomestuff.craft.village.build.BuilderScreenSync.status(level, villager).problems().isEmpty(), "his screen says why");
+		Builders.setBlueprint(villager, ItemStack.EMPTY);
 
-		// Picked at the bench, then placed: the door faces whoever placed it.
+		// Chosen at the bench, then placed: the door faces whoever placed it.
 		Blueprints.choose(blueprint, house);
-		helper.assertValueEqual(Blueprints.data(blueprint).building().orElse(null), SMALL_HOUSE, "the bench puts the building on it");
-		helper.assertValueEqual(Blueprints.data(blueprint).label(), house.name(), "and its name");
+		helper.assertValueEqual(Blueprints.data(blueprint).building().orElse(null), SMALL_HOUSE, "the bench writes the building on it");
+		helper.assertTrue(blueprint.has(net.minecraft.core.component.DataComponents.ITEM_MODEL), "and it looks drawn on");
 		BlockPos anchor = helper.absolutePos(new BlockPos(4, 1, 1));
 		helper.assertTrue(Blueprints.place(level, player, blueprint, anchor), "placed");
 		Blueprints.Data placed = Blueprints.data(blueprint);
 		helper.assertValueEqual(placed.rotation(), Builders.facingYou(house, net.minecraft.core.Direction.SOUTH), "turned so its door faces the player");
 		BlockPos origin = placed.origin().orElseThrow().pos();
-		Builders.Job planned = new Builders.Job(house.id(), origin, placed.rotation(), false, 0, java.util.Optional.empty());
-		AABB box = Builders.box(house, planned);
-		helper.assertValueEqual((int) Math.floor(box.minZ), anchor.getZ(), "its near edge is on the block clicked, and it runs away from the player");
+		AABB box = Builders.box(house, new Builders.Job(house.id(), origin, placed.rotation(), false, 0, java.util.Optional.empty()));
+		helper.assertValueEqual((int) Math.floor(box.minZ), anchor.getZ(), "its near edge is on the block clicked, running away from the player");
 		helper.assertTrue(box.minX <= anchor.getX() && box.maxX > anchor.getX(), "centred across the click");
 		helper.assertValueEqual((int) Math.floor(box.minY), anchor.getY(), "floor level with it");
 
-		// Given to the Builder: he takes in the plan, hands the blueprint straight back and starts.
+		// In his slot it's his plan, ghost and all; out of it, the plan goes.
 		clear(level, box);
-		Blueprints.handTo(level, villager, player, blueprint);
+		Builders.setBlueprint(villager, blueprint.copy());
 		Builders.Job job = villager.getAttached(Builders.JOB);
-		helper.assertTrue(job != null && job.started(), "he starts on it");
-		helper.assertValueEqual(job.origin(), origin, "exactly where the blueprint was placed");
-		helper.assertValueEqual(job.rotation(), placed.rotation(), "turned as it was");
-		helper.assertTrue(Blueprints.data(blueprint).origin().isEmpty(), "the blueprint comes back without its placement");
-		helper.assertValueEqual(Blueprints.data(blueprint).building().orElse(null), SMALL_HOUSE, "but still names the house, to build again");
+		helper.assertTrue(job != null && !job.started(), "the placed blueprint is his plan, waiting for Start");
+		helper.assertValueEqual(job.origin(), origin, "exactly where it was placed");
+		helper.assertFalse(com.superawesomestuff.craft.village.build.BuildGhosts.blocks(level, villager).isEmpty(), "its ghost shows to everyone nearby");
+		Builders.setBlueprint(villager, ItemStack.EMPTY);
+		helper.assertTrue(villager.getAttached(Builders.JOB) == null, "taking the blueprint out drops the plan");
 
-		// He's busy now: another blueprint waits.
-		Blueprints.place(level, player, blueprint, anchor);
-		Blueprints.handTo(level, villager, player, blueprint);
-		helper.assertTrue(Blueprints.data(blueprint).origin().isPresent(), "a busy Builder doesn't take another");
+		// Back in, Start, then out again: he carries on.
+		Builders.setBlueprint(villager, blueprint.copy());
+		helper.assertValueEqual(Builders.start(level, villager, player), Builders.Start.STARTED, "started");
+		Builders.setBlueprint(villager, ItemStack.EMPTY);
+		helper.assertTrue(villager.getAttached(Builders.JOB) != null && villager.getAttached(Builders.JOB).started(), "taking it out after Start doesn't stop him");
+
+		// Left in his slot, the blueprint stays with him, and drops if he loses the job.
+		Builders.setBlueprint(villager, blueprint.copy());
+		helper.assertTrue(Builders.blueprintOf(villager).is(Blueprints.BLUEPRINT), "it stays in his slot");
+		villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), net.minecraft.world.entity.npc.villager.VillagerProfession.NONE));
+		Builders.tick(level, villager);
+		helper.assertTrue(Builders.blueprintOf(villager).isEmpty(), "losing the job drops it");
 		clear(level, box);
 		villager.discard();
 		helper.succeed();
@@ -401,27 +409,36 @@ public class BuilderTests {
 		builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0)).discard();
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		face(player, net.minecraft.core.Direction.NORTH);
-		helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE_BRICKS);
-		helper.setBlock(new BlockPos(3, 1, 2), Blocks.OAK_PLANKS);
-		helper.setBlock(new BlockPos(4, 2, 3), Blocks.STONE_BRICKS);
-		helper.setBlock(new BlockPos(3, 2, 3), Blocks.AIR);
+		helper.setBlock(new BlockPos(2, 3, 2), Blocks.STONE_BRICKS);
+		helper.setBlock(new BlockPos(3, 3, 2), Blocks.DIRT);
+		helper.setBlock(new BlockPos(4, 4, 3), Blocks.STONE_BRICKS);
+		helper.setBlock(new BlockPos(3, 5, 3), Blocks.OAK_PLANKS);
 		ItemStack blueprint = new ItemStack(Blueprints.BLUEPRINT);
 
 		helper.assertFalse(Blueprints.lock(level, player, blueprint), "nothing to lock without corners");
-		Blueprints.corner(level, player, blueprint, helper.absolutePos(new BlockPos(2, 1, 2)));
+		Blueprints.corner(level, player, blueprint, helper.absolutePos(new BlockPos(4, 4, 3)));
 		helper.assertTrue(Blueprints.data(blueprint).cornerA().isPresent() && Blueprints.data(blueprint).cornerB().isEmpty(), "the first corner");
-		Blueprints.corner(level, player, blueprint, helper.absolutePos(new BlockPos(4, 2, 3)));
+		Blueprints.corner(level, player, blueprint, helper.absolutePos(new BlockPos(2, 3, 2)));
 		helper.assertTrue(Blueprints.data(blueprint).cornerB().isPresent(), "the second corner");
-		helper.assertTrue(Blueprints.lock(level, player, blueprint), "locked in");
 
+		// The planks sit one above the box: grow its top into the air instead of placing a marker block.
+		helper.assertTrue(Blueprints.nudge(level, blueprint, net.minecraft.core.Direction.UP, 1), "grows upward");
+		helper.assertTrue(Blueprints.nudge(level, blueprint, net.minecraft.core.Direction.EAST, 1), "and east");
+		helper.assertTrue(Blueprints.nudge(level, blueprint, net.minecraft.core.Direction.EAST, -1), "and shrinks back");
+		ItemStack thin = new ItemStack(Blueprints.BLUEPRINT);
+		Blueprints.corner(level, player, thin, helper.absolutePos(new BlockPos(2, 3, 2)));
+		Blueprints.corner(level, player, thin, helper.absolutePos(new BlockPos(2, 3, 2)));
+		helper.assertFalse(Blueprints.nudge(level, thin, net.minecraft.core.Direction.UP, -1), "never thinner than one block");
+
+		helper.assertTrue(Blueprints.lock(level, player, blueprint), "locked in");
 		Blueprints.Data data = Blueprints.data(blueprint);
 		helper.assertTrue(data.custom(), "a custom blueprint");
-		helper.assertValueEqual(data.label(), "3×2×2", "named by its size");
+		helper.assertValueEqual(data.label(), "3×3×2", "named by its size");
 		BuildingCatalogue.Building copy = BuildingCatalogue.get(level.getServer(), data.building().orElseThrow());
 		helper.assertTrue(copy != null, "the copy is saved with the world, and the catalogue finds it");
-		helper.assertValueEqual(copy.blocks(), 3, "every block in the box, and no air");
+		helper.assertValueEqual(copy.blocks(), 4, "every block in the box, the dirt too, and no air");
+		helper.assertValueEqual(copy.materials().get(Items.DIRT), 1, "natural blocks count like any other");
 		helper.assertValueEqual(copy.front(), net.minecraft.core.Direction.SOUTH, "its door is on the side the player faced it from");
-		helper.assertValueEqual(copy.materials().get(Items.STONE_BRICKS), 2, "it costs what's in it");
 
 		// Too big, or nothing in it: refused, and the blueprint stays blank.
 		ItemStack big = new ItemStack(Blueprints.BLUEPRINT);
@@ -429,8 +446,8 @@ public class BuilderTests {
 		Blueprints.corner(level, player, big, helper.absolutePos(new BlockPos(0, 1, Blueprints.maxSize() + 5)));
 		helper.assertFalse(Blueprints.lock(level, player, big), "too big to copy");
 		ItemStack empty = new ItemStack(Blueprints.BLUEPRINT);
-		Blueprints.corner(level, player, empty, helper.absolutePos(new BlockPos(5, 4, 5)));
-		Blueprints.corner(level, player, empty, helper.absolutePos(new BlockPos(6, 5, 6)));
+		Blueprints.corner(level, player, empty, helper.absolutePos(new BlockPos(5, 6, 5)));
+		Blueprints.corner(level, player, empty, helper.absolutePos(new BlockPos(6, 7, 6)));
 		helper.assertFalse(Blueprints.lock(level, player, empty), "nothing to copy in thin air");
 		helper.assertTrue(Blueprints.data(big).blank() && Blueprints.data(empty).blank(), "both stay blank");
 		helper.succeed();

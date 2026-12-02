@@ -30,15 +30,15 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 			(payload, context) -> ClientMarket.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(StewardScreenSync.Payload.TYPE,
 			(payload, context) -> context.client().gui.setScreen(new StewardScreen(payload)));
+		MenuScreens.register(com.superawesomestuff.craft.village.build.Builders.BENCH_MENU, BenchScreen::new);
+		MenuScreens.register(com.superawesomestuff.craft.village.build.Builders.BUILDER_MENU, BuilderMenuScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuilderScreenSync.Payload.TYPE, (payload, context) -> {
-			if (context.client().gui.screen() instanceof BuilderScreen open && open.builder() == payload.builder() && payload.buildings().isEmpty()) {
+			if (context.client().gui.screen() instanceof BuilderMenuScreen open && open.builder() == payload.builder()) {
 				open.update(payload.status());
-			} else {
-				context.client().gui.setScreen(new BuilderScreen(payload));
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuildGhosts.Preview.TYPE,
-			(payload, context) -> BuilderScreen.receivePreview(payload));
+			(payload, context) -> BuilderUi.receivePreview(payload));
 		BuildGhostRenderer.init();
 		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(context -> new BuildingPreviewRenderer());
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> BlueprintTooltip.add(stack, lines));

@@ -25,10 +25,6 @@ final class BlueprintTooltip {
 				add.add(Component.translatable("superawesomecraft.blueprint.tip.box", Math.abs(a.getX() - b.getX()) + 1, Math.abs(a.getY() - b.getY()) + 1,
 					Math.abs(a.getZ() - b.getZ()) + 1).withStyle(ChatFormatting.AQUA));
 				add.add(Component.translatable("superawesomecraft.blueprint.tip.lock").withStyle(ChatFormatting.GRAY));
-			} else if (data.cornerA().isPresent()) {
-				var a = data.cornerA().get().pos();
-				add.add(Component.translatable("superawesomecraft.blueprint.tip.corner", a.getX(), a.getY(), a.getZ()).withStyle(ChatFormatting.AQUA));
-				add.add(Component.translatable("superawesomecraft.blueprint.tip.second").withStyle(ChatFormatting.GRAY));
 			} else {
 				add.add(Component.translatable("superawesomecraft.blueprint.tip.blank").withStyle(ChatFormatting.GRAY));
 				add.add(Component.translatable("superawesomecraft.blueprint.tip.copy").withStyle(ChatFormatting.GRAY));

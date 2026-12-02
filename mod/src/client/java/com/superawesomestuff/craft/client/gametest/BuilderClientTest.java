@@ -1,6 +1,5 @@
 package com.superawesomestuff.craft.client.gametest;
 
-import com.superawesomestuff.craft.client.BuilderScreen;
 import com.superawesomestuff.craft.village.build.BuilderScreenSync;
 import com.superawesomestuff.craft.village.build.BuildingCatalogue;
 import com.superawesomestuff.craft.village.build.Builders;
@@ -57,19 +56,21 @@ public class BuilderClientTest implements FabricClientGameTest {
 				Villager builder = builder(player);
 				BlockPos bench = player.blockPosition().south(3).east();
 				builder.getBrain().setMemory(MemoryModuleType.JOB_SITE, GlobalPos.of(player.level().dimension(), bench));
-				BuilderScreenSync.open(player, player.level(), builder);
+				Builders.openBuilder(player, player.level(), builder);
 			});
 			context.waitTicks(5);
 			context.runOnClient(client -> {
-				if (!(client.gui.screen() instanceof BuilderScreen)) {
+				if (!(client.gui.screen() instanceof com.superawesomestuff.craft.client.BuilderMenuScreen)) {
 					throw new AssertionError("Right-clicking the Builder should open his screen, got " + client.gui.screen());
 				}
 			});
 			context.takeScreenshot("builder-screen");
 
 			// The bench's catalogue, where a blueprint gets its building.
-			singleplayer.getServer().runOnServer(server -> BuilderScreenSync.openBench(server.getPlayerList().getPlayers().getFirst(),
-				server.getPlayerList().getPlayers().getFirst().level()));
+			singleplayer.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				Builders.openBench(player, player.level(), player.blockPosition().south(3).east());
+			});
 			context.waitTicks(5);
 			context.takeScreenshot("builder-bench");
 
@@ -82,7 +83,7 @@ public class BuilderClientTest implements FabricClientGameTest {
 				Villager builder = builder(player);
 				BuildingCatalogue.Building house = BuildingCatalogue.get(server, HOUSE);
 				Builders.plan(builder, house, player);
-				BuilderScreenSync.open(player, player.level(), builder);
+				Builders.openBuilder(player, player.level(), builder);
 			});
 			context.waitTicks(25);
 			context.takeScreenshot("builder-screen-planned");

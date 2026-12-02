@@ -382,4 +382,31 @@ public class VillageTests {
 		}
 		helper.succeed();
 	}
+
+	/** A Villager who has only picked out a workstation takes a free bell instead, while its Village has no Steward. */
+	@GameTest
+	public void aFreeBellComesBeforeAWorkstation(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		helper.setBlock(new BlockPos(1, 1, 1), Blocks.BELL);
+		helper.setBlock(new BlockPos(6, 1, 6), Blocks.COMPOSTER);
+		BlockPos composter = helper.absolutePos(new BlockPos(6, 1, 6));
+		Villager first = helper.spawn(EntityTypes.VILLAGER, new BlockPos(3, 1, 3));
+		first.setNoAi(true);
+		first.getBrain().setMemory(MemoryModuleType.POTENTIAL_JOB_SITE, GlobalPos.of(level.dimension(), composter));
+		helper.assertTrue(Stewards.tryTakeBell(level, first), "he takes the bell instead of the composter");
+		helper.assertTrue(Stewards.isSteward(first), "and becomes the Steward");
+		helper.assertTrue(first.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE).isEmpty(), "letting go of the composter");
+
+		Villager second = helper.spawn(EntityTypes.VILLAGER, new BlockPos(4, 1, 3));
+		second.setNoAi(true);
+		second.getBrain().setMemory(MemoryModuleType.POTENTIAL_JOB_SITE, GlobalPos.of(level.dimension(), composter));
+		helper.assertFalse(Stewards.tryTakeBell(level, second), "the Village has its Steward: the next one keeps his workstation");
+		helper.assertTrue(second.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE).isPresent(), "still heading for it");
+
+		VillageMark mark = Villages.markAt(level, helper.absolutePos(new BlockPos(1, 1, 1)));
+		if (mark != null) {
+			VillageData.get(level.getServer()).remove(mark.id());
+		}
+		helper.succeed();
+	}
 }

@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "superawesomecraft:item/blueprint"
+    "model": "minecraft:item/paper",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -10842144
+      }
+    ]
   }
 }
