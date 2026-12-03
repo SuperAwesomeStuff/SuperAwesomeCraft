@@ -34,8 +34,12 @@ public final class GraveDroop {
 		boolean floating = !solidAt(level, floor.add(0, -TOUCH, 0));
 		float[] droop = new float[GraveBlockEntity.PARTS];
 		if (!floating) {
+			GraveBody.Limbs limbs = GraveBody.limbs(grave.cause(), grave.seed(), grave.onBack());
 			for (int part = 0; part < GraveBlockEntity.PARTS; part++) {
-				droop[part] = droop(level, floor, grave.yaw(), grave.onBack(), part);
+				// An arm laid on the chest rests on the body, not on the ground.
+				if (limbs.lift()[part] == 0) {
+					droop[part] = droop(level, floor, grave.yaw(), grave.onBack(), part, limbs.splay()[part]);
+				}
 			}
 		}
 		BlockState below = level.getBlockState(pos.below());
@@ -55,14 +59,14 @@ public final class GraveDroop {
 		return top > 0 && top < 1 ? (float) (1 - top) : 0;
 	}
 
-	private static float droop(BlockGetter level, Vec3 floor, float yaw, boolean onBack, int part) {
+	private static float droop(BlockGetter level, Vec3 floor, float yaw, boolean onBack, int part, float splay) {
 		float max = part == GraveBlockEntity.HEAD ? GraveBody.MAX_HEAD_DROOP : GraveBody.MAX_DROOP;
-		if (solidAt(level, floor.add(GraveBody.tip(part, yaw, onBack, 0)))) {
+		if (solidAt(level, floor.add(GraveBody.tip(part, yaw, onBack, splay, 0)))) {
 			// Lying flat it would go into a wall (a 1x1 hole, a step up): fold it up against the wall instead.
 			float maxUp = part == GraveBlockEntity.HEAD ? GraveBody.MAX_HEAD_RAISE : GraveBody.MAX_RAISE;
 			for (float angle = -STEP; angle > -maxUp; angle -= STEP) {
-				Vec3 tip = floor.add(GraveBody.tip(part, yaw, onBack, angle));
-				Vec3 middle = floor.add(GraveBody.tip(part, yaw, onBack, angle).add(GraveBody.joint(part, yaw, onBack)).scale(0.5));
+				Vec3 tip = floor.add(GraveBody.tip(part, yaw, onBack, splay, angle));
+				Vec3 middle = floor.add(GraveBody.tip(part, yaw, onBack, splay, angle).add(GraveBody.joint(part, yaw, onBack)).scale(0.5));
 				if (!solidAt(level, tip) && !solidAt(level, middle)) {
 					return angle;
 				}
@@ -70,7 +74,7 @@ public final class GraveDroop {
 			return -maxUp;
 		}
 		for (float angle = 0; angle < max; angle += STEP) {
-			Vec3 tip = floor.add(GraveBody.tip(part, yaw, onBack, angle));
+			Vec3 tip = floor.add(GraveBody.tip(part, yaw, onBack, splay, angle));
 			// Lying flat, the underside of the limb is JOINT_HEIGHT below the line through the joint.
 			Vec3 under = tip.add(0, -GraveBody.JOINT_HEIGHT * Math.cos(Math.toRadians(angle)) - TOUCH, 0);
 			if (solidAt(level, under) || solidAt(level, tip)) {

@@ -58,22 +58,85 @@ public final class GraveBody {
 		};
 	}
 
-	/** Which way a part reaches from its joint when it lies flat: the head forward, the limbs back toward the feet. */
-	public static Vec3 reach(int part, float yaw) {
+	/**
+	 * Which way a part reaches from its joint when it lies flat: the head forward, the limbs back toward the feet, swung
+	 * {@code splay} degrees outward along the floor (negative: in across the body).
+	 */
+	public static Vec3 reach(int part, float yaw, boolean onBack, float splay) {
 		Vec3 f = forward(yaw);
-		return part == GraveBlockEntity.HEAD ? f : f.scale(-1);
+		if (part == GraveBlockEntity.HEAD) {
+			return f;
+		}
+		boolean rightSide = part == GraveBlockEntity.RIGHT_ARM || part == GraveBlockEntity.RIGHT_LEG;
+		Vec3 out = right(yaw, onBack).scale(rightSide ? 1 : -1);
+		double a = splay * Mth.DEG_TO_RAD;
+		return f.scale(-Math.cos(a)).add(out.scale(Math.sin(a)));
 	}
 
 	public static double length(int part) {
 		return part == GraveBlockEntity.HEAD ? HEAD_LENGTH : LIMB_LENGTH;
 	}
 
-	/** The tip of a part hanging {@code droop} degrees below flat. */
-	public static Vec3 tip(int part, float yaw, boolean onBack, float droop) {
+	/** The tip of a part swung {@code splay} degrees out along the floor and hanging {@code droop} degrees below flat. */
+	public static Vec3 tip(int part, float yaw, boolean onBack, float splay, float droop) {
 		double a = droop * Mth.DEG_TO_RAD;
 		double length = length(part);
-		Vec3 along = reach(part, yaw).scale(Math.cos(a) * length);
+		Vec3 along = reach(part, yaw, onBack, splay).scale(Math.cos(a) * length);
 		return joint(part, yaw, onBack).add(along).add(0, -Math.sin(a) * length, 0);
+	}
+
+	/** How a grave's limbs lie on the floor: {@link #splay} and {@link #lift} for each part. */
+	public record Limbs(float[] splay, float[] lift) {
+	}
+
+	/** How far an arm laid across the chest sits toward the front, in model pixels, so it rests on the chest. */
+	private static final float ON_CHEST = -4.1F;
+
+	/**
+	 * How the limbs lie, worked out the same way on the server (for droop) and the client (for drawing). Everything stays
+	 * in the floor plane, so nothing is held up in the air: limbs splay out by the cause's pose plus a little at random,
+	 * and each body may have an arm laid across the chest (resting on it) or flung up past the head, or the legs
+	 * crossed. Frozen bodies huddle: arms across the chest, legs pressed together.
+	 */
+	public static Limbs limbs(GraveCause cause, long seed, boolean onBack) {
+		float[] splay = splay(cause, seed);
+		float[] lift = new float[GraveBlockEntity.PARTS];
+		RandomSource random = RandomSource.create(seed ^ 0x9E3779B97F4A7C15L);
+		if (cause == GraveCause.FREEZE) {
+			splay[GraveBlockEntity.RIGHT_ARM] = -62;
+			splay[GraveBlockEntity.LEFT_ARM] = -52;
+			// Crossed: one arm a touch further out than the other so they don't overlap exactly.
+			lift[GraveBlockEntity.RIGHT_ARM] = onBack ? ON_CHEST : 0;
+			lift[GraveBlockEntity.LEFT_ARM] = onBack ? ON_CHEST - 0.6F : 0;
+			if (!onBack) {
+				splay[GraveBlockEntity.RIGHT_ARM] = -10;
+				splay[GraveBlockEntity.LEFT_ARM] = -10;
+			}
+			splay[GraveBlockEntity.RIGHT_LEG] = -4;
+			splay[GraveBlockEntity.LEFT_LEG] = -4;
+			return new Limbs(splay, lift);
+		}
+		if (cause == GraveCause.DROWN) {
+			return new Limbs(splay, lift);
+		}
+		switch (random.nextInt(6)) {
+			case 0, 1 -> {
+				int arm = random.nextBoolean() ? GraveBlockEntity.RIGHT_ARM : GraveBlockEntity.LEFT_ARM;
+				if (onBack) {
+					splay[arm] = -(50 + random.nextFloat() * 20);
+					lift[arm] = ON_CHEST;
+				}
+			}
+			case 2 -> splay[GraveBlockEntity.RIGHT_ARM] = 150 + random.nextFloat() * 25;
+			case 3 -> splay[GraveBlockEntity.LEFT_ARM] = 150 + random.nextFloat() * 25;
+			default -> {
+			}
+		}
+		if (random.nextInt(4) == 0) {
+			splay[GraveBlockEntity.RIGHT_LEG] = -9;
+			splay[GraveBlockEntity.LEFT_LEG] = 3;
+		}
+		return new Limbs(splay, lift);
 	}
 
 	/**
@@ -87,8 +150,6 @@ public final class GraveBody {
 			case FALL -> new float[] {0, 55, 55, 25, 25};
 			// Thrown: limbs every which way.
 			case EXPLOSION -> new float[] {0, 70, 35, 30, 10};
-			// Curled up against the cold.
-			case FREEZE -> new float[] {0, -10, -10, -5, -5};
 			// Arms reaching forward.
 			case DROWN -> new float[] {0, 150, 150, 8, 8};
 			case CRUSHED -> new float[] {0, 85, 85, 30, 30};

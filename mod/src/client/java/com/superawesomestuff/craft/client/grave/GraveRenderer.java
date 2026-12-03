@@ -141,14 +141,15 @@ public class GraveRenderer implements BlockEntityRenderer<GraveBlockEntity, Grav
 
 	/** Works out every part's angle from the cause, the grave's own random splay, and the droop the server saved. */
 	static void pose(GravePose pose, GraveBlockEntity grave) {
-		float[] splay = GraveBody.splay(grave.cause(), grave.seed());
+		GraveBody.Limbs limbs = GraveBody.limbs(grave.cause(), grave.seed(), grave.onBack());
+		float[] splay = limbs.splay();
 		// Droop tilts a part toward the floor: for a body on its back that's the back side (+z in the model).
 		float down = grave.onBack() ? 1 : -1;
 		float rad = Mth.DEG_TO_RAD;
 		RandomSource random = RandomSource.create(grave.seed() ^ 0x5DEECE66DL);
 		pose.headX = -down * grave.droop(GraveBlockEntity.HEAD) * rad;
 		pose.headY = (random.nextFloat() - 0.5F) * 70 * rad;
-		pose.headZ = 0;
+		pose.headZ = (random.nextFloat() - 0.5F) * 30 * rad;
 		pose.headLift = grave.onBack() ? -2 : 2;
 		pose.rightArmZ = splay[GraveBlockEntity.RIGHT_ARM] * rad;
 		pose.leftArmZ = -splay[GraveBlockEntity.LEFT_ARM] * rad;
@@ -158,46 +159,10 @@ public class GraveRenderer implements BlockEntityRenderer<GraveBlockEntity, Grav
 		pose.leftArmX = down * grave.droop(GraveBlockEntity.LEFT_ARM) * rad;
 		pose.rightLegX = down * grave.droop(GraveBlockEntity.RIGHT_LEG) * rad;
 		pose.leftLegX = down * grave.droop(GraveBlockEntity.LEFT_LEG) * rad;
-		pose.headZ = (random.nextFloat() - 0.5F) * 30 * rad;
-		float up = -down;
-		boolean free = grave.cause() != GraveCause.FREEZE && grave.cause() != GraveCause.DROWN;
-		if (free) {
-			// Every body lies a little differently: maybe an arm across the chest or flung up past the head, a knee drawn
-			// up, or the legs crossed.
-			switch (random.nextInt(6)) {
-				case 0 -> {
-					pose.rightArmZ = -40 * rad;
-					pose.rightArmX += up * 28 * rad;
-				}
-				case 1 -> {
-					pose.leftArmZ = 40 * rad;
-					pose.leftArmX += up * 28 * rad;
-				}
-				case 2 -> pose.rightArmZ = (150 + random.nextFloat() * 25) * rad;
-				case 3 -> pose.leftArmZ = -(150 + random.nextFloat() * 25) * rad;
-				default -> {
-				}
-			}
-			switch (random.nextInt(5)) {
-				case 0 -> pose.rightLegX += up * (15 + random.nextFloat() * 15) * rad;
-				case 1 -> pose.leftLegX += up * (15 + random.nextFloat() * 15) * rad;
-				case 2 -> {
-					pose.rightLegZ = -10 * rad;
-					pose.leftLegZ = 4 * rad;
-					pose.rightLegX += up * 8 * rad;
-				}
-				default -> {
-				}
-			}
-		}
-		pose.roll = (random.nextFloat() - 0.5F) * 22;
-		if (grave.cause() == GraveCause.FREEZE) {
-			// Curled up against the cold: knees and arms drawn in toward the chest, which faces up or down.
-			pose.rightLegX += up * 35 * rad;
-			pose.leftLegX += up * 40 * rad;
-			pose.rightArmX += up * 70 * rad;
-			pose.leftArmX += up * 65 * rad;
-		}
+		pose.rightArmLift = limbs.lift()[GraveBlockEntity.RIGHT_ARM];
+		pose.leftArmLift = limbs.lift()[GraveBlockEntity.LEFT_ARM];
+		// Only the slightest roll, so neither side lifts off the floor.
+		pose.roll = grave.floating() ? 0 : (random.nextFloat() - 0.5F) * 5;
 	}
 
 	@Override

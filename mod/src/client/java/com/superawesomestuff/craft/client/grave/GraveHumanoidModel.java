@@ -20,6 +20,8 @@ public class GraveHumanoidModel extends HumanoidModel<GravePose> {
 		this.head.yRot = pose.headY;
 		this.head.zRot = pose.headZ;
 		this.head.z += pose.headLift;
+		this.rightArm.z += pose.rightArmLift;
+		this.leftArm.z += pose.leftArmLift;
 		this.rightArm.xRot = pose.rightArmX;
 		this.rightArm.zRot = pose.rightArmZ;
 		this.leftArm.xRot = pose.leftArmX;
