@@ -121,10 +121,13 @@ public class GraveRenderer implements BlockEntityRenderer<GraveBlockEntity, Grav
 		for (int i = 0; i < GraveBlockEntity.WORN; i++) {
 			state.worn[i] = grave.worn(i);
 		}
-		this.items.updateForTopItem(state.rightHand, grave.worn(GraveBlockEntity.WORN_MAINHAND), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+		this.items.updateForTopItem(state.rightHand, grave.worn(GraveBlockEntity.WORN_MAINHAND), ItemDisplayContext.GROUND,
 			grave.getLevel(), null, (int) grave.seed());
-		this.items.updateForTopItem(state.leftHand, grave.worn(GraveBlockEntity.WORN_OFFHAND), ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
-			grave.getLevel(), null, (int) grave.seed());
+		this.items.updateForTopItem(state.leftHand, grave.worn(GraveBlockEntity.WORN_OFFHAND), ItemDisplayContext.GROUND,
+			grave.getLevel(), null, (int) grave.seed() + 1);
+		RandomSource dropped = RandomSource.create(grave.seed() ^ 0x2545F4914F6CDD1DL);
+		dropSpot(state.rightSpot, grave, true, dropped);
+		dropSpot(state.leftSpot, grave, false, dropped);
 		ItemStack stuck = switch (grave.cause()) {
 			case DRIPSTONE -> new ItemStack(Items.POINTED_DRIPSTONE);
 			case SLIME -> new ItemStack(Items.SLIME_BLOCK);
@@ -155,9 +158,41 @@ public class GraveRenderer implements BlockEntityRenderer<GraveBlockEntity, Grav
 		pose.leftArmX = down * grave.droop(GraveBlockEntity.LEFT_ARM) * rad;
 		pose.rightLegX = down * grave.droop(GraveBlockEntity.RIGHT_LEG) * rad;
 		pose.leftLegX = down * grave.droop(GraveBlockEntity.LEFT_LEG) * rad;
+		pose.headZ = (random.nextFloat() - 0.5F) * 30 * rad;
+		float up = -down;
+		boolean free = grave.cause() != GraveCause.FREEZE && grave.cause() != GraveCause.DROWN;
+		if (free) {
+			// Every body lies a little differently: maybe an arm across the chest or flung up past the head, a knee drawn
+			// up, or the legs crossed.
+			switch (random.nextInt(6)) {
+				case 0 -> {
+					pose.rightArmZ = -40 * rad;
+					pose.rightArmX += up * 28 * rad;
+				}
+				case 1 -> {
+					pose.leftArmZ = 40 * rad;
+					pose.leftArmX += up * 28 * rad;
+				}
+				case 2 -> pose.rightArmZ = (150 + random.nextFloat() * 25) * rad;
+				case 3 -> pose.leftArmZ = -(150 + random.nextFloat() * 25) * rad;
+				default -> {
+				}
+			}
+			switch (random.nextInt(5)) {
+				case 0 -> pose.rightLegX += up * (15 + random.nextFloat() * 15) * rad;
+				case 1 -> pose.leftLegX += up * (15 + random.nextFloat() * 15) * rad;
+				case 2 -> {
+					pose.rightLegZ = -10 * rad;
+					pose.leftLegZ = 4 * rad;
+					pose.rightLegX += up * 8 * rad;
+				}
+				default -> {
+				}
+			}
+		}
+		pose.roll = (random.nextFloat() - 0.5F) * 22;
 		if (grave.cause() == GraveCause.FREEZE) {
 			// Curled up against the cold: knees and arms drawn in toward the chest, which faces up or down.
-			float up = -down;
 			pose.rightLegX += up * 35 * rad;
 			pose.leftLegX += up * 40 * rad;
 			pose.rightArmX += up * 70 * rad;
@@ -172,6 +207,8 @@ public class GraveRenderer implements BlockEntityRenderer<GraveBlockEntity, Grav
 		// Lay a standing body down: the torso in this block, the head toward yaw, the back (or front) on the floor.
 		poseStack.translate(0.5F, (float) (GraveBody.JOINT_HEIGHT - state.lowered), 0.5F);
 		poseStack.rotateDegrees(Axis.YP, -state.yaw);
+		// A little onto one side.
+		poseStack.rotateDegrees(Axis.ZP, state.pose.roll);
 		poseStack.translate(0.0F, 0.0F, -1.125F);
 		poseStack.rotateDegrees(Axis.XP, 90.0F);
 		if (!state.onBack) {
@@ -199,8 +236,6 @@ public class GraveRenderer implements BlockEntityRenderer<GraveBlockEntity, Grav
 		}
 		// Pose the shared model now too, to find the hands and body parts below.
 		body.setupAnim(state.pose);
-		this.submitHand(body, state.rightHand, true, poseStack, collector, state.lightCoords);
-		this.submitHand(body, state.leftHand, false, poseStack, collector, state.lightCoords);
 		RandomSource random = RandomSource.create(state.seed);
 		this.submitStuck(body, random, state.arrows, poseStack, collector, state.lightCoords, (pose, light) ->
 			collector.submitModel(this.arrowModel, this.arrowState, pose, TippableArrowRenderer.NORMAL_ARROW_LOCATION, light, OverlayTexture.NO_OVERLAY, 0), true);
@@ -222,6 +257,9 @@ public class GraveRenderer implements BlockEntityRenderer<GraveBlockEntity, Grav
 			}, false);
 		}
 		poseStack.popPose();
+
+		submitDropped(state.rightHand, state.rightSpot, poseStack, collector, state.lightCoords);
+		submitDropped(state.leftHand, state.leftSpot, poseStack, collector, state.lightCoords);
 
 		if (!state.snow.isEmpty()) {
 			// A drift of snow over the body.
@@ -253,18 +291,89 @@ public class GraveRenderer implements BlockEntityRenderer<GraveBlockEntity, Grav
 		}
 	}
 
-	private void submitHand(GraveHumanoidModel body, ItemStackRenderState item, boolean right, PoseStack poseStack, SubmitNodeCollector collector, int light) {
+	/**
+	 * Where a held item fell: on the floor beside its hand, a random way out from the body and spun at random, resting on
+	 * whatever is below (or level with the body if there's nothing, as over the void).
+	 */
+	private static void dropSpot(GraveRenderState.Spot spot, GraveBlockEntity grave, boolean right, RandomSource random) {
+		Vec3 forward = GraveBody.forward(grave.yaw());
+		Vec3 side = GraveBody.right(grave.yaw(), grave.onBack()).scale(right ? 1 : -1);
+		double along = -0.75 + random.nextFloat() * 1.0;
+		double out = 0.6 + random.nextFloat() * 0.5;
+		Vec3 at = forward.scale(along).add(side.scale(out));
+		net.minecraft.core.BlockPos pos = grave.getBlockPos();
+		double floor = pos.getY() - grave.lowered();
+		var level = grave.getLevel();
+		if (level != null) {
+			// Not inside a wall: pull it in toward the body until there's room.
+			for (int i = 0; i < 4 && solid(level, new Vec3(pos.getX() + 0.5 + at.x, floor + 0.05, pos.getZ() + 0.5 + at.z)); i++) {
+				at = at.scale(0.7);
+			}
+			floor = restingY(level, pos.getX() + 0.5 + at.x, floor, pos.getZ() + 0.5 + at.z);
+		}
+		spot.x = (float) at.x;
+		spot.z = (float) at.z;
+		spot.y = (float) (floor - pos.getY());
+		spot.spin = random.nextFloat() * 360;
+		spot.tilt = (random.nextFloat() - 0.5F) * 10;
+	}
+
+	private static boolean solid(net.minecraft.world.level.Level level, Vec3 point) {
+		net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(point);
+		var shape = level.getBlockState(at).getCollisionShape(level, at);
+		if (shape.isEmpty()) {
+			return false;
+		}
+		Vec3 local = point.subtract(at.getX(), at.getY(), at.getZ());
+		for (var box : shape.toAabbs()) {
+			if (box.contains(local)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The top of whatever is under a point, looking down up to three blocks; {@code from} if there's nothing. */
+	private static double restingY(net.minecraft.world.level.Level level, double x, double from, double z) {
+		int startY = Mth.floor(from + 0.01);
+		for (int y = startY; y > startY - 4; y--) {
+			net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(x, y, z);
+			var shape = level.getBlockState(at).getCollisionShape(level, at);
+			double lx = x - at.getX(), lz = z - at.getZ();
+			double top = Double.NEGATIVE_INFINITY;
+			for (var box : shape.toAabbs()) {
+				double boxTop = at.getY() + box.maxY;
+				if (lx >= box.minX && lx <= box.maxX && lz >= box.minZ && lz <= box.maxZ && boxTop <= from + 0.01) {
+					top = Math.max(top, boxTop);
+				}
+			}
+			if (top > Double.NEGATIVE_INFINITY) {
+				return top;
+			}
+		}
+		return from;
+	}
+
+	private static void submitDropped(ItemStackRenderState item, GraveRenderState.Spot spot, PoseStack poseStack, SubmitNodeCollector collector, int light) {
 		if (item.isEmpty()) {
 			return;
 		}
+		net.minecraft.world.phys.AABB box = item.getModelBoundingBox();
 		poseStack.pushPose();
-		body.root().translateAndRotate(poseStack);
-		(right ? body.rightArm : body.leftArm).translateAndRotate(poseStack);
-		poseStack.rotateDegrees(Axis.XP, -90.0F);
-		poseStack.rotateDegrees(Axis.YP, 180.0F);
-		poseStack.translate((right ? 1 : -1) / 16.0F, 2 / 16.0F, -10 / 16.0F);
-		// Dropped flat beside the hand, along the arm, instead of held out in front (which, lying down, is straight up).
-		poseStack.rotateDegrees(Axis.XP, 90.0F);
+		poseStack.translate(0.5F + spot.x, spot.y, 0.5F + spot.z);
+		poseStack.rotateDegrees(Axis.YP, spot.spin);
+		// Thin things (tools, flat items, shields) lie flat; chunky ones (blocks, lanterns) sit upright.
+		boolean thin = box.getZsize() <= 0.0625 || box.getZsize() < 0.3 * Math.max(box.getXsize(), box.getYsize());
+		if (!thin) {
+			// A block or a chunky 3D item sits on the floor.
+			poseStack.rotateDegrees(Axis.XP, spot.tilt);
+			poseStack.translate(0.0F, (float) -box.minY, 0.0F);
+		} else {
+			// Lying flat.
+			poseStack.translate(0.0F, (float) box.maxZ + 0.005F, 0.0F);
+			poseStack.rotateDegrees(Axis.XP, 90.0F);
+			poseStack.translate(0.0F, (float) -(box.minY + box.maxY) / 2, 0.0F);
+		}
 		item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, 0);
 		poseStack.popPose();
 	}

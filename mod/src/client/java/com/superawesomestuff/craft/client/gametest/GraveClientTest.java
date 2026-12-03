@@ -20,6 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -100,6 +101,28 @@ public class GraveClientTest implements FabricClientGameTest {
 					level.setBlockAndUpdate(new BlockPos(x, Y - 1, z), Blocks.LAVA.defaultBlockState());
 				}
 			}
+			// Stairs (going up to the north), and a 1x1 hole two blocks deep inside a stone block.
+			level.setBlockAndUpdate(new BlockPos(27, Y, -9), Blocks.STONE_STAIRS.defaultBlockState());
+			level.setBlockAndUpdate(new BlockPos(31, Y, -9), Blocks.STONE_STAIRS.defaultBlockState());
+			for (int x = 28; x <= 30; x++) {
+				for (int z = 5; z <= 7; z++) {
+					for (int y = Y; y <= Y + 1; y++) {
+						level.setBlockAndUpdate(new BlockPos(x, y, z), (x == 29 && z == 6) ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState());
+					}
+				}
+			}
+			// Two 1x1 shafts, six high, for sand and gravel to fall down onto the player.
+			for (int shaftZ : new int[] {2, 7}) {
+				for (int x = -4; x <= -2; x++) {
+					for (int z = shaftZ - 1; z <= shaftZ + 1; z++) {
+						for (int y = Y; y <= Y + 5; y++) {
+							if (x != -3 || z != shaftZ) {
+								level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.STONE.defaultBlockState());
+							}
+						}
+					}
+				}
+			}
 			// A water pool, two deep.
 			for (int x = 30; x <= 32; x++) {
 				for (int z = -1; z <= 1; z++) {
@@ -132,6 +155,74 @@ public class GraveClientTest implements FabricClientGameTest {
 		die(context, server, new BlockPos(21, Y, 4), 180, p -> kit(p, false), (p, l) -> l.damageSources().genericKill());
 		// Drowned in the pool: face down on the bottom.
 		die(context, server, new BlockPos(31, Y - 1, 0), 0, p -> kit(p, false), (p, l) -> l.damageSources().drown());
+
+		// The same death ten times, each holding something different: the bodies should all lie a little differently,
+		// and every kind of item should land on the ground beside them.
+		Item[][] held = {
+			{Items.IRON_PICKAXE, Items.TORCH}, {Items.DIAMOND_AXE, Items.TOTEM_OF_UNDYING}, {Items.BOW, Items.ARROW},
+			{Items.CROSSBOW, Items.FIREWORK_ROCKET}, {Items.TRIDENT, Items.MAP}, {Items.MACE, Items.COBBLESTONE},
+			{Items.FISHING_ROD, Items.BREAD}, {Items.IRON_SPEAR, Items.POTION}, {Items.SHIELD, Items.LANTERN},
+			{Items.NETHERITE_HOE, Items.WATER_BUCKET}};
+		for (int i = 0; i < held.length; i++) {
+			Item main = held[i][0];
+			Item off = held[i][1];
+			die(context, server, new BlockPos((i % 5) * 4, Y, i < 5 ? -3 : -9), (i * 77) % 360, p -> {
+				p.getInventory().clearContent();
+				p.getInventory().setItem(0, new ItemStack(main));
+				p.getInventory().setSelectedSlot(0);
+				p.getInventory().setItem(OFFHAND, new ItemStack(off, off.getDefaultMaxStackSize() > 1 ? 5 : 1));
+				p.getInventory().setItem(CHEST, new ItemStack(Items.CHAINMAIL_CHESTPLATE));
+			}, (p, l) -> l.damageSources().genericKill());
+			BlockPos pos = new BlockPos((i % 5) * 4, Y, i < 5 ? -3 : -9);
+			GraveBlockEntity grave = grave(server, pos);
+			check(grave != null && grave.stackCount() == 3, where, "the grave holding " + main + " should hold 3 stacks");
+			check(grave.worn(GraveBlockEntity.WORN_MAINHAND).is(main) && grave.worn(GraveBlockEntity.WORN_OFFHAND).is(off), where,
+				"the grave at " + pos + " should show " + main + " and " + off);
+		}
+
+		// On the stairs' high step, facing down them; on the low step, facing up them; and at the bottom of the hole.
+		dieAt(context, server, new Vec3(27.5, Y + 1, -8.7), 0, p -> kit(p, true), (p, l) -> l.damageSources().genericKill());
+		dieAt(context, server, new Vec3(31.5, Y + 0.5, -8.25), 180, p -> kit(p, false), (p, l) -> l.damageSources().genericKill());
+		dieAt(context, server, new Vec3(29.5, Y, 6.5), 90, p -> kit(p, false), (p, l) -> l.damageSources().genericKill());
+		check(grave(server, new BlockPos(27, Y + 1, -9)) != null, where, "a grave above the stairs' high step");
+		check(grave(server, new BlockPos(31, Y + 1, -9)) != null, where, "a grave above the low step (never replacing the stairs)");
+		check(grave(server, new BlockPos(29, Y, 6)) != null, where, "a grave at the bottom of the hole");
+		check(grave(server, new BlockPos(29, Y, 6)).droop(GraveBlockEntity.RIGHT_LEG) < -30, where, "in the hole the legs fold up the wall");
+
+		// Buried by real falling sand and gravel: the grave goes on top of the pile.
+		realDeath(context, server, p -> {
+			kit(p, false);
+			p.connection.teleport(-2.5, Y, 7.5, 0, 0);
+			p.setDeltaMovement(Vec3.ZERO);
+			for (int y = Y + 3; y <= Y + 5; y++) {
+				p.level().setBlockAndUpdate(new BlockPos(-3, y, 7), Blocks.SAND.defaultBlockState());
+			}
+		});
+		BlockPos sand = onServer(server, p -> newestGrave(p));
+		check(sand.getX() == -3 && sand.getZ() == 7 && sand.getY() > Y && server.computeOnServer(s -> s.overworld().getBlockState(sand.below()).is(Blocks.SAND)), where,
+			"the sand grave should sit on top of the sand, but it's at " + sand);
+		check(grave(server, sand).cause() == GraveCause.NONE, where, "suffocating has the plain pose");
+		realDeath(context, server, p -> {
+			kit(p, true);
+			p.connection.teleport(-2.5, Y, 2.5, 0, 0);
+			p.setDeltaMovement(Vec3.ZERO);
+			for (int y = Y + 3; y <= Y + 5; y++) {
+				p.level().setBlockAndUpdate(new BlockPos(-3, y, 2), Blocks.GRAVEL.defaultBlockState());
+			}
+		});
+		BlockPos gravel = onServer(server, p -> newestGrave(p));
+		check(gravel.getX() == -3 && gravel.getZ() == 2 && server.computeOnServer(s -> s.overworld().getBlockState(gravel.below()).is(Blocks.GRAVEL)), where,
+			"the gravel grave should sit on top of the gravel, but it's at " + gravel);
+		// Standing on a real magma block until it kills you.
+		server.runOnServer(s -> s.overworld().setBlockAndUpdate(new BlockPos(-3, Y - 1, -4), Blocks.MAGMA_BLOCK.defaultBlockState()));
+		realDeath(context, server, p -> {
+			kit(p, false);
+			p.getInventory().setItem(FEET, ItemStack.EMPTY);
+			p.connection.teleport(-2.5, Y, -3.5, 0, 0);
+		});
+		BlockPos magma = onServer(server, p -> newestGrave(p));
+		check(magma.equals(new BlockPos(-3, Y, -4)), where, "the magma grave should lie on the magma block, but it's at " + magma);
+		check(grave(server, magma).cause() == GraveCause.FIRE, where, "burnt by magma: charred");
 
 		// A real fall from 30 blocks.
 		realDeath(context, server, p -> {
@@ -195,6 +286,19 @@ public class GraveClientTest implements FabricClientGameTest {
 		});
 	}
 
+	private static void dieAt(ClientGameTestContext context, TestServerContext server, Vec3 at, float yaw,
+		java.util.function.Consumer<ServerPlayer> kit, Killer killer) {
+		onServer(server, p -> {
+			p.connection.teleport(at.x, at.y, at.z, yaw, 0);
+			return null;
+		});
+		context.waitTicks(3);
+		realDeath(context, server, p -> {
+			kit.accept(p);
+			p.hurtServer(p.level(), killer.source(p, p.level()), Float.MAX_VALUE);
+		});
+	}
+
 	/** Does {@code action} and waits for the player to die and respawn. */
 	private static void realDeath(ClientGameTestContext context, TestServerContext server, java.util.function.Consumer<ServerPlayer> action) {
 		int deathsBefore = onServer(server, p -> p.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.DEATHS)));
@@ -205,7 +309,7 @@ public class GraveClientTest implements FabricClientGameTest {
 		server.waitFor(s -> {
 			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 			return p.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.DEATHS)) > deathsBefore && p.isAlive();
-		}, 600);
+		}, 1200);
 		context.waitFor(client -> client.player != null && client.player.isAlive() && client.gui.screen() == null, 200);
 		context.waitTicks(5);
 	}
@@ -277,6 +381,24 @@ public class GraveClientTest implements FabricClientGameTest {
 		context.takeScreenshot(where + "-graves-fire-and-frost");
 		view(context, server, new Vec3(6, Y + 3.2, 2.4), new Vec3(6, Y, 5.5));
 		context.takeScreenshot(where + "-graves-cactus-slime-sting");
+		view(context, server, new Vec3(8, Y + 6.5, -15.5), new Vec3(8, Y, -6));
+		context.takeScreenshot(where + "-graves-items");
+		view(context, server, new Vec3(4, Y + 3.5, -6), new Vec3(4, Y, -3));
+		context.takeScreenshot(where + "-graves-items-near");
+		view(context, server, new Vec3(12, Y + 3.5, -12.5), new Vec3(12, Y, -9));
+		context.takeScreenshot(where + "-graves-items-near-2");
+		view(context, server, new Vec3(25.0, Y + 2.8, -11.5), new Vec3(27.5, Y + 0.8, -8.5));
+		context.takeScreenshot(where + "-graves-stairs-high");
+		view(context, server, new Vec3(34.0, Y + 2.8, -11.5), new Vec3(31.5, Y + 0.8, -8.5));
+		context.takeScreenshot(where + "-graves-stairs-low");
+		view(context, server, new Vec3(29.5, Y + 3.2, 6.45), new Vec3(29.5, Y, 6.5));
+		context.takeScreenshot(where + "-graves-hole");
+		view(context, server, new Vec3(-2.5, Y + 8.5, 2.45), new Vec3(-2.5, Y, 2.5));
+		context.takeScreenshot(where + "-graves-gravel");
+		view(context, server, new Vec3(-2.5, Y + 8.5, 7.45), new Vec3(-2.5, Y, 7.5));
+		context.takeScreenshot(where + "-graves-sand");
+		view(context, server, new Vec3(-0.5, Y + 2.8, -6.5), new Vec3(-2.5, Y, -3.5));
+		context.takeScreenshot(where + "-graves-magma");
 		view(context, server, new Vec3(15.5, Y + 2.6, -2.5), new Vec3(16.5, Y, 0.5));
 		context.takeScreenshot(where + "-graves-slab");
 		view(context, server, new Vec3(25.5, Y + 1.5, 6.5), new Vec3(21.5, Y - 0.6, 4.8));

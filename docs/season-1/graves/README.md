@@ -2,7 +2,7 @@
 
 **Status: Decided.** The rules below were agreed in December 2026: a grave that works and looks like the Simple Corpse mod, built from scratch, on top of what the Vanilla Tweaks Graves data pack already does for the group. The numbers are a first pass. Tools to find a grave from far away, bring it to you or teleport to it come later and aren't designed yet. Part of the [playtest wishlist](../playtest-wishlist.md#death-rework).
 
-**Built (mod 0.3.0):** everything on this page. The grave block and its record; the death hook (just before vanilla drops the inventory, after the loot table and before Curse of Vanishing); placement; sneak-right-click to collect and mining to spill, owner only; the index of graves; `graves.json`; the playtest events; and the body: skin, armour, held items (lying flat beside the hands), every death pose with its decorations (arrows, stingers, thorns, a dripstone tip, slime or magma cubes, soot for fire and wither, frost for freezing), random splay, droop and lowering, waterlogging and snow, drawn from 128 blocks. A plain right-click only says whose grave it is and how to open it; holding something without sneaking uses it as usual, so you can still build next to a grave. Code: `com.superawesomestuff.craft.grave` and `client.grave`. Tested by `GraveTests` (game tests) and `GraveClientTest`, which dies for real in singleplayer and on a dedicated server (a fall, a lava lake, the End's void and more), photographs every body, and collects and mines graves with real key presses.
+**Built (mod 0.3.0):** everything on this page. The grave block and its record; the death hook (just before vanilla drops the inventory, after the loot table and before Curse of Vanishing); placement; sneak-right-click to collect and mining to spill, owner only; the index of graves; `graves.json`; the playtest events; and the body: skin, armour, held items (lying flat beside the hands), every death pose with its decorations (arrows, stingers, thorns, a dripstone tip, slime or magma cubes, soot for fire and wither, frost for freezing), random splay, droop and lowering, waterlogging and snow, drawn from 128 blocks. **0.3.1:** more variety: every body lies a little turned and rolled, and may have an arm across the chest or flung up past the head, a knee drawn up or the legs crossed. What you held is no longer in your hands: it lies on the ground beside you, a random way out from the body and spun at random (flat things flat, blocks and lanterns upright), resting on whatever is below. A head or legs that would go into a wall fold up against it instead, so a body at the bottom of a 1x1 hole lies crumpled with its legs up the wall; on stairs the body drapes over the step. Tested in game for dying on stairs, in a 1x1 hole, buried by falling sand and gravel, and on a magma block, and with every kind of held item (tools, weapons, bows, a trident, a mace, a spear, a shield, a lantern, blocks, food, potions, buckets). A plain right-click only says whose grave it is and how to open it; holding something without sneaking uses it as usual, so you can still build next to a grave. Code: `com.superawesomestuff.craft.grave` and `client.grave`. Tested by `GraveTests` (game tests) and `GraveClientTest`, which dies for real in singleplayer and on a dedicated server (a fall, a lava lake, the End's void and more), photographs every body, and collects and mines graves with real key presses.
 
 Background: [graves and corpses](../../research/graves-and-corpses.md) (what Vanilla Tweaks Graves, Simple Corpse and other mods do) and [corpse implementation](../../research/corpse-implementation.md) (how to build it on Fabric 26.3).
 
@@ -36,7 +36,7 @@ Written before the playtest so it can fail:
 
 ### What it looks like
 
-- **Your body, in your skin, lying where you died.** It shows your armour and the items in your hands. Simple Corpse doesn't, so this is a step up.
+- **Your body, in your skin, lying where you died.** It shows your armour, and what you held lies beside it. Simple Corpse shows neither, so this is a step up.
 - **Posed by how you died**, with the full set of looks:
   - arrows or bee stingers stuck in you (vanilla already counts them)
   - frozen, withered or burnt (an overlay on the skin)
@@ -47,8 +47,9 @@ Written before the playtest so it can fail:
   - crushed by an anvil or falling block
   - fallen away from whoever hit you
   - anything else lies in a default pose
-- **No two look the same.** Each grave splays the limbs a little differently.
-- **Limbs droop over ledges**, and the body sits lower on slabs, paths, carpets and snow layers. If you dig out the block under a limb, the limb flops down.
+- **No two look the same.** Each grave splays the limbs a little differently, lies a little turned and rolled, and may have an arm across the chest or up past the head, a knee up or the legs crossed.
+- **Limbs droop over ledges**, and the body sits lower on slabs, paths, carpets and snow layers. If you dig out the block under a limb, the limb flops down. A part that would go into a wall folds up against it (a 1x1 hole, a step up).
+- **What you held lies on the ground beside you**, a random way out and spun at random.
 - **Water and snow.** A grave can lie waterlogged on the bottom. In snow it gets a partial snow cover.
 - **Visible from 128 blocks**, twice the usual distance for blocks like this, so you can spot it from afar.
 

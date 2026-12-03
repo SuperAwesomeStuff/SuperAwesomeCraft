@@ -12,4 +12,6 @@ public class GravePose extends HumanoidRenderState {
 	public float rightLegX, rightLegZ, leftLegX, leftLegZ;
 	/** How far the head sits off the floor side, in model pixels, so its bigger cube rests on the floor. */
 	public float headLift;
+	/** How far the whole body rolls onto one side, in degrees. */
+	public float roll;
 }

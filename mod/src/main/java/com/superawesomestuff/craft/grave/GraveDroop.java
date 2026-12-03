@@ -57,6 +57,18 @@ public final class GraveDroop {
 
 	private static float droop(BlockGetter level, Vec3 floor, float yaw, boolean onBack, int part) {
 		float max = part == GraveBlockEntity.HEAD ? GraveBody.MAX_HEAD_DROOP : GraveBody.MAX_DROOP;
+		if (solidAt(level, floor.add(GraveBody.tip(part, yaw, onBack, 0)))) {
+			// Lying flat it would go into a wall (a 1x1 hole, a step up): fold it up against the wall instead.
+			float maxUp = part == GraveBlockEntity.HEAD ? GraveBody.MAX_HEAD_RAISE : GraveBody.MAX_RAISE;
+			for (float angle = -STEP; angle > -maxUp; angle -= STEP) {
+				Vec3 tip = floor.add(GraveBody.tip(part, yaw, onBack, angle));
+				Vec3 middle = floor.add(GraveBody.tip(part, yaw, onBack, angle).add(GraveBody.joint(part, yaw, onBack)).scale(0.5));
+				if (!solidAt(level, tip) && !solidAt(level, middle)) {
+					return angle;
+				}
+			}
+			return -maxUp;
+		}
 		for (float angle = 0; angle < max; angle += STEP) {
 			Vec3 tip = floor.add(GraveBody.tip(part, yaw, onBack, angle));
 			// Lying flat, the underside of the limb is JOINT_HEIGHT below the line through the joint.

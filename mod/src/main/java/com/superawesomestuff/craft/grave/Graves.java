@@ -156,6 +156,8 @@ public final class Graves {
 			}
 		}
 
+		// Nobody falls perfectly straight.
+		yaw += (level.getRandom().nextFloat() - 0.5F) * 30;
 		BlockState state = BLOCK.defaultBlockState().setValue(GraveBlock.WATERLOGGED, level.getFluidState(pos).is(Fluids.WATER));
 		level.setBlock(pos, state, Block.UPDATE_ALL);
 		if (!(level.getBlockEntity(pos) instanceof GraveBlockEntity grave)) {

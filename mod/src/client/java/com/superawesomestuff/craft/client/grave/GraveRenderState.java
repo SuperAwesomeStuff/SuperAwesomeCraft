@@ -29,4 +29,10 @@ public class GraveRenderState extends BlockEntityRenderState {
 	public final ItemStackRenderState stuck = new ItemStackRenderState();
 	public final ItemStackRenderState snow = new ItemStackRenderState();
 	public final GravePose pose = new GravePose();
+	/** Where each held item fell, relative to the grave block's floor corner. */
+	public final Spot rightSpot = new Spot(), leftSpot = new Spot();
+
+	public static final class Spot {
+		public float x, y, z, spin, tilt;
+	}
 }

@@ -24,6 +24,8 @@ public final class GraveBody {
 	public static final double LEG_SIDE = 0.125;
 	/** The most a part can hang down, in degrees. */
 	public static final float MAX_DROOP = 80, MAX_HEAD_DROOP = 45;
+	/** The most a part can fold up against a wall it would otherwise go into, in degrees. */
+	public static final float MAX_RAISE = 88, MAX_HEAD_RAISE = 70;
 
 	private GraveBody() {
 	}

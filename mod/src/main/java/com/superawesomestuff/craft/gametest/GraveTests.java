@@ -341,6 +341,28 @@ public class GraveTests {
 	}
 
 	@GameTest
+	public void inA1x1HoleTheHeadAndLegsFoldUpTheWalls(GameTestHelper helper) {
+		floor(helper);
+		for (int x = 3; x <= 5; x++) {
+			for (int z = 3; z <= 5; z++) {
+				for (int y = 1; y <= 2; y++) {
+					if (x != 4 || z != 4) {
+						helper.setBlock(x, y, z, Blocks.STONE);
+					}
+				}
+			}
+		}
+		ServerPlayer player = player(helper, new BlockPos(4, 1, 4));
+		player.setYRot(90);
+		player.getInventory().setItem(0, new ItemStack(Items.APPLE));
+		kill(player, generic(helper));
+		GraveBlockEntity grave = graveAt(helper, new BlockPos(4, 1, 4));
+		helper.assertTrue(grave.droop(GraveBlockEntity.LEFT_LEG) < -30, "the legs fold up the wall, got " + grave.droop(GraveBlockEntity.LEFT_LEG));
+		helper.assertTrue(grave.droop(GraveBlockEntity.HEAD) < 0, "the head tilts up against the wall, got " + grave.droop(GraveBlockEntity.HEAD));
+		helper.succeed();
+	}
+
+	@GameTest
 	public void theCauseOfDeathSetsThePose(GameTestHelper helper) {
 		floor(helper);
 		ServerPlayer player = player(helper, new BlockPos(4, 1, 4));

@@ -62,7 +62,7 @@ public class GraveBlockEntity extends BlockEntity {
 	private int arrows;
 	private int stingers;
 	private final ItemStack[] worn = new ItemStack[WORN];
-	/** How far each part hangs down past flat, in degrees (see {@link GraveDroop}). */
+	/** How far each part hangs down past flat, in degrees, or folds up against a wall if negative (see {@link GraveDroop}). */
 	private final float[] droop = new float[PARTS];
 	/** How far the body sits below the block's floor, in blocks (0 to 1), for slabs, paths and snow layers. */
 	private float lowered;
