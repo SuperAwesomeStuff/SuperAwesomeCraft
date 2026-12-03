@@ -241,5 +241,14 @@
   "superawesomecraft.builder.finished": "Your Builder finished the %s.",
   "superawesomecraft.builder.drag": "Drag to turn",
   "superawesomecraft.builder.one_block": "1 block",
-  "superawesomecraft.builder.blocks": "%s blocks"
+  "superawesomecraft.builder.blocks": "%s blocks",
+  "block.superawesomecraft.grave": "Grave",
+  "superawesomecraft.grave.location": "Your grave is at %s in the %s. Sneak-right-click it to get your things back (graves keep no XP).",
+  "superawesomecraft.grave.dimension.overworld": "Overworld",
+  "superawesomecraft.grave.dimension.nether": "Nether",
+  "superawesomecraft.grave.dimension.end": "End",
+  "superawesomecraft.grave.no_room": "There was no room for your grave, so your things dropped where you died.",
+  "superawesomecraft.grave.not_yours": "Only %s can open this grave",
+  "superawesomecraft.grave.how_to_open": "Sneak and right-click to get your things back",
+  "superawesomecraft.grave.whose": "%s's grave"
 }

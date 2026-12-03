@@ -1,6 +1,8 @@
 # Season 1 graves
 
-**Status: Leaning.** The rules below were agreed in December 2026: a grave that works and looks like the Simple Corpse mod, built from scratch, on top of what the Vanilla Tweaks Graves data pack already does for the group. The numbers are a first pass. Tools to find a grave from far away, bring it to you or teleport to it come later and aren't designed yet. Part of the [playtest wishlist](../playtest-wishlist.md#death-rework).
+**Status: Decided.** The rules below were agreed in December 2026: a grave that works and looks like the Simple Corpse mod, built from scratch, on top of what the Vanilla Tweaks Graves data pack already does for the group. The numbers are a first pass. Tools to find a grave from far away, bring it to you or teleport to it come later and aren't designed yet. Part of the [playtest wishlist](../playtest-wishlist.md#death-rework).
+
+**Built (mod 0.3.0):** everything on this page. The grave block and its record; the death hook (just before vanilla drops the inventory, after the loot table and before Curse of Vanishing); placement; sneak-right-click to collect and mining to spill, owner only; the index of graves; `graves.json`; the playtest events; and the body: skin, armour, held items (lying flat beside the hands), every death pose with its decorations (arrows, stingers, thorns, a dripstone tip, slime or magma cubes, soot for fire and wither, frost for freezing), random splay, droop and lowering, waterlogging and snow, drawn from 128 blocks. A plain right-click only says whose grave it is and how to open it; holding something without sneaking uses it as usual, so you can still build next to a grave. Code: `com.superawesomestuff.craft.grave` and `client.grave`. Tested by `GraveTests` (game tests) and `GraveClientTest`, which dies for real in singleplayer and on a dedicated server (a fall, a lava lake, the End's void and more), photographs every body, and collects and mines graves with real key presses.
 
 Background: [graves and corpses](../../research/graves-and-corpses.md) (what Vanilla Tweaks Graves, Simple Corpse and other mods do) and [corpse implementation](../../research/corpse-implementation.md) (how to build it on Fabric 26.3).
 
@@ -94,7 +96,7 @@ Placement follows Vanilla Tweaks Graves, which the group knows:
 
 ## Building it
 
-Order from the [implementation research](../../research/corpse-implementation.md#suggested-order):
+Built in this order, from the [implementation research](../../research/corpse-implementation.md#suggested-order):
 
 1. **Server first, with a stand-in look.**
    - The grave block (the mod's first custom block) and its block entity.
@@ -109,7 +111,7 @@ Order from the [implementation research](../../research/corpse-implementation.md
 
 ## Settings
 
-`config/superawesomecraft/graves.json`, built like `villages.json`: graves on or off, owner only, sneak-collect, restore to old slots, coordinates in chat, how far to search for a free spot (8 blocks), and whether void and lava deaths are protected. The 128-block view distance is a client constant, not a server setting.
+`config/superawesomecraft/graves.json`, built like `villages.json`: `enabled` (off: items drop as in vanilla), `owner_only`, `restore_slots`, `location_in_chat`, `search_distance` (8 blocks) and `protect_void_deaths` and `protect_lava_deaths`. The 128-block view distance is a client constant, not a server setting.
 
 ## Playtest log
 
@@ -118,9 +120,9 @@ The existing `death` event already records where and why. New events:
 - `grave_created`: where, the cause category, the number of stacks and the main items.
 - `grave_placement_failed`: items dropped on the ground instead.
 - `grave_collected`: sneak-collected or mined, time since death, distance from the death spot, stacks put back in their slot, stacks dropped as leftovers.
-- On server stop, graves that still hold items, so the dashboard can show abandoned ones.
+- `grave_open`: on server stop, each grave that still holds items, so the dashboard can show abandoned ones.
 
-Add these to [tools/playtest](../../../tools/playtest/README.md) when built.
+Fields are listed in [tools/playtest](../../../tools/playtest/README.md).
 
 ## Not in Season 1 yet
 

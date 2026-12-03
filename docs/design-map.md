@@ -104,13 +104,12 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
   - Player movement stays vanilla.
   - Mounts are better: faster breeding with a higher baseline, horses carry chests, donkeys wear armor, and leaves don't block them.
   - A glider-like step between horse and Elytra.
-  - Graves never despawn, with remote recovery later.
+  - Graves never despawn, with remote recovery later. Season 1 graves work like the Vanilla Tweaks Graves datapack the group already uses (sneak-right-click restores your slots, owner only, never despawns, void and lava deaths leave it floating at the bottom of the world or on top of the lava), and look like Simple Corpse: your body in your skin, posed by how you died and visible from 128 blocks. Coordinates go in chat. Built in 0.3.0; see [Season 1 graves](season-1/graves/README.md).
   - Backpacks and earlier Shulkers.
   - Nether highways stay.
 - **Leaning:**
   - Powered rails are crafted from copper, and a stronger gold rail is added.
   - A Travel cart beside the unchanged vanilla minecart. Roughly 16 m/s on powered rails and 24+ on gold rails.
-  - Season 1 graves work like the Vanilla Tweaks Graves datapack the group already uses (sneak-right-click restores your slots, owner only, never despawns, void and lava deaths leave it floating at the bottom of the world or on top of the lava), and look like Simple Corpse: your body in your skin, posed by how you died and visible from 128 blocks. Coordinates go in chat. See [Season 1 graves](season-1/graves/README.md).
 - **Ideas:**
   - Survival-friendly ways to do what /home, /spawn and /tp do, without commands. Could share an item or block with grave teleporting.
   - A grapple hook as a way to get around.
