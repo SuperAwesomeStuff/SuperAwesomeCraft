@@ -1,6 +1,6 @@
 # Season 1 playtest wishlist
 
-**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Each system's design is still an Idea, except Villages, which is Decided.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
+**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Each system's design is still an Idea, except Villages, which is Decided, and graves, which is Leaning.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
 
 **Scope:** Season 1 is Gear (enchanting, durability, no XP) plus everything on this page ([vision.md](../vision.md#seasons)). Each new system logs what players do with it through the mod's playtest log (`PlaytestLog`, see [tools/playtest](../../tools/playtest/README.md)), so the playtest can tell which system changed how people play.
 
@@ -40,11 +40,16 @@
   - [Design map](../design-map.md#progression), "Arena in the destination": paid remote recovery as the alternative to a corpse run, so it must arrive before the first arena.
 - **Baseline:** the Vanilla Tweaks Graves datapack is what the group normally plays with, so start from how it feels: right-click puts every item back in its old slot, only the owner can open it, it never despawns, it never breaks blocks, a void death leaves it on a slab at the bottom of the world, and your coordinates go in chat. Our locate, remote reclaim and teleport-back tools would be new on top of that. Its grave keeps the XP vanilla would drop; ours holds none, since XP is gone, and that needs explaining in game.
 - Research: [graves and corpses](../research/graves-and-corpses.md). Simple Corpse has no Fabric build and is All Rights Reserved, so it's a look-and-feel reference only; we'd build our own. Universal Graves (Fabric, 26.3, LGPL) is the stopgap or code to study.
-- Points from the research to settle when this is designed:
+- **Leaning (December 2026), first pass: a corpse like Simple Corpse, written from scratch.** It's a body in your skin, lying where you died and holding your items.
+  - **Only the owner** can mine it or collect from it.
+  - **Sneak-right-click** puts every item back in its old slot and drops leftovers at your feet. **Mining it** drops everything on the ground.
+  - **Your corpse's coordinates go in chat** when you die, at least until there's a locate tool.
+  - **The full set of death poses**, as in Simple Corpse (arrows, frozen, withered, slimed and so on).
+  - **Void deaths, the End's included:** the corpse floats in the lowest space of the world in that column, just above the void, with nothing under it (it's a block, so it needs no slab). You build down to it. **Lava deaths:** it floats on top of the lava.
+  - Teleporting to the corpse and bringing it to you come later. Design: [Season 1 graves](graves/README.md). How to build it: [corpse implementation research](../research/corpse-implementation.md).
+- Points from the research still to settle:
   - "Bring the grave to you" (like You're in Grave Danger's Death Scroll) suits the arena idea. "Teleport to the grave" would skip an arena's one-way entry unless it's blocked there.
   - Costs in items, not levels, since there's no XP.
-  - Who can open your grave: owner only, or owner-only for a while.
-  - Where an End void death leaves its grave.
 
 ### /home, /spawn and /tp without commands
 

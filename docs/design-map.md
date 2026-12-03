@@ -110,10 +110,11 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 - **Leaning:**
   - Powered rails are crafted from copper, and a stronger gold rail is added.
   - A Travel cart beside the unchanged vanilla minecart. Roughly 16 m/s on powered rails and 24+ on gold rails.
+  - Season 1 graves work like the Vanilla Tweaks Graves datapack the group already uses (sneak-right-click restores your slots, owner only, never despawns, void and lava deaths leave it floating at the bottom of the world or on top of the lava), and look like Simple Corpse: your body in your skin, posed by how you died and visible from 128 blocks. Coordinates go in chat. See [Season 1 graves](season-1/graves/README.md).
 - **Ideas:**
   - Survival-friendly ways to do what /home, /spawn and /tp do, without commands. Could share an item or block with grave teleporting.
   - A grapple hook as a way to get around.
-  - Graves start from the Vanilla Tweaks Graves datapack the group already uses (right-click restores your slots, owner only, never despawns), then add a body that looks like you and can be seen from far off for the early game, a death compass to find it, and a paid item that brings the grave's items to you (safe for arenas, unlike teleporting to it). Background: [graves and corpses](research/graves-and-corpses.md).
+  - A death compass to find your grave, and a paid item that brings the grave's items to you (safe for arenas, unlike teleporting to it). Background: [graves and corpses](research/graves-and-corpses.md).
 - **Open:**
   - What is the glider, and how do you get it?
   - Recall or teleport items?
