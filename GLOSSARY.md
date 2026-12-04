@@ -69,7 +69,7 @@ Generated loot containers that roll separately for each player who opens them. T
 _Avoid_: Shared loot, instanced chests
 
 **Grave**:
-A container holding a player's items after death. It never despawns, and Convenience tools can locate it, reclaim it, or return the player to it.
+A container holding a player's items after death. It never despawns. Convenience tools that locate it, reclaim it or return the player to it are on hold.
 _Avoid_: Corpse, gravestone
 
 **Travel cart**:

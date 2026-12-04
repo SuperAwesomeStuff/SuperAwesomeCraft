@@ -120,7 +120,7 @@ Exploration should be painless but not free. Vanilla's adventuring problems are 
   - **Leaning:** powered rails are crafted with copper instead of gold. A new, stronger **gold rail** uses gold.
   - Suggested speeds: the vanilla cart stays at 8 m/s on both rails. The travel cart goes 16 m/s on powered rails and 24 m/s on gold rails, playtested toward 32.
 - **Nether highways stay** as legitimate creative problem-solving.
-- **Death:** items go into a grave that never despawns. Mid-game tools locate a grave from far away, reclaim it remotely, or teleport you back to it.
+- **Death:** items go into a grave that never despawns. Mid-game tools that locate a grave from far away, reclaim it remotely, or teleport you back to it are on hold (December 2026) until the playtest shows they're needed.
 - **Inventory:** backpacks expand your inventory as progression, Shulker boxes arrive earlier, and quick-dump and sort are standard.
 - **Readable world generation:** the world stays infinite and random. There's no fixed starting region. Important structures are placed by biome rules players can learn by playing, not by hidden grid algorithms (the way Ancient Cities appear under mountains). Structures carry environmental storytelling, such as a ruined castle marking the Stronghold beneath it.
 - **Per-player loot:** generated loot containers (chests, End Ship Elytra, vaults) are rolled separately for each player, so arriving second never means arriving to nothing.

@@ -1,8 +1,14 @@
 # Season 1 graves
 
-**Status: Decided.** The rules below were agreed in December 2026: a grave that works and looks like the Simple Corpse mod, built from scratch, on top of what the Vanilla Tweaks Graves data pack already does for the group. The numbers are a first pass. Tools to find a grave from far away, bring it to you or teleport to it come later and aren't designed yet. Part of the [playtest wishlist](../playtest-wishlist.md#death-rework).
+**Status: Decided.** The rules below were agreed in December 2026: a grave that works and looks like the Simple Corpse mod, built from scratch, on top of what the Vanilla Tweaks Graves data pack already does for the group. The numbers are a first pass. Tools to find a grave from far away, bring it to you or teleport to it are **on hold** (December 2026): the group wants to see how plain graves play first. See [On hold](#on-hold). Part of the [playtest wishlist](../playtest-wishlist.md#death-rework).
 
-**Built (mod 0.3.0):** everything on this page. The grave block and its record; the death hook (just before vanilla drops the inventory, after the loot table and before Curse of Vanishing); placement; sneak-right-click to collect and mining to spill, owner only; the index of graves; `graves.json`; the playtest events; and the body: skin, armour, held items (lying flat beside the hands), every death pose with its decorations (arrows, stingers, thorns, a dripstone tip, slime or magma cubes, soot for fire and wither, frost for freezing), random splay, droop and lowering, waterlogging and snow, drawn from 128 blocks. **0.3.1:** more variety: every body lies a little turned and rolled, and may have an arm across the chest or flung up past the head, a knee drawn up or the legs crossed. What you held is no longer in your hands: it lies on the ground beside you, a random way out from the body and spun at random (flat things flat, blocks and lanterns upright), resting on whatever is below. A head or legs that would go into a wall fold up against it instead, so a body at the bottom of a 1x1 hole lies crumpled with its legs up the wall; on stairs the body drapes over the step. Tested in game for dying on stairs, in a 1x1 hole, buried by falling sand and gravel, and on a magma block, and with every kind of held item (tools, weapons, bows, a trident, a mace, a spear, a shield, a lantern, blocks, food, potions, buckets). **0.3.2:** nothing hangs in the air: every pose keeps the limbs on the floor (no raised knees, a barely-there roll), an arm laid across the chest rests on it, frozen bodies huddle with their arms crossed on the chest instead of lifting their arms and knees, and the server checks what's under each limb in the direction it actually points, so a splayed arm droops over a drop as well. A plain right-click only says whose grave it is and how to open it; holding something without sneaking uses it as usual, so you can still build next to a grave. Code: `com.superawesomestuff.craft.grave` and `client.grave`. Tested by `GraveTests` (game tests) and `GraveClientTest`, which dies for real in singleplayer and on a dedicated server (a fall, a lava lake, the End's void and more), photographs every body, and collects and mines graves with real key presses.
+**Built:**
+
+- **0.3.0:** everything on this page. The grave block and its record; the death hook (just before vanilla drops the inventory, after the loot table and before Curse of Vanishing); placement; sneak-right-click to collect and mining to spill, owner only; the index of graves; `graves.json`; the playtest events; and the body: skin, armour, held items, every death pose with its decorations (arrows, stingers, thorns, a dripstone tip, slime or magma cubes, soot for fire and wither, frost for freezing), random splay, droop and lowering, waterlogging and snow, drawn from 128 blocks. A plain right-click only says whose grave it is and how to open it; holding something without sneaking uses it as usual, so you can still build next to a grave.
+- **0.3.1:** more variety in how bodies lie. What you held lies on the ground beside you, a random way out from the body and spun at random (flat things flat, blocks and lanterns upright), resting on whatever is below. A head or legs that would go into a wall fold up against it, so a body at the bottom of a 1x1 hole lies crumpled with its legs up the wall; on stairs the body drapes over the step.
+- **0.3.2:** nothing hangs in the air. Every pose keeps the limbs on the floor (a barely-there roll, no raised knees); an arm across the chest rests on it; frozen bodies huddle with their arms crossed; and the server checks what's under each limb in the direction it actually points, so a splayed arm droops over a drop too.
+- **Code:** `com.superawesomestuff.craft.grave` and `client.grave`.
+- **Tests:** `GraveTests` (game tests) and `GraveClientTest`, which dies for real in singleplayer and on a dedicated server (a fall, a lava lake, the End's void, stairs, a 1x1 hole, buried by sand and gravel, a magma block), photographs every body, and collects and mines graves with real key presses. Held items tested: tools, weapons, bows, a trident, a mace, a spear, a shield, a lantern, blocks, food, potions and buckets.
 
 Background: [graves and corpses](../../research/graves-and-corpses.md) (what Vanilla Tweaks Graves, Simple Corpse and other mods do) and [corpse implementation](../../research/corpse-implementation.md) (how to build it on Fabric 26.3).
 
@@ -78,7 +84,7 @@ Placement follows Vanilla Tweaks Graves, which the group knows:
 
 - **Everyone, mostly the slower and less experienced players.** A death never wipes out hours of play, which is what makes falling behind turn into quitting.
 - **Explorers.** Exploring far away is risky but not ruinous, which is the vision's "painless but not free" ([Adventuring](../../vision.md#adventuring)).
-- **Not Power.** It adds no combat strength. Later tools to find or fetch a grave are Convenience.
+- **Not Power.** It adds no combat strength. Any later tool to find or fetch a grave would be Convenience.
 
 ## Design lens
 
@@ -103,7 +109,7 @@ Built in this order, from the [implementation research](../../research/corpse-im
    - The grave block (the mod's first custom block) and its block entity.
    - The death hook that captures items and slots.
    - Placement, sneak-collect, mining, owner-only.
-   - A small world-wide index of graves (owner, place, time, item count) for later locate tools.
+   - A small world-wide index of graves (owner, place, time, item count) so a locate tool can be added later without changing the save format.
    - The settings file and playtest events, with game tests.
 2. **The lying body in your skin**, with armour and held items, drawn from 128 blocks.
 3. **The poses by cause of death**, the random splay, overlays and stuck-on parts (arrows first).
@@ -125,12 +131,15 @@ The existing `death` event already records where and why. New events:
 
 Fields are listed in [tools/playtest](../../../tools/playtest/README.md).
 
-## Not in Season 1 yet
+## On hold
 
-- Finding a grave from far away (a death compass or similar).
-- Bringing a grave's items to you, or teleporting to it, and what they cost (items, not XP). Bringing it to you is safer around one-way arenas ([design map](../../design-map.md#progression), "Arena in the destination").
-- Letting a friend collect your grave for you.
+Not planned for now (December 2026). Season 1 ships with the chat coordinates and the body you can see from 128 blocks, and the playtest decides whether more is needed. If it comes back, the December brainstorm had:
+
+- **Finding it:** a death compass given on respawn, vanilla's Recovery Compass pointed at the grave with an earlier recipe, or a short particle trail toward the body.
+- **Bringing it to you:** a bell-like block built at home that pulls your body beside it for a price, a Village service that fetches it for Emeralds, friends carrying a body home as an item only the owner can open, or a slow pull that takes longer the further away the body is.
+- **Going to it:** a pearl-like item with a warm-up, or a "rise at your body" choice on the death screen that uses up a carried item. Either has to be blocked in arenas ([design map](../../design-map.md#progression), "Arena in the destination") and cost enough that dying isn't a free trip somewhere.
+- Costs are items, not XP. Going to the grave might share a system with the /home, /spawn and /tp replacements ([design map](../../design-map.md#getting-around)).
 
 ## Open questions
 
-- Is the End's void grave, floating at y 0, too much of a trek in practice? If the playtest says so, that's the case for the bring-it-to-you tool.
+- Is the End's void grave, floating at y 0, too much of a trek in practice? If the playtest says so, that's the case for taking a bring-it-to-you tool off hold.

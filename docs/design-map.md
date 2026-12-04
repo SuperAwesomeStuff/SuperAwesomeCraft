@@ -51,7 +51,7 @@ SuperAwesomeCraft
   - **Power dip and regrowth** (after Terraria's Hardmode). Each new dimension starts much harder than the last, so top gear from the previous Era feels weak again. Players regain strength through Heart upgrades found by exploring and the new Era's gear, rather than only by rushing the next tier. Unlike Hardmode, already-cleared dimensions don't get harder, so builders' homes stay safe.
   - **Coming back stronger.** Older dimensions stay as dangerous as they were, so going back shows how far you've grown. Revisits are worth making: some resources in older dimensions can only be mined or used with a later Era's tools, like Terraria's Chlorophyte.
   - **The dip comes from new mobs, not buffed vanilla ones.** Making the Nether harder with new mobs or variants, or with a player-side effect that fades as you adapt (for example, through that dimension's Heart upgrades), keeps vanilla mob stats and the farms that depend on them intact.
-  - **Arena in the destination.** A Stronghold's portal works before the climax fight, one-way into a fixed arena in the next dimension. It's hard to leave without winning, like the End's platform. The win opens the arena into the dimension. Remote grave recovery (see Getting around) gives players a paid alternative to a corpse run into the arena, so it needs to arrive before the first arena does. This would answer how the arena is protected from cheese. It conflicts with the current plan of an arena built into the Stronghold.
+  - **Arena in the destination.** A Stronghold's portal works before the climax fight, one-way into a fixed arena in the next dimension. It's hard to leave without winning, like the End's platform. The win opens the arena into the dimension. Remote grave recovery (see Getting around) gives players a paid alternative to a corpse run into the arena, so it needs to arrive before the first arena does. Remote recovery is on hold, so this idea would bring it back. This would answer how the arena is protected from cheese. It conflicts with the current plan of an arena built into the Stronghold.
   - **Harder summoned versions** of climax fights for skilled groups, added in a later Season. Rewards are challenge, trophies and cosmetics rather than Power, so they don't widen the gap between players.
 - **Open:**
   - What's the theme? Why do the Eras exist?
@@ -104,7 +104,7 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
   - Player movement stays vanilla.
   - Mounts are better: faster breeding with a higher baseline, horses carry chests, donkeys wear armor, and leaves don't block them.
   - A glider-like step between horse and Elytra.
-  - Graves never despawn, with remote recovery later. Season 1 graves work like the Vanilla Tweaks Graves datapack the group already uses (sneak-right-click restores your slots, owner only, never despawns, void and lava deaths leave it floating at the bottom of the world or on top of the lava), and look like Simple Corpse: your body in your skin, posed by how you died and visible from 128 blocks. Coordinates go in chat. Built in 0.3.0; see [Season 1 graves](season-1/graves/README.md).
+  - Graves never despawn. Remote recovery is on hold (December 2026). Season 1 graves work like the Vanilla Tweaks Graves datapack the group already uses (sneak-right-click restores your slots, owner only, never despawns, void and lava deaths leave it floating at the bottom of the world or on top of the lava), and look like Simple Corpse: your body in your skin, posed by how you died and visible from 128 blocks. Coordinates go in chat. Built in 0.3.0; see [Season 1 graves](season-1/graves/README.md).
   - Backpacks and earlier Shulkers.
   - Nether highways stay.
 - **Leaning:**
@@ -113,7 +113,7 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 - **Ideas:**
   - Survival-friendly ways to do what /home, /spawn and /tp do, without commands. Could share an item or block with grave teleporting.
   - A grapple hook as a way to get around.
-  - A death compass to find your grave, and a paid item that brings the grave's items to you (safe for arenas, unlike teleporting to it). Background: [graves and corpses](research/graves-and-corpses.md).
+  - A death compass to find your grave, and a paid item that brings the grave's items to you (safe for arenas, unlike teleporting to it). **On hold** until the playtest shows plain graves aren't enough; options in [Season 1 graves](season-1/graves/README.md#on-hold). Background: [graves and corpses](research/graves-and-corpses.md).
 - **Open:**
   - What is the glider, and how do you get it?
   - Recall or teleport items?

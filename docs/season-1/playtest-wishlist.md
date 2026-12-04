@@ -34,7 +34,7 @@
 ### Death rework
 
 - Graves or corpses, maybe like the [Simple Corpse](https://modrinth.com/mod/simple-corpse/versions) mod.
-- Ways to teleport back to your grave, or bring your grave to you.
+- Ways to teleport back to your grave, or bring your grave to you. **On hold** (December 2026); see [Season 1 graves](graves/README.md#on-hold).
 - Already in the docs:
   - [vision.md](../vision.md#adventuring) and [GLOSSARY](../../GLOSSARY.md): graves never despawn; mid-game tools locate, reclaim or return you to them.
   - [Design map](../design-map.md#progression), "Arena in the destination": paid remote recovery as the alternative to a corpse run, so it must arrive before the first arena.
@@ -46,7 +46,7 @@
   - **Your corpse's coordinates go in chat** when you die, at least until there's a locate tool.
   - **The full set of death poses**, as in Simple Corpse (arrows, frozen, withered, slimed and so on).
   - **Void deaths, the End's included:** the corpse floats in the lowest space of the world in that column, just above the void, with nothing under it (it's a block, so it needs no slab). You build down to it. **Lava deaths:** it floats on top of the lava.
-  - Teleporting to the corpse and bringing it to you come later. Design: [Season 1 graves](graves/README.md). How to build it: [corpse implementation research](../research/corpse-implementation.md).
+  - Teleporting to the corpse and bringing it to you are on hold. Design: [Season 1 graves](graves/README.md). How to build it: [corpse implementation research](../research/corpse-implementation.md).
 - Points from the research still to settle:
   - "Bring the grave to you" (like You're in Grave Danger's Death Scroll) suits the arena idea. "Teleport to the grave" would skip an arena's one-way entry unless it's blocked there.
   - Costs in items, not levels, since there's no XP.
@@ -55,7 +55,7 @@
 
 - Survival-friendly, vanilla-like ways to get home, get to spawn and reach other players.
 - New; not in the docs yet. Nearest: "Travel tools that keep distant homes connected to the group" ([vision.md](../vision.md)) and the open "Recall or teleport items?" ([design map](../design-map.md#getting-around)).
-- Ties into grave teleporting above.
+- Would tie into grave teleporting above, which is on hold.
 
 ## Also in Season 1
 
