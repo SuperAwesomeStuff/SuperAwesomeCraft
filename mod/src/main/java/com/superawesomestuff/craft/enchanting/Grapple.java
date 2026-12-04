@@ -14,7 +14,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Grapple, on fishing rods (docs/season-1/getting-around/README.md#grapple-fishing-rod-enchantment): a rope. The rod
- * casts like a normal fishing rod and the hook sticks to the first block it touches. The rope then holds the player at its length like a
+ * casts like a normal fishing rod, only from solid footing (no chaining hooks in mid-air), and the hook sticks to the
+ * first block it touches. The rope then holds the player at its length like a
  * pendulum: they swing, hold use to winch in slowly, hold sneak to let rope out, and jump to let go (close to the hook, a jump while hanging hops up over the edge). In water it fishes
  * as normal. The hook's side is in {@code GrappleHookMixin}; the rope's physics run on the rider's client
  * ({@code GrappleRopeClient}), since the client moves its own player.
@@ -69,6 +70,11 @@ public final class Grapple {
 			return 0;
 		}
 		return Math.min(ModEnchantments.level(player.level().registryAccess(), rod, ModEnchantments.GRAPPLE), RANGE.length - 1);
+	}
+
+	/** Whether the player stands on something they can cast from: the ground, a ladder or vine, or water. */
+	public static boolean hasFooting(Player player) {
+		return player.onGround() || player.onClimbable() || player.isInWater() || player.getAbilities().flying;
 	}
 
 	public static int clampLevel(int level) {

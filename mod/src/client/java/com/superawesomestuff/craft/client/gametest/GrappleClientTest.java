@@ -23,8 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * Grapple in a real game (docs/season-1/getting-around/README.md#grapple-fishing-rod-enchantment). A real player casts a
  * Grapple rod with the real use key, as far as a normal fishing rod casts, at a four-block wall. The hook sticks and holds
  * still, holding use winches them up, the rope holds them past the server's floating limit, and a jump close to the hook
- * hops them over the edge onto the top. A jump while standing just lets go. Then they hook a low roof and swing under
- * it, and the same rod cast into water fishes as normal. Runs in singleplayer and on a dedicated server. Run with
+ * hops them over the edge onto the top. A jump while standing just lets go. Then they hook a low roof, swing under it,
+ * and find the rod won't cast again until they've landed; and the same rod cast into water fishes as normal. Runs in singleplayer and on a dedicated server. Run with
  * {@code ./gradlew runClientGametest}.
  */
 public class GrappleClientTest implements FabricClientGameTest {
@@ -156,8 +156,22 @@ public class GrappleClientTest implements FabricClientGameTest {
 			}
 		}
 		check(furthest > roofHook.x + 0.3, where, "the player should swing past under the hook at x " + roofHook.x + ", got to " + furthest);
-		context.getInput().holdKeyFor(options -> options.keyJump, 3);
+		// Winch up off the ground, let go, and try to cast again before landing: no hook in mid-air.
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(20);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.getInput().holdKeyFor(options -> options.keyJump, 2);
+		check(!onGround(server), where, "the player should still be in the air after letting go");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+		check(server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().fishing == null), where, "a Grapple rod shouldn't cast in mid-air");
 		context.waitTicks(30);
+		// Back on the ground it casts again.
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(25);
+		check(server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().fishing != null), where, "on the ground the rod should cast");
+		context.getInput().holdKeyFor(options -> options.keyJump, 3);
+		context.waitTicks(20);
 
 		// Cast into water: it fishes like a normal rod.
 		stand(context, server, new Vec3(-1.5, Y, 0.5), 90, 20);
