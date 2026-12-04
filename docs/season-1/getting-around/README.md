@@ -6,8 +6,8 @@
 
 - **Horses:** the floor (7.55 blocks a second, a 3.1-block jump) under the vanilla ceiling; wild horses squeezed above it; donkeys and mules start at it; mounts saved before the change are lifted to it when they load; carrots and apples breed tamed adults; foals spread 25% of the range; the top speed above the bar while riding; ridden mounts and their riders' cameras pass through leaves.
 - **Minecarts:** copper powered rails; every vanilla cart on the experimental physics, chosen per cart on both sides (the world's feature flag stays off); five copper classic carts with their own items, recipes, dispenser behaviour and copper texture; `minecarts.json` with `max_speed` 1000. On track powered all the way, a normal cart reached 73 blocks a second in testing; a classic cart held 8.
-- **Grapple:** levels I and II, Slime Balls at the table, sold by Librarians at level 2. The hook flies straight at 2 (I) or 3 (II) blocks a tick up to 24 or 40 blocks, sticks to the first block, and reeling in throws the player in an arc that lands them on top of a wall whose face they hooked. Water turns it back into a normal bobber.
-- **Code:** `com.superawesomestuff.craft.mount`, `cart`, `enchanting.Grapple` and their mixins. **Tests:** `MountTests`, `CartTests` and the enchanting tests (game tests); `MountClientTest` (rides through a leaf wall and reads the speed), `CartClientTest` (rides both carts down a powered track) and `GrappleClientTest` (grapples up a 10-block wall, then fishes in a pond), in singleplayer and on a dedicated server.
+- **Grapple:** levels I and II, Slime Balls at the table, sold by Librarians at level 2. The hook flies straight at 2 (I) or 3 (II) blocks a tick up to 24 or 40 blocks and sticks to the first block. **0.4.1** made it a rope: the server sticks the hook and syncs that it holds, drops it on a jump (sent by the client so a quick tap is never missed) and keeps the rider from fall damage and the floating kick; the rider's client runs the pendulum, winch and slack, since the client moves its own player. Water turns it back into a normal bobber.
+- **Code:** `com.superawesomestuff.craft.mount`, `cart`, `enchanting.Grapple` and their mixins. **Tests:** `MountTests`, `CartTests` and the enchanting tests (game tests); `MountClientTest` (rides through a leaf wall and reads the speed), `CartClientTest` (rides both carts down a powered track) and `GrappleClientTest` (winches up a 10-block wall, hangs past the server's floating limit, lets go with a jump, swings under a roof past the anchor, then fishes in a pond), in singleplayer and on a dedicated server.
 
 Background: [horses and mounts](../../research/horses-and-mounts.md), [minecarts and rails](../../research/minecarts-and-rails.md), [gliders and grapples](../../research/gliders-and-grapples.md).
 
@@ -24,7 +24,7 @@ Written before the playtest so it can fail:
 - **Players ride.** Horse and minecart distance together reach at least a quarter of walking and sprinting distance (vanilla stats `horse_one_cm`, `minecart_one_cm`, `walk_one_cm`, `sprint_one_cm`).
 - **Most players own a horse.** At least half the players ride one for more than 2 km.
 - **Someone builds a rail line** of at least 200 rails between two places people go.
-- **Grapple gets used.** At least two players put it on a fishing rod and use it more than 50 times.
+- **Grapple gets used.** At least two players put it on a fishing rod and hook more than 50 times.
 
 ## How it works
 
@@ -52,12 +52,17 @@ Written before the playtest so it can fail:
 
 A new enchantment, added to [Season 1 enchanting](../enchanting/README.md#new-enchantments) under its usual rules (one slot, one material).
 
-- **Cast as normal.** If the bobber hits a block, it sticks there. **Use the rod again** and you're pulled hard toward it. The rod reels in once you arrive or let go.
+A **rope with a winch**, for climbing cliffs, caves and swinging under roofs (the Nether's ceiling especially), not for fast travel. Changed in 0.4.1: the first version (0.4.0) threw you to the hook in one burst, which played as far too strong.
+
+- **Cast as normal.** The hook flies straight and sticks to the first block it hits. The rope is as long as you are far from it.
+- **The rope holds you** at that length like a pendulum: you swing, and the movement keys pump the swing. On the ground it works like a leash.
+- **Hold use to winch in** slowly: 4 blocks a second at level I, 6 at level II. **Hold sneak to let rope out**, to lower yourself down.
+- **Jump to let go.** Your swing carries you, so a well-timed release flings you forward.
+- **While the rope holds, you take no fall damage.** Let go high up and you fall as normal.
 - **In water it fishes as normal**, so it doesn't rule out Lure or Luck of the Sea.
-- **Levels:** I reaches about 24 blocks, II about 40 and pulls harder.
-- **No fall protection.** If you let go in mid-air, you fall.
+- **Levels:** I reaches 24 blocks and winches at 4 blocks a second; II reaches 40 and winches at 6.
 - **Group:** Convenience. **Material:** Slime Balls.
-- Each pull costs 1 durability, like a normal reel in.
+- Each time the hook sticks costs 1 durability.
 
 ## Who it serves
 
@@ -75,7 +80,7 @@ A new enchantment, added to [Season 1 enchanting](../enchanting/README.md#new-en
 - **Snowball:** faster travel helps whoever has it reach new places sooner. The floor mostly helps players who are behind: their first wild horse is already decent.
 - **Optimise the fun out:** the efficient route is to breed one top horse and build rails between homes. Both are what we want players to do. The risk is a rail line nobody shares. Lines are visible in the world, so the playtest will show it.
 - **Presence:** small, cheap changes that touch every trip.
-- **Skill floor and ceiling:** the floor rises (any horse beats walking, and rails are cheap). Breeding to the top and moving fast with Grapple are the optional depth.
+- **Skill floor and ceiling:** the floor rises (any horse beats walking, and rails are cheap). Breeding to the top and timing Grapple swings are the optional depth.
 - **Hypothesis:** see [What counts as fixed](#what-counts-as-fixed).
 - **Degenerate strategies to watch:**
   - **Very fast carts** loading chunks faster than the server can generate them. A fully powered line reaches about 73 blocks a second, more than twice an Elytra. Watch server lag on long new-physics lines. The speed limit is a setting.
@@ -86,9 +91,9 @@ A new enchantment, added to [Season 1 enchanting](../enchanting/README.md#new-en
 
 1. **Horses:** the leaf pass-through, the new floor and wild rolls, donkey and mule stats, breeding food and spread, and the speed number.
 2. **Minecarts:** the copper powered rail recipe, new physics for normal carts on server and client, classic minecarts with their items, recipes and dispenser behaviour, and the speed setting.
-3. **Grapple:** the enchantment, its table recipe and durability, the stuck bobber, the pull, and the client feedback.
+3. **Grapple:** the enchantment, its table recipe and durability, the stuck bobber, the rope (swing, winch, slack, letting go), and the client feedback.
 
-Tests: game tests for the stats, breeding, recipes, cart physics choice, and Grapple pull; client game tests that ride a horse through a forest, read the speed number, ride both kinds of cart on a test track, and grapple up a cliff with real key presses.
+Tests: game tests for the stats, breeding, recipes, and cart physics choice; client game tests that ride a horse through a forest, read the speed number, ride both kinds of cart on a test track, and grapple up a cliff with real key presses.
 
 ## Settings
 
@@ -96,7 +101,7 @@ Tests: game tests for the stats, breeding, recipes, cart physics choice, and Gra
 
 ## Playtest log
 
-- `grapple_pulls`: a counter per player, in the usual snapshots.
+- `grapple_hooks`: a counter per player (each time the hook sticks), in the usual snapshots.
 
 The vanilla distance stats (`horse_one_cm`, `minecart_one_cm`) cover riding, and the existing `quest_contribution` and snapshot events cover breeding. Fields are listed in [tools/playtest](../../../tools/playtest/README.md).
 

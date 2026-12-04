@@ -1,14 +1,21 @@
 package com.superawesomestuff.craft.mixin;
 
 import com.superawesomestuff.craft.enchanting.Grapple;
+import com.superawesomestuff.craft.enchanting.GrappleRope;
+import com.superawesomestuff.craft.playtest.PlaytestLog;
 import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -23,17 +30,21 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The hook side of {@link Grapple}: cast from a Grapple rod, the hook flies straight and fast, sticks to the first block
- * it touches, and reeling in pulls the owner to it. Touching water first turns it back into a normal bobber, so fishing
- * works. Runs on both sides; the client works out the level from the rod its owner holds.
+ * The hook side of {@link Grapple}. Cast from a Grapple rod, the hook flies straight and fast and the server sticks it
+ * to the first block it reaches; touching water first turns it back into a normal bobber, so fishing works. While it
+ * holds, the server keeps the owner from taking fall damage or being kicked for floating, and lets go when they jump.
  */
 @Mixin(FishingHook.class)
-public abstract class GrappleHookMixin extends Projectile {
+public abstract class GrappleHookMixin extends Projectile implements GrappleRope {
+	@Unique
+	private static final EntityDataAccessor<Boolean> SUPERAWESOMECRAFT_ANCHORED = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.BOOLEAN);
+
 	@Shadow
 	private @Nullable Entity hookedIn;
+	@Shadow
+	private int life;
 
 	/** The Grapple level, or -1 while not yet known (a client copy works it out on its first tick). */
 	@Unique
@@ -50,6 +61,9 @@ public abstract class GrappleHookMixin extends Projectile {
 	/** Touched water: it's a normal bobber from now on. */
 	@Unique
 	private boolean superawesomecraft$fishing;
+	/** Whether the owner was holding jump last tick, so only a fresh press lets go. */
+	@Unique
+	private boolean superawesomecraft$jumpHeld = true;
 
 	protected GrappleHookMixin(EntityType<? extends Projectile> type, Level level) {
 		super(type, level);
@@ -58,12 +72,26 @@ public abstract class GrappleHookMixin extends Projectile {
 	@Shadow
 	public abstract @Nullable Player getPlayerOwner();
 
+	@Override
+	public int superawesomecraft$grappleLevel() {
+		return Math.max(superawesomecraft$grapple, 0);
+	}
+
+	@Override
+	public boolean superawesomecraft$anchored() {
+		return this.getEntityData().get(SUPERAWESOMECRAFT_ANCHORED);
+	}
+
+	@Inject(method = "defineSynchedData", at = @At("TAIL"))
+	private void superawesomecraft$defineAnchored(SynchedEntityData.Builder builder, CallbackInfo ci) {
+		builder.define(SUPERAWESOMECRAFT_ANCHORED, false);
+	}
+
 	@Inject(method = "<init>(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;II)V", at = @At("TAIL"))
 	private void superawesomecraft$cast(Player player, Level level, int luck, int lureSpeed, CallbackInfo ci) {
 		superawesomecraft$grapple = Grapple.level(player);
 		if (superawesomecraft$grapple > 0) {
-			Vec3 aim = player.getViewVector(1.0F);
-			superawesomecraft$flight = aim.scale(Grapple.HOOK_SPEED[superawesomecraft$grapple]);
+			superawesomecraft$flight = player.getViewVector(1.0F).scale(Grapple.HOOK_SPEED[superawesomecraft$grapple]);
 			superawesomecraft$start = this.position();
 			this.setDeltaMovement(superawesomecraft$flight);
 		}
@@ -82,8 +110,8 @@ public abstract class GrappleHookMixin extends Projectile {
 			}
 		}
 		// Look ahead along this tick's flight: at this speed vanilla's own hit check can slip past a block's edge.
-		if (superawesomecraft$grapple > 0 && !superawesomecraft$fishing && superawesomecraft$anchor == null && superawesomecraft$flight != null
-			&& hookedIn == null) {
+		if (!this.level().isClientSide() && superawesomecraft$grapple > 0 && !superawesomecraft$fishing && superawesomecraft$anchor == null
+			&& superawesomecraft$flight != null && hookedIn == null) {
 			Vec3 from = this.position();
 			BlockHitResult hit = this.level().clip(new ClipContext(from, from.add(superawesomecraft$flight), ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));
 			if (hit.getType() == HitResult.Type.BLOCK && this.level().getFluidState(hit.getBlockPos()).is(FluidTags.WATER)) {
@@ -104,6 +132,15 @@ public abstract class GrappleHookMixin extends Projectile {
 		this.setPos(at);
 		this.setDeltaMovement(Vec3.ZERO);
 		this.setNoGravity(true);
+		this.getEntityData().set(SUPERAWESOMECRAFT_ANCHORED, true);
+		Player owner = this.getPlayerOwner();
+		if (owner != null) {
+			superawesomecraft$jumpHeld = true;
+			PlaytestLog.count(owner, "grapple_hooks", 1);
+			// Each hold wears the rod a little, like a reel in.
+			InteractionHand hand = owner.getMainHandItem().is(Items.FISHING_ROD) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+			owner.getItemInHand(hand).hurtAndBreak(1, owner, hand.asEquipmentSlot());
+		}
 	}
 
 	@Inject(method = "tick", at = @At("TAIL"))
@@ -111,9 +148,20 @@ public abstract class GrappleHookMixin extends Projectile {
 		if (superawesomecraft$grapple <= 0 || superawesomecraft$fishing || this.isRemoved()) {
 			return;
 		}
+		if (this.level().isClientSide()) {
+			// The server says where the hook is; a stuck one just stays put between updates.
+			if (superawesomecraft$anchored()) {
+				this.setDeltaMovement(Vec3.ZERO);
+			} else if (superawesomecraft$flight != null && hookedIn == null && !this.level().getFluidState(this.blockPosition()).is(FluidTags.WATER)) {
+				this.setDeltaMovement(superawesomecraft$flight);
+			}
+			return;
+		}
 		if (superawesomecraft$anchor != null) {
 			this.setPos(superawesomecraft$anchor);
 			this.setDeltaMovement(Vec3.ZERO);
+			this.life = 0;
+			superawesomecraft$hold();
 			return;
 		}
 		if (this.level().getFluidState(this.blockPosition()).is(FluidTags.WATER) || hookedIn != null) {
@@ -134,6 +182,22 @@ public abstract class GrappleHookMixin extends Projectile {
 		}
 	}
 
+	/** While the rope holds: no fall damage or floating kick for the owner, and a fresh jump lets go. */
+	@Unique
+	private void superawesomecraft$hold() {
+		if (!(this.getPlayerOwner() instanceof ServerPlayer owner)) {
+			return;
+		}
+		boolean jump = owner.getLastClientInput().jump();
+		if (jump && !superawesomecraft$jumpHeld) {
+			this.discard();
+			return;
+		}
+		superawesomecraft$jumpHeld = jump;
+		owner.resetFallDistance();
+		((ServerGamePacketListenerAccessor) owner.connection).superawesomecraft$setAboveGroundTickCount(0);
+	}
+
 	/** A Grapple hook may be further away than vanilla's 32 blocks without the line snapping. */
 	@ModifyConstant(method = "shouldStopFishing", constant = @Constant(doubleValue = 1024.0))
 	private double superawesomecraft$longerLine(double original) {
@@ -142,15 +206,5 @@ public abstract class GrappleHookMixin extends Projectile {
 			return Math.max(original, reach * reach);
 		}
 		return original;
-	}
-
-	@Inject(method = "retrieve", at = @At("HEAD"), cancellable = true)
-	private void superawesomecraft$pull(ItemStack rod, CallbackInfoReturnable<Integer> cir) {
-		Player owner = this.getPlayerOwner();
-		if (superawesomecraft$anchor != null && owner != null && !this.level().isClientSide()) {
-			Grapple.pullPlayer(owner, superawesomecraft$anchor, superawesomecraft$grapple);
-			this.discard();
-			cir.setReturnValue(1);
-		}
 	}
 }

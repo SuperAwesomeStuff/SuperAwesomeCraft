@@ -7,6 +7,7 @@
 		"BlueprintScrollMixin",
 		"ClassicCartTextureMixin",
 		"EntityRenderDispatcherAccessor",
+		"GrappleLocalPlayerMixin",
 		"HudMixin",
 		"MerchantScreenDemandMixin"
 	],

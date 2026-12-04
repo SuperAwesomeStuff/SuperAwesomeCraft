@@ -1,27 +1,63 @@
 package com.superawesomestuff.craft.enchanting;
 
-import com.superawesomestuff.craft.playtest.PlaytestLog;
+import com.superawesomestuff.craft.SuperAwesomeCraft;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Grapple, on fishing rods (docs/season-1/getting-around/README.md#grapple-fishing-rod-enchantment): the hook flies
- * straight and fast, sticks to the first block it hits, and using the rod again pulls the player to it. In water it
- * fishes as normal. The hook's side lives in {@code GrappleHookMixin}.
+ * Grapple, on fishing rods (docs/season-1/getting-around/README.md#grapple-fishing-rod-enchantment): a rope. The hook
+ * flies straight and fast and sticks to the first block it hits. The rope then holds the player at its length like a
+ * pendulum: they swing, hold use to winch in slowly, hold sneak to let rope out, and jump to let go. In water it fishes
+ * as normal. The hook's side is in {@code GrappleHookMixin}; the rope's physics run on the rider's client
+ * ({@code GrappleRopeClient}), since the client moves its own player.
  */
 public final class Grapple {
-	/** How far the hook reaches, by level, in blocks. */
+	/** How far the hook reaches and the longest the rope gets, by level, in blocks. */
 	public static final double[] RANGE = {0, 24, 40};
 	/** How fast the hook flies, by level, in blocks a tick. */
 	public static final double[] HOOK_SPEED = {0, 2.0, 3.0};
-	/** The fastest the pull may throw the player, by level, in blocks a tick. */
-	public static final double[] MAX_PULL = {0, 2.4, 3.2};
-	/** Players' air drag and gravity, per tick. */
-	private static final double DRAG = 0.91, GRAVITY = 0.08;
+	/** How fast the winch reels in or lets out, by level, in blocks a tick (4 and 6 blocks a second). */
+	public static final double[] WINCH = {0, 0.2, 0.3};
+	/** The shortest the rope gets. */
+	public static final double MIN_LENGTH = 1.5;
+	/** Where the rope holds the player: about their hands, above their feet. */
+	public static final double HOLD_HEIGHT = 1.2;
+	/** Swing push from the movement keys while hanging, on top of vanilla's air control. */
+	public static final float PUMP = 0.03F;
+	/** Air drag while swinging, in place of vanilla's 0.91, so a swing carries. */
+	public static final double SWING_DRAG = 0.98;
 
 	private Grapple() {
+	}
+
+	/** Sent by the rider's client when they jump to let go, so a quick tap is never missed between server ticks. */
+	public record LetGo() implements CustomPacketPayload {
+		public static final LetGo INSTANCE = new LetGo();
+		public static final Type<LetGo> TYPE = new Type<>(SuperAwesomeCraft.id("grapple_let_go"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, LetGo> CODEC = StreamCodec.unit(INSTANCE);
+
+		@Override
+		public Type<LetGo> type() {
+			return TYPE;
+		}
+	}
+
+	public static void init() {
+		PayloadTypeRegistry.serverboundPlay().register(LetGo.TYPE, LetGo.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(LetGo.TYPE, (payload, context) -> {
+			FishingHook hook = context.player().fishing;
+			if (GrappleRope.holding(hook) != null) {
+				hook.discard();
+			}
+		});
 	}
 
 	/** The Grapple level of the rod the player is fishing with (main hand first, as vanilla), or 0. */
@@ -33,33 +69,27 @@ public final class Grapple {
 		return Math.min(ModEnchantments.level(player.level().registryAccess(), rod, ModEnchantments.GRAPPLE), RANGE.length - 1);
 	}
 
-	/** Ground friction on the first tick of a pull from standing (vanilla's 0.6 block friction times 0.91). */
-	private static final double GROUND = 0.546;
-
-	/**
-	 * The throw that carries the player from where they stand to just past and above {@code anchor}, so a hook on a
-	 * wall's face lands them on top: enough upward speed to rise over it, and enough sideways speed to cover the gap
-	 * while rising, allowing for air drag (and ground friction on the first tick when standing).
-	 */
-	public static Vec3 pull(Vec3 from, Vec3 anchor, int level, boolean onGround) {
-		Vec3 flat = new Vec3(anchor.x - from.x, 0, anchor.z - from.z);
-		Vec3 past = flat.lengthSqr() > 1e-6 ? flat.normalize().scale(0.8) : Vec3.ZERO;
-		Vec3 gap = anchor.add(past).add(0, 0.6, 0).subtract(from);
-		double rise = Math.max(gap.y, 0) + 1.6;
-		double up = Math.sqrt(2 * GRAVITY * rise) * 1.08;
-		// Ticks to the top of the arc, at least a few so short pulls don't snap.
-		double ticks = Math.max(up / GRAVITY, 6);
-		double reach = onGround ? 1 + GROUND * (1 - Math.pow(DRAG, ticks - 1)) / (1 - DRAG) : (1 - Math.pow(DRAG, ticks)) / (1 - DRAG);
-		Vec3 sideways = new Vec3(gap.x, 0, gap.z).scale(1 / reach);
-		Vec3 velocity = sideways.add(0, gap.y < -1 ? 0.25 : up, 0);
-		double max = MAX_PULL[Math.min(level, MAX_PULL.length - 1)];
-		return velocity.length() > max ? velocity.scale(max / velocity.length()) : velocity;
+	public static int clampLevel(int level) {
+		return Math.max(1, Math.min(level, RANGE.length - 1));
 	}
 
-	/** Pulls the player toward the stuck hook. */
-	public static void pullPlayer(Player player, Vec3 anchor, int level) {
-		player.setDeltaMovement(pull(player.position(), anchor, level, player.onGround()));
-		player.syncVelocity = true;
-		PlaytestLog.count(player, "grapple_pulls", 1);
+	/**
+	 * One tick of the rope: if the hold point is further from the anchor than the rope is long, how far to move the
+	 * player back in (toward the anchor), and their velocity with the outward part removed so they swing around it.
+	 */
+	public record Step(Vec3 correction, Vec3 velocity) {
+	}
+
+	public static Step rope(Vec3 hold, Vec3 velocity, Vec3 anchor, double length) {
+		Vec3 out = hold.subtract(anchor);
+		double distance = out.length();
+		if (distance <= length || distance < 1e-6) {
+			return new Step(Vec3.ZERO, velocity);
+		}
+		Vec3 dir = out.scale(1 / distance);
+		Vec3 correction = dir.scale(length - distance);
+		double outward = velocity.dot(dir);
+		Vec3 swung = outward > 0 ? velocity.subtract(dir.scale(outward)) : velocity;
+		return new Step(correction, swung);
 	}
 }

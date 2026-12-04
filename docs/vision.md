@@ -113,7 +113,7 @@ Exploration should be painless but not free. Vanilla's adventuring problems are 
 - **Player movement stays vanilla.** No higher jump; no automatic step-up.
 - **Mounts** change as little as possible: every horse, donkey and mule has a higher floor (faster than sprinting, a 3-block jump) under the vanilla ceiling, breeding is a little quicker and cheaper, your horse's top speed shows while you ride, and ridden mounts pass through leaves. Step-up height stays vanilla. Details: [Season 1 getting around](season-1/getting-around/README.md).
 - **Minecarts:** normal carts use the experimental minecart physics, with a high speed limit. A copper **classic minecart** keeps the old physics for technical builds. Powered rails are made with copper. Background: [minecarts and rails](research/minecarts-and-rails.md).
-- **Grapple** on fishing rods pulls you to where the bobber sticks.
+- **Grapple** on fishing rods: a rope with a winch to swing from and climb, for cliffs, caves and the Nether's ceiling.
 - **A movement step between horse and Elytra,** such as a glider, is dropped for now (December 2026).
 - **Nether highways stay** as legitimate creative problem-solving.
 - **Death:** items go into a grave that never despawns. Mid-game tools that locate a grave from far away, reclaim it remotely, or teleport you back to it are on hold (December 2026) until the playtest shows they're needed.
