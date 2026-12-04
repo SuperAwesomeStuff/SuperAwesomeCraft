@@ -6,8 +6,8 @@
 
 - **Horses:** the floor (7.55 blocks a second, a 3.1-block jump) under the vanilla ceiling; wild horses squeezed above it; donkeys and mules start at it; mounts saved before the change are lifted to it when they load; carrots and apples breed tamed adults; foals spread 25% of the range; the top speed above the bar while riding; ridden mounts and their riders' cameras pass through leaves.
 - **Minecarts:** copper powered rails; every vanilla cart on the experimental physics, chosen per cart on both sides (the world's feature flag stays off); five copper classic carts with their own items, recipes, dispenser behaviour and copper texture; `minecarts.json` with `max_speed` 1000. On track powered all the way, a normal cart reached 73 blocks a second in testing; a classic cart held 8.
-- **Grapple:** levels I and II, Slime Balls at the table, sold by Librarians at level 2. The hook flies straight at 2 (I) or 3 (II) blocks a tick up to 24 or 40 blocks and sticks to the first block. **0.4.1** made it a rope: the server sticks the hook and syncs that it holds, drops it on a jump (sent by the client so a quick tap is never missed) and keeps the rider from fall damage and the floating kick; the rider's client runs the pendulum, winch and slack, since the client moves its own player. Water turns it back into a normal bobber.
-- **Code:** `com.superawesomestuff.craft.mount`, `cart`, `enchanting.Grapple` and their mixins. **Tests:** `MountTests`, `CartTests` and the enchanting tests (game tests); `MountClientTest` (rides through a leaf wall and reads the speed), `CartClientTest` (rides both carts down a powered track) and `GrappleClientTest` (winches up a 10-block wall, hangs past the server's floating limit, lets go with a jump, swings under a roof past the anchor, then fishes in a pond), in singleplayer and on a dedicated server.
+- **Grapple:** levels I and II, Slime Balls at the table, sold by Librarians at level 2. **0.4.2:** the cast is a vanilla rod's; the hook sticks where it first touches, and the spot is synced so both sides pin it there with no bobber physics (no wobble); a jump while hanging near the hook hops over the edge (the client holds the push toward the hook until the feet clear the edge, since pressing against the wall cancels it). **0.4.1** made it a rope: the server sticks the hook and syncs that it holds, drops it on a jump (sent by the client so a quick tap is never missed) and keeps the rider from fall damage and the floating kick; the rider's client runs the pendulum, winch and slack, since the client moves its own player. Water turns it back into a normal bobber.
+- **Code:** `com.superawesomestuff.craft.mount`, `cart`, `enchanting.Grapple` and their mixins. **Tests:** `MountTests`, `CartTests` and the enchanting tests (game tests); `MountClientTest` (rides through a leaf wall and reads the speed), `CartClientTest` (rides both carts down a powered track) and `GrappleClientTest` (casts a normal rod's distance at a 4-block wall, checks the hook holds still, winches up, hangs past the server's floating limit, hops over the edge onto the top, checks a jump on the ground only lets go, swings under a low roof past the hook, then fishes in a pond), in singleplayer and on a dedicated server.
 
 Background: [horses and mounts](../../research/horses-and-mounts.md), [minecarts and rails](../../research/minecarts-and-rails.md), [gliders and grapples](../../research/gliders-and-grapples.md).
 
@@ -52,15 +52,15 @@ Written before the playtest so it can fail:
 
 A new enchantment, added to [Season 1 enchanting](../enchanting/README.md#new-enchantments) under its usual rules (one slot, one material).
 
-A **rope with a winch**, for climbing cliffs, caves and swinging under roofs (the Nether's ceiling especially), not for fast travel. Changed in 0.4.1: the first version (0.4.0) threw you to the hook in one burst, which played as far too strong.
+A **rope with a winch**, for climbing cliffs, caves and swinging under roofs (the Nether's ceiling especially), not for fast travel. Changed in 0.4.1: the first version (0.4.0) threw you to the hook in one burst, which played as far too strong. Changed again in 0.4.2: the 0.4.1 hook flew straight and fast, so it grabbed anything in sight, and swinging off the Nether's ceiling played like an Elytra.
 
-- **Cast as normal.** The hook flies straight and sticks to the first block it hits. The rope is as long as you are far from it.
+- **It casts exactly like a normal fishing rod**: same speed, same arc, same short reach. The hook sticks to the first block it touches (top, side or underside), and holds still there. The rope is as long as you are far from it. A missed cast that lands on the floor sticks there too: jump or switch items to drop it.
 - **The rope holds you** at that length like a pendulum: you swing, and the movement keys pump the swing. On the ground it works like a leash.
 - **Hold use to winch in** slowly: 4 blocks a second at level I, 6 at level II. **Hold sneak to let rope out**, to lower yourself down.
-- **Jump to let go.** Your swing carries you, so a well-timed release flings you forward.
+- **Jump to let go.** Your swing carries you, so a well-timed release flings you forward. **Hanging within about 2.5 blocks of the hook, the jump is a hop** just high enough to clear the top of the block the hook is in, and it puts you on top. Standing on the ground, a jump only lets go.
 - **While the rope holds, you take no fall damage.** Let go high up and you fall as normal.
 - **In water it fishes as normal**, so it doesn't rule out Lure or Luck of the Sea.
-- **Levels:** I reaches 24 blocks and winches at 4 blocks a second; II reaches 40 and winches at 6.
+- **Levels:** I lets the rope out to 24 blocks and winches at 4 blocks a second; II lets it out to 40 and winches at 6. The cast is the same at both.
 - **Group:** Convenience. **Material:** Slime Balls.
 - Each time the hook sticks costs 1 durability.
 

@@ -21,6 +21,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -32,33 +34,25 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * The hook side of {@link Grapple}. Cast from a Grapple rod, the hook flies straight and fast and the server sticks it
- * to the first block it reaches; touching water first turns it back into a normal bobber, so fishing works. While it
- * holds, the server keeps the owner from taking fall damage or being kicked for floating, and lets go when they jump.
+ * The hook side of {@link Grapple}. A Grapple rod casts like any fishing rod (same speed, same arc), and the server
+ * sticks the hook to the first block it touches; touching water first leaves it a normal bobber, so fishing works. The
+ * spot it stuck at is synced, and both sides hold the hook exactly there with no physics, so it doesn't wobble. While it
+ * holds, the server keeps the owner from fall damage and the floating kick, and lets go when they jump.
  */
 @Mixin(FishingHook.class)
 public abstract class GrappleHookMixin extends Projectile implements GrappleRope {
 	@Unique
 	private static final EntityDataAccessor<Boolean> SUPERAWESOMECRAFT_ANCHORED = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.BOOLEAN);
+	@Unique
+	private static final EntityDataAccessor<Vector3fc> SUPERAWESOMECRAFT_ANCHOR = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.VECTOR3);
 
 	@Shadow
 	private @Nullable Entity hookedIn;
-	@Shadow
-	private int life;
 
 	/** The Grapple level, or -1 while not yet known (a client copy works it out on its first tick). */
 	@Unique
 	private int superawesomecraft$grapple = -1;
-	/** Where the hook stuck, or null while flying. */
-	@Unique
-	private @Nullable Vec3 superawesomecraft$anchor;
-	/** The hook's flight speed, kept up every tick (no gravity, no drag). */
-	@Unique
-	private @Nullable Vec3 superawesomecraft$flight;
-	/** Where it was cast from. */
-	@Unique
-	private @Nullable Vec3 superawesomecraft$start;
-	/** Touched water: it's a normal bobber from now on. */
+	/** Touched water or hooked a mob: it's a normal bobber from now on. */
 	@Unique
 	private boolean superawesomecraft$fishing;
 	/** Whether the owner was holding jump last tick, so only a fresh press lets go. */
@@ -72,6 +66,11 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 	@Shadow
 	public abstract @Nullable Player getPlayerOwner();
 
+	@Shadow
+	private boolean shouldStopFishing(Player owner) {
+		throw new AssertionError();
+	}
+
 	@Override
 	public int superawesomecraft$grappleLevel() {
 		return Math.max(superawesomecraft$grapple, 0);
@@ -82,56 +81,83 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		return this.getEntityData().get(SUPERAWESOMECRAFT_ANCHORED);
 	}
 
+	@Override
+	public Vec3 superawesomecraft$anchor() {
+		Vector3fc at = this.getEntityData().get(SUPERAWESOMECRAFT_ANCHOR);
+		return new Vec3(at.x(), at.y(), at.z());
+	}
+
 	@Inject(method = "defineSynchedData", at = @At("TAIL"))
-	private void superawesomecraft$defineAnchored(SynchedEntityData.Builder builder, CallbackInfo ci) {
+	private void superawesomecraft$defineAnchor(SynchedEntityData.Builder builder, CallbackInfo ci) {
 		builder.define(SUPERAWESOMECRAFT_ANCHORED, false);
+		builder.define(SUPERAWESOMECRAFT_ANCHOR, new Vector3f());
 	}
 
 	@Inject(method = "<init>(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;II)V", at = @At("TAIL"))
 	private void superawesomecraft$cast(Player player, Level level, int luck, int lureSpeed, CallbackInfo ci) {
 		superawesomecraft$grapple = Grapple.level(player);
-		if (superawesomecraft$grapple > 0) {
-			superawesomecraft$flight = player.getViewVector(1.0F).scale(Grapple.HOOK_SPEED[superawesomecraft$grapple]);
-			superawesomecraft$start = this.position();
-			this.setDeltaMovement(superawesomecraft$flight);
+	}
+
+	@Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+	private void superawesomecraft$beforeTick(CallbackInfo ci) {
+		Player owner = this.getPlayerOwner();
+		if (superawesomecraft$grapple < 0 && owner != null) {
+			superawesomecraft$grapple = Grapple.level(owner);
+		}
+		if (superawesomecraft$grapple <= 0 || superawesomecraft$fishing) {
+			return;
+		}
+		if (superawesomecraft$anchored()) {
+			// Held fast: no bobber physics at all, just the synced spot.
+			ci.cancel();
+			Vec3 anchor = superawesomecraft$anchor();
+			this.setPos(anchor);
+			this.setOldPos();
+			this.setDeltaMovement(Vec3.ZERO);
+			if (!this.level().isClientSide()) {
+				if (owner == null) {
+					this.discard();
+				} else if (!this.shouldStopFishing(owner)) {
+					superawesomecraft$hold(owner);
+				}
+			}
+			return;
+		}
+		// Look ahead along this tick's movement, so the hook sticks where it first touches.
+		if (!this.level().isClientSide() && hookedIn == null) {
+			Vec3 from = this.position();
+			Vec3 to = from.add(this.getDeltaMovement());
+			BlockHitResult hit = this.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));
+			if (hit.getType() == HitResult.Type.BLOCK) {
+				if (this.level().getFluidState(hit.getBlockPos()).is(FluidTags.WATER)) {
+					superawesomecraft$fishing = true;
+				} else {
+					Direction face = hit.getDirection();
+					superawesomecraft$stick(hit.getLocation().add(face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05));
+					ci.cancel();
+				}
+			}
 		}
 	}
 
-	@Inject(method = "tick", at = @At("HEAD"))
-	private void superawesomecraft$beforeTick(CallbackInfo ci) {
-		if (superawesomecraft$grapple < 0) {
-			Player owner = this.getPlayerOwner();
-			if (owner != null) {
-				superawesomecraft$grapple = Grapple.level(owner);
-				superawesomecraft$start = this.position();
-				Vec3 movement = this.getDeltaMovement();
-				superawesomecraft$flight = superawesomecraft$grapple > 0 && movement.lengthSqr() > 1e-6
-					? movement.normalize().scale(Grapple.HOOK_SPEED[superawesomecraft$grapple]) : null;
-			}
+	@Inject(method = "tick", at = @At("TAIL"))
+	private void superawesomecraft$afterTick(CallbackInfo ci) {
+		if (this.level().isClientSide() || superawesomecraft$grapple <= 0 || superawesomecraft$fishing || this.isRemoved() || superawesomecraft$anchored()) {
+			return;
 		}
-		// Look ahead along this tick's flight: at this speed vanilla's own hit check can slip past a block's edge.
-		if (!this.level().isClientSide() && superawesomecraft$grapple > 0 && !superawesomecraft$fishing && superawesomecraft$anchor == null
-			&& superawesomecraft$flight != null && hookedIn == null) {
-			Vec3 from = this.position();
-			BlockHitResult hit = this.level().clip(new ClipContext(from, from.add(superawesomecraft$flight), ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));
-			if (hit.getType() == HitResult.Type.BLOCK && this.level().getFluidState(hit.getBlockPos()).is(FluidTags.WATER)) {
-				// Water first: drop in at the surface and slow to a normal bobber, so it fishes instead of skipping across.
-				superawesomecraft$fishing = true;
-				this.setPos(hit.getLocation());
-				this.setDeltaMovement(superawesomecraft$flight.scale(0.1));
-			} else if (hit.getType() == HitResult.Type.BLOCK) {
-				Direction face = hit.getDirection();
-				superawesomecraft$stick(hit.getLocation().add(face.getStepX() * 0.1, face.getStepY() * 0.1, face.getStepZ() * 0.1));
-			}
+		if (this.level().getFluidState(this.blockPosition()).is(FluidTags.WATER) || hookedIn != null) {
+			superawesomecraft$fishing = true;
+		} else if (this.onGround() || this.horizontalCollision || this.verticalCollision) {
+			superawesomecraft$stick(this.position());
 		}
 	}
 
 	@Unique
 	private void superawesomecraft$stick(Vec3 at) {
-		superawesomecraft$anchor = at;
 		this.setPos(at);
 		this.setDeltaMovement(Vec3.ZERO);
 		this.setNoGravity(true);
+		this.getEntityData().set(SUPERAWESOMECRAFT_ANCHOR, new Vector3f((float) at.x, (float) at.y, (float) at.z));
 		this.getEntityData().set(SUPERAWESOMECRAFT_ANCHORED, true);
 		Player owner = this.getPlayerOwner();
 		if (owner != null) {
@@ -143,49 +169,10 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		}
 	}
 
-	@Inject(method = "tick", at = @At("TAIL"))
-	private void superawesomecraft$afterTick(CallbackInfo ci) {
-		if (superawesomecraft$grapple <= 0 || superawesomecraft$fishing || this.isRemoved()) {
-			return;
-		}
-		if (this.level().isClientSide()) {
-			// The server says where the hook is; a stuck one just stays put between updates.
-			if (superawesomecraft$anchored()) {
-				this.setDeltaMovement(Vec3.ZERO);
-			} else if (superawesomecraft$flight != null && hookedIn == null && !this.level().getFluidState(this.blockPosition()).is(FluidTags.WATER)) {
-				this.setDeltaMovement(superawesomecraft$flight);
-			}
-			return;
-		}
-		if (superawesomecraft$anchor != null) {
-			this.setPos(superawesomecraft$anchor);
-			this.setDeltaMovement(Vec3.ZERO);
-			this.life = 0;
-			superawesomecraft$hold();
-			return;
-		}
-		if (this.level().getFluidState(this.blockPosition()).is(FluidTags.WATER) || hookedIn != null) {
-			superawesomecraft$fishing = true;
-			return;
-		}
-		if (this.onGround() || this.horizontalCollision || this.verticalCollision) {
-			superawesomecraft$stick(this.position());
-			return;
-		}
-		if (superawesomecraft$start != null && this.position().distanceTo(superawesomecraft$start) > Grapple.RANGE[superawesomecraft$grapple]) {
-			// Out of reach: drop like a normal bobber.
-			superawesomecraft$fishing = true;
-			return;
-		}
-		if (superawesomecraft$flight != null) {
-			this.setDeltaMovement(superawesomecraft$flight);
-		}
-	}
-
 	/** While the rope holds: no fall damage or floating kick for the owner, and a fresh jump lets go. */
 	@Unique
-	private void superawesomecraft$hold() {
-		if (!(this.getPlayerOwner() instanceof ServerPlayer owner)) {
+	private void superawesomecraft$hold(Player player) {
+		if (!(player instanceof ServerPlayer owner)) {
 			return;
 		}
 		boolean jump = owner.getLastClientInput().jump();
@@ -198,11 +185,11 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		((ServerGamePacketListenerAccessor) owner.connection).superawesomecraft$setAboveGroundTickCount(0);
 	}
 
-	/** A Grapple hook may be further away than vanilla's 32 blocks without the line snapping. */
+	/** The rope may be let out past vanilla's 32 blocks without the line snapping. */
 	@ModifyConstant(method = "shouldStopFishing", constant = @Constant(doubleValue = 1024.0))
 	private double superawesomecraft$longerLine(double original) {
 		if (superawesomecraft$grapple > 0) {
-			double reach = Grapple.RANGE[superawesomecraft$grapple] + 8;
+			double reach = Grapple.RANGE[Grapple.clampLevel(superawesomecraft$grapple)] + 8;
 			return Math.max(original, reach * reach);
 		}
 		return original;
