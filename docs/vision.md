@@ -111,14 +111,10 @@ Details: [Season 1 Villages](season-1/villages/README.md).
 Exploration should be painless but not free. Vanilla's adventuring problems are real (no movement step between horse and Elytra, harsh death, early inventory clutter, unreadable structure placement), but fixes come from progression and items, not from changing base physics. Background: [The Bottom Dweller on adventuring](research/bottom-dweller-and-matcha-flavoured.md).
 
 - **Player movement stays vanilla.** No higher jump; no automatic step-up.
-- **Mounts:**
-  - Breeding stays and stays rewarding, but improves faster, and every horse and donkey starts from a higher baseline.
-  - Horses can carry chests, donkeys can wear armor, and mounts aren't blocked by leaves.
-  - Step-up height stays vanilla.
-- **A movement step between horse and Elytra,** such as a glider, as part of cheap early Convenience.
-- **Two kinds of rail:** technical minecarts and rails keep exact vanilla physics for contraptions. A separate **travel cart** uses physics like the experimental minecart rework, but faster. Background: [minecarts and rails](research/minecarts-and-rails.md).
-  - **Leaning:** powered rails are crafted with copper instead of gold. A new, stronger **gold rail** uses gold.
-  - Suggested speeds: the vanilla cart stays at 8 m/s on both rails. The travel cart goes 16 m/s on powered rails and 24 m/s on gold rails, playtested toward 32.
+- **Mounts** change as little as possible: every horse, donkey and mule has a higher floor (faster than sprinting, a 3-block jump) under the vanilla ceiling, breeding is a little quicker and cheaper, your horse's top speed shows while you ride, and ridden mounts pass through leaves. Step-up height stays vanilla. Details: [Season 1 getting around](season-1/getting-around/README.md).
+- **Minecarts:** normal carts use the experimental minecart physics, with a high speed limit. A copper **classic minecart** keeps the old physics for technical builds. Powered rails are made with copper. Background: [minecarts and rails](research/minecarts-and-rails.md).
+- **Grapple** on fishing rods pulls you to where the bobber sticks.
+- **A movement step between horse and Elytra,** such as a glider, is dropped for now (December 2026).
 - **Nether highways stay** as legitimate creative problem-solving.
 - **Death:** items go into a grave that never despawns. Mid-game tools that locate a grave from far away, reclaim it remotely, or teleport you back to it are on hold (December 2026) until the playtest shows they're needed.
 - **Inventory:** backpacks expand your inventory as progression, Shulker boxes arrive earlier, and quick-dump and sort are standard.
@@ -136,7 +132,7 @@ There is no single currency everything converts into. Each playstyle earns rewar
 The game is built one Season at a time (see Constraints). Only the next Season is designed in detail.
 
 - **Season 0 (no playtest):** a Fabric client-and-server mod skeleton, a one-click modpack (Modrinth pack), a dev server on the home server PC, and the playtest scripts pointed at it. Targets the latest Minecraft version Fabric supports when work starts.
-- **Season 1, Gear:** no XP, durability that never breaks gear, and slot enchanting that starts early. It also brings in everything on the [playtest wishlist](season-1/playtest-wishlist.md): a beacon rework, getting around (minecarts, horses, a glider or grapple), graves, survival ways to get home, to spawn and to friends, brewing, and earlier Shulker boxes. It also brings in Villages: Prosperity, the Steward, quests and standing discounts, Builders and level-up raids. Everything else stays vanilla. The question: when enchanting is a long climb with real choices that runs through every Era, do people keep playing past where they quit last time? The mod logs what players do with each system so the playtest can tell them apart.
+- **Season 1, Gear:** no XP, durability that never breaks gear, and slot enchanting that starts early. It also brings in everything on the [playtest wishlist](season-1/playtest-wishlist.md): a beacon rework, getting around (minecarts, horses, Grapple), graves, survival ways to get home, to spawn and to friends, brewing, and earlier Shulker boxes. It also brings in Villages: Prosperity, the Steward, quests and standing discounts, Builders and level-up raids. Everything else stays vanilla. The question: when enchanting is a long climb with real choices that runs through every Era, do people keep playing past where they quit last time? The mod logs what players do with each system so the playtest can tell them apart.
 - **Later, in some order:** the first Stronghold and the Nether Era, bigger Raids, the sky dimension, the rebuilt End.
 
 ## Constraints

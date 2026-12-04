@@ -17,7 +17,7 @@ SuperAwesomeCraft
 │   ├── Raw stats (Augments? enchantments? tool tiers?)
 │   └── Heart upgrades
 ├── World ──────────── readable generation, per-player loot, Era-gated blocks
-├── Getting around ─── mounts, glider, rails and Travel cart, graves
+├── Getting around ─── mounts, minecarts, Grapple, graves
 ├── Villages ───────── Steward, Prosperity, quests, Raids, economy
 └── Social ─────────── Collection Log, PvP and minigames
 ```
@@ -102,20 +102,18 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 
 - **Decided:**
   - Player movement stays vanilla.
-  - Mounts are better: faster breeding with a higher baseline, horses carry chests, donkeys wear armor, and leaves don't block them.
-  - A glider-like step between horse and Elytra.
+  - Mounts change little: a higher stat floor for horses, donkeys and mules under the vanilla ceiling, quicker and cheaper breeding, a speed readout while riding, and ridden mounts pass through leaves. See [Season 1 getting around](season-1/getting-around/README.md).
+  - Normal minecarts use the experimental minecart physics; a copper classic minecart keeps the old physics. Powered rails are made from copper.
+  - Grapple on fishing rods.
   - Graves never despawn. Remote recovery is on hold (December 2026). Season 1 graves work like the Vanilla Tweaks Graves datapack the group already uses (sneak-right-click restores your slots, owner only, never despawns, void and lava deaths leave it floating at the bottom of the world or on top of the lava), and look like Simple Corpse: your body in your skin, posed by how you died and visible from 128 blocks. Coordinates go in chat. Built in 0.3.0; see [Season 1 graves](season-1/graves/README.md).
   - Backpacks and earlier Shulkers.
   - Nether highways stay.
-- **Leaning:**
-  - Powered rails are crafted from copper, and a stronger gold rail is added.
-  - A Travel cart beside the unchanged vanilla minecart. Roughly 16 m/s on powered rails and 24+ on gold rails.
 - **Ideas:**
+  - Golden food (glistering melon, golden carrot, golden apple) trains a horse's stats a little, up to a cap, not inherited by foals. Parked until the playtest shows whether horses get used.
+  - A glider-like step between horse and Elytra. Dropped for now (December 2026); options in [gliders and grapples](research/gliders-and-grapples.md).
   - Survival-friendly ways to do what /home, /spawn and /tp do, without commands. Could share an item or block with grave teleporting.
-  - A grapple hook as a way to get around.
   - A death compass to find your grave, and a paid item that brings the grave's items to you (safe for arenas, unlike teleporting to it). **On hold** until the playtest shows plain graves aren't enough; options in [Season 1 graves](season-1/graves/README.md#on-hold). Background: [graves and corpses](research/graves-and-corpses.md).
 - **Open:**
-  - What is the glider, and how do you get it?
   - Recall or teleport items?
 
 ## Beacons and brewing
