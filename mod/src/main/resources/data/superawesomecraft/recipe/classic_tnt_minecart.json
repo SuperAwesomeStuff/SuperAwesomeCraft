@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:tnt",
+    "superawesomecraft:classic_minecart"
+  ],
+  "result": {
+    "id": "superawesomecraft:classic_tnt_minecart"
+  }
+}

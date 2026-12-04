@@ -54,6 +54,7 @@ public class SuperAwesomeCraft implements ModInitializer {
 		com.superawesomestuff.craft.village.Engineers.init();
 		com.superawesomestuff.craft.village.build.Builders.init();
 		com.superawesomestuff.craft.grave.Graves.init();
+		com.superawesomestuff.craft.cart.Carts.init();
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			VillageMembers.clearCache();
 			com.superawesomestuff.craft.village.build.BuildingCatalogue.clear();

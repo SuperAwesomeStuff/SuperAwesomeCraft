@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:chest",
+    "superawesomecraft:classic_minecart"
+  ],
+  "result": {
+    "id": "superawesomecraft:classic_chest_minecart"
+  }
+}

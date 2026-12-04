@@ -239,7 +239,7 @@ public class EnchantingTests {
 	@GameTest
 	public void newEnchantmentsExistAndFollowTheRules(GameTestHelper helper) {
 		for (String name : new String[]{"bane_of_illagers", "frost_aspect", "reach", "step_assist", "rebounding", "bulwark",
-			"beheading", "smelting", "excavating", "felling"}) {
+			"beheading", "smelting", "excavating", "felling", "grapple"}) {
 			ench(helper, sac(name));
 		}
 		ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);

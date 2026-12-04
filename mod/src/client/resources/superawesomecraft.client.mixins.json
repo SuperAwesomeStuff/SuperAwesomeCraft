@@ -5,6 +5,7 @@
 	"client": [
 		"AnvilScreenMixin",
 		"BlueprintScrollMixin",
+		"ClassicCartTextureMixin",
 		"EntityRenderDispatcherAccessor",
 		"HudMixin",
 		"MerchantScreenDemandMixin"

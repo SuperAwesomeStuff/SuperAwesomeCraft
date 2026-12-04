@@ -2,6 +2,13 @@
 
 **Status: Decided.** Agreed in December 2026 for the [playtest wishlist](../playtest-wishlist.md#getting-around) (issue #14). It covers horses, minecarts and a Grapple enchantment for fishing rods. The glider, the travel cart and the gold rail were dropped. Feeding golden food to train a horse waits for the playtest (see [Not now](#not-now)). The numbers are a first pass.
 
+**Built (mod 0.4.0):**
+
+- **Horses:** the floor (7.55 blocks a second, a 3.1-block jump) under the vanilla ceiling; wild horses squeezed above it; donkeys and mules start at it; mounts saved before the change are lifted to it when they load; carrots and apples breed tamed adults; foals spread 25% of the range; the top speed above the bar while riding; ridden mounts and their riders' cameras pass through leaves.
+- **Minecarts:** copper powered rails; every vanilla cart on the experimental physics, chosen per cart on both sides (the world's feature flag stays off); five copper classic carts with their own items, recipes, dispenser behaviour and copper texture; `minecarts.json` with `max_speed` 1000. On track powered all the way, a normal cart reached 73 blocks a second in testing; a classic cart held 8.
+- **Grapple:** levels I and II, Slime Balls at the table, sold by Librarians at level 2. The hook flies straight at 2 (I) or 3 (II) blocks a tick up to 24 or 40 blocks, sticks to the first block, and reeling in throws the player in an arc that lands them on top of a wall whose face they hooked. Water turns it back into a normal bobber.
+- **Code:** `com.superawesomestuff.craft.mount`, `cart`, `enchanting.Grapple` and their mixins. **Tests:** `MountTests`, `CartTests` and the enchanting tests (game tests); `MountClientTest` (rides through a leaf wall and reads the speed), `CartClientTest` (rides both carts down a powered track) and `GrappleClientTest` (grapples up a 10-block wall, then fishes in a pond), in singleplayer and on a dedicated server.
+
 Background: [horses and mounts](../../research/horses-and-mounts.md), [minecarts and rails](../../research/minecarts-and-rails.md), [gliders and grapples](../../research/gliders-and-grapples.md).
 
 ## The problem
@@ -23,9 +30,9 @@ Written before the playtest so it can fail:
 
 ### Horses, donkeys and mules
 
-- **Higher floor, same ceiling.** The lowest any horse, donkey or mule can be is **7.5 blocks a second** (faster than sprinting at 5.6) and a **3-block jump**. The ceiling stays vanilla: 14.6 blocks a second and a 5.9-block jump. Health keeps its vanilla range (15–30).
+- **Higher floor, same ceiling.** The lowest any horse, donkey or mule can be is **7.55 blocks a second** (faster than sprinting at 5.6) and a **3.1-block jump**. The ceiling stays vanilla: 14.6 blocks a second and a 5.9-block jump. Health keeps its vanilla range (15–30).
 - **Wild horses** roll the vanilla way, squeezed into the new range, so the average wild horse is about 11 blocks a second with a 4.4-block jump.
-- **Donkeys and mules start at the floor:** 7.5 blocks a second and a 3-block jump (vanilla donkeys jump about 1.6 blocks). They have the same ceiling as horses, so breeding can raise them all the way to the top. They start worse than horses, not capped lower.
+- **Donkeys and mules start at the floor:** 7.55 blocks a second and a 3.1-block jump (vanilla donkeys jump about 1.6 blocks). They have the same ceiling as horses, so breeding can raise them all the way to the top. They start worse than horses, not capped lower.
 - **Breeding:**
   - **Plain carrots and apples work**, as well as golden carrots and golden apples.
   - **Foals vary more:** a foal's random spread is 25% of the range, up from vanilla's 15%, so good foals come sooner. Bad foals still happen, so choosing which to keep still matters.
@@ -71,7 +78,7 @@ A new enchantment, added to [Season 1 enchanting](../enchanting/README.md#new-en
 - **Skill floor and ceiling:** the floor rises (any horse beats walking, and rails are cheap). Breeding to the top and moving fast with Grapple are the optional depth.
 - **Hypothesis:** see [What counts as fixed](#what-counts-as-fixed).
 - **Degenerate strategies to watch:**
-  - **Very fast carts** loading chunks faster than the server can generate them. Watch server lag on long new-physics lines. The speed limit is a setting.
+  - **Very fast carts** loading chunks faster than the server can generate them. A fully powered line reaches about 73 blocks a second, more than twice an Elytra. Watch server lag on long new-physics lines. The speed limit is a setting.
   - **Grapple to skip structure puzzles or arenas.** Fine for now. A Stronghold design can block hooking onto its blocks if needed.
   - **Classic carts mixed up with normal ones.** The copper tint and the item name tell them apart.
 
@@ -85,15 +92,13 @@ Tests: game tests for the stats, breeding, recipes, cart physics choice, and Gra
 
 ## Settings
 
-`config/superawesomecraft/getting_around.json`: `leaf_passthrough`, `horse_floor` (on/off), `minecart_new_physics` (on/off), `minecart_max_speed` (1000), and `grapple_range` per level.
+`config/superawesomecraft/minecarts.json`: `max_speed` (1000), the top speed of normal carts in blocks a second. The horse changes, the cart physics and Grapple have no switches: the client has to agree with the server on all three, and a server setting the client can't see would make mounts and carts stutter.
 
 ## Playtest log
 
-- `horse_bred`: the foal's speed, jump and health, and the parents'.
-- `grapple_pull`: count per player.
-- `minecart_ride`: per ride, classic or not, distance and top speed.
+- `grapple_pulls`: a counter per player, in the usual snapshots.
 
-The vanilla distance stats (`horse_one_cm`, `minecart_one_cm`) cover the rest. Fields are listed in [tools/playtest](../../../tools/playtest/README.md).
+The vanilla distance stats (`horse_one_cm`, `minecart_one_cm`) cover riding, and the existing `quest_contribution` and snapshot events cover breeding. Fields are listed in [tools/playtest](../../../tools/playtest/README.md).
 
 ## Not now
 

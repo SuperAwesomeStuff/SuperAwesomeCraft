@@ -40,6 +40,7 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuildGhosts.Preview.TYPE,
 			(payload, context) -> BuilderUi.receivePreview(payload));
 		BuildGhostRenderer.init();
+		com.superawesomestuff.craft.client.cart.ClassicCartRenderers.init();
 		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(com.superawesomestuff.craft.grave.Graves.BLOCK_ENTITY,
 			com.superawesomestuff.craft.client.grave.GraveRenderer::new);
 		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(context -> new BuildingPreviewRenderer());
