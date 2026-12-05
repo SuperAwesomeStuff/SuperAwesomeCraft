@@ -18,7 +18,7 @@ Domain documentation uses the single-context layout. See `docs/agents/domain.md`
 
 ## Wiki
 
-The GitHub wiki (the separate `SuperAwesomeCraft.wiki` repo, cloned into the git-ignored `wiki/` folder) is the player-facing version of the design for friends who won't read the docs. Write it in plain language with no jargon, and label each page **Decided**, **Leaning** or **Idea**. When a decision in `docs/` changes, update the matching wiki page. The wiki is public: never include player names or anything from `docs/private/`.
+The GitHub wiki (the separate `SuperAwesomeCraft.wiki` repo, cloned into the git-ignored `wiki/` folder) is the player-facing version of the design for friends who won't read the docs. Write it in plain language with no jargon. It's split three ways, in the sidebar too: **In the test build now** (pages that describe only what the mod does today, labelled **In the build**, summarised on `In-the-Test-Build`), **Not built yet** (`Coming-Later` collects everything **Planned**, **Leaning**, **Idea** or still to decide) and **Retired** (`Retired-Designs`). When something is built, move it from Coming Later to its page and to In the Test Build; when something is dropped, move it to Retired Designs. When a decision in `docs/` changes, update the matching wiki page. The wiki is public: never include player names or anything from `docs/private/`.
 
 ## Research
 
