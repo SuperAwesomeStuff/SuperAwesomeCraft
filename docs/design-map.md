@@ -117,8 +117,9 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 
 ## Beacons and brewing
 
+- **Decided:**
+  - Beacons are late game and scale without limit: pyramid blocks give power, spent at 100 a step on effects and levels, with the rest as range. Resistance multiplies. No payment item. See [Season 1 beacons](season-1/beacons/README.md).
 - **Ideas:**
-  - Beacon rework: range depends on the pyramid's blocks, a way to raise effect levels, maybe more effects. Haste above II moves the instant-mining line in [Season 1 enchanting](season-1/enchanting/README.md).
   - Look at potions and brewing, which went unused in the September 2026 playtest.
 
 ## Villages

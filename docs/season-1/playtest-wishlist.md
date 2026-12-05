@@ -1,6 +1,6 @@
 # Season 1 playtest wishlist
 
-**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Villages, graves and getting around are Decided and built (in the 0.4.x test builds). The beacon rework, home/spawn/friends, potions and brewing, and earlier Shulkers are still Ideas.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
+**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Villages, graves and getting around are Decided and built (in the 0.4.x test builds). The beacon rework is Decided. Home/spawn/friends, potions and brewing, and earlier Shulkers are still Ideas.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
 
 **Scope:** Season 1 is Gear (enchanting, durability, no XP) plus everything on this page ([vision.md](../vision.md#seasons)). Each new system logs what players do with it through the mod's playtest log (`PlaytestLog`, see [tools/playtest](../../tools/playtest/README.md)), so the playtest can tell which system changed how people play.
 
@@ -11,7 +11,7 @@
 - Range depends on the blocks the pyramid is built from, not only its size.
 - Some way to raise the level of the effects.
 - Maybe more effects.
-- **Watch:** the instant-mining breakpoint. Efficiency V on a diamond pick plus Haste II just instant-mines stone, and deepslate never instant-mines ([enchanting](enchanting/README.md), "Instant-mining stone"). Haste III or higher moves that line. Deepslate would need Haste VIII or more with Efficiency V, so a small bump is safe for deepslate but makes stone easier to reach.
+- **Decided (December 2026): [Season 1 beacons](beacons/README.md).** Pyramid blocks give power (copper and iron 1, gold 2, emerald 4, diamond 8, Netherite 32, up to 6 layers); the first effect is free, each extra effect or level costs 100, and what's left is range. Every beneficial potion effect plus Haste, uncapped; Resistance multiplies so it never reaches immunity. No payment item; a new screen. Still late game, Nether Star included.
 - Already in the docs: the beacon as a shared build ([vision.md](../vision.md#vision-statement), [enchanting](enchanting/README.md) "Being near the group").
 
 ### Villages
