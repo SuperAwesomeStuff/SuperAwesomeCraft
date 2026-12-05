@@ -1,6 +1,6 @@
 # Season 1 playtest wishlist
 
-**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Each system's design is still an Idea, except Villages and graves, which are Decided and built.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
+**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Villages, graves and getting around are Decided and built (in the 0.4.x test builds). The beacon rework, home/spawn/friends, potions and brewing, and earlier Shulkers are still Ideas.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
 
 **Scope:** Season 1 is Gear (enchanting, durability, no XP) plus everything on this page ([vision.md](../vision.md#seasons)). Each new system logs what players do with it through the mod's playtest log (`PlaytestLog`, see [tools/playtest](../../tools/playtest/README.md)), so the playtest can tell which system changed how people play.
 

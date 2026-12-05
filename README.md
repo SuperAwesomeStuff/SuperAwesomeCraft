@@ -2,7 +2,7 @@
 
 A total conversion of Minecraft Java Edition for a small server of roughly 5 to 10 friends. It uses Minecraft as an engine and keeps vanilla's familiar moment-to-moment play, but replaces its progression with **Eras**: chains of dungeon encounters that unlock new areas, materials and systems. Growing **Villages** and their **Raids** give the server shared reasons to gather.
 
-**Status:** Season 0. The mod removes XP, ships as a Prism modpack, and runs on a dev server.
+**Status:** Season 1 (Gear) in progress. The test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases) have the new enchanting and durability (no XP), Villages, graves, and horse and minecart changes. Still to design: the beacon rework, home/spawn/friends without commands, potions and brewing, and earlier Shulker boxes.
 
 It succeeds [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks). Those packs worked well as individual system reworks, but a playtest showed that the progression problems are structural. See [the vision](docs/vision.md) for why.
 
