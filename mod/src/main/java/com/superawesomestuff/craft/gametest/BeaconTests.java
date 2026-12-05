@@ -185,4 +185,30 @@ public class BeaconTests {
 		helper.assertTrue(threw, "0 layers is refused");
 		helper.succeed();
 	}
+
+	@GameTest
+	public void placingABeaconRecordsWhoPlacedIt(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEACON));
+		helper.setBlock(new BlockPos(2, 0, 2), Blocks.STONE);
+		BlockPos floor = helper.absolutePos(new BlockPos(2, 0, 2));
+		List<com.google.gson.JsonObject> events = new java.util.concurrent.CopyOnWriteArrayList<>();
+		java.util.function.Consumer<com.google.gson.JsonObject> listener = line -> {
+			if (line.has("type") && line.get("type").getAsString().equals("beacon_placed")) {
+				events.add(line);
+			}
+		};
+		com.superawesomestuff.craft.playtest.PlaytestLog.addListener(listener);
+		try {
+			net.minecraft.world.item.Items.BEACON.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+				new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor), net.minecraft.core.Direction.UP, floor, false)));
+		} finally {
+			com.superawesomestuff.craft.playtest.PlaytestLog.removeListener(listener);
+		}
+		helper.assertValueEqual(events.size(), 1, "one beacon_placed event");
+		helper.assertValueEqual(events.get(0).get("player").getAsString(), player.getUUID().toString(), "who placed it");
+		PowerBeacon beacon = (PowerBeacon) helper.getBlockEntity(new BlockPos(2, 1, 2), BeaconBlockEntity.class);
+		helper.assertValueEqual(beacon.superawesomecraft$placer(), player.getUUID(), "the beacon remembers its placer");
+		helper.succeed();
+	}
 }

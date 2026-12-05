@@ -118,8 +118,11 @@ The recipe (Glass, Obsidian, a Nether Star), the beam and its colours through st
 
 ## Playtest log
 
+- `beacon_placed`: who placed a beacon, and where. The beacon remembers its placer, and the other beacon events carry it as `placer`.
 - `beacon_changed`: when someone adds or takes off a level, with the beacon's position, dimension, layers, power, range and running effects, the effect clicked and `added`.
 - `beacon_power`: a world event whenever a beacon's pyramid power changes (built, upgraded or damaged), with the same fields.
-- `beacon_seconds`: a counter per player, 4 for each pulse of beacon effects they get, in the usual snapshots.
+- `beacon_seconds`: a counter per player, 4 for each pulse of beacon effects they get, in the usual snapshots. `beacon_seconds_others` counts the same for beacons someone else placed, which is what "They're shared" needs.
+
+`tools/playtest/events.py` turns these into the three goals above.
 
 Fields are listed in [tools/playtest](../../../tools/playtest/README.md).

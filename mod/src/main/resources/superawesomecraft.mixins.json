@@ -6,6 +6,7 @@
 		"AbstractVillagerInvoker",
 		"AnvilMenuMixin",
 		"BeaconBlockEntityMixin",
+		"BeaconPlacedMixin",
 		"BuilderJobSiteMixin",
 		"BreedQuestMixin",
 		"BulwarkMixin",

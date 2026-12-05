@@ -54,6 +54,8 @@ public abstract class BeaconBlockEntityMixin extends BlockEntity implements Powe
 	private static final String STEPS_TAG = "superawesomecraft:beacon_steps";
 	@Unique
 	private static final String POWER_TAG = "superawesomecraft:beacon_power";
+	@Unique
+	private static final String PLACER_TAG = "superawesomecraft:beacon_placer";
 
 	@Shadow
 	private @Nullable Holder<MobEffect> primaryPower;
@@ -68,6 +70,19 @@ public abstract class BeaconBlockEntityMixin extends BlockEntity implements Powe
 	private final List<Integer> superawesomecraft$steps = new ArrayList<>();
 	@Unique
 	private int superawesomecraft$power;
+	@Unique
+	private java.util.@Nullable UUID superawesomecraft$placer;
+
+	@Override
+	public java.util.@Nullable UUID superawesomecraft$placer() {
+		return superawesomecraft$placer;
+	}
+
+	@Override
+	public void superawesomecraft$setPlacer(java.util.UUID placer) {
+		this.superawesomecraft$placer = placer;
+		this.setChanged();
+	}
 
 	protected BeaconBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -123,6 +138,9 @@ public abstract class BeaconBlockEntityMixin extends BlockEntity implements Powe
 		data.addProperty("z", this.worldPosition.getZ());
 		if (this.level != null) {
 			data.addProperty("dimension", this.level.dimension().identifier().toString());
+		}
+		if (superawesomecraft$placer != null) {
+			data.addProperty("placer", superawesomecraft$placer.toString());
 		}
 		data.addProperty("layers", levels);
 		data.addProperty("power", superawesomecraft$power);
@@ -184,6 +202,9 @@ public abstract class BeaconBlockEntityMixin extends BlockEntity implements Powe
 				}
 			}
 			PlaytestLog.count(player, "beacon_seconds", 4);
+			if (self.superawesomecraft$placer != null && !self.superawesomecraft$placer.equals(player.getUUID())) {
+				PlaytestLog.count(player, "beacon_seconds_others", 4);
+			}
 		}
 	}
 
@@ -202,12 +223,22 @@ public abstract class BeaconBlockEntityMixin extends BlockEntity implements Powe
 		}
 		output.store(STEPS_TAG, Codec.STRING.listOf(), ids);
 		output.putInt(POWER_TAG, superawesomecraft$power);
+		if (superawesomecraft$placer != null) {
+			output.putString(PLACER_TAG, superawesomecraft$placer.toString());
+		}
 	}
 
 	@Inject(method = "loadAdditional", at = @At("TAIL"))
 	private void superawesomecraft$load(ValueInput input, CallbackInfo ci) {
 		superawesomecraft$steps.clear();
 		superawesomecraft$power = input.getIntOr(POWER_TAG, 0);
+		superawesomecraft$placer = input.getString(PLACER_TAG).map(id -> {
+			try {
+				return java.util.UUID.fromString(id);
+			} catch (IllegalArgumentException e) {
+				return null;
+			}
+		}).orElse(null);
 		var saved = input.read(STEPS_TAG, Codec.STRING.listOf());
 		if (saved.isPresent()) {
 			for (String id : saved.get()) {

@@ -301,7 +301,7 @@ From the [design-lens](../../../.claude/skills/design-lens/SKILL.md) reviews and
 
 ## Playtest log
 
-Events to add to `PlaytestLog` ([tools/playtest](../../../tools/playtest/README.md)):
+Events in `PlaytestLog` ([tools/playtest](../../../tools/playtest/README.md)), summarised by `tools/playtest/events.py`. A Villager taking a job is `villager_job`; trades are `village_bought` (a Villager buys from a player) and `village_sold` (a player buys from a Villager, added in 0.5.1):
 
 - Village created, moved (bell placed elsewhere), cleared
 - Steward assigned

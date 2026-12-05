@@ -81,7 +81,10 @@ Tests: game tests for the stats, breeding, recipes, and cart physics choice; cli
 
 ## Playtest log
 
-The vanilla distance stats (`horse_one_cm`, `minecart_one_cm`) cover riding, and the existing `quest_contribution` and snapshot events cover breeding. Fields are listed in [tools/playtest](../../../tools/playtest/README.md).
+- `mount_bred`: a player breeds a horse, donkey or mule, with the foal's and parents' speed, jump and health, so the playtest can see whether breeding climbs toward the top.
+- `ride_seconds_horse`, `ride_seconds_minecart`, `ride_seconds_boat`, `ride_seconds_other`: counters for time spent riding (added in 0.5.1).
+
+The vanilla distance stats (`horse_one_cm`, `minecart_one_cm`) cover distance. `tools/playtest/events.py` summarises all of it. Fields are listed in [tools/playtest](../../../tools/playtest/README.md).
 
 ## Not now
 

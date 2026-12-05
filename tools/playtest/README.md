@@ -5,7 +5,7 @@ Scripts for reading a Minecraft server's player data after a playtest. Put each 
 - `nbt.py`: minimal reader for gzipped NBT files.
 - `stats.py`, `timeline.py`, `sessions.py`: print stats, advancement timelines and play sessions.
 - `build_dashboard.py`: builds a self-contained HTML dashboard.
-- `events.py`: summarises the mod's own playtest log into the six [Season 1 playtest measures](../../docs/season-1/enchanting/README.md#playtest-measures) (pace, spending, variety, usage, repairs, retention). Add `--json` for machine-readable output.
+- `events.py`: summarises the mod's own playtest log against every Season 1 system's "What counts as fixed": the six [enchanting measures](../../docs/season-1/enchanting/README.md#playtest-measures) (pace, spending, variety, usage, repairs, retention), [Villages](../../docs/season-1/villages/README.md#what-counts-as-fixed) (Emerald income and spending by player and source, who took part, quest categories, levels, raids, jobs taken), [graves](../../docs/season-1/graves/README.md#what-counts-as-fixed) (collected, how fast, left behind, who stopped playing after a death), [beacons](../../docs/season-1/beacons/README.md#what-counts-as-fixed) (placed, grew, time at someone else's) and [getting around](../../docs/season-1/getting-around/README.md#what-counts-as-fixed) (time riding and horse breeding from the log; riding versus walking, horses and rails placed from the vanilla stats files). Add `--json` for machine-readable output.
 
 ## The mod's playtest log
 
@@ -38,16 +38,20 @@ Vanilla stats can't see what was enchanted, what it cost, or when gear hit 0, so
 | `charter_given` | the Wandering Trader hands a player a Villager Charter | `left` (this visit) |
 | `charter_used` | a player uses a Charter | `x`, `y`, `z` |
 | `village_bought` | a player sells goods to a Villager (a buy trade) | `village`, `item`, `count`, `emeralds`, `sold_today` |
+| `village_sold` | a player buys from a Villager (a sell trade), in a Village or not | `village` (if in one), `profession`, `item`, `count`, `cost` (what was paid, after discounts), `full_price` (Emeralds before discounts) |
+| `villager_job` | a Villager takes a job, other than Steward (a world event) | `profession`, `dimension`, `x`, `y`, `z`, `village` (if in one) |
 | `builder_commissioned` | a player starts a Builder's job | `building`, `blocks`, `x`, `y`, `z`, `village` |
 | `builder_finished` | a Builder finishes a building (a world event) | `building`, `blocks`, `x`, `y`, `z`, `village` |
 | `grave_created` | a player dies and their things go into a grave | `dimension`, `x`, `y`, `z` (the grave), `cause` (the pose: `fall`, `fire`, `arrow`…), `stacks`, `distance` (from the death spot), `gear` (tools, armour and enchanted items) |
 | `grave_placement_failed` | there was no room for a grave, so the items dropped | `dimension`, `x`, `y`, `z` (the death spot), `stacks` |
 | `grave_collected` | a grave is sneak-right-clicked or mined | `dimension`, `x`, `y`, `z`, `how` (`collected` or `mined`), `own` (the owner did it), `seconds_since_death`, `stacks`, `put_back` (stacks back in their old slot), `dropped` (stacks that didn't fit, or spilled when mined) |
 | `grave_open` | on server stop, each grave still holding items (a world event) | `owner`, `name`, `dimension`, `x`, `y`, `z`, `stacks`, `seconds_since_death` |
-| `beacon_changed` | a player adds or takes off a beacon level | `x`, `y`, `z`, `dimension`, `layers`, `power`, `range`, `effects` (running effect id to level), `effect`, `added` |
-| `beacon_power` | a beacon's pyramid power changes (a world event) | `x`, `y`, `z`, `dimension`, `layers`, `power`, `range`, `effects` |
+| `mount_bred` | a player breeds a horse, donkey or mule | `kind`, `foal` and `parents` (each `speed` in blocks a second, `jump` strength, `health`) |
+| `beacon_placed` | a player places a beacon | `x`, `y`, `z`, `dimension` |
+| `beacon_changed` | a player adds or takes off a beacon level | `x`, `y`, `z`, `dimension`, `placer` (UUID, if known), `layers`, `power`, `range`, `effects` (running effect id to level), `effect`, `added` |
+| `beacon_power` | a beacon's pyramid power changes (a world event) | as `beacon_changed`, without `effect` and `added` |
 
-Every line also has `t` (milliseconds since 1970), and `player` (UUID) and `name` unless no player caused it (`village_created`, `village_moved`, `steward_assigned`, `quest_completed`, `raid_won`, `raid_lost`, `grave_open`, `beacon_power`). An item is `id`, `ench`, `stored` (books), `damage`, `max_damage`, `slots_used`, `slots`, `upgrades`, and `maxed` when every slot is used and every enchantment is at its top level. `cost` entries are `{item, count}`, with `#tag` for tag costs; `creative: true` marks events by creative players, who pay nothing. Counters: `excavating_blocks`, `harvesting_blocks`, `felling_logs`, `harvesting_replants`, `harvesting_tilled`, `smelting_items`, `magnetism_items`, `beheading_heads`, `bulwark_disarms`, `beacon_seconds`. Horse and minecart travel comes from the vanilla stats (`horse_one_cm`, `minecart_one_cm`).
+Every line also has `t` (milliseconds since 1970), and `player` (UUID) and `name` unless no player caused it (`village_created`, `village_moved`, `steward_assigned`, `quest_completed`, `raid_won`, `raid_lost`, `grave_open`, `beacon_power`, `villager_job`). An item is `id`, `ench`, `stored` (books), `damage`, `max_damage`, `slots_used`, `slots`, `upgrades`, and `maxed` when every slot is used and every enchantment is at its top level. `cost` entries are `{item, count}`, with `#tag` for tag costs; `creative: true` marks events by creative players, who pay nothing. Counters: `excavating_blocks`, `harvesting_blocks`, `felling_logs`, `harvesting_replants`, `harvesting_tilled`, `smelting_items`, `magnetism_items`, `beheading_heads`, `bulwark_disarms`, `beacon_seconds` (4 per beacon pulse received), `beacon_seconds_others` (the same, from beacons someone else placed), `ride_seconds_horse`, `ride_seconds_minecart`, `ride_seconds_boat`, `ride_seconds_other` (seconds spent riding each; horses include donkeys and mules, minecarts include classic ones). Horse and minecart travel comes from the vanilla stats (`horse_one_cm`, `minecart_one_cm`).
 
 New systems record through `PlaytestLog.event` (one-off actions) and `PlaytestLog.count` (frequent ones); add them to this table.
 

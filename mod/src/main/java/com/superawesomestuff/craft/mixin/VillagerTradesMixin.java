@@ -56,8 +56,36 @@ public abstract class VillagerTradesMixin {
 					com.superawesomestuff.craft.village.trade.MarketSync.send(trader, village);
 				}
 				VillageTrades.updatePrices(villager, villager.getTradingPlayer());
+			} else if (!Market.isBuy(offer)) {
+				Market.recordPurchase(villager, village, offer, villager.getTradingPlayer());
 			}
 		}
+	}
+
+	/** Logs a Villager taking a job (docs/season-1/villages/README.md#playtest-log), so the playtest can spot trading halls. */
+	@Inject(method = "setVillagerData", at = @At("HEAD"))
+	private void superawesomecraft$logJob(net.minecraft.world.entity.npc.villager.VillagerData data, CallbackInfo ci) {
+		Villager villager = (Villager) (Object) this;
+		if (!(villager.level() instanceof ServerLevel level) || villager.tickCount == 0) {
+			return;
+		}
+		var before = villager.getVillagerData().profession();
+		var after = data.profession();
+		if (!before.is(net.minecraft.world.entity.npc.villager.VillagerProfession.NONE) || after.is(net.minecraft.world.entity.npc.villager.VillagerProfession.NONE)
+			|| after.is(com.superawesomestuff.craft.village.Stewards.KEY)) {
+			return;
+		}
+		com.google.gson.JsonObject json = new com.google.gson.JsonObject();
+		json.addProperty("profession", after.unwrapKey().map(key -> key.identifier().toString()).orElse("?"));
+		json.addProperty("dimension", level.dimension().identifier().toString());
+		json.addProperty("x", villager.getBlockX());
+		json.addProperty("y", villager.getBlockY());
+		json.addProperty("z", villager.getBlockZ());
+		Village village = VillageMembers.cachedVillageOf(level, villager);
+		if (village != null) {
+			json.addProperty("village", village.id.toString());
+		}
+		com.superawesomestuff.craft.playtest.PlaytestLog.worldEvent("villager_job", json);
 	}
 
 	@ModifyArg(method = "startTrading", at = @At(value = "INVOKE",

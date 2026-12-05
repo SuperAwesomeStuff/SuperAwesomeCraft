@@ -102,4 +102,30 @@ public final class MountStats {
 			instance.setBaseValue(value);
 		}
 	}
+
+	/**
+	 * A foal and its parents for the playtest log's {@code mount_bred} event: the kind, and each one's top speed in blocks a
+	 * second, jump strength and health.
+	 */
+	public static com.google.gson.JsonObject describe(AbstractHorse foal, Entity parentA, Entity parentB) {
+		com.google.gson.JsonObject data = new com.google.gson.JsonObject();
+		data.addProperty("kind", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(foal.getType()).toString());
+		data.add("foal", stats(foal));
+		com.google.gson.JsonArray parents = new com.google.gson.JsonArray();
+		for (Entity parent : new Entity[] {parentA, parentB}) {
+			if (parent instanceof AbstractHorse horse) {
+				parents.add(stats(horse));
+			}
+		}
+		data.add("parents", parents);
+		return data;
+	}
+
+	private static com.google.gson.JsonObject stats(AbstractHorse horse) {
+		com.google.gson.JsonObject stats = new com.google.gson.JsonObject();
+		stats.addProperty("speed", Math.round(blocksPerSecond(horse) * 100) / 100.0);
+		stats.addProperty("jump", Math.round(horse.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) * 1000) / 1000.0);
+		stats.addProperty("health", horse.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH));
+		return stats;
+	}
 }

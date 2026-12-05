@@ -17,6 +17,11 @@ public interface PowerBeacon {
 	/** A player clicked an effect: add a level, or take one off. Returns whether anything changed. */
 	boolean superawesomecraft$click(ServerPlayer player, int effect, boolean add);
 
+	/** Who placed the beacon, or null if nobody is known (placed before 0.5.1, or by a machine). */
+	java.util.@org.jspecify.annotations.Nullable UUID superawesomecraft$placer();
+
+	void superawesomecraft$setPlacer(java.util.UUID placer);
+
 	/** Sets the pyramid directly (tests). */
 	void superawesomecraft$setPyramid(int layers, int power);
 }

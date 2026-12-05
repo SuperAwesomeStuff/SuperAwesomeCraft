@@ -148,6 +148,14 @@ public final class PlaytestLog {
 	}
 
 	private static void tick(MinecraftServer server) {
+		if (writer != null && server.getTickCount() % 20 == 0) {
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				String ride = rideKind(player.getVehicle());
+				if (ride != null) {
+					count(player, "ride_seconds_" + ride, 1);
+				}
+			}
+		}
 		int every = Math.max(1, config.snapshotMinutes()) * 60 * 20;
 		if (writer == null || server.getTickCount() % every != 0) {
 			return;
@@ -160,6 +168,23 @@ public final class PlaytestLog {
 			}
 			event(player, "snapshot", data);
 		}
+	}
+
+	/** What a player is riding, for the {@code ride_seconds_*} counters, or null if nothing. */
+	public static @org.jspecify.annotations.Nullable String rideKind(net.minecraft.world.entity.@org.jspecify.annotations.Nullable Entity vehicle) {
+		if (vehicle == null) {
+			return null;
+		}
+		if (com.superawesomestuff.craft.mount.MountStats.applies(vehicle)) {
+			return "horse";
+		}
+		if (vehicle instanceof net.minecraft.world.entity.vehicle.minecart.AbstractMinecart) {
+			return "minecart";
+		}
+		if (vehicle instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat) {
+			return "boat";
+		}
+		return "other";
 	}
 
 	private static void flushCounts(ServerPlayer player) {

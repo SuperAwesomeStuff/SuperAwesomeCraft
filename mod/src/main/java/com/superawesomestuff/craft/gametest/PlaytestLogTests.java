@@ -93,4 +93,48 @@ public class PlaytestLogTests {
 		helper.assertTrue(PlaytestLog.item(pick).has("maxed"), "a one-slot pick with Silk Touch is maxed");
 		helper.succeed();
 	}
+
+	@GameTest
+	public void buyingFromAVillagerRecordsWhatAndThePrice(GameTestHelper helper) {
+		ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+		var villager = net.minecraft.world.entity.EntityTypes.VILLAGER.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		var offer = new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD, 3),
+			new ItemStack(Items.BREAD, 4), 10, 1, 0);
+		List<JsonObject> events = recording(player, () -> com.superawesomestuff.craft.village.trade.Market.recordPurchase(villager, null, offer, player));
+		helper.assertValueEqual(events.size(), 1, "events");
+		JsonObject sold = events.get(0);
+		helper.assertValueEqual(sold.get("type").getAsString(), "village_sold", "event");
+		helper.assertValueEqual(sold.get("item").getAsString(), "minecraft:bread", "item");
+		helper.assertValueEqual(sold.get("count").getAsInt(), 4, "count");
+		helper.assertValueEqual(sold.getAsJsonArray("cost").get(0).getAsJsonObject().get("count").getAsInt(), 3, "price");
+		helper.assertValueEqual(sold.get("full_price").getAsInt(), 3, "full price");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void breedingHorsesRecordsTheFoalAndParents(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		var a = net.minecraft.world.entity.EntityTypes.HORSE.spawn(helper.getLevel(), helper.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		var b = net.minecraft.world.entity.EntityTypes.HORSE.spawn(helper.getLevel(), helper.absolutePos(new net.minecraft.core.BlockPos(3, 1, 2)), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		a.setInLove(player);
+		List<JsonObject> events = recording(player, () -> a.spawnChildFromBreeding(helper.getLevel(), b));
+		JsonObject bred = events.stream().filter(e -> e.get("type").getAsString().equals("mount_bred")).findFirst().orElse(null);
+		helper.assertTrue(bred != null, "a mount_bred event, got " + events);
+		helper.assertValueEqual(bred.get("kind").getAsString(), "minecraft:horse", "kind");
+		helper.assertTrue(bred.getAsJsonObject("foal").get("speed").getAsDouble() >= 7.5, "the foal's speed in blocks a second");
+		helper.assertValueEqual(bred.getAsJsonArray("parents").size(), 2, "both parents");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void ridingIsSortedByWhatYouRide(GameTestHelper helper) {
+		var level = helper.getLevel();
+		helper.assertTrue(PlaytestLog.rideKind(null) == null, "walking");
+		helper.assertValueEqual(PlaytestLog.rideKind(net.minecraft.world.entity.EntityTypes.DONKEY.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)), "horse", "donkey");
+		helper.assertValueEqual(PlaytestLog.rideKind(net.minecraft.world.entity.EntityTypes.MINECART.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)), "minecart", "minecart");
+		helper.assertValueEqual(PlaytestLog.rideKind(com.superawesomestuff.craft.cart.Carts.CLASSIC_MINECART.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)), "minecart", "classic minecart");
+		helper.assertValueEqual(PlaytestLog.rideKind(net.minecraft.world.entity.EntityTypes.OAK_BOAT.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)), "boat", "boat");
+		helper.assertValueEqual(PlaytestLog.rideKind(net.minecraft.world.entity.EntityTypes.CAMEL.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)), "other", "camel");
+		helper.succeed();
+	}
 }

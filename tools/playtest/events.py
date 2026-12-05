@@ -6,7 +6,12 @@ The mod writes one JSON line per event to <world>/superawesomecraft/playtest/<da
     python -I tools/playtest/events.py docs/private/playtest-<date>/serverdata          # print the measures
     python -I tools/playtest/events.py docs/private/playtest-<date>/serverdata --json   # the same as JSON
 
-The measures are the six in docs/season-1/enchanting/README.md#playtest-measures.
+It covers every Season 1 system's "What counts as fixed" goals:
+  - enchanting: the six measures in docs/season-1/enchanting/README.md#playtest-measures
+  - villages: Emerald income and spending by player and source, who took part, quest categories, levels, raids and jobs taken
+  - graves: how many were collected, how fast, which were left, and who stopped playing soon after a death
+  - beacons: who placed them, whether they grew, and time spent at someone else's beacon
+  - getting around: time riding and horse breeding from the log; riding versus walking and rails placed, from the vanilla stats files
 """
 import glob
 import json
@@ -34,7 +39,10 @@ def played_hours(events):
     """Hours each player had played at each event, from join and leave events."""
     joined, total, at = {}, defaultdict(float), []
     for e in events:
-        p = e['player']
+        p = e.get('player')
+        if p is None:
+            at.append(0)
+            continue
         if e['type'] == 'join':
             joined[p] = e['t']
         elif e['type'] == 'leave' and p in joined:
@@ -51,7 +59,7 @@ def short(i):
 def summarise(events):
     if not events:
         return {}
-    names = {e['player']: e['name'] for e in events}
+    names = {e['player']: e['name'] for e in events if 'player' in e}
     hours_at, hours = played_hours(events)
     start = events[0]['t']
     week = lambda t: (t - start) // WEEK_MS + 1
@@ -70,7 +78,9 @@ def summarise(events):
     deaths = defaultdict(list)
 
     for e, h in zip(events, hours_at):
-        p, kind = e['player'], e['type']
+        p, kind = e.get('player'), e['type']
+        if p is None:
+            continue
         if kind == 'snapshot':
             maxed = [g for g in e.get('gear', []) if g.get('maxed')]
             if maxed and p not in first_maxed:
@@ -80,7 +90,7 @@ def summarise(events):
                 if g.get('ench'):
                     latest[short(g['id'])][p] = tuple(sorted(short(k) for k in g['ench']))
         if kind in ('snapshot', 'counts'):
-            ability.update(e.get('counts', {}))
+            ability.update({k: v for k, v in e.get('counts', {}).items() if not k.startswith(('beacon_', 'ride_seconds_'))})
         if kind in ('enchant', 'slot_upgrade') and not e.get('creative'):
             for c in e.get('cost', []):
                 spent[p][week(e['t'])][short(c['item'])] += c['count']
@@ -132,6 +142,221 @@ def summarise(events):
             'players': len(names),
             'enchanting_in_week_2': sum(1 for p in names if 2 in enchant_weeks[p]),
         },
+        'villages': villages(events, names),
+        'graves': graves(events, names),
+        'beacons': beacons(events, names),
+        'riding': riding(events, names),
+    }
+
+
+def share(counter):
+    """The biggest entry's share of the total, as a percentage."""
+    total = sum(counter.values())
+    return round(100 * max(counter.values()) / total) if total else 0
+
+
+def villages(events, names):
+    """Villages: who earns Emeralds and from what, who spends them, who takes part, quests, levels and raids."""
+    income = defaultdict(Counter)  # player -> source -> emeralds
+    sold_items = Counter()  # item sold to Villagers -> emeralds
+    spent, bought_items = Counter(), Counter()
+    took_part = defaultdict(set)  # player -> ways they took part
+    categories, by_player_category = Counter(), defaultdict(Counter)
+    rerolls, raids_lost, levels = 0, 0, []
+    jobs = defaultdict(Counter)  # village -> profession -> Villagers who took that job
+    started = {}
+    for e in events:
+        p, kind = e.get('player'), e['type']
+        if kind == 'quest_contribution':
+            income[p]['quests'] += e.get('emeralds', 0)
+            by_player_category[p][e.get('category', '?')] += 1
+            took_part[p].add('quests')
+        elif kind == 'quest_completed':
+            categories[e.get('category', '?')] += 1
+            for who, bonus in e.get('split', {}).items():
+                income[who]['quest bonuses'] += bonus
+        elif kind == 'quest_rerolled':
+            rerolls += 1
+        elif kind == 'village_bought':
+            income[p]['selling'] += e.get('emeralds', 0)
+            sold_items[short(e['item'])] += e.get('emeralds', 0)
+            took_part[p].add('selling')
+        elif kind == 'village_sold':
+            paid = sum(c['count'] for c in e.get('cost', []) if c['item'] == 'minecraft:emerald')
+            spent[p] += paid
+            bought_items[short(e['item'])] += paid
+            took_part[p].add('buying')
+        elif kind in ('builder_commissioned', 'blueprint_copied'):
+            took_part[p].add('building')
+        elif kind == 'level_up_started':
+            took_part[p].add('raids')
+        elif kind == 'village_created':
+            started[e['village']] = e['t']
+        elif kind == 'raid_won':
+            since = started.get(e['village'])
+            levels.append({'village': e.get('village_name', e['village']), 'level': e.get('level'),
+                           'days_since_last': round((e['t'] - since) / 86_400_000, 1) if since else None})
+            started[e['village']] = e['t']
+        elif kind == 'raid_lost':
+            raids_lost += 1
+        elif kind == 'villager_job':
+            jobs[e.get('village', 'outside any Village')][short(e.get('profession', '?'))] += 1
+    total_income = Counter({p: sum(c.values()) for p, c in income.items()})
+    return {
+        'income_by_player': {names.get(p, p): dict(c) for p, c in sorted(income.items(), key=lambda x: -sum(x[1].values()))},
+        'top_player_share_of_income': share(total_income),
+        'sold_to_villagers': sold_items.most_common(15),
+        'top_item_share_of_selling': share(sold_items),
+        'spent_by_player': {names.get(p, p): n for p, n in spent.most_common()},
+        'bought_from_villagers': bought_items.most_common(15),
+        'took_part': {names.get(p, p): sorted(w) for p, w in took_part.items()},
+        'players_taking_part': f"{len(took_part)} of {len(names)}",
+        'quests_completed_by_category': dict(categories.most_common()),
+        'quest_contributions_by_player': {names.get(p, p): dict(c.most_common()) for p, c in by_player_category.items()},
+        'quest_rerolls': rerolls,
+        'levels_reached': levels,
+        'raids_lost': raids_lost,
+        'jobs_taken_by_village': {v: dict(c.most_common()) for v, c in jobs.items()},
+    }
+
+
+def graves(events, names):
+    """Graves: collected or left, how long collecting took, and who stopped playing within a day of a death."""
+    created, failed, collected, mined, others = 0, 0, 0, 0, 0
+    minutes = []
+    for e in events:
+        kind = e['type']
+        if kind == 'grave_created':
+            created += 1
+        elif kind == 'grave_placement_failed':
+            failed += 1
+        elif kind == 'grave_collected':
+            collected += 1
+            mined += e.get('how') == 'mined'
+            others += not e.get('own', True)
+            minutes.append(e.get('seconds_since_death', 0) / 60)
+    # Graves still holding items at the last server stop.
+    stops = [e for e in events if e['type'] == 'grave_open']
+    last_stop = max((e['t'] for e in stops), default=None)
+    left = [{'owner': e.get('name', e.get('owner')), 'dimension': short(e['dimension']), 'x': e['x'], 'y': e['y'], 'z': e['z'],
+             'stacks': e.get('stacks'), 'days_old': round(e.get('seconds_since_death', 0) / 86400, 1)}
+            for e in stops if last_stop is not None and last_stop - e['t'] < 60_000]
+    # Players whose last session ended within a day of a death, with more than a day of log after it.
+    end = events[-1]['t']
+    last_seen, death_times = {}, defaultdict(list)
+    for e in events:
+        p = e.get('player')
+        if p:
+            last_seen[p] = e['t']
+            if e['type'] == 'death':
+                death_times[p].append(e['t'])
+    quit_after_death = [names.get(p, p) for p, seen in last_seen.items()
+                        if end - seen > 86_400_000 and any(0 <= seen - d < 86_400_000 for d in death_times[p])]
+    minutes.sort()
+    return {
+        'created': created,
+        'placement_failed': failed,
+        'collected': collected,
+        'mined_instead': mined,
+        'collected_by_someone_else': others,
+        'left_at_last_stop': left,
+        'median_minutes_to_collect': round(minutes[len(minutes) // 2], 1) if minutes else None,
+        'collected_within_20_minutes': f"{sum(1 for m in minutes if m <= 20)} of {len(minutes)}",
+        'stopped_playing_within_a_day_of_a_death': quit_after_death,
+    }
+
+
+def beacons(events, names):
+    """Beacons: who placed them, how their power grew, how they were set up, and time spent at someone else's."""
+    by_place = {}
+    seconds, others = Counter(), Counter()
+    changes = Counter()
+    for e in events:
+        p, kind = e.get('player'), e['type']
+        if kind in ('beacon_placed', 'beacon_power', 'beacon_changed'):
+            key = (short(e['dimension']), e['x'], e['y'], e['z'])
+            b = by_place.setdefault(key, {'placer': None, 'powers': [], 'effects': {}})
+            if kind == 'beacon_placed':
+                b['placer'] = names.get(p, p)
+            if e.get('placer') and not b['placer']:
+                b['placer'] = names.get(e['placer'], e['placer'])
+            if kind == 'beacon_power':
+                b['powers'].append(e.get('power', 0))
+            if kind == 'beacon_changed':
+                changes[p] += 1
+            if 'effects' in e:
+                b['effects'] = {short(k): v for k, v in e['effects'].items()}
+                b['range'] = e.get('range')
+                b['layers'] = e.get('layers')
+        if kind in ('snapshot', 'counts'):
+            seconds[p] += e.get('counts', {}).get('beacon_seconds', 0)
+            others[p] += e.get('counts', {}).get('beacon_seconds_others', 0)
+    built = []
+    for (dim, x, y, z), b in by_place.items():
+        powered = [n for n in b['powers'] if n > 0]
+        built.append({'where': f"{dim} {x} {y} {z}", 'placer': b['placer'], 'first_power': powered[0] if powered else 0,
+                      'top_power': max(powered, default=0), 'grew': len(powered) > 1 and max(powered) > powered[0],
+                      'layers': b.get('layers'), 'range': b.get('range'), 'effects': b['effects']})
+    return {
+        'built': built,
+        'active': sum(1 for b in built if b['top_power'] > 0),
+        'grew': sum(1 for b in built if b['grew']),
+        'setup_changes_by_player': {names.get(p, p): n for p, n in changes.most_common()},
+        'hours_in_range_by_player': {names.get(p, p): round(n / 3600, 1) for p, n in seconds.most_common()},
+        'hours_at_others_beacons_by_player': {names.get(p, p): round(n / 3600, 1) for p, n in others.most_common()},
+        'players_at_others_beacons': f"{sum(1 for n in others.values() if n > 0)} of {len(names)}",
+    }
+
+
+def riding(events, names):
+    """Time riding each kind of thing (the ride_seconds_* counters) and horse breeding (mount_bred events)."""
+    hours = defaultdict(Counter)  # player -> ride kind -> seconds
+    bred = defaultdict(list)  # player -> foal speeds in order
+    kinds = Counter()
+    for e in events:
+        p, kind = e.get('player'), e['type']
+        if kind in ('snapshot', 'counts'):
+            for k, n in e.get('counts', {}).items():
+                if k.startswith('ride_seconds_'):
+                    hours[p][k[len('ride_seconds_'):]] += n
+        elif kind == 'mount_bred':
+            bred[p].append(e['foal']['speed'])
+            kinds[short(e['kind'])] += 1
+    return {
+        'hours_riding_by_player': {names.get(p, p): {k: round(n / 3600, 1) for k, n in c.most_common()} for p, c in hours.items()},
+        'foals_bred_by_kind': dict(kinds),
+        'breeding_by_player': {names.get(p, p): {'foals': len(s), 'first_foal_speed': s[0], 'best_foal_speed': max(s)} for p, s in bred.items()},
+    }
+
+
+RAILS = ('rail', 'powered_rail', 'detector_rail', 'activator_rail')
+
+
+def getting_around(root):
+    """Getting around, from the vanilla stats files: kilometres by each way of travel, and rails placed."""
+    files = sorted(glob.glob(os.path.join(root, 'world', 'players', 'stats', '*.json')))
+    if not files:
+        return None
+    cache = os.path.join(root, 'usercache.json')
+    names = {u['uuid']: u['name'] for u in json.load(open(cache, encoding='utf8'))} if os.path.exists(cache) else {}
+    players, totals = {}, Counter()
+    for f in files:
+        u = os.path.basename(f)[:-5]
+        stats = json.load(open(f, encoding='utf8'))['stats']
+        custom = stats.get('minecraft:custom', {})
+        km = lambda k: custom.get('minecraft:' + k, 0) / 100_000
+        row = {'walk_and_sprint_km': round(km('walk_one_cm') + km('sprint_one_cm'), 1), 'horse_km': round(km('horse_one_cm'), 1),
+               'minecart_km': round(km('minecart_one_cm'), 1), 'boat_km': round(km('boat_one_cm'), 1), 'elytra_km': round(km('aviate_one_cm'), 1),
+               'rails_placed': sum(stats.get('minecraft:used', {}).get('minecraft:' + r, 0) for r in RAILS),
+               'animals_bred': custom.get('minecraft:animals_bred', 0)}
+        players[names.get(u, u)] = row
+        totals.update(row)
+    on_foot = totals['walk_and_sprint_km']
+    return {
+        'players': players,
+        'riding_vs_on_foot_percent': round(100 * (totals['horse_km'] + totals['minecart_km']) / on_foot) if on_foot else None,
+        'players_riding_horses_over_2km': f"{sum(1 for r in players.values() if r['horse_km'] > 2)} of {len(players)}",
+        'rails_placed': totals['rails_placed'],
     }
 
 
@@ -166,9 +391,65 @@ def show(s):
     r = s['retention']
     print(f"\n# Retention\n  {r['enchanting_in_week_2']} of {r['players']} players enchanted in week 2")
 
+    v = s['villages']
+    print('\n# Villages')
+    print(f"  taking part: {v['players_taking_part']} players")
+    for name, ways in v['took_part'].items():
+        print(f"    {name:<16} {', '.join(ways)}")
+    print(f"  Emerald income (top player has {v['top_player_share_of_income']}%):")
+    for name, sources in v['income_by_player'].items():
+        print(f"    {name:<16} " + ', '.join(f"{n} from {src}" for src, n in sources.items()))
+    print(f"  sold to Villagers (top item is {v['top_item_share_of_selling']}%): " + ', '.join(f"{i} {n}" for i, n in v['sold_to_villagers']))
+    print('  Emeralds spent: ' + ', '.join(f"{n} {e}" for n, e in v['spent_by_player'].items()))
+    print('  bought from Villagers: ' + ', '.join(f"{i} {n}" for i, n in v['bought_from_villagers']))
+    print('  quests completed by category: ' + ', '.join(f"{c} {n}" for c, n in v['quests_completed_by_category'].items()))
+    for name, cats in v['quest_contributions_by_player'].items():
+        print(f"    {name:<16} " + ', '.join(f"{c} {n}" for c, n in cats.items()))
+    print(f"  rerolls: {v['quest_rerolls']}  raids lost: {v['raids_lost']}")
+    for lv in v['levels_reached']:
+        print(f"    {lv['village']} reached level {lv['level']}" + (f" after {lv['days_since_last']} days" if lv['days_since_last'] is not None else ''))
+    for village, profs in v['jobs_taken_by_village'].items():
+        print(f"  jobs taken in {village}: " + ', '.join(f"{p} {n}" for p, n in profs.items()))
+
+    g = s['graves']
+    print('\n# Graves')
+    print(f"  created {g['created']}, collected {g['collected']} (mined {g['mined_instead']}, by someone else {g['collected_by_someone_else']}), "
+          f"no room {g['placement_failed']}")
+    print(f"  median minutes to collect: {g['median_minutes_to_collect']}  within 20 minutes: {g['collected_within_20_minutes']}")
+    for left in g['left_at_last_stop']:
+        print(f"    left: {left['owner']} {left['dimension']} {left['x']} {left['y']} {left['z']}, {left['stacks']} stacks, {left['days_old']} days old")
+    print('  stopped playing within a day of a death: ' + (', '.join(g['stopped_playing_within_a_day_of_a_death']) or 'nobody'))
+
+    b = s['beacons']
+    print('\n# Beacons')
+    print(f"  active {b['active']}, grew after being built {b['grew']}, players at someone else's beacon {b['players_at_others_beacons']}")
+    for beacon in b['built']:
+        print(f"    {beacon['where']} placed by {beacon['placer'] or '?'}: power {beacon['first_power']} -> {beacon['top_power']}, "
+              f"range {beacon['range']}, " + ', '.join(f"{e} {n}" for e, n in beacon['effects'].items()))
+    print('  hours in range: ' + ', '.join(f"{n} {h}" for n, h in b['hours_in_range_by_player'].items()))
+    print('  hours at others\' beacons: ' + ', '.join(f"{n} {h}" for n, h in b['hours_at_others_beacons_by_player'].items()))
+
+    rd = s['riding']
+    print('\n# Getting around')
+    for name, kinds in rd['hours_riding_by_player'].items():
+        print(f"  {name:<16} hours riding: " + ', '.join(f"{k} {h}" for k, h in kinds.items()))
+    print('  foals bred: ' + (', '.join(f"{k} {n}" for k, n in rd['foals_bred_by_kind'].items()) or 'none'))
+    for name, b in rd['breeding_by_player'].items():
+        print(f"    {name:<16} {b['foals']} foals, first {b['first_foal_speed']} blocks/s, best {b['best_foal_speed']} blocks/s")
+    t = s.get('getting_around')
+    if not t:
+        print('  no vanilla stats files found')
+        return
+    print(f"  riding is {t['riding_vs_on_foot_percent']}% of distance on foot; horse over 2 km: {t['players_riding_horses_over_2km']}; "
+          f"rails placed: {t['rails_placed']}")
+    for name, row in t['players'].items():
+        print(f"    {name:<16} " + ', '.join(f"{k} {v}" for k, v in row.items()))
+
 
 if __name__ == '__main__':
     summary = summarise(load(sys.argv[1]))
+    if summary:
+        summary['getting_around'] = getting_around(sys.argv[1])
     if '--json' in sys.argv:
         print(json.dumps(summary, indent=1))
     else:

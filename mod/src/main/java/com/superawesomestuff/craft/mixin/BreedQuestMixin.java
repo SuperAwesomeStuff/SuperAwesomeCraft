@@ -20,6 +20,9 @@ public abstract class BreedQuestMixin {
 		ServerPlayer player = self.getLoveCause() != null ? self.getLoveCause() : partner.getLoveCause();
 		if (offspring != null && player != null) {
 			QuestBoard.onBreed(level, offspring, player);
+			if (offspring instanceof net.minecraft.world.entity.animal.equine.AbstractHorse foal && com.superawesomestuff.craft.mount.MountStats.applies(foal)) {
+				com.superawesomestuff.craft.playtest.PlaytestLog.event(player, "mount_bred", com.superawesomestuff.craft.mount.MountStats.describe(foal, self, partner));
+			}
 		}
 	}
 }

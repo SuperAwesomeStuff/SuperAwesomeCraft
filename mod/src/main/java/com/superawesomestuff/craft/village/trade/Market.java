@@ -117,4 +117,32 @@ public final class Market {
 		data.addProperty("sold_today", village.market.sold().get(id));
 		PlaytestLog.event(player, "village_bought", data);
 	}
+
+	/**
+	 * Records that a player bought from a Villager (a sell trade): what, the price paid after discounts, the full price, the
+	 * profession and the Village ({@code null} outside every Village).
+	 */
+	public static void recordPurchase(net.minecraft.world.entity.npc.villager.Villager villager, @org.jspecify.annotations.Nullable Village village,
+		MerchantOffer offer, Player player) {
+		JsonObject data = new JsonObject();
+		if (village != null) {
+			data.addProperty("village", village.id.toString());
+		}
+		data.addProperty("profession", villager.getVillagerData().profession().unwrapKey()
+			.map(key -> key.identifier().toString()).orElse("?"));
+		data.addProperty("item", BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()).toString());
+		data.addProperty("count", offer.getResult().getCount());
+		com.google.gson.JsonArray cost = new com.google.gson.JsonArray();
+		for (net.minecraft.world.item.ItemStack paid : new net.minecraft.world.item.ItemStack[] {offer.getCostA(), offer.getCostB()}) {
+			if (!paid.isEmpty()) {
+				JsonObject c = new JsonObject();
+				c.addProperty("item", BuiltInRegistries.ITEM.getKey(paid.getItem()).toString());
+				c.addProperty("count", paid.getCount());
+				cost.add(c);
+			}
+		}
+		data.add("cost", cost);
+		data.addProperty("full_price", offer.getBaseCostA().getCount());
+		PlaytestLog.event(player, "village_sold", data);
+	}
 }
