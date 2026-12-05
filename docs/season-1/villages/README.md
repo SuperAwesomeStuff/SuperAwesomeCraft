@@ -188,6 +188,13 @@ Rewards are never Era ores, Power, or anything on the never-sold list.
 - **Gathering quests:** hand items in at a Steward. They're used up straight away and counted, and stockpiles and donations count. There are no refunds. Gathering quests never ask for ores.
 - **Kill quests** name a specific place: "Kill 15 pillagers near the outpost at X, Z." Any kill near it counts toward the quest. One outpost can't carry two quests at once, so a single clear never pays out twice. Vanilla outposts keep spawning pillagers, so these can repeat.
 
+**Remote progress counts once** (changed in 0.7.0). Breeding, visits and kills that count "anywhere" used to count for every Village with a matching quest at once, so one kill could pay out at many Villages (and players could set up Villages next to their base to multiply their pay). Now:
+
+- **Only Villages you've visited lately:** a Village's board takes your remote progress only if you've been there in the last 7 days (within 64 blocks of its bell, or at its Steward). Any number of Villages.
+- **One event, one quest:** each kill, bred animal or visit counts for the nearest of those Villages (to where it happened; other dimensions last) that has a matching quest it can take. No Village is off limits: work for any of them by being nearer, or once the nearer ones' quests are done.
+- **Visits count once per trip:** entering a place counts for one Village's quest for it; another Village's quest for the same place needs another trip (leave and come back).
+- Hand-ins, and kills near a Village or an outpost, are unchanged: they're already tied to one place.
+
 **Tracking.** The quest log at the Steward lists the quests you've contributed to. Progress goes to chat ("Hazelmere: Kill Pillagers at X, Z (7 / 15)"): every hand-in, and kills, breeding and visits each quarter of the way, so chat isn't flooded. **No mid-screen text:** every Village message is a chat line.
 
 **First-pass categories:**

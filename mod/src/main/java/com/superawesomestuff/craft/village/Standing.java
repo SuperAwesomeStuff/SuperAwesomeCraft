@@ -91,6 +91,14 @@ public final class Standing {
 
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % 20 == 0) {
+				for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+					Village village = villageAround(player);
+					if (village != null) {
+						QuestBoard.markVisit(village, player.getUUID());
+					}
+				}
+			}
 			if (server.getTickCount() % 1200 == 0) {
 				for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 					Village village = villageAround(player);

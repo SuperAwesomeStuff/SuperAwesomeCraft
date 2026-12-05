@@ -126,7 +126,20 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 	}
 
 	private boolean canAdd(Entry entry) {
-		return entry.add.ok() && this.menu.canPay(this.minecraft.player, this.payCosts(entry));
+		return entry.add.ok() && this.missingShelves(entry) == 0 && this.menu.canPay(this.minecraft.player, this.payCosts(entry));
+	}
+
+	/** Bookshelves the entry's next level needs that the table doesn't have, or 0. */
+	private int missingShelves(Entry entry) {
+		return entry.kind == Kind.ENCHANTMENT && entry.add.ok() ? this.menu.missingShelves(entry.enchantment) : 0;
+	}
+
+	private Component shelvesMessage(int needed) {
+		return Component.translatable("superawesomecraft.enchanting.shelves", needed, this.menu.shelves());
+	}
+
+	private Component shelvesShort(int needed) {
+		return Component.translatable("superawesomecraft.enchanting.shelves_short", needed, this.menu.shelves());
 	}
 
 	private @Nullable Entry selected(List<Entry> entries) {
@@ -314,7 +327,11 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 		}
 		this.small(graphics, Component.literal(this.font.plainSubstrByWidth(heading.getString(), (int) (width / SMALL)))
 			.withStyle(s -> s.withUnderlined(true)), infoX, infoY, TEXT_ON);
-		this.smallWrapped(graphics, this.description(entry), infoX, infoY + 10, width, TEXT_LIGHT, 5);
+		int missing = this.missingShelves(entry);
+		int below = this.smallWrapped(graphics, this.description(entry), infoX, infoY + 10, width, TEXT_LIGHT, missing > 0 ? 2 : 5);
+		if (missing > 0) {
+			this.smallWrapped(graphics, this.shelvesShort(missing), infoX, below + 2, width, RED, 2);
+		}
 
 		// Materials
 		int labelX = x + SlotEnchantingMenu.MATERIAL_X + 19;
@@ -349,6 +366,9 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 			case UPGRADE -> "superawesomecraft.enchanting.button.add_slot";
 		});
 		this.button(graphics, x + ACTION_X, y + BUTTON_Y, ACTION_W, action, this.canAdd(entry), false, mouseX, mouseY);
+		if (missing > 0 && mouseX >= x + ACTION_X && mouseX < x + ACTION_X + ACTION_W && mouseY >= y + BUTTON_Y && mouseY < y + BUTTON_Y + BUTTON_H) {
+			graphics.setTooltipForNextFrame(this.shelvesMessage(missing), mouseX, mouseY);
+		}
 		if (entry.remove != null) {
 			boolean confirming = entry.key.equals(this.confirmRemoveKey);
 			Component remove = Component.translatable(confirming ? "superawesomecraft.enchanting.button.confirm" : "superawesomecraft.enchanting.button.remove");

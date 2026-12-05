@@ -41,6 +41,7 @@ public class PlaytestLogTests {
 	public void enchantingRecordsWhatWasAddedAndWhatItCost(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		menu.setShelves(15);
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.IRON_PICKAXE));
 		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(new ItemStack(Items.REDSTONE, 64));
 		var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);

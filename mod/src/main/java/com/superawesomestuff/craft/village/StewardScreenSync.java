@@ -162,6 +162,7 @@ public final class StewardScreenSync {
 	public static void open(ServerPlayer player, ServerLevel level, Villager steward) {
 		Village village = VillageMembers.villageOf(level, steward);
 		if (village != null) {
+			QuestBoard.markVisit(village, player.getUUID());
 			QuestBoard.refreshIfDue(level, village);
 			QuestBoard.collectOwed(level.getServer(), village, player);
 		}

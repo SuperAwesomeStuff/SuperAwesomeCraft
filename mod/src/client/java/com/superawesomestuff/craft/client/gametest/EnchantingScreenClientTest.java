@@ -73,6 +73,23 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("enchanting-materials");
 
+			// No bookshelves round this table: with materials instead of a book, the Enchant button is off and says why.
+			singleplayer.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(new ItemStack(Items.SPIDER_EYE, 64));
+				player.containerMenu.broadcastChanges();
+			});
+			context.waitTicks(5);
+			boolean blocked = context.computeOnClient(client -> {
+				SlotEnchantingMenu menu = ((SlotEnchantingScreen) client.gui.screen()).getMenu();
+				var bane = client.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BANE_OF_ARTHROPODS);
+				return menu.shelves() == 0 && menu.missingShelves(bane) > 0;
+			});
+			if (!blocked) {
+				throw new AssertionError("with no bookshelves, Bane of Arthropods IV should need more");
+			}
+			context.takeScreenshot("enchanting-needs-bookshelves");
+
 			// The anvil: a transfer that doesn't fit, then one that does.
 			singleplayer.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();

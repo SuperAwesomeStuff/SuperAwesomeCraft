@@ -67,6 +67,36 @@ public final class EnchantRules {
 		}
 	}
 
+	/** All the bookshelves an enchanting table can use. */
+	public static final int MAX_SHELVES = 15;
+
+	/**
+	 * Bookshelves needed to add {@code level} of an enchantment with materials (docs/season-1/enchanting/README.md#bookshelves):
+	 * the table's power is 2 per bookshelf, as vanilla's top slot, and a level needs power at least its vanilla minimum cost.
+	 * Levels costing more than a full table's 30, and enchantments a vanilla table never gives (loot-only ones), need all 15.
+	 * This mod's own enchantments use their own costs, like table enchantments.
+	 */
+	public static int requiredShelves(Holder<Enchantment> enchantment, int level) {
+		Identifier id = id(enchantment);
+		boolean ours = id != null && id.getNamespace().equals(com.superawesomestuff.craft.SuperAwesomeCraft.MOD_ID);
+		if (!ours && !enchantment.is(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE)) {
+			return MAX_SHELVES;
+		}
+		int cost = enchantment.value().getMinCost(level);
+		return cost > MAX_SHELVES * 2 ? MAX_SHELVES : Math.max(0, (cost + 1) / 2);
+	}
+
+	/** Bookshelves powering the enchanting table at {@code pos}, counted the vanilla way (up to {@link #MAX_SHELVES}). */
+	public static int countShelves(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+		int shelves = 0;
+		for (net.minecraft.core.BlockPos offset : net.minecraft.world.level.block.EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+			if (net.minecraft.world.level.block.EnchantingTableBlock.isValidBookShelf(level, pos, offset)) {
+				shelves++;
+			}
+		}
+		return Math.min(shelves, MAX_SHELVES);
+	}
+
 	/** Whether an action is allowed, and what it costs if it is. */
 	public record Check(Status status, List<Cost> costs) {
 		static Check fail(Status status) {

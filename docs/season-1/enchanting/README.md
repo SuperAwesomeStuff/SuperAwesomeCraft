@@ -34,6 +34,19 @@ Written down before the playtest so it can actually fail:
 - **All enchanting happens at the table.** Crafting stays vanilla: no tool parts, no smeltery. The screen copies Ascendant Arcana's: the item goes in on the left, you scroll a list of enchantment tiles in the middle, the selected one is described (with its numbers) top right, and you put its materials into two slots bottom right, which lights up the Enchant button. Removing an enchantment needs a second click to confirm. Books can't go in the item slot; found books go in a material slot instead of materials (below).
 - Enchanted books are never applied to gear at the anvil. The anvil renames for free, and combines two enchanted books for free with vanilla's book rules (two equal levels make the next level; different levels keep the higher).
 
+### Bookshelves
+
+Added in mod 0.7.0 (December 2026), so the table's vanilla bookshelf build matters again.
+
+- **Power is 2 per bookshelf**, counted the vanilla way (the 5×5 ring around the table, one or two layers, with nothing in between), up to 15 bookshelves for 30 power. That's the number vanilla shows on the table's top slot.
+- **Adding a level with materials needs power at least that level's vanilla minimum cost.** For example: Efficiency I/II/III need 1, 6 and 11 bookshelves; Unbreaking I/II/III 3, 7 and 11; Silk Touch 8; Fortune I/II 8 and 12.
+- **Anything costing more than 30, and enchantments a vanilla table never gives** (loot-only ones such as Frost Walker, Soul Speed and Swift Sneak), **need all 15.** So do most top levels (Efficiency IV and V, Protection IV, Fortune III), which also need Blaze Rods.
+- **This mod's enchantments use their own costs** like table enchantments: Excavating, Felling, Smelting, Magnetism, Harvesting and Step Assist need 5 bookshelves; Reach II 10; Beheading III and Rebounding III 15.
+- **Found books skip the check:** a book in a material slot raises the enchantment to the book's level with any number of bookshelves.
+- Removing enchantments and slot upgrades don't need bookshelves.
+- **On screen:** the Enchant button is greyed out, and the panel says "Needs N bookshelves (M here)"; hovering the button says "Not enough power".
+- **Code:** `EnchantRules.requiredShelves` and `countShelves`, the menu's synced bookshelf count. **Tests:** the bookshelf game tests in `EnchantingTests` and a screenshot in `EnchantingScreenClientTest`.
+
 ### Slots
 
 Every item has a limited number of slots, so you have to choose what goes on it.

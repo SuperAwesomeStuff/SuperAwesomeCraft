@@ -58,6 +58,8 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		}
 	};
 	private final ContainerLevelAccess access;
+	/** Bookshelves around the table, worked out on the server and synced to the screen. */
+	private final net.minecraft.world.inventory.DataSlot shelves;
 
 	public SlotEnchantingMenu(int containerId, Inventory inventory) {
 		this(containerId, inventory, ContainerLevelAccess.NULL);
@@ -66,6 +68,16 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 	public SlotEnchantingMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
 		super(ModMenus.SLOT_ENCHANTING, containerId);
 		this.access = access;
+		this.shelves = this.addDataSlot(access == ContainerLevelAccess.NULL ? net.minecraft.world.inventory.DataSlot.standalone() : new net.minecraft.world.inventory.DataSlot() {
+			@Override
+			public int get() {
+				return access.evaluate(EnchantRules::countShelves, 0);
+			}
+
+			@Override
+			public void set(int value) {
+			}
+		});
 		this.addSlot(new Slot(this.table, ITEM_SLOT, ITEM_X, ITEM_Y) {
 			@Override
 			public int getMaxStackSize() {
@@ -91,6 +103,29 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 
 	public static int button(int action, int argument) {
 		return action * 1000 + argument;
+	}
+
+	/** Bookshelves powering the table (0 to {@link EnchantRules#MAX_SHELVES}). */
+	public int shelves() {
+		return this.shelves.get();
+	}
+
+	/** Sets the bookshelf count of a menu with no table behind it (tests). */
+	public void setShelves(int shelves) {
+		this.shelves.set(shelves);
+	}
+
+	/**
+	 * Bookshelves the next level of {@code enchantment} needs, or 0 if this table has enough (or a book in the material
+	 * slots pays for it: found books skip the check).
+	 */
+	public int missingShelves(Holder<Enchantment> enchantment) {
+		if (this.bookSlot(enchantment) >= 0) {
+			return 0;
+		}
+		int next = EnchantRules.enchantments(this.item()).getLevel(enchantment) + 1;
+		int needed = EnchantRules.requiredShelves(enchantment, next);
+		return this.shelves() >= needed ? 0 : needed;
 	}
 
 	public ItemStack item() {
@@ -239,6 +274,9 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		}
 
 		if (!check.ok() || !this.canPay(player, costs)) {
+			return false;
+		}
+		if (action == ACTION_ADD && this.missingShelves(registry.get(argument).get()) > 0) {
 			return false;
 		}
 		if (player.level().isClientSide()) {

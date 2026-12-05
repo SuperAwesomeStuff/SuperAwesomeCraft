@@ -576,17 +576,73 @@ public final class QuestBoard {
 
 	// Kills, breeding and visits, wherever they happen
 
+	/** How long a visit to a Village keeps its board open to a player's remote progress. */
+	public static final long RECENT_MILLIS = 7L * 24 * 60 * 60 * 1000;
+	/** Places each player is standing in that have already counted for a visit quest this trip, by template id. */
+	private static final Map<UUID, java.util.Set<String>> COUNTED_THIS_TRIP = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** Records that {@code player} is at {@code village} now. */
+	public static void markVisit(Village village, UUID player) {
+		village.visits.put(player, clock.getAsLong());
+	}
+
+	/** Whether {@code player} has been to {@code village} in the last {@link #RECENT_MILLIS}. */
+	public static boolean visitedRecently(Village village, UUID player) {
+		Long last = village.visits.get(player);
+		return last != null && clock.getAsLong() - last <= RECENT_MILLIS;
+	}
+
+	private record Match(Village village, Quest quest) {
+	}
+
+	/**
+	 * The one quest a remote kill, breed or visit counts for: among Villages the player visited recently, the nearest one
+	 * (to where it happened, other dimensions last) with a quest that matches and can take it. So one event pays once.
+	 */
+	private static @Nullable Match nearest(ServerLevel level, BlockPos at, ServerPlayer player, java.util.function.Predicate<Quest> matches) {
+		Match best = null;
+		double bestDistance = Double.MAX_VALUE;
+		for (Village village : VillageData.get(level.getServer()).all()) {
+			if (!visitedRecently(village, player.getUUID())) {
+				continue;
+			}
+			double distance = village.bell.dimension().equals(level.dimension()) ? village.bellPos().distSqr(at) : Double.MAX_VALUE / 2;
+			if (distance >= bestDistance) {
+				continue;
+			}
+			for (Quest quest : village.quests) {
+				if (matches.test(quest) && canContribute(village, quest) && quest.remaining() > 0) {
+					best = new Match(village, quest);
+					bestDistance = distance;
+					break;
+				}
+			}
+		}
+		return best;
+	}
+
 	public static void onKill(ServerLevel level, Entity killed, ServerPlayer player) {
+		// Kills near a Village or an outpost are tied to that place, so they can only count there.
 		for (Village village : VillageData.get(level.getServer()).all()) {
 			for (Quest quest : List.copyOf(village.quests)) {
 				QuestTemplate template = quest.template();
-				if (template == null || template.kind() != QuestTemplate.Kind.KILL || !template.matchesEntity(killed)) {
+				if (template == null || template.kind() != QuestTemplate.Kind.KILL || template.place() == QuestTemplate.Place.ANYWHERE
+					|| !template.matchesEntity(killed)) {
 					continue;
 				}
 				if (inPlace(template, quest, level, killed.blockPosition())) {
 					contribute(level, village, quest, player, 1);
 				}
 			}
+		}
+		// A kill anywhere counts once, for the nearest recently visited Village that wants it.
+		Match match = nearest(level, killed.blockPosition(), player, quest -> {
+			QuestTemplate template = quest.template();
+			return template != null && template.kind() == QuestTemplate.Kind.KILL && template.place() == QuestTemplate.Place.ANYWHERE
+				&& template.matchesEntity(killed);
+		});
+		if (match != null) {
+			contribute(level, match.village(), match.quest(), player, 1);
 		}
 	}
 
@@ -600,34 +656,61 @@ public final class QuestBoard {
 		};
 	}
 
+	/** A bred animal counts once, for the nearest recently visited Village that wants it. */
 	public static void onBreed(ServerLevel level, Entity child, ServerPlayer player) {
-		for (Village village : VillageData.get(level.getServer()).all()) {
-			for (Quest quest : List.copyOf(village.quests)) {
-				QuestTemplate template = quest.template();
-				if (template != null && template.kind() == QuestTemplate.Kind.BREED && template.matchesEntity(child)) {
-					contribute(level, village, quest, player, 1);
-				}
-			}
+		Match match = nearest(level, child.blockPosition(), player, quest -> {
+			QuestTemplate template = quest.template();
+			return template != null && template.kind() == QuestTemplate.Kind.BREED && template.matchesEntity(child);
+		});
+		if (match != null) {
+			contribute(level, match.village(), match.quest(), player, 1);
 		}
 	}
 
-	/** Visit quests complete when a player stands inside the structure or biome. Each player counts once per quest. */
+	/**
+	 * Visit quests complete when a player stands inside the structure or biome. Each player counts once per quest, and each
+	 * trip into a place counts for one Village: the nearest recently visited one with that quest. Leaving and coming back
+	 * is a new trip.
+	 */
 	public static void checkVisits(ServerPlayer player) {
 		ServerLevel level = player.level();
 		BlockPos pos = player.blockPosition();
 		EnumSet<QuestTemplate.Kind> kinds = EnumSet.of(QuestTemplate.Kind.VISIT_STRUCTURE, QuestTemplate.Kind.VISIT_BIOME);
+		java.util.Map<String, QuestTemplate> here = new java.util.HashMap<>();
 		for (Village village : VillageData.get(level.getServer()).all()) {
-			for (Quest quest : List.copyOf(village.quests)) {
+			for (Quest quest : village.quests) {
 				QuestTemplate template = quest.template();
-				if (template == null || !kinds.contains(template.kind()) || quest.contributions.containsKey(player.getUUID())) {
+				if (template == null || !kinds.contains(template.kind()) || here.containsKey(template.id())) {
 					continue;
 				}
 				boolean there = template.kind() == QuestTemplate.Kind.VISIT_BIOME
 					? template.matchesBiome(level.getBiome(pos))
 					: level.structureManager().getStructureWithPieceAt(pos, template::matchesStructure).isValid();
 				if (there) {
-					contribute(level, village, quest, player, 1);
+					here.put(template.id(), template);
 				}
+			}
+		}
+		countTrips(player, level, pos, here.keySet());
+	}
+
+	/**
+	 * Counts the visit quests for the places {@code player} is in now ({@code here}, by template id): each place once per
+	 * trip, for the nearest recently visited Village with that quest. Places they've left are forgotten, so coming back
+	 * is a new trip.
+	 */
+	public static void countTrips(ServerPlayer player, ServerLevel level, BlockPos pos, java.util.Set<String> here) {
+		java.util.Set<String> counted = COUNTED_THIS_TRIP.computeIfAbsent(player.getUUID(), id -> java.util.concurrent.ConcurrentHashMap.newKeySet());
+		counted.retainAll(here);
+		for (String templateId : here) {
+			if (counted.contains(templateId)) {
+				continue;
+			}
+			Match match = nearest(level, pos, player, quest -> templateId.equals(quest.template)
+				&& !quest.contributions.containsKey(player.getUUID()));
+			if (match != null) {
+				contribute(level, match.village(), match.quest(), player, 1);
+				counted.add(templateId);
 			}
 		}
 	}

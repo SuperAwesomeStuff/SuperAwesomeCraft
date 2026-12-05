@@ -139,6 +139,7 @@ public class EnchantingTests {
 	public void booksTakeAnEnchantmentUpToTheirLevel(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		menu.setShelves(15);
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.IRON_SWORD));
 		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(book(helper, Enchantments.KNOCKBACK, 2));
 		var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
@@ -336,6 +337,7 @@ public class EnchantingTests {
 	public void tablePaysFromMaterialSlotsAndRefusesWhenShort(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		menu.setShelves(15);
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.IRON_PICKAXE));
 		int efficiency = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
 			.getId(ench(helper, Enchantments.EFFICIENCY).value());
@@ -518,5 +520,71 @@ public class EnchantingTests {
 		ItemStack helmet = new ItemStack(Items.IRON_HELMET);
 		add(helper, helmet, Enchantments.RESPIRATION, 1);
 		return helmet;
+	}
+
+	private static Holder<Enchantment> sacEnch(GameTestHelper helper, String name) {
+		return helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+			.getOrThrow(ResourceKey.create(Registries.ENCHANTMENT, Identifier.fromNamespaceAndPath("superawesomecraft", name)));
+	}
+
+	@GameTest
+	public void bookshelvesGateLevelsByVanillaCost(GameTestHelper helper) {
+		Holder<Enchantment> efficiency = ench(helper, Enchantments.EFFICIENCY);
+		int[] shelves = new int[5];
+		for (int level = 1; level <= 5; level++) {
+			shelves[level - 1] = EnchantRules.requiredShelves(efficiency, level);
+		}
+		helper.assertTrue(java.util.Arrays.equals(shelves, new int[] {1, 6, 11, 15, 15}), "Efficiency needs 1, 6, 11, 15, 15, got " + java.util.Arrays.toString(shelves));
+		helper.assertValueEqual(EnchantRules.requiredShelves(ench(helper, Enchantments.SILK_TOUCH), 1), 8, "Silk Touch");
+		helper.assertValueEqual(EnchantRules.requiredShelves(ench(helper, Enchantments.FORTUNE), 2), 12, "Fortune II");
+		helper.assertValueEqual(EnchantRules.requiredShelves(ench(helper, Enchantments.FORTUNE), 3), 15, "Fortune III costs over 30");
+		helper.assertValueEqual(EnchantRules.requiredShelves(ench(helper, Enchantments.FROST_WALKER), 1), 15, "a loot-only enchantment needs a full table");
+		helper.assertValueEqual(EnchantRules.requiredShelves(sacEnch(helper, "excavating"), 1), 5, "Excavating uses its own cost");
+		helper.assertValueEqual(EnchantRules.requiredShelves(sacEnch(helper, "reach"), 2), 10, "Reach II");
+		helper.assertValueEqual(EnchantRules.requiredShelves(sacEnch(helper, "beheading"), 3), 15, "Beheading III");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theTableWontEnchantWithoutEnoughBookshelvesUnlessABookPays(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		menu.setShelves(7);
+		var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+		Holder<Enchantment> silk = ench(helper, Enchantments.SILK_TOUCH);
+		Holder<Enchantment> efficiency = ench(helper, Enchantments.EFFICIENCY);
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.IRON_PICKAXE));
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(new ItemStack(Items.REDSTONE, 64));
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1).set(new ItemStack(Items.AMETHYST_SHARD, 64));
+		helper.assertValueEqual(menu.missingShelves(efficiency), 0, "7 shelves are enough for Efficiency I");
+		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(efficiency.value()))), "Efficiency I");
+		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(efficiency.value()))), "Efficiency II needs 6");
+		helper.assertValueEqual(menu.missingShelves(efficiency), 11, "Efficiency III needs 11");
+		helper.assertFalse(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(efficiency.value()))), "so it won't go on with 7");
+		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(efficiency), 2, "still Efficiency II");
+		helper.assertValueEqual(menu.missingShelves(silk), 8, "Silk Touch needs 8");
+
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(book(helper, Enchantments.EFFICIENCY, 3));
+		helper.assertValueEqual(menu.missingShelves(efficiency), 0, "a found book skips the bookshelf check");
+		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(efficiency.value()))), "the book raises it");
+		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(efficiency), 3, "to Efficiency III");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void bookshelvesAroundATableAreCountedTheVanillaWay(GameTestHelper helper) {
+		net.minecraft.core.BlockPos table = new net.minecraft.core.BlockPos(3, 1, 3);
+		helper.setBlock(table, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE);
+		// One layer of the ring: 16 shelves, which counts as the most, 15.
+		for (net.minecraft.core.BlockPos offset : net.minecraft.world.level.block.EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+			if (offset.getY() == 0) {
+				helper.setBlock(table.offset(offset), net.minecraft.world.level.block.Blocks.BOOKSHELF);
+			}
+		}
+		net.minecraft.core.BlockPos at = helper.absolutePos(table);
+		helper.assertValueEqual(EnchantRules.countShelves(helper.getLevel(), at), 15, "16 shelves count as 15 (the most)");
+		helper.setBlock(table.offset(1, 0, 0), net.minecraft.world.level.block.Blocks.STONE);
+		helper.assertTrue(EnchantRules.countShelves(helper.getLevel(), at) < 15, "a block between the table and its shelves blocks them");
+		helper.succeed();
 	}
 }

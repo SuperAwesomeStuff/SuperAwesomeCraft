@@ -274,9 +274,12 @@ public class QuestTests {
 		near.discard();
 		far.discard();
 
-		// Breeding.
+		// Breeding counts only for Villages the player has been to lately.
 		Quest cows = quest(village, "cows");
 		var calf = helper.spawn(EntityTypes.COW, new BlockPos(3, 1, 3));
+		QuestBoard.onBreed(level, calf, player);
+		helper.assertValueEqual(cows.progress, 0, "not visited yet: a calf doesn't count");
+		QuestBoard.markVisit(village, player.getUUID());
 		QuestBoard.onBreed(level, calf, player);
 		helper.assertValueEqual(cows.progress, 1, "a calf bred");
 		calf.discard();
@@ -340,6 +343,54 @@ public class QuestTests {
 		helper.assertValueEqual(wheat.emeraldsFor(80), 10, "pay grows with it");
 		helper.assertValueEqual(QuestTemplates.get("desert").amountAt(5), 1, "a visit is always one visit");
 		helper.assertValueEqual(QuestTemplates.get("desert").emeraldsFor(1), 4, "and pays the same");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void remoteProgressCountsOnceForTheNearestVisitedVillage(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Village near = village(helper, 3);
+		Village far = new Village(UUID.randomUUID(), "Farford", GlobalPos.of(level.dimension(), helper.absolutePos(new BlockPos(1, 1, 1)).offset(400, 0, 0)), 3, 0);
+		Village unvisited = new Village(UUID.randomUUID(), "Nevervale", GlobalPos.of(level.dimension(), helper.absolutePos(new BlockPos(1, 1, 1)).offset(-5, 0, 0)), 3, 0);
+		VillageData.get(level.getServer()).add(far);
+		VillageData.get(level.getServer()).add(unvisited);
+		Quest nearCows = quest(near, "cows");
+		Quest farCows = quest(far, "cows");
+		Quest unvisitedCows = quest(unvisited, "cows");
+		QuestBoard.markVisit(near, player.getUUID());
+		QuestBoard.markVisit(far, player.getUUID());
+
+		var calf = helper.spawn(EntityTypes.COW, new BlockPos(3, 1, 3));
+		QuestBoard.onBreed(level, calf, player);
+		helper.assertValueEqual(nearCows.progress, 1, "the nearest visited Village gets the calf");
+		helper.assertValueEqual(farCows.progress, 0, "the farther one doesn't");
+		helper.assertValueEqual(unvisitedCows.progress, 0, "and one never visited doesn't either, even though it's closest");
+		near.quests.remove(nearCows);
+		QuestBoard.onBreed(level, calf, player);
+		helper.assertValueEqual(farCows.progress, 1, "with no matching quest nearby, the next nearest visited Village gets it");
+		calf.discard();
+
+		// Visits: one trip into a place counts for one Village; leaving and coming back is another trip.
+		Quest nearDesert = quest(near, "desert");
+		Quest farDesert = quest(far, "desert");
+		BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+		QuestBoard.countTrips(player, level, at, java.util.Set.of("desert"));
+		QuestBoard.countTrips(player, level, at, java.util.Set.of("desert"));
+		helper.assertValueEqual(nearDesert.progress, 1, "the first trip counts for the nearest Village");
+		helper.assertValueEqual(farDesert.progress, 0, "staying in the desert doesn't count again");
+		QuestBoard.countTrips(player, level, at, java.util.Set.of());
+		QuestBoard.countTrips(player, level, at, java.util.Set.of("desert"));
+		helper.assertValueEqual(farDesert.progress, 1, "a second trip counts for the next Village");
+
+		// A visit wears off after a week.
+		long now = System.currentTimeMillis();
+		near.visits.put(player.getUUID(), now - QuestBoard.RECENT_MILLIS - 1000);
+		helper.assertFalse(QuestBoard.visitedRecently(near, player.getUUID()), "a visit over a week ago doesn't count");
+
+		VillageData.get(level.getServer()).remove(near.id);
+		VillageData.get(level.getServer()).remove(far.id);
+		VillageData.get(level.getServer()).remove(unvisited.id);
 		helper.succeed();
 	}
 }

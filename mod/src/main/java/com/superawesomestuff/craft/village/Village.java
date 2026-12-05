@@ -35,7 +35,8 @@ public final class Village {
 		Codec.INT.optionalFieldOf("raid_id", 0).forGetter(v -> v.raidId),
 		PLAYER_INTS.optionalFieldOf("raid_standing", Map.of()).forGetter(v -> v.raidStanding),
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Standing.Presence.CODEC).optionalFieldOf("presence", Map.of()).forGetter(v -> v.presence),
-		Market.Sales.CODEC.optionalFieldOf("market", Market.Sales.empty()).forGetter(v -> v.market)
+		Market.Sales.CODEC.optionalFieldOf("market", Market.Sales.empty()).forGetter(v -> v.market),
+		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("visits", Map.of()).forGetter(v -> v.visits)
 	).apply(i, Village::new));
 
 	public final UUID id;
@@ -64,14 +65,16 @@ public final class Village {
 	public final Map<UUID, Standing.Presence> presence;
 	/** What the Village has bought today, for daily demand. */
 	public Market.Sales market;
+	/** When each player was last here (within 64 blocks of the bell, or at a Steward), in real time. Remote quest progress only counts for Villages visited recently. */
+	public final Map<UUID, Long> visits;
 
 	public Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel) {
-		this(id, name, bell, level, questsAtLevel, 0, List.of(), 0L, 1, Map.of(), Map.of(), 0, Map.of(), Map.of(), Market.Sales.empty());
+		this(id, name, bell, level, questsAtLevel, 0, List.of(), 0L, 1, Map.of(), Map.of(), 0, Map.of(), Map.of(), Market.Sales.empty(), Map.of());
 	}
 
 	private Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel, int dimensionQuestsAtLevel, List<Quest> quests,
 		long nextRefresh, int nextQuestId, Map<UUID, Integer> owedEmeralds, Map<UUID, Integer> questStanding, int raidId,
-		Map<UUID, Integer> raidStanding, Map<UUID, Standing.Presence> presence, Market.Sales market) {
+		Map<UUID, Integer> raidStanding, Map<UUID, Standing.Presence> presence, Market.Sales market, Map<UUID, Long> visits) {
 		this.id = id;
 		this.name = name;
 		this.bell = bell;
@@ -87,6 +90,7 @@ public final class Village {
 		this.raidStanding = new HashMap<>(raidStanding);
 		this.presence = new HashMap<>(presence);
 		this.market = market;
+		this.visits = new HashMap<>(visits);
 	}
 
 	public VillageMark mark() {

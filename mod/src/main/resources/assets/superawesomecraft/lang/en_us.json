@@ -286,5 +286,7 @@
   "item.minecraft.tipped_arrow.effect.teleportation": "Arrow of Teleportation",
   "superawesomecraft.teleport.home": "Home",
   "superawesomecraft.teleport.spawn": "Spawn",
-  "superawesomecraft.teleport.hint": "Look at a player or straight down for home"
+  "superawesomecraft.teleport.hint": "Look at a player or straight down for home",
+  "superawesomecraft.enchanting.shelves": "Not enough power: needs %s bookshelves (this table has %s)",
+  "superawesomecraft.enchanting.shelves_short": "Needs %s bookshelves (%s here)"
 }
