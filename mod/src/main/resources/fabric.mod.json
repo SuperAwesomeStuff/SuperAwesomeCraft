@@ -27,7 +27,8 @@
 			"com.superawesomestuff.craft.client.gametest.WikiScreenshotsClientTest",
 			"com.superawesomestuff.craft.client.gametest.GraveClientTest",
 			"com.superawesomestuff.craft.client.gametest.MountClientTest",
-			"com.superawesomestuff.craft.client.gametest.CartClientTest"
+			"com.superawesomestuff.craft.client.gametest.CartClientTest",
+			"com.superawesomestuff.craft.client.gametest.BeaconClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",
@@ -43,7 +44,8 @@
 			"com.superawesomestuff.craft.gametest.VillageConfigTests",
 			"com.superawesomestuff.craft.gametest.GraveTests",
 			"com.superawesomestuff.craft.gametest.MountTests",
-			"com.superawesomestuff.craft.gametest.CartTests"
+			"com.superawesomestuff.craft.gametest.CartTests",
+			"com.superawesomestuff.craft.gametest.BeaconTests"
 		]
 	},
 	"mixins": [

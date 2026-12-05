@@ -2,6 +2,8 @@
 
 **Status: Decided.** Agreed in December 2026 for the [playtest wishlist](../playtest-wishlist.md#beacon-rework) (issue #12). A beacon's pyramid gives it **power**, and players spend the power on effects and levels; whatever is left becomes range. Nothing is capped, so a beacon can keep growing as long as people keep adding blocks. The numbers are a first pass.
 
+**Built (mod 0.5.0):** power from the pyramid (up to 6 layers, copper counted), steps at a flat 100 with the first free, leftover power as range, the ten effects, multiplying Resistance, no payment slot, the new screen, and `beacons.json`. A beacon from before the rework keeps its effects as steps (its primary, then its secondary). **Code:** `com.superawesomestuff.craft.beacon`, `BeaconBlockEntityMixin` and `ResistanceMixin`. **Tests:** `BeaconTests` (game tests: costs, range, effect list, block power, a real beacon giving a player Haste III, Resistance on a pig, old beacons, settings) and `BeaconClientTest` (a real player sets Haste III and Speed I with the mouse, gets both, and right-clicks Speed off), in singleplayer and on a dedicated server.
+
 ## The problem
 
 - **Nobody built a beacon in the September 2026 playtest.** All six players unlocked the recipe, nobody earned the beacon advancement, and nobody summoned the Wither.
@@ -45,7 +47,7 @@ Every block in the pyramid adds power:
 - **The first effect at level I is free.**
 - **Every other step costs a flat 100 power:** adding another effect at level I, or raising any effect one level.
 - **What's left over is range:** 20 blocks, plus 1 block for every unspent point of power. Range works as in vanilla: a square around the beacon, the full height of the world.
-- **If the pyramid loses power** (a block mined, or a creeper), the beacon drops the most recent steps until it can afford what's left, and the range shrinks first.
+- **If the pyramid loses power** (a block mined, or a creeper), the range shrinks first, then the most recent steps switch off until the power can pay for the rest. They aren't forgotten: they come back when the power does. The screen shows a switched-off level's numeral in red, and no new step can go on until the pyramid pays for the ones already set.
 
 Examples:
 
@@ -55,15 +57,15 @@ Examples:
 
 ### Effects
 
-Every beneficial effect a potion can give, plus Haste, the beacon's own:
+Every beneficial effect a potion can give except Water Breathing, plus Haste, the beacon's own:
 
 | Effect | Levels |
 | --- | --- |
 | Speed, Haste, Jump Boost, Strength, Regeneration | No limit |
 | Resistance | No limit. **Changed for everyone:** each level takes 20% off the damage still left, instead of vanilla's flat 20% per level, so it never reaches immunity. See below |
-| Fire Resistance, Water Breathing, Night Vision, Invisibility, Slow Falling | I only. Higher levels do nothing in the game |
+| Fire Resistance, Night Vision, Invisibility, Slow Falling | I only. Higher levels do nothing in the game |
 
-Left out: Instant Health (a beacon gives lasting effects, and pulsing heals would just be a second Regeneration), Luck (no potion of it in survival), and everything no potion gives (Health Boost, Absorption, Saturation, Conduit Power, Dolphin's Grace, Hero of the Village).
+Left out: Water Breathing (removed December 2026), Instant Health (a beacon gives lasting effects, and pulsing heals would just be a second Regeneration), Luck (no potion of it in survival), and everything no potion gives (Health Boost, Absorption, Saturation, Conduit Power, Dolphin's Grace, Hero of the Village).
 
 **Resistance multiplies.** Damage taken is multiplied by 0.8 for each level:
 
@@ -81,7 +83,7 @@ The payment slot is gone. Changing a beacon's effects is free, any time, by anyo
 
 A new screen replaces vanilla's:
 
-- **A grid of every effect** above. **Left-click** an effect to add a level, **right-click** to take one off. The level shows as a Roman numeral in the bottom-left corner of the icon.
+- **Every effect above, in two rows of five.** **Left-click** an effect to add a level, **right-click** to take one off. The level shows as a Roman numeral in the bottom-left corner of the icon.
 - An effect greys out when there isn't enough power for its next step, or (for the I-only effects) once it's at I.
 - **Along the bottom:** the pyramid's power, the power spent, and the range in blocks.
 - Hovering an effect shows its name, its level and what the next level costs.
@@ -116,7 +118,8 @@ The recipe (Glass, Obsidian, a Nether Star), the beam and its colours through st
 
 ## Playtest log
 
-- `beacon_changed`: when someone changes a beacon's setup, with its position, power, range and effects.
-- Each snapshot lists active beacons with their power, layers, range and effects.
+- `beacon_changed`: when someone adds or takes off a level, with the beacon's position, dimension, layers, power, range and running effects, the effect clicked and `added`.
+- `beacon_power`: a world event whenever a beacon's pyramid power changes (built, upgraded or damaged), with the same fields.
+- `beacon_seconds`: a counter per player, 4 for each pulse of beacon effects they get, in the usual snapshots.
 
 Fields are listed in [tools/playtest](../../../tools/playtest/README.md).

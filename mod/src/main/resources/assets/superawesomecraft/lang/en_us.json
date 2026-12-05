@@ -262,5 +262,16 @@
   "entity.superawesomecraft.classic_tnt_minecart": "Classic Minecart with TNT",
   "entity.superawesomecraft.classic_furnace_minecart": "Classic Minecart with Furnace",
   "enchantment.superawesomecraft.grapple": "Grapple (removed)",
-  "superawesomecraft.enchanting.desc.superawesomecraft.grapple": "Taken out of the mod; it does nothing now. Kept so old rods still load."
+  "superawesomecraft.enchanting.desc.superawesomecraft.grapple": "Taken out of the mod; it does nothing now. Kept so old rods still load.",
+  "superawesomecraft.beacon.power": "Power: %s (%s layers)",
+  "superawesomecraft.beacon.spent": "Spent: %s",
+  "superawesomecraft.beacon.range": "Range: %s blocks",
+  "superawesomecraft.beacon.effect_level": "%s %s",
+  "superawesomecraft.beacon.running_at": "Not enough power: running at %s",
+  "superawesomecraft.beacon.not_running": "Not enough power: off",
+  "superawesomecraft.beacon.one_level": "Only has level I",
+  "superawesomecraft.beacon.top_level": "At the highest level",
+  "superawesomecraft.beacon.free": "free",
+  "superawesomecraft.beacon.cost": "%s power",
+  "superawesomecraft.beacon.next": "Next level: %s"
 }

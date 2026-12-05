@@ -5,9 +5,11 @@
 	"mixins": [
 		"AbstractVillagerInvoker",
 		"AnvilMenuMixin",
+		"BeaconBlockEntityMixin",
 		"BuilderJobSiteMixin",
 		"BreedQuestMixin",
 		"BulwarkMixin",
+		"ResistanceMixin",
 		"ChestedHorseStatsMixin",
 		"ClearedBellMixin",
 		"EnchantingTableBlockMixin",
