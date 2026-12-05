@@ -1,6 +1,6 @@
 # Season 1 enchanting: slots
 
-**Status: Leaning.** The problem statement and the shape of the design (slots, Era-gated prices, durability with easy repair) are agreed. The slot rules and recipes are agreed; the numbers are a first pass to tune in the playtest. The list of new enchantments is still being researched. It replaces [the library design](retired/library.md) and three earlier candidates, all kept in [retired/](retired/).
+**Status: Decided** (December 2026; built and in the test builds). The problem statement, the shape of the design (slots, Era-gated prices, durability with easy repair), the slot rules, the recipes and the new enchantments listed here are agreed. The numbers are a first pass to tune in the playtest. More enchantments may be added from the [candidate list](../../research/enchantment-candidates.md) once the playtest shows what gets used. It replaces [the library design](retired/library.md) and three earlier candidates, all kept in [retired/](retired/).
 
 ## The problem
 

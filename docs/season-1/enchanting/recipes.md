@@ -1,6 +1,6 @@
 # Season 1 enchanting: slots and recipes
 
-**Status: Leaning (agreed November 2026).** Numbers are a first pass to tune in the playtest. One kind of slot, and one material per enchantment, the way Tinkers' Construct prices its stat modifiers (45 Redstone for Haste, 36 Quartz for Sharpness, 45 Lapis for Killager). It applies the agreed [slot design](README.md), but it changes the two slot types into one.
+**Status: Decided (agreed November 2026, built).** Numbers are a first pass to tune in the playtest. One kind of slot, and one material per enchantment, the way Tinkers' Construct prices its stat modifiers (45 Redstone for Haste, 36 Quartz for Sharpness, 45 Lapis for Killager). It applies the agreed [slot design](README.md), but it changes the two slot types into one.
 
 In the mod these numbers are defaults: the live costs are in `config/superawesomecraft/enchanting.json`, which can be edited and reloaded with `/reload` without a new build. Keep this page in step when the playtest numbers change.
 
