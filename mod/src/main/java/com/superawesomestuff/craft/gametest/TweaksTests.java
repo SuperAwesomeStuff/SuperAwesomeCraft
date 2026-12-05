@@ -1,0 +1,155 @@
+package com.superawesomestuff.craft.gametest;
+
+import com.superawesomestuff.craft.tweaks.Tweaks;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+
+/** Run with {@code ./gradlew runGametest}. Covers the built-in tweaks (docs/season-1/tweaks.md). */
+@SuppressWarnings("removal")
+public class TweaksTests {
+	private static List<ItemStack> roll(GameTestHelper helper, String table, net.minecraft.world.entity.Entity victim) {
+		ServerLevel level = helper.getLevel();
+		LootTable loot = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(table)));
+		LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, victim)
+			.withParameter(LootContextParams.ORIGIN, victim.position())
+			.withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+			.create(LootContextParamSets.ENTITY);
+		List<ItemStack> items = new ArrayList<>();
+		loot.getRandomItems(params, items::add);
+		return items;
+	}
+
+	private static net.minecraft.world.item.Item item(String id) {
+		return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:" + id));
+	}
+
+	@GameTest
+	public void lootTablesAndTagsMatchThePacks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		var shulker = EntityTypes.SHULKER.create(level, EntitySpawnReason.COMMAND);
+		List<ItemStack> shells = roll(helper, "minecraft:entities/shulker", shulker);
+		helper.assertTrue(shells.size() == 1 && shells.get(0).is(Items.SHULKER_SHELL) && shells.get(0).getCount() == 2, "shulkers drop two shells, got " + shells);
+		var dragon = EntityTypes.ENDER_DRAGON.create(level, EntitySpawnReason.COMMAND);
+		List<ItemStack> dragonDrops = roll(helper, "minecraft:entities/ender_dragon", dragon);
+		helper.assertTrue(dragonDrops.stream().anyMatch(s -> s.is(Items.ELYTRA)) && dragonDrops.stream().anyMatch(s -> s.is(Items.DRAGON_EGG)),
+			"the dragon drops an Elytra and its egg, got " + dragonDrops);
+		helper.assertFalse(Blocks.GRASS_BLOCK.defaultBlockState().is(BlockTags.ENDERMAN_HOLDABLE), "endermen can't pick up grass");
+		helper.assertFalse(Blocks.TNT.defaultBlockState().is(BlockTags.ENDERMAN_HOLDABLE), "or TNT");
+		helper.assertTrue(Blocks.GLASS.defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE), "pickaxes break glass fast");
+		helper.assertTrue(Blocks.CACTUS.defaultBlockState().is(BlockTags.MINEABLE_WITH_AXE), "axes break cactus fast");
+		helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:white_carpet")).defaultBlockState().is(BlockTags.MINEABLE_WITH_HOE), "hoes break carpet fast");
+		helper.assertTrue(Blocks.CAKE.defaultBlockState().is(BlockTags.MINEABLE_WITH_SHOVEL), "shovels break cake fast");
+		helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE,
+			Identifier.parse("more_mob_heads:entities/allay"))) != LootTable.EMPTY, "mob head tables are built in");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theStonecutterStripsLogs(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		var recipe = level.getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, Identifier.parse("superawesomecraft:stripping/oak_log")));
+		helper.assertTrue(recipe.isPresent() && recipe.get().value().getType() == RecipeType.STONECUTTING, "a stonecutter recipe strips oak logs");
+		helper.assertTrue(recipe.get().value() instanceof net.minecraft.world.item.crafting.StonecutterRecipe cut
+			&& cut.assemble(new SingleRecipeInput(new ItemStack(Items.OAK_LOG))).is(Items.STRIPPED_OAK_LOG), "into stripped oak logs");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void everyRecipeIsUnlockedAndOneSleeperSkipsTheNight(GameTestHelper helper) {
+		var player = helper.makeMockServerPlayerInLevel();
+		Tweaks.unlockRecipes(player);
+		helper.assertTrue(player.getRecipeBook().contains(ResourceKey.create(Registries.RECIPE, Identifier.parse("minecraft:beacon"))), "the beacon recipe is unlocked");
+		// The rule is set once per world at start-up (game tests reset rules between batches, so check the record and redo it).
+		var server = helper.getLevel().getServer();
+		var defaults = server.overworld().getDataStorage().computeIfAbsent(Tweaks.Defaults.TYPE);
+		helper.assertTrue(defaults.applied, "the world defaults were applied at start-up");
+		defaults.applied = false;
+		Tweaks.applyWorldDefaults(server);
+		helper.assertValueEqual(helper.getLevel().getGameRules().get(GameRules.PLAYERS_SLEEPING_PERCENTAGE), 0, "one sleeping player is enough");
+		helper.assertTrue(defaults.applied, "and only once");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void aWaterCauldronTurnsPowderIntoConcreteAndDirtIntoMud(GameTestHelper helper) {
+		helper.setBlock(new BlockPos(1, 1, 1), Blocks.WATER_CAULDRON);
+		helper.setBlock(new BlockPos(3, 1, 1), Blocks.WATER_CAULDRON);
+		BlockPos a = helper.absolutePos(new BlockPos(1, 1, 1));
+		BlockPos b = helper.absolutePos(new BlockPos(3, 1, 1));
+		ItemEntity powder = new ItemEntity(helper.getLevel(), a.getX() + 0.5, a.getY() + 0.4, a.getZ() + 0.5, new ItemStack(item("red_concrete_powder"), 12), 0, 0, 0);
+		ItemEntity dirt = new ItemEntity(helper.getLevel(), b.getX() + 0.5, b.getY() + 0.4, b.getZ() + 0.5, new ItemStack(Items.DIRT, 5), 0, 0, 0);
+		helper.getLevel().addFreshEntity(powder);
+		helper.getLevel().addFreshEntity(dirt);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(powder.getItem().is(item("red_concrete")) && powder.getItem().getCount() == 12, "12 red concrete, got " + powder.getItem());
+			helper.assertTrue(dirt.getItem().is(Items.MUD) && dirt.getItem().getCount() == 5, "5 mud, got " + dirt.getItem());
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void leavesFallSoonAfterTheTrunkGoes(GameTestHelper helper) {
+		helper.setBlock(new BlockPos(2, 1, 2), Blocks.OAK_LOG);
+		for (int x = 1; x <= 3; x++) {
+			for (int z = 1; z <= 3; z++) {
+				if (x != 2 || z != 2) {
+					helper.setBlock(new BlockPos(x, 1, z), Blocks.OAK_LEAVES);
+				}
+				helper.setBlock(new BlockPos(x, 2, z), Blocks.OAK_LEAVES);
+			}
+		}
+		helper.runAfterDelay(5, () -> helper.setBlock(new BlockPos(2, 1, 2), Blocks.AIR));
+		helper.succeedWhen(() -> {
+			for (int x = 1; x <= 3; x++) {
+				for (int z = 1; z <= 3; z++) {
+					helper.assertBlockNotPresent(Blocks.OAK_LEAVES, new BlockPos(x, 1, z));
+					helper.assertBlockNotPresent(Blocks.OAK_LEAVES, new BlockPos(x, 2, z));
+				}
+			}
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void ghastFireballsDontBreakBlocks(GameTestHelper helper) {
+		for (int y = 1; y <= 3; y++) {
+			for (int z = 1; z <= 3; z++) {
+				helper.setBlock(new BlockPos(4, y, z), Blocks.STONE);
+			}
+		}
+		var ghast = EntityTypes.GHAST.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+		BlockPos from = helper.absolutePos(new BlockPos(1, 2, 2));
+		LargeFireball fireball = new LargeFireball(helper.getLevel(), ghast, new Vec3(1, 0, 0), 1);
+		fireball.setPos(from.getX() + 0.5, from.getY() + 0.5, from.getZ() + 0.5);
+		helper.getLevel().addFreshEntity(fireball);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(fireball.isRemoved(), "the fireball hit the wall");
+			for (int y = 1; y <= 3; y++) {
+				for (int z = 1; z <= 3; z++) {
+					helper.assertBlockPresent(Blocks.STONE, new BlockPos(4, y, z));
+				}
+			}
+		});
+	}
+}

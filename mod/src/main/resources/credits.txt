@@ -1,0 +1,12 @@
+Super Awesome Craft builds in behaviour adapted from these projects. Thank you!
+
+Vanilla Tweaks: https://vanillatweaks.net/
+  Adapted from its data packs: anti enderman grief, anti ghast grief, cauldron concrete, cauldron mud, double shulker
+  shells, dragon drops, fast leaf decay, more effective tools, multiplayer sleep, player head drops, unlock all recipes,
+  wood stripper and More Mob Heads (the head loot tables in data/more_mob_heads, rolled by the mod and by the Beheading
+  enchantment).
+
+Armored Elytra by DorkixAzIgazi (MIT): https://github.com/DorkixAzIgazi/armored-elytra
+  The armored Elytra's icon, model and grindstone split follow this mod.
+
+Leaf Me Alone (MIT): ridden mounts passing through leaves follows this mod.

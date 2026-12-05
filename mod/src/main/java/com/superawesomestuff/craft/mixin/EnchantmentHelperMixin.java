@@ -15,7 +15,7 @@ public abstract class EnchantmentHelperMixin {
 	@Inject(method = "runIterationOnItem(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/EnchantmentHelper$EnchantmentVisitor;)V",
 		at = @At("HEAD"), cancellable = true)
 	private static void superawesomecraft$brokenHasNoEnchantments(ItemStack piece, EnchantmentHelper.EnchantmentVisitor method, CallbackInfo ci) {
-		if (piece.isBroken()) {
+		if (piece.isBroken() && !com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(piece)) {
 			ci.cancel();
 		}
 	}
@@ -24,7 +24,7 @@ public abstract class EnchantmentHelperMixin {
 		at = @At("HEAD"), cancellable = true)
 	private static void superawesomecraft$brokenHasNoEnchantmentsInSlot(ItemStack piece, EquipmentSlot slot, LivingEntity owner,
 		EnchantmentHelper.EnchantmentInSlotVisitor method, CallbackInfo ci) {
-		if (piece.isBroken()) {
+		if (piece.isBroken() && !com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(piece)) {
 			ci.cancel();
 		}
 	}

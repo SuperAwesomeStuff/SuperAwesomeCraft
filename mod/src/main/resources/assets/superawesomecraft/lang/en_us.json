@@ -273,5 +273,10 @@
   "superawesomecraft.beacon.top_level": "At the highest level",
   "superawesomecraft.beacon.free": "free",
   "superawesomecraft.beacon.cost": "%s power",
-  "superawesomecraft.beacon.next": "Next level: %s"
+  "superawesomecraft.beacon.next": "Next level: %s",
+  "superawesomecraft.armored_elytra.with": "Armored with %s",
+  "superawesomecraft.armored_elytra.wings": "Wings: %s / %s",
+  "superawesomecraft.armored_elytra.chestplate": "Chestplate: %s / %s",
+  "superawesomecraft.armored_elytra.split": "Split it at a grindstone",
+  "item.superawesomecraft.armored_elytra": "Armored Elytra"
 }

@@ -24,10 +24,10 @@ public final class RepairMaterials {
 		Map.entry(Items.FLINT_AND_STEEL, Items.IRON_INGOT),
 		Map.entry(Items.BRUSH, Items.COPPER_INGOT),
 		Map.entry(Items.CARROT_ON_A_STICK, Items.CARROT),
-		Map.entry(Items.WARPED_FUNGUS_ON_A_STICK, Items.WARPED_FUNGUS),
-		// Vanilla uses Phantom Membrane; ours keeps the Elytra tied to the End.
-		Map.entry(Items.ELYTRA, Items.POPPED_CHORUS_FRUIT)
+		Map.entry(Items.WARPED_FUNGUS_ON_A_STICK, Items.WARPED_FUNGUS)
 	);
+	// The Elytra keeps vanilla's Phantom Membrane, which can also be crafted from Leather and Chorus Fruit
+	// (data/superawesomecraft/recipe/phantom_membrane.json) for servers that turn Phantoms off.
 
 	private RepairMaterials() {
 	}

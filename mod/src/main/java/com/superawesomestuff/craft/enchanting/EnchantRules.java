@@ -158,6 +158,9 @@ public final class EnchantRules {
 
 	/** Every enchantment the table can put on this item, ordered: ones already on it first, then by name. */
 	public static List<Holder<Enchantment>> options(ItemStack stack, HolderLookup.RegistryLookup<Enchantment> registry) {
+		if (com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(stack)) {
+			return new ArrayList<>();
+		}
 		ItemEnchantments current = enchantments(stack);
 		List<Holder<Enchantment>> result = new ArrayList<>();
 		registry.listElements().forEach(holder -> {
@@ -175,6 +178,10 @@ public final class EnchantRules {
 	public static Check checkAddLevel(ItemStack stack, Holder<Enchantment> enchantment) {
 		if (stack.isEmpty()) {
 			return Check.fail(Status.EMPTY);
+		}
+		// An armored Elytra's halves keep their own enchantments: split it at a grindstone to change them.
+		if (com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(stack)) {
+			return Check.fail(Status.UNSUPPORTED);
 		}
 		Cost perLevel = perLevel(enchantment);
 		if (perLevel == null || isCurse(enchantment)) {
@@ -219,6 +226,9 @@ public final class EnchantRules {
 	// Removing
 
 	public static Check checkRemove(ItemStack stack, Holder<Enchantment> enchantment) {
+		if (com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(stack)) {
+			return Check.fail(Status.UNSUPPORTED);
+		}
 		if (enchantments(stack).getLevel(enchantment) <= 0) {
 			return Check.fail(Status.EMPTY);
 		}
@@ -232,6 +242,9 @@ public final class EnchantRules {
 	// Slot upgrades
 
 	public static Check checkUpgrade(ItemStack stack, SlotUpgrade upgrade) {
+		if (com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(stack)) {
+			return Check.fail(Status.UNSUPPORTED);
+		}
 		if (!SlotEnchantingMenu.canEnchant(stack)) {
 			return Check.fail(Status.EMPTY);
 		}

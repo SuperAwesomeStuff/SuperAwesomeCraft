@@ -4,10 +4,16 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AnvilScreenMixin",
+		"ArmoredElytraIconMixin",
+		"ArmoredElytraModelMixin",
+		"ArmoredElytraWingsMixin",
 		"BlueprintScrollMixin",
 		"ClassicCartTextureMixin",
 		"EntityRenderDispatcherAccessor",
 		"HudMixin",
+		"ItemStackRenderStateAccessor",
+		"LayerRenderStateAccessor",
+		"LocatorBarHeadsMixin",
 		"MerchantScreenDemandMixin"
 	],
 	"injectors": {

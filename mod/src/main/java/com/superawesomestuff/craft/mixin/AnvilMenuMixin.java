@@ -46,7 +46,8 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
 		ItemStack right = this.inputSlots.getItem(AnvilMenu.ADDITIONAL_SLOT);
 		if (!right.isEmpty()) {
 			ItemStack left = this.inputSlots.getItem(AnvilMenu.INPUT_SLOT);
-			ItemStack moved = EnchantTransfer.result(left, right);
+			ItemStack armored = com.superawesomestuff.craft.elytra.ArmoredElytra.combine(left, right);
+			ItemStack moved = armored.isEmpty() ? EnchantTransfer.result(left, right) : armored;
 			this.resultSlots.setItem(0, moved.isEmpty() ? BookMerging.merge(left, right) : moved);
 		}
 
@@ -63,6 +64,12 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
 			return;
 		}
 		com.google.gson.JsonObject data = new com.google.gson.JsonObject();
+		if (com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(carried) && !com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(left)) {
+			data.add("chestplate", PlaytestLog.item(com.superawesomestuff.craft.elytra.ArmoredElytra.chestplate(carried)));
+			data.add("item", PlaytestLog.item(carried));
+			PlaytestLog.event(player, "elytra_armored", data);
+			return;
+		}
 		boolean transfer = EnchantTransfer.check(left, right).ok();
 		if (transfer) {
 			data.add("from", PlaytestLog.item(right));

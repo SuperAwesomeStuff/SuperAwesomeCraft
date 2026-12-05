@@ -1,5 +1,9 @@
 {
   "values": [
-    "superawesomecraft:builders_bench"
+    "superawesomecraft:builders_bench",
+    "#minecraft:beds",
+    "#minecraft:candles",
+    "minecraft:cactus",
+    "minecraft:honeycomb_block"
   ]
 }

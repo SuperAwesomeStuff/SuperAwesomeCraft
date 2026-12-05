@@ -1,0 +1,134 @@
+package com.superawesomestuff.craft.tweaks;
+
+import com.mojang.serialization.Codec;
+import com.superawesomestuff.craft.SuperAwesomeCraft;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ConcretePowderBlock;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+
+/**
+ * Small tweaks the group always played with as Vanilla Tweaks data packs, built into the mod (docs/season-1/tweaks.md).
+ * The data-only ones live in resources: endermen can't pick up blocks, shulkers drop two shells, the dragon drops an Elytra
+ * and its egg every time, players drop their heads when killed by a player, tools are effective on more blocks, and the
+ * stonecutter strips logs. This class does the rest: every recipe is unlocked, one sleeping player skips the night (on a
+ * new world), mobs can drop their heads (the More Mob Heads tables), items thrown into a water cauldron turn concrete
+ * powder into concrete and dirt into mud. Ghast fireballs and fast leaf decay are mixins.
+ */
+public final class Tweaks {
+	private static final String MORE_MOB_HEADS = "more_mob_heads";
+	private static Map<Item, Item> cauldron = Map.of();
+
+	private Tweaks() {
+	}
+
+	public static void init() {
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> unlockRecipes(handler.player));
+		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> server.getPlayerList().getPlayers().forEach(Tweaks::unlockRecipes));
+		ServerLifecycleEvents.SERVER_STARTED.register(Tweaks::applyWorldDefaults);
+		EntitySleepEvents.START_SLEEPING.register((entity, pos) -> {
+			if (entity instanceof ServerPlayer player) {
+				player.level().getServer().getPlayerList().broadcastSystemMessage(
+					Component.translatable("superawesomecraft.tweaks.sleeping", player.getDisplayName()), false);
+			}
+		});
+		// Registered before Beheading's drop hook, so Beheading sees a head that already dropped and doesn't add another.
+		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> mobHead(table, context, drops));
+	}
+
+	/** Every recipe in the recipe book, as the "unlock all recipes" pack did. */
+	public static void unlockRecipes(ServerPlayer player) {
+		player.awardRecipes(player.level().getServer().getRecipeManager().getRecipes());
+	}
+
+	/** The item a water cauldron turns {@code item} into, or null. */
+	public static Item cauldronResult(Item item) {
+		if (cauldron.isEmpty()) {
+			java.util.HashMap<Item, Item> map = new java.util.HashMap<>();
+			for (Block block : BuiltInRegistries.BLOCK) {
+				if (block instanceof ConcretePowderBlock powder) {
+					Identifier id = BuiltInRegistries.BLOCK.getKey(powder);
+					Item concrete = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath().replace("_concrete_powder", "_concrete")));
+					if (concrete != Items.AIR) {
+						map.put(powder.asItem(), concrete);
+					}
+				}
+			}
+			map.put(Items.DIRT, Items.MUD);
+			map.put(Items.COARSE_DIRT, Items.MUD);
+			map.put(Items.ROOTED_DIRT, Items.MUD);
+			cauldron = Map.copyOf(map);
+		}
+		return cauldron.get(item);
+	}
+
+	/** A player's kill rolls the mob's head table (each has its own small chance), as the More Mob Heads pack did. */
+	private static void mobHead(Holder<LootTable> table, LootContext context, List<ItemStack> drops) {
+		Entity victim = context.getOptional(LootContextParams.THIS_ENTITY);
+		if (victim == null || !(context.getOptional(LootContextParams.ATTACKING_ENTITY) instanceof Player)) {
+			return;
+		}
+		Optional<ResourceKey<LootTable>> own = victim.getType().getDefaultLootTable();
+		if (own.isEmpty() || !table.unwrapKey().map(own.get()::equals).orElse(false)) {
+			return;
+		}
+		Identifier type = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
+		LootTable heads = context.getLevel().getServer().reloadableRegistries().getLootTable(
+			ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MORE_MOB_HEADS, "entities/" + type.getPath())));
+		if (heads != LootTable.EMPTY) {
+			List<ItemStack> rolled = new ArrayList<>();
+			heads.getRandomItems(context, rolled::add);
+			drops.addAll(rolled);
+		}
+	}
+
+	/** One sleeping player skips the night, set once when the mod first runs on a world, so a server can change it after. */
+	public static void applyWorldDefaults(MinecraftServer server) {
+		Defaults defaults = server.overworld().getDataStorage().computeIfAbsent(Defaults.TYPE);
+		if (!defaults.applied) {
+			server.overworld().getGameRules().set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, 0, server);
+			defaults.applied = true;
+			defaults.setDirty();
+		}
+	}
+
+	/** Whether the world defaults have been set on this world. */
+	public static final class Defaults extends SavedData {
+		public static final Codec<Defaults> CODEC = Codec.BOOL.xmap(Defaults::new, d -> d.applied);
+		@SuppressWarnings("DataFlowIssue")
+		public static final SavedDataType<Defaults> TYPE = new SavedDataType<>(SuperAwesomeCraft.id("world_defaults"), Defaults::new, CODEC, null);
+		public boolean applied;
+
+		public Defaults() {
+		}
+
+		private Defaults(boolean applied) {
+			this.applied = applied;
+		}
+	}
+}

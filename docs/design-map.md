@@ -30,7 +30,7 @@ SuperAwesomeCraft
 
 - **Decided:** build in Seasons with vanilla as the placeholder for anything not built yet. Fabric mod on client and server ([ADR-0001](adr/0001-fabric-client-and-server-mod.md)), shipped as a one-click modpack.
 - **Leaning:** Season 0 is setup (mod skeleton, modpack, dev server, playtest scripts).
-- **Decided:** Season 1 is Gear plus the [playtest wishlist](season-1/playtest-wishlist.md): beacons, Villages (trading, Prosperity, quests, Builders), getting around, graves, home/spawn/friends without commands, brewing and earlier Shulkers.
+- **Decided:** Season 1 is Gear plus the [playtest wishlist](season-1/playtest-wishlist.md): beacons, Villages (trading, Prosperity, quests, Builders), getting around, graves, home/spawn/friends without commands and brewing. Earlier Shulkers were dropped (December 2026).
 - **Decided:** the mod keeps a playtest log of what players do (enchanting, repairs, deaths, gear snapshots), and each new system adds its own events. See [tools/playtest](../tools/playtest/README.md).
 - **Open:** order of the Seasons after Gear. Target hours of play per Era.
 
@@ -93,7 +93,7 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 - **Decided:**
   - The world stays infinite and random, with no fixed start region.
   - Structures are placed by learnable biome rules and carry environmental storytelling.
-  - Generated loot is per player.
+  - Generated loot is per player. From 0.5.2 the modpack includes [Lootr](https://modrinth.com/mod/lootr) (MIT), which does this for loot chests, barrels, shulkers and minecarts.
   - Each Era's new ores, dungeon walls and structure blocks need that Era's tools. Vanilla building blocks and anything players place never get harder.
 - **Open:** which vanilla structures stay, change or go.
 
@@ -102,9 +102,12 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 - **Decided:**
   - Player movement stays vanilla.
   - Mounts change little: a higher stat floor for horses, donkeys and mules under the vanilla ceiling, quicker and cheaper breeding, a speed readout while riding, and ridden mounts pass through leaves. See [Season 1 getting around](season-1/getting-around/README.md).
+  - The locator bar shows each player's face instead of a coloured dot (0.5.2).
+  - Small tweaks built in from the group's usual data packs: see [Season 1 tweaks](season-1/tweaks.md).
+  - Armored Elytra: combine an Elytra and a chestplate at the anvil, split at the grindstone; each half keeps its own wear, repair material and enchantments (0.5.2). See [Season 1 getting around](season-1/getting-around/README.md#armored-elytra).
   - Normal minecarts use the experimental minecart physics; a copper classic minecart keeps the old physics. Powered rails are made from copper.
   - Graves never despawn. Remote recovery is on hold (December 2026). Season 1 graves work like the Vanilla Tweaks Graves datapack the group already uses (sneak-right-click restores your slots, owner only, never despawns, void and lava deaths leave it floating at the bottom of the world or on top of the lava), and look like Simple Corpse: your body in your skin, posed by how you died and visible from 128 blocks. Coordinates go in chat. Built in 0.3.0; see [Season 1 graves](season-1/graves/README.md).
-  - Backpacks and earlier Shulkers.
+  - Backpacks. (Earlier Shulker boxes were dropped in December 2026; Shulkers drop two shells instead.)
   - Nether highways stay.
 - **Ideas:**
   - Golden food (glistering melon, golden carrot, golden apple) trains a horse's stats a little, up to a cap, not inherited by foals. Parked until the playtest shows whether horses get used.
@@ -118,9 +121,8 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
 ## Beacons and brewing
 
 - **Decided:**
+  - Identical potions stack to 16; brewing is otherwise vanilla. See [Season 1 brewing](season-1/brewing/README.md).
   - Beacons are late game and scale without limit: pyramid blocks give power, spent at 100 a step on effects and levels, with the rest as range. Resistance multiplies. No payment item. See [Season 1 beacons](season-1/beacons/README.md).
-- **Ideas:**
-  - Look at potions and brewing, which went unused in the September 2026 playtest.
 
 ## Villages
 

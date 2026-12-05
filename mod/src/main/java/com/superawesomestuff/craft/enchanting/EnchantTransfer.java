@@ -48,7 +48,7 @@ public final class EnchantTransfer {
 	public static Check check(ItemStack target, ItemStack source) {
 		ItemEnchantments moving = EnchantRules.enchantments(source);
 		if (target.isEmpty() || source.isEmpty() || target.getCount() != 1 || source.getCount() != 1
-			|| isBook(target) || isBook(source) || moving.isEmpty()) {
+			|| isBook(target) || isBook(source) || moving.isEmpty() || com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(target) || com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored(source)) {
 			return new Check(Status.NOT_A_TRANSFER, 0, 0);
 		}
 		if (!sameKind(target, source)) {

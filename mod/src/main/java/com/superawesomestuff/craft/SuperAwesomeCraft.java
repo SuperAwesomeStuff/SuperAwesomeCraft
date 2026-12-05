@@ -35,6 +35,7 @@ public class SuperAwesomeCraft implements ModInitializer {
 		ModMenus.init();
 		RepairMaterials.init();
 		RandomEnchantLimits.init();
+		com.superawesomestuff.craft.tweaks.Tweaks.init();
 		ToolAbilities.init();
 		Harvesting.init();
 		EnchantingRecipesSync.init();
@@ -55,6 +56,8 @@ public class SuperAwesomeCraft implements ModInitializer {
 		com.superawesomestuff.craft.village.build.Builders.init();
 		com.superawesomestuff.craft.grave.Graves.init();
 		com.superawesomestuff.craft.cart.Carts.init();
+		com.superawesomestuff.craft.brewing.StackingPotions.init();
+		com.superawesomestuff.craft.elytra.ArmoredElytra.init();
 		com.superawesomestuff.craft.beacon.BeaconConfig.init();
 		com.superawesomestuff.craft.beacon.PowerBeaconMenu.init();
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

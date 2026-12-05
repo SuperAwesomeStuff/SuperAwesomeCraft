@@ -2,7 +2,7 @@
 
 A total conversion of Minecraft Java Edition for a small server of roughly 5 to 10 friends. It uses Minecraft as an engine and keeps vanilla's familiar moment-to-moment play, but replaces its progression with **Eras**: chains of dungeon encounters that unlock new areas, materials and systems. Growing **Villages** and their **Raids** give the server shared reasons to gather.
 
-**Status:** Season 1 (Gear) in progress. The test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases) have the new enchanting and durability (no XP), Villages, graves, horse and minecart changes, and the beacon rework. Still to design: home/spawn/friends without commands, potions and brewing, and earlier Shulker boxes.
+**Status:** Season 1 (Gear) in progress. The test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases) have the new enchanting and durability (no XP), Villages, graves, horse and minecart changes, and the beacon rework. Still to design: home/spawn/friends without commands. Behaviour adapted from other projects is credited in [credits.txt](mod/src/main/resources/credits.txt).
 
 It succeeds [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks). Those packs worked well as individual system reworks, but a playtest showed that the progression problems are structural. See [the vision](docs/vision.md) for why.
 
@@ -41,7 +41,7 @@ cd mod
 
 1. Get the `.mrpack` file.
 2. In Prism, click **Add Instance**, choose **Import**, and pick the file.
-3. Launch the new instance. Prism downloads Minecraft, Fabric and Fabric API itself.
+3. Launch the new instance. Prism downloads Minecraft, Fabric, Fabric API and Lootr itself.
 
 For a new version, import the new file as a fresh instance and copy any worlds or settings across.
 

@@ -46,6 +46,7 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 			com.superawesomestuff.craft.client.grave.GraveRenderer::new);
 		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(context -> new BuildingPreviewRenderer());
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> BlueprintTooltip.add(stack, lines));
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ArmoredElytraTooltip.add(stack, lines));
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			VillageMark mark = stack.get(VillageComponents.VILLAGE);
 			if (mark != null) {

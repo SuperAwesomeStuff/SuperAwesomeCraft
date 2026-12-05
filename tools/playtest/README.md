@@ -21,7 +21,9 @@ Vanilla stats can't see what was enchanted, what it cost, or when gear hit 0, so
 | `slot_upgrade` | a slot upgrade is applied | `upgrade`, `cost`, `item` |
 | `book_merge` | two books are combined at the anvil | `item` |
 | `transfer` | enchantments are moved to a new item at the anvil | `from` (the old item), `item` (the new one) |
-| `repair` | gear is repaired in the crafting grid | `materials`, `damage_before`, `item` |
+| `repair` | gear is repaired in the crafting grid | `materials`, `damage_before`, `item`, `chestplate` (when the chestplate inside an armored Elytra was repaired) |
+| `elytra_armored` | an Elytra and a chestplate are combined at the anvil | `chestplate`, `item` |
+| `elytra_split` | an armored Elytra is split at the grindstone | `chestplate` |
 | `gear_broken` | gear hits 0 durability | `item` |
 | `death` | a player dies | position, `cause`, `killer` |
 | `change_dimension` | a player changes dimension | position (in the new one), `from` |

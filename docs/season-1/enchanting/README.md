@@ -78,7 +78,7 @@ Durability returns, but it's never a big deal:
 
 - **Gear never breaks.** At 0 durability it stops working until it's repaired. Nothing is lost.
 - **Repair in the crafting grid**: the item plus the material it was made from, in any arrangement, free and with no XP. **Each item restores 50%.** Netherite gear repairs with **Diamonds**, since Netherite Ingots are too dear to spend on repairs.
-- Items keep **vanilla durability** (a diamond pickaxe has 1,561 uses). Every repairable item's tooltip says what repairs it. Gear vanilla can't repair gets a material: bows, crossbows and fishing rods use String, tridents Prismarine Shards, shields, shears and flint and steel Iron Ingots, brushes Copper Ingots. Elytra use Popped Chorus Fruit instead of Phantom Membrane.
+- Items keep **vanilla durability** (a diamond pickaxe has 1,561 uses). Every repairable item's tooltip says what repairs it. Gear vanilla can't repair gets a material: bows, crossbows and fishing rods use String, tridents Prismarine Shards, shields, shears and flint and steel Iron Ingots, brushes Copper Ingots. Elytra repair with Phantom Membrane as in vanilla, which can also be crafted from Leather and Chorus Fruit (changed in 0.5.2 from Popped Chorus Fruit, since the group usually turns Phantoms off).
 - **Unbreaking returns** and uses a slot, so fewer repairs competes with other enchantments.
 - **Mending is gone.** It would cancel the repair cost, the way Unbreakable did in the playtest.
 

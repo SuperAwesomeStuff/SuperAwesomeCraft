@@ -76,7 +76,8 @@ public abstract class ItemStackMixin {
 		at = @At("HEAD"), cancellable = true)
 	private void superawesomecraft$brokenHasNoStats(EquipmentSlotGroup slot,
 		TriConsumer<Holder<Attribute>, AttributeModifier, ItemAttributeModifiers.Display> consumer, CallbackInfo ci) {
-		if (this.isBroken()) {
+		// An armored Elytra works its armour out from its halves (ArmoredElytra.refresh), so its own wear doesn't hide it.
+		if (this.isBroken() && !com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored((ItemStack) (Object) this)) {
 			ci.cancel();
 		}
 	}
@@ -84,7 +85,7 @@ public abstract class ItemStackMixin {
 	@Inject(method = "forEachModifier(Lnet/minecraft/world/entity/EquipmentSlot;Ljava/util/function/BiConsumer;)V",
 		at = @At("HEAD"), cancellable = true)
 	private void superawesomecraft$brokenHasNoStatsInSlot(EquipmentSlot slot, BiConsumer<Holder<Attribute>, AttributeModifier> consumer, CallbackInfo ci) {
-		if (this.isBroken()) {
+		if (this.isBroken() && !com.superawesomestuff.craft.elytra.ArmoredElytra.isArmored((ItemStack) (Object) this)) {
 			ci.cancel();
 		}
 	}

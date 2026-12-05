@@ -32,7 +32,10 @@ public abstract class RepairRecordMixin {
 		}
 		JsonObject data = new JsonObject();
 		data.addProperty("materials", repair.materials());
-		data.addProperty("damage_before", repair.tool().getDamageValue());
+		data.addProperty("damage_before", repair.repaired().getDamageValue());
+		if (repair.chestplate()) {
+			data.add("chestplate", PlaytestLog.item(repair.repaired()));
+		}
 		data.add("item", PlaytestLog.item(carried));
 		PlaytestLog.event(player, "repair", data);
 	}

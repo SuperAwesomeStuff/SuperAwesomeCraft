@@ -1,6 +1,6 @@
 # Season 1 playtest wishlist
 
-**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Villages, graves and getting around are Decided and built (in the 0.4.x test builds). The beacon rework is Decided and built (0.5.0). Home/spawn/friends, potions and brewing, and earlier Shulkers are still Ideas.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
+**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Villages, graves and getting around are Decided and built (in the 0.4.x test builds). The beacon rework (0.5.0) and brewing (0.5.2) are Decided and built. Home/spawn/friends is still an Idea. Earlier Shulker boxes were dropped (December 2026): Shulkers drop two shells instead.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
 
 **Scope:** Season 1 is Gear (enchanting, durability, no XP) plus everything on this page ([vision.md](../vision.md#seasons)). Each new system logs what players do with it through the mod's playtest log (`PlaytestLog`, see [tools/playtest](../../tools/playtest/README.md)), so the playtest can tell which system changed how people play.
 
@@ -61,11 +61,10 @@
 
 ### Potions and brewing
 
-- New; not in the docs yet. Brewing went unused in the September 2026 playtest ([vision.md](../vision.md)).
-- Overlaps with the beacon rework if beacons get more effects.
+- Brewing went unused in the September 2026 playtest ([vision.md](../vision.md)).
+- **Decided and built (December 2026, 0.5.2): [Season 1 brewing](brewing/README.md).** Identical potions stack to 16; the brewing stand stays vanilla. Nothing else changes.
 
-### Earlier Shulker boxes, or something like them
+### Earlier Shulker boxes (dropped)
 
-- Around the time players reach the Nether, or soon after.
-- Already decided in principle: "Backpacks and earlier Shulkers" ([design map](../design-map.md#getting-around), [vision.md](../vision.md#adventuring)), listed as Convenience.
-- **Watch:** the End slot upgrade costs 4 Shulker Shells ([enchanting](enchanting/README.md)). If earlier Shulkers come from a different recipe, keep Shells End-only so maxed gear still needs the End.
+- **Dropped (December 2026).** Shulker boxes stay where vanilla has them, in the End. Instead, every Shulker drops two shells, as the group's usual "double shulker shells" data pack did; that's now built in ([tweaks](tweaks.md)).
+- Earlier notes: "Backpacks and earlier Shulkers" ([design map](../design-map.md#getting-around), [vision.md](../vision.md#adventuring)), listed as Convenience.

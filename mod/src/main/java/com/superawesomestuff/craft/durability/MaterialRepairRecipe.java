@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.durability;
 
 import com.mojang.serialization.MapCodec;
+import com.superawesomestuff.craft.elytra.ArmoredElytra;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,8 +25,15 @@ public class MaterialRepairRecipe extends CustomRecipe {
 	public static final StreamCodec<RegistryFriendlyByteBuf, MaterialRepairRecipe> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 	public static final RecipeSerializer<MaterialRepairRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
-	/** A repair the grid holds: the damaged item and how many material items it uses. */
-	public record Found(ItemStack tool, int materials) {
+	/**
+	 * A repair the grid holds: the damaged item, how many material items it uses, and whether it repairs the chestplate inside
+	 * an armored Elytra rather than the item itself.
+	 */
+	public record Found(ItemStack tool, int materials, boolean chestplate) {
+		/** What's actually being repaired: the item, or the chestplate inside it. */
+		public ItemStack repaired() {
+			return chestplate ? ArmoredElytra.chestplate(tool) : tool;
+		}
 	}
 
 	public static int perMaterial(ItemStack tool) {
@@ -44,10 +52,22 @@ public class MaterialRepairRecipe extends CustomRecipe {
 				tool = stack;
 			}
 		}
-		if (tool == null || !tool.isDamaged() || tool.getCount() != 1) {
+		if (tool == null || tool.getCount() != 1) {
 			return null;
 		}
-		Repairable repairable = tool.get(DataComponents.REPAIRABLE);
+		Found found = check(input, tool, tool, false);
+		if (found == null && ArmoredElytra.isArmored(tool)) {
+			// An armored Elytra: the chestplate's own material repairs the chestplate inside.
+			found = check(input, tool, ArmoredElytra.chestplate(tool), true);
+		}
+		return found;
+	}
+
+	private static @Nullable Found check(CraftingInput input, ItemStack tool, ItemStack repaired, boolean chestplate) {
+		Repairable repairable = repaired.get(DataComponents.REPAIRABLE);
+		if (repairable == null || !repaired.isDamaged()) {
+			return null;
+		}
 		int materials = 0;
 		for (int i = 0; i < input.size(); i++) {
 			ItemStack stack = input.getItem(i);
@@ -59,11 +79,11 @@ public class MaterialRepairRecipe extends CustomRecipe {
 			}
 			materials++;
 		}
-		int needed = (tool.getDamageValue() + perMaterial(tool) - 1) / perMaterial(tool);
+		int needed = (repaired.getDamageValue() + perMaterial(repaired) - 1) / perMaterial(repaired);
 		if (materials == 0 || materials > needed) {
 			return null;
 		}
-		return new Found(tool, materials);
+		return new Found(tool, materials, chestplate);
 	}
 
 	public static boolean isRepairMaterial(Repairable repairable, ItemStack stack) {
@@ -85,6 +105,12 @@ public class MaterialRepairRecipe extends CustomRecipe {
 			return ItemStack.EMPTY;
 		}
 		ItemStack result = found.tool.copy();
+		if (found.chestplate) {
+			ItemStack chest = ArmoredElytra.chestplate(result).copy();
+			chest.setDamageValue(Math.max(0, chest.getDamageValue() - found.materials * perMaterial(chest)));
+			ArmoredElytra.setChestplate(result, chest);
+			return result;
+		}
 		result.setDamageValue(Math.max(0, result.getDamageValue() - found.materials * perMaterial(result)));
 		return result;
 	}

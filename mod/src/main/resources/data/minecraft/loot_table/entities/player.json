@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:player_head",
+          "condition": {
+            "type": "minecraft:killed_by_player"
+          },
+          "modifier": [
+            {
+              "type": "minecraft:fill_player_head",
+              "entity": "this"
+            },
+            {
+              "type": "minecraft:set_lore",
+              "entity": "attacking_player",
+              "mode": "replace_all",
+              "lore": [
+                [
+                  {
+                    "text": "Killed by ",
+                    "italic": false,
+                    "color": "gold"
+                  },
+                  {
+                    "selector": "@s",
+                    "color": "yellow"
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

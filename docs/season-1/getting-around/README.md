@@ -86,6 +86,24 @@ Tests: game tests for the stats, breeding, recipes, and cart physics choice; cli
 
 The vanilla distance stats (`horse_one_cm`, `minecart_one_cm`) cover distance. `tools/playtest/events.py` summarises all of it. Fields are listed in [tools/playtest](../../../tools/playtest/README.md).
 
+## Armored Elytra
+
+Decided December 2026 (0.5.2). Without it nobody wears a chestplate late game, because the wings matter more; the group usually adds the Vanilla Tweaks armored elytra data pack for this. Ours follows the [Armored Elytra mod](https://github.com/DorkixAzIgazi/armored-elytra) (MIT) for how it looks and feels, and fits our durability and enchanting rules. Background: [armored elytra research](../../research/armored-elytra.md).
+
+- **Combine at the anvil:** an Elytra and any chestplate, in either slot. Free, like everything at our anvil. The result is an **Armored Elytra**: it glides, and gives the chestplate's armour, toughness, knockback resistance and enchantments.
+- **Split at the grindstone:** put it in alone and the result is the chestplate; taking it leaves the plain Elytra behind. Both come back exactly as they are now, with their own wear and enchantments.
+- **Each half keeps its own wear.** Hits wear the chestplate (with its own Unbreaking), flying wears the wings. A broken half stops on its own: broken wings don't glide but the armour still works, and a broken chestplate gives no armour or enchantments but the wings still fly. The durability bar shows the more worn half, and the tooltip shows both.
+- **Each half repairs with its own material** in the crafting grid: Phantom Membrane for the wings, the chestplate's material for the chestplate (Diamonds for Netherite).
+- **Enchantments stay with their half,** and both work while worn (the higher level where both have one). It can't be enchanted while combined: split it, change either piece, and combine again. The chestplate keeps its slots and slot upgrades.
+- **Looks:** worn, the chestplate shows on the body and the wings behind; the icon is the chestplate in front of the wings.
+- A Netherite chestplate makes it fireproof, and a gold one keeps Piglins calm.
+- **Phantom Membrane** is the Elytra's repair material again, and can be crafted from Leather and Chorus Fruit, since Phantoms are usually turned off.
+- **Code:** `com.superawesomestuff.craft.elytra.ArmoredElytra` (the chestplate rides in the `superawesomecraft:armored_elytra` component; the Elytra's enchantments, armour and fire resistance are worked out from both halves), `ArmoredElytra*` mixins, `GrindstoneAccessor`, and on the client `ArmoredElytraIconMixin`, `ArmoredElytraModelMixin`, `ArmoredElytraWingsMixin`, `ArmoredElytraTooltip`. **Tests:** `ArmoredElytraTests` (anvil in either order, armour when worn, wear by half, a broken half, repairs by half, no enchanting, the grindstone split, fire resistance and Piglins, the membrane recipe) and `ArmoredElytraClientTest` (screenshots of the worn model and the icon). **Playtest log:** `elytra_armored` and `elytra_split`, and `repair` events carry `chestplate` when the chestplate half was repaired.
+
+## Small changes
+
+- **The locator bar shows faces** (0.5.2): each player's waypoint on the locator bar is drawn as their face (with hat layer) inside a 1-pixel border in the colour vanilla would have used for the dot. Waypoints that aren't known players keep the vanilla dot. **Code:** `LocatorBarHeadsMixin` (client). **Test:** `LocatorBarClientTest` (a second player joins; the client tracks their waypoint and the screenshot shows the face).
+
 ## Not now
 
 - **Golden food trains a horse** (an Idea for if horses still go unused): glistering melon, golden carrots and golden apples raise a horse's stats a little each, up to a cap, and foals don't inherit the training. Parked December 2026.
