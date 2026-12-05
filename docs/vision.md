@@ -113,7 +113,7 @@ Exploration should be painless but not free. Vanilla's adventuring problems are 
 - **Player movement stays vanilla.** No higher jump; no automatic step-up.
 - **Mounts** change as little as possible: every horse, donkey and mule has a higher floor (faster than sprinting, a 3-block jump) under the vanilla ceiling, breeding is a little quicker and cheaper, your horse's top speed shows while you ride, and ridden mounts pass through leaves. Step-up height stays vanilla. Details: [Season 1 getting around](season-1/getting-around/README.md).
 - **Minecarts:** normal carts use the experimental minecart physics, with a high speed limit. A copper **classic minecart** keeps the old physics for technical builds. Powered rails are made with copper. Background: [minecarts and rails](research/minecarts-and-rails.md).
-- **Grapple** on fishing rods: a rope with a winch to swing from and climb, for cliffs, caves and the Nether's ceiling.
+- **Grapple** on fishing rods was built and dropped (December 2026): every version made climbing trivial. What we tried: [Season 1 getting around](season-1/getting-around/README.md#grapple-dropped).
 - **A movement step between horse and Elytra,** such as a glider, is dropped for now (December 2026).
 - **Nether highways stay** as legitimate creative problem-solving.
 - **Death:** items go into a grave that never despawns. Mid-game tools that locate a grave from far away, reclaim it remotely, or teleport you back to it are on hold (December 2026) until the playtest shows they're needed.
@@ -132,7 +132,7 @@ There is no single currency everything converts into. Each playstyle earns rewar
 The game is built one Season at a time (see Constraints). Only the next Season is designed in detail.
 
 - **Season 0 (no playtest):** a Fabric client-and-server mod skeleton, a one-click modpack (Modrinth pack), a dev server on the home server PC, and the playtest scripts pointed at it. Targets the latest Minecraft version Fabric supports when work starts.
-- **Season 1, Gear:** no XP, durability that never breaks gear, and slot enchanting that starts early. It also brings in everything on the [playtest wishlist](season-1/playtest-wishlist.md): a beacon rework, getting around (minecarts, horses, Grapple), graves, survival ways to get home, to spawn and to friends, brewing, and earlier Shulker boxes. It also brings in Villages: Prosperity, the Steward, quests and standing discounts, Builders and level-up raids. Everything else stays vanilla. The question: when enchanting is a long climb with real choices that runs through every Era, do people keep playing past where they quit last time? The mod logs what players do with each system so the playtest can tell them apart.
+- **Season 1, Gear:** no XP, durability that never breaks gear, and slot enchanting that starts early. It also brings in everything on the [playtest wishlist](season-1/playtest-wishlist.md): a beacon rework, getting around (minecarts, horses), graves, survival ways to get home, to spawn and to friends, brewing, and earlier Shulker boxes. It also brings in Villages: Prosperity, the Steward, quests and standing discounts, Builders and level-up raids. Everything else stays vanilla. The question: when enchanting is a long climb with real choices that runs through every Era, do people keep playing past where they quit last time? The mod logs what players do with each system so the playtest can tell them apart.
 - **Later, in some order:** the first Stronghold and the Nether Era, bigger Raids, the sky dimension, the rebuilt End.
 
 ## Constraints

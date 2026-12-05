@@ -27,8 +27,7 @@
 			"com.superawesomestuff.craft.client.gametest.WikiScreenshotsClientTest",
 			"com.superawesomestuff.craft.client.gametest.GraveClientTest",
 			"com.superawesomestuff.craft.client.gametest.MountClientTest",
-			"com.superawesomestuff.craft.client.gametest.CartClientTest",
-			"com.superawesomestuff.craft.client.gametest.GrappleClientTest"
+			"com.superawesomestuff.craft.client.gametest.CartClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",

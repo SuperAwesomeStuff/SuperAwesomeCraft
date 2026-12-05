@@ -291,7 +291,7 @@ public final class EnchantingRecipes {
 		d.rising(Items.BONE, "sac:beheading");
 		d.rising(Items.ROTTEN_FLESH, "smite");
 		d.rising(Items.SPIDER_EYE, "bane_of_arthropods");
-		d.rising(Items.SLIME_BALL, "knockback", "punch", "sac:rebounding", "sac:step_assist", "sac:grapple");
+		d.rising(Items.SLIME_BALL, "knockback", "punch", "sac:rebounding", "sac:step_assist");
 		d.rising(Items.FEATHER, "feather_falling");
 		d.rising(Items.LEATHER, "projectile_protection");
 		d.rising(Items.MAGMA_BLOCK, "fire_protection");

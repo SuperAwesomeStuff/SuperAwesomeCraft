@@ -18,7 +18,6 @@ public final class ModEnchantments {
 	public static final ResourceKey<Enchantment> MAGNETISM = key("magnetism");
 	public static final ResourceKey<Enchantment> HARVESTING = key("harvesting");
 	public static final ResourceKey<Enchantment> BULWARK = key("bulwark");
-	public static final ResourceKey<Enchantment> GRAPPLE = key("grapple");
 
 	private ModEnchantments() {
 	}

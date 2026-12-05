@@ -43,7 +43,7 @@ That's the whole system: slots from material, one material per enchantment that 
 | Bones | Beheading |
 | Rotten Flesh | Smite |
 | Spider Eyes | Bane of Arthropods |
-| Slime Balls | Knockback, Punch, Rebounding, Step Assist, Grapple |
+| Slime Balls | Knockback, Punch, Rebounding, Step Assist |
 | Feathers | Feather Falling |
 | Leather | Projectile Protection |
 | Magma Blocks | Fire Protection |

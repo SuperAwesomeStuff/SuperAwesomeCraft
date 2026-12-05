@@ -261,6 +261,6 @@
   "entity.superawesomecraft.classic_hopper_minecart": "Classic Minecart with Hopper",
   "entity.superawesomecraft.classic_tnt_minecart": "Classic Minecart with TNT",
   "entity.superawesomecraft.classic_furnace_minecart": "Classic Minecart with Furnace",
-  "enchantment.superawesomecraft.grapple": "Grapple",
-  "superawesomecraft.enchanting.desc.superawesomecraft.grapple": "The hook sticks to blocks; use the rod again to be pulled to it."
+  "enchantment.superawesomecraft.grapple": "Grapple (removed)",
+  "superawesomecraft.enchanting.desc.superawesomecraft.grapple": "Taken out of the mod; it does nothing now. Kept so old rods still load."
 }

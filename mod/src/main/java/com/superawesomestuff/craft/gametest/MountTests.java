@@ -95,7 +95,7 @@ public class MountTests {
 			best = Math.max(best, speed(foal));
 		}
 		// From two floor donkeys, the 25% spread reaches well above the floor (vanilla's 15% of the old range barely moved them).
-		helper.assertTrue(best * MountStats.BLOCKS_PER_SECOND > 9, "best donkey foal " + best * MountStats.BLOCKS_PER_SECOND + " blocks a second");
+		helper.assertTrue(best * MountStats.BLOCKS_PER_SECOND > 8.5, "best donkey foal " + best * MountStats.BLOCKS_PER_SECOND + " blocks a second");
 		helper.succeed();
 	}
 

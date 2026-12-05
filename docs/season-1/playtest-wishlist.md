@@ -25,7 +25,7 @@
 ### Getting around
 
 - Minecarts, horse changes, maybe a grapple hook and a glider.
-- **Decided (December 2026): [Season 1 getting around](getting-around/README.md).** Horses get a higher floor, quicker breeding with plain carrots and apples, a speed readout and leaf pass-through. Normal minecarts use the experimental physics and a copper classic cart keeps the old ones. Copper powered rails. Grapple on fishing rods. No glider, travel cart or gold rail.
+- **Decided (December 2026): [Season 1 getting around](getting-around/README.md).** Horses get a higher floor, quicker breeding with plain carrots and apples, a speed readout and leaf pass-through. Normal minecarts use the experimental physics and a copper classic cart keeps the old ones. Copper powered rails. No glider, travel cart or gold rail. Grapple on fishing rods was built and then dropped in 0.4.4 ([what we tried](getting-around/README.md#grapple-dropped)).
 - Earlier notes:
   - [vision.md](../vision.md#adventuring) and [design map](../design-map.md#getting-around): better mounts (faster breeding, higher baseline, horses carry chests, donkeys wear armor, leaves don't block them), a glider-like step between horse and Elytra, copper powered rails, gold rails and the Travel cart.
   - [Minecarts and rails research](../research/minecarts-and-rails.md).

@@ -15,7 +15,6 @@
     "minecraft:riptide",
     { "id": "superawesomecraft:reach", "required": false },
     { "id": "superawesomecraft:step_assist", "required": false },
-    { "id": "superawesomecraft:grapple", "required": false },
     { "id": "superawesomecraft:magnetism", "required": false },
     { "id": "superawesomecraft:smelting", "required": false },
     { "id": "superawesomecraft:excavating", "required": false },
