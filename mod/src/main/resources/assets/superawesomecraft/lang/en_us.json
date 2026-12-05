@@ -278,5 +278,13 @@
   "superawesomecraft.armored_elytra.wings": "Wings: %s / %s",
   "superawesomecraft.armored_elytra.chestplate": "Chestplate: %s / %s",
   "superawesomecraft.armored_elytra.split": "Split it at a grindstone",
-  "item.superawesomecraft.armored_elytra": "Armored Elytra"
+  "item.superawesomecraft.armored_elytra": "Armored Elytra",
+  "effect.superawesomecraft.teleportation": "Teleportation",
+  "item.minecraft.potion.effect.teleportation": "Potion of Teleportation",
+  "item.minecraft.splash_potion.effect.teleportation": "Splash Potion of Teleportation",
+  "item.minecraft.lingering_potion.effect.teleportation": "Lingering Potion of Teleportation",
+  "item.minecraft.tipped_arrow.effect.teleportation": "Arrow of Teleportation",
+  "superawesomecraft.teleport.home": "Home",
+  "superawesomecraft.teleport.spawn": "Spawn",
+  "superawesomecraft.teleport.hint": "Look at a player or straight down for home"
 }

@@ -11,6 +11,7 @@ It covers every Season 1 system's "What counts as fixed" goals:
   - villages: Emerald income and spending by player and source, who took part, quest categories, levels, raids and jobs taken
   - graves: how many were collected, how fast, which were left, and who stopped playing soon after a death
   - beacons: who placed them, whether they grew, and time spent at someone else's beacon
+  - teleportation: home and player trips, who visits whom, and how many players visit someone each week
   - getting around: time riding and horse breeding from the log; riding versus walking and rails placed, from the vanilla stats files
 """
 import glob
@@ -146,6 +147,7 @@ def summarise(events):
         'graves': graves(events, names),
         'beacons': beacons(events, names),
         'riding': riding(events, names),
+        'teleports': teleports(events, names),
     }
 
 
@@ -329,6 +331,27 @@ def riding(events, names):
     }
 
 
+def teleports(events, names):
+    """Potion of Teleportation: home and player trips per player, who visits whom, and players visiting someone each week."""
+    by_player = defaultdict(Counter)
+    visits = Counter()
+    weekly = defaultdict(set)
+    start = events[0]['t'] if events else 0
+    for e in events:
+        if e['type'] != 'teleport_used':
+            continue
+        p = e.get('player')
+        by_player[p][e.get('to', '?')] += 1
+        if e.get('to') == 'player':
+            visits[(names.get(p, p), e.get('target_name', '?'))] += 1
+            weekly[(e['t'] - start) // WEEK_MS + 1].add(p)
+    return {
+        'by_player': {names.get(p, p): dict(c) for p, c in by_player.items()},
+        'visits': [f"{a} -> {b}: {n}" for (a, b), n in visits.most_common()],
+        'players_visiting_someone_by_week': {w: len(ps) for w, ps in sorted(weekly.items())},
+    }
+
+
 RAILS = ('rail', 'powered_rail', 'detector_rail', 'activator_rail')
 
 
@@ -429,6 +452,13 @@ def show(s):
     print('  hours in range: ' + ', '.join(f"{n} {h}" for n, h in b['hours_in_range_by_player'].items()))
     print('  hours at others\' beacons: ' + ', '.join(f"{n} {h}" for n, h in b['hours_at_others_beacons_by_player'].items()))
 
+    tp = s['teleports']
+    print('\n# Teleportation')
+    for name, c in tp['by_player'].items():
+        print(f"  {name:<16} home {c.get('home', 0)}, to a player {c.get('player', 0)}")
+    for v in tp['visits']:
+        print('    ' + v)
+    print(f"  players visiting someone, by week: {tp['players_visiting_someone_by_week']}")
     rd = s['riding']
     print('\n# Getting around')
     for name, kinds in rd['hours_riding_by_player'].items():

@@ -49,6 +49,7 @@ Vanilla stats can't see what was enchanted, what it cost, or when gear hit 0, so
 | `grave_collected` | a grave is sneak-right-clicked or mined | `dimension`, `x`, `y`, `z`, `how` (`collected` or `mined`), `own` (the owner did it), `seconds_since_death`, `stacks`, `put_back` (stacks back in their old slot), `dropped` (stacks that didn't fit, or spilled when mined) |
 | `grave_open` | on server stop, each grave still holding items (a world event) | `owner`, `name`, `dimension`, `x`, `y`, `z`, `stacks`, `seconds_since_death` |
 | `mount_bred` | a player breeds a horse, donkey or mule | `kind`, `foal` and `parents` (each `speed` in blocks a second, `jump` strength, `health`) |
+| `teleport_used` | a player drinks a Potion of Teleportation | `to` (`home` or `player`), `target` and `target_name` (players), `from_dimension`, `from_x`, `from_y`, `from_z`, `to_dimension`, `distance` (same dimension) or `dimension_change` |
 | `beacon_placed` | a player places a beacon | `x`, `y`, `z`, `dimension` |
 | `beacon_changed` | a player adds or takes off a beacon level | `x`, `y`, `z`, `dimension`, `placer` (UUID, if known), `layers`, `power`, `range`, `effects` (running effect id to level), `effect`, `added` |
 | `beacon_power` | a beacon's pyramid power changes (a world event) | as `beacon_changed`, without `effect` and `added` |

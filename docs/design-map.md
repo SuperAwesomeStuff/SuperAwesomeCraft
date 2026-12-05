@@ -103,6 +103,7 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
   - Player movement stays vanilla.
   - Mounts change little: a higher stat floor for horses, donkeys and mules under the vanilla ceiling, quicker and cheaper breeding, a speed readout while riding, and ridden mounts pass through leaves. See [Season 1 getting around](season-1/getting-around/README.md).
   - The locator bar shows each player's face instead of a coloured dot (0.5.2).
+  - The Potion of Teleportation does what /home, /spawn and /tp did: look at a friend's head to go to them, or straight down to go home. See [Season 1 teleportation](season-1/teleportation/README.md).
   - Small tweaks built in from the group's usual data packs: see [Season 1 tweaks](season-1/tweaks.md).
   - Armored Elytra: combine an Elytra and a chestplate at the anvil, split at the grindstone; each half keeps its own wear, repair material and enchantments (0.5.2). See [Season 1 getting around](season-1/getting-around/README.md#armored-elytra).
   - Normal minecarts use the experimental minecart physics; a copper classic minecart keeps the old physics. Powered rails are made from copper.
@@ -113,7 +114,6 @@ Everything in Gear except no XP is preliminary until Season 1 is designed.
   - Golden food (glistering melon, golden carrot, golden apple) trains a horse's stats a little, up to a cap, not inherited by foals. Parked until the playtest shows whether horses get used.
   - Grapple on fishing rods. Built and dropped (0.4.0 to 0.4.3, removed in 0.4.4): every version, from a burst pull to a slow rope you swing on, made climbing trivial, worst under the Nether's roof. Could come back for arenas or minigames where free movement is the point, or as a placed rope ladder that costs blocks. What we tried is in [Season 1 getting around](season-1/getting-around/README.md#grapple-dropped).
   - A glider-like step between horse and Elytra. Dropped for now (December 2026); options in [gliders and grapples](research/gliders-and-grapples.md).
-  - Survival-friendly ways to do what /home, /spawn and /tp do, without commands. Could share an item or block with grave teleporting.
   - A death compass to find your grave, and a paid item that brings the grave's items to you (safe for arenas, unlike teleporting to it). **On hold** until the playtest shows plain graves aren't enough; options in [Season 1 graves](season-1/graves/README.md#on-hold). Background: [graves and corpses](research/graves-and-corpses.md).
 - **Open:**
   - Recall or teleport items?

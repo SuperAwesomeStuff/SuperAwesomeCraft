@@ -30,7 +30,8 @@
 			"com.superawesomestuff.craft.client.gametest.CartClientTest",
 			"com.superawesomestuff.craft.client.gametest.BeaconClientTest",
 			"com.superawesomestuff.craft.client.gametest.LocatorBarClientTest",
-			"com.superawesomestuff.craft.client.gametest.ArmoredElytraClientTest"
+			"com.superawesomestuff.craft.client.gametest.ArmoredElytraClientTest",
+			"com.superawesomestuff.craft.client.gametest.TeleportationClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",
@@ -50,7 +51,8 @@
 			"com.superawesomestuff.craft.gametest.BeaconTests",
 			"com.superawesomestuff.craft.gametest.BrewingTests",
 			"com.superawesomestuff.craft.gametest.ArmoredElytraTests",
-			"com.superawesomestuff.craft.gametest.TweaksTests"
+			"com.superawesomestuff.craft.gametest.TweaksTests",
+			"com.superawesomestuff.craft.gametest.TeleportationTests"
 		]
 	},
 	"mixins": [

@@ -1,6 +1,6 @@
 # Season 1 playtest wishlist
 
-**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Villages, graves and getting around are Decided and built (in the 0.4.x test builds). The beacon rework (0.5.0) and brewing (0.5.2) are Decided and built. Home/spawn/friends is still an Idea. Earlier Shulker boxes were dropped (December 2026): Shulkers drop two shells instead.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
+**Status: Decided** that every system here ships in Season 1, the "Also in" ones included. **Villages, graves and getting around are Decided and built (in the 0.4.x test builds). The beacon rework (0.5.0) and brewing (0.5.2) are Decided and built. Home/spawn/friends is Decided and built (the Potion of Teleportation, 0.6.0). Earlier Shulker boxes were dropped (December 2026): Shulkers drop two shells instead.** Each entry links to where the idea already appears in the docs, so the pieces aren't scattered. Promote an entry's design to Leaning or Decided (and into [vision.md](../vision.md)) once it's designed.
 
 **Scope:** Season 1 is Gear (enchanting, durability, no XP) plus everything on this page ([vision.md](../vision.md#seasons)). Each new system logs what players do with it through the mod's playtest log (`PlaytestLog`, see [tools/playtest](../../tools/playtest/README.md)), so the playtest can tell which system changed how people play.
 
@@ -54,6 +54,7 @@
 ### /home, /spawn and /tp without commands
 
 - Survival-friendly, vanilla-like ways to get home, get to spawn and reach other players.
+- **Decided (December 2026): [Season 1 teleportation](teleportation/README.md).** One brewed potion (Awkward Potion and an Ender Pearl): while holding it, look at a friend's floating head to teleport to them, or straight down at the home symbol to go to your respawn point. Extra chest loot, 15% for 3–5.
 - New; not in the docs yet. Nearest: "Travel tools that keep distant homes connected to the group" ([vision.md](../vision.md)) and the open "Recall or teleport items?" ([design map](../design-map.md#getting-around)).
 - Would tie into grave teleporting above, which is on hold.
 
