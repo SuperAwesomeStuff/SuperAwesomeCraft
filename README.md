@@ -2,9 +2,15 @@
 
 A total conversion of Minecraft Java Edition for a small server of roughly 5 to 10 friends. It uses Minecraft as an engine and keeps vanilla's familiar moment-to-moment play, but replaces its progression with **Eras**: chains of dungeon encounters that unlock new areas, materials and systems. Growing **Villages** and their **Raids** give the server shared reasons to gather.
 
-**Status:** Season 1 (Gear) in progress. The test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases) have the new enchanting and durability (no XP), Villages, graves, horse and minecart changes, and the beacon rework. Every Season 1 system is in the test build. Behaviour adapted from other projects is credited in [credits.txt](mod/src/main/resources/credits.txt).
+**Status:** Season 1 (Gear) in progress. The test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases) have the new enchanting and durability (no XP), Villages, graves, horse and minecart changes, the Armored Elytra, the beacon rework, stacking potions, the Potion of Teleportation and the group's usual data-pack tweaks built in. Every Season 1 system is in the test build; the [wiki](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/wiki/In-the-Test-Build) lists everything in plain language.
 
 It succeeds [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks). Those packs worked well as individual system reworks, but a playtest showed that the progression problems are structural. See [the vision](docs/vision.md) for why.
+
+## Credits
+
+This project builds on and borrows ideas from Vanilla Tweaks, Armored Elytra, Leaf Me Alone, Lootr, Tinkers' Construct, Simple Corpse, MineColonies, Litematica and others. The full list, with what came from where, is in **[CREDITS.md](CREDITS.md)**.
+
+If any of it is your work and you'd prefer I don't use it, would rather your name isn't mentioned, or have any other concern about this project, please [open an issue](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/issues/new) and I'll quickly work to put it right.
 
 ## Design pillars
 

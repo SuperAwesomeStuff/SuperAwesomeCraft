@@ -18,7 +18,10 @@ Publishes `v<version>` on GitHub with two assets built by `tools/release.sh`: th
    - **What's new** and **What changed**, grouped by system (Enchanting, Durability, …), each item one line;
    - **Not in this build yet**, for features players will read about on the wiki but can't use;
    - **Installing**: import the `.mrpack` into Prism Launcher or the Modrinth App; for a server, unzip, set `eula=true`, run `start.bat` or `start.sh` (Java 25); link the wiki page [Playing the Test Build](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/wiki/Playing-the-Test-Build);
-   - a note to delete `config/superawesomecraft/enchanting.json` when updating, if the default costs changed.
+   - **Settings changes**, only if a config option changed since the previous tag. Check with `git diff <previous tag>..HEAD -- 'mod/src/main/java/**/*Config.java' mod/src/main/java/com/superawesomestuff/craft/enchanting/EnchantingRecipes.java`. A change means a default value, an option added, renamed or removed, or a new settings file. For each, one line: the file under `config/superawesomecraft/`, what changed, and what a server owner updating should do (nothing, because `villages.json` migrates itself or a missing option takes its default; edit the value; or delete the file to get the new defaults). If nothing changed, leave the section out entirely: no "your config can stay" line.
+   - a last line: `Thanks to the mods and games this builds on: [Credits](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/wiki/Credits).`
+
+   If the log adds behaviour adapted from another project, or an idea taken from one, it must already be in `CREDITS.md` (adapted behaviour also in `mod/src/main/resources/credits.txt`); if not, stop and add it before publishing.
 
    Player names and anything from `docs/private/` stay out: the notes are public. Done when every player-visible change in the log appears in the notes.
 5. **Publish.** `gh release create v<version> --target master --title "Super Awesome Craft <version>" --notes-file <notes> <mrpack> <server zip>`. Done when `gh release view v<version> --json assets` lists both assets.

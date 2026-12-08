@@ -103,7 +103,7 @@ def main():
     out = []
     if plain:
         out.append('# Village Quests\n')
-        out.append('**Status:** Decided for the test builds. The numbers will change once we\'ve playtested.\n')
+        out.append('**Status:** In the build. The numbers will change once we\'ve playtested.\n')
         out.append('Every quest a Village can offer, when it starts appearing, how much it asks for and what it pays. This page is made from the mod\'s code, so it\'s always up to date. How quests work in general is on [Villages and Raids](Villages-and-Raids).\n')
         out.append('## How quests work\n')
         out.append('- **The board** shows %s fresh quests, swapped for new ones every real hour. When a quest is finished, a new one appears straight away. The board never shows more than 2 quests of one kind (gathering, crafting, fighting, exploring, animals), and from level 3 it always has 1 or 2 Nether or End quests, never more.' % offers)

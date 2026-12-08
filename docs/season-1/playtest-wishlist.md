@@ -55,7 +55,6 @@
 
 - Survival-friendly, vanilla-like ways to get home, get to spawn and reach other players.
 - **Decided (December 2026): [Season 1 teleportation](teleportation/README.md).** One brewed potion (Awkward Potion and an Ender Pearl): while holding it, look at a friend's floating head to teleport to them, or straight down at the home symbol to go to your respawn point. Extra chest loot, 15% for 3–5.
-- New; not in the docs yet. Nearest: "Travel tools that keep distant homes connected to the group" ([vision.md](../vision.md)) and the open "Recall or teleport items?" ([design map](../design-map.md#getting-around)).
 - Would tie into grave teleporting above, which is on hold.
 
 ## Also in Season 1

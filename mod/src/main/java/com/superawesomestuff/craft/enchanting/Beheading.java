@@ -25,9 +25,9 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 /**
  * Beheading: each level gives a 10% chance for a player's kill to drop the victim's head, for every mob that has one.
  *
- * <p>Vanilla heads cover zombies, skeletons, wither skeletons, creepers, piglins and the dragon. If the Vanilla Tweaks
- * "More Mob Heads" data pack is installed, its head table for the mob ({@code more_mob_heads:entities/<mob>}) is rolled
- * with its random chance forced on, so every mob it covers gets the same predictable chance, with the right variant.
+ * <p>Vanilla heads cover zombies, skeletons, wither skeletons, creepers, piglins and the dragon. Every other mob uses
+ * the built-in More Mob Heads table ({@code more_mob_heads:entities/<mob>}, see docs/season-1/tweaks.md), rolled with
+ * its random chance forced on, so every mob it covers gets the same predictable chance, with the right variant.
  * See docs/research/more-mob-heads.md.
  */
 public final class Beheading {

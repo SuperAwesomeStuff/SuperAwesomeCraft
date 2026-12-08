@@ -24,6 +24,10 @@ The GitHub wiki (the separate `SuperAwesomeCraft.wiki` repo, cloned into the git
 
 When the user mentions a mod, game, plugin or design concept you don't know the specifics of, spawn a research subagent instead of guessing. It should check primary sources (mod pages, source code, official wikis), write its findings to `docs/research/<topic>.md` in the style of the existing files there, and cite URLs. Mark anything it couldn't verify. Read the existing research notes before starting design work on a related topic.
 
+## Credits
+
+`CREDITS.md` lists every project whose code, data or ideas the mod uses; `mod/src/main/resources/credits.txt` (shipped in the jar) lists the ones whose behaviour or data is adapted into the mod, and the wiki's `Credits` page is the plain-language version. When a design borrows an idea from a mod or game, or code adapts one, add it to all that apply in the same change.
+
 ## Design principles
 
 When designing or critiquing a mechanic, system or Season, fixing a design problem, or reading playtest results, run it through the lenses in the `design-lens` skill (`.claude/skills/design-lens/SKILL.md`). The principles behind them are in `docs/research/game-design-101.md`.

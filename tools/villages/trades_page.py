@@ -109,7 +109,7 @@ def main():
     out = []
     if plain:
         out.append('# Village Trades\n')
-        out.append('**Status:** Decided for the test builds. The prices will change once we\'ve playtested.\n')
+        out.append('**Status:** In the build. The prices will change once we\'ve playtested.\n')
         out.append('Every villager of a job sells the same things at the same prices. A village\'s level decides how far down each list its villagers go: a level 3 village sells everything marked level 1 to 3. Villagers outside a village only sell level 1.\n')
         out.append('- **Discounts for helping** (up to 50% better prices as a Legend) and **crowding** (up to 50% worse) change what villagers sell you. On things sold by the stack you get more (or fewer) items for the same Emerald: at the top discount, 16 Cobblestone becomes 23. On single items, like tools and books, the Emerald price changes instead. What villagers pay you never changes, except that Hero of the Village works as in vanilla.')
         out.append('- **Buying from you:** villagers only buy farmed and hunted stuff. Each village buys a set amount of each thing per day at the listed price (pick the trade and the bar under the villager\'s name shows how much more it wants today). After that it pays almost nothing until the next day. A day here is a Minecraft day: every 20 minutes of play.')

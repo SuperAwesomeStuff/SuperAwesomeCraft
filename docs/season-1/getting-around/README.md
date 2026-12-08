@@ -1,13 +1,13 @@
 # Season 1 getting around
 
-**Status: Decided.** Agreed in December 2026 for the [playtest wishlist](../playtest-wishlist.md#getting-around) (issue #14). It covers horses and minecarts. The glider, the travel cart and the gold rail were dropped. A Grapple enchantment for fishing rods was built and tried in four versions (0.4.0 to 0.4.3), then dropped in 0.4.4; what we tried is logged under [Grapple (dropped)](#grapple-dropped). Feeding golden food to train a horse waits for the playtest (see [Not now](#not-now)). The numbers are a first pass.
+**Status: Decided.** Agreed in December 2026 for the [playtest wishlist](../playtest-wishlist.md#getting-around) (issue #14). It covers horses and minecarts, plus the Armored Elytra and the locator bar's faces (both 0.5.2). The glider, the travel cart and the gold rail were dropped. A Grapple enchantment for fishing rods was built and tried in four versions (0.4.0 to 0.4.3), then dropped in 0.4.4; what we tried is logged under [Grapple (dropped)](#grapple-dropped). Feeding golden food to train a horse waits for the playtest (see [Not now](#not-now)). The numbers are a first pass.
 
 **Built (mod 0.4.0):**
 
 - **Horses:** the floor (7.55 blocks a second, a 3.1-block jump) under the vanilla ceiling; wild horses squeezed above it; donkeys and mules start at it; mounts saved before the change are lifted to it when they load; carrots and apples breed tamed adults; foals spread 25% of the range; the top speed above the bar while riding; ridden mounts and their riders' cameras pass through leaves.
 - **Minecarts:** copper powered rails; every vanilla cart on the experimental physics, chosen per cart on both sides (the world's feature flag stays off); five copper classic carts with their own items, recipes, dispenser behaviour and copper texture; `minecarts.json` with `max_speed` 1000. On track powered all the way, a normal cart reached 73 blocks a second in testing; a classic cart held 8.
 - **Grapple:** built in 0.4.0 to 0.4.3, removed in 0.4.4. See [Grapple (dropped)](#grapple-dropped).
-- **Code:** `com.superawesomestuff.craft.mount`, `cart` and their mixins. **Tests:** `MountTests`, `CartTests` and the enchanting tests (game tests); `MountClientTest` (rides through a leaf wall and reads the speed), `CartClientTest` (rides both carts down a powered track), in singleplayer and on a dedicated server.
+- **Code:** `com.superawesomestuff.craft.mount`, `cart` and their mixins. **Tests:** `MountTests` and `CartTests` (game tests); `MountClientTest` (rides through a leaf wall and reads the speed), `CartClientTest` (rides both carts down a powered track), in singleplayer and on a dedicated server.
 
 Background: [horses and mounts](../../research/horses-and-mounts.md), [minecarts and rails](../../research/minecarts-and-rails.md), [gliders and grapples](../../research/gliders-and-grapples.md).
 

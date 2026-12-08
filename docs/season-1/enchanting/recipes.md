@@ -20,7 +20,8 @@ In the mod these numbers are defaults: the live costs are in `config/superawesom
 4. **Levels IV and V also need 4 Blaze Rods each**, except Efficiency.
 5. **Three upgrades add one slot each**, once per item: a **Diamond Block with a Gold Block** (Overworld), a **Wither Skeleton Skull** (Nether) and **4 Shulker Shells** (End).
 6. **Removing an enchantment** frees its slot. The materials are lost.
-7. **Damage enchantments can share a weapon, and Protections can share armour**, each in its own slot. Only contradicting enchantments are exclusive, such as Silk Touch and Fortune.
+7. **Bookshelves gate levels added with materials** (0.7.0): each level needs as many bookshelves around the table as its vanilla minimum cost asks for (Efficiency I needs 1, Silk Touch 8, the top levels and treasure enchantments all 15). Found books skip it. See [Bookshelves](README.md#bookshelves).
+8. **Damage enchantments can share a weapon, and Protections can share armour**, each in its own slot. Only contradicting enchantments are exclusive, such as Silk Touch and Fortune.
 
 That's the whole system: slots from material, one material per enchantment that gets pricier each level, and Blaze Rods for the top levels.
 

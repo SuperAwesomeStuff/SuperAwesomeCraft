@@ -1,6 +1,6 @@
 # Season 1 tweaks
 
-**Status: Decided** (December 2026). Small changes the group always added to its servers as Vanilla Tweaks data packs, built into the mod from 0.5.2 so every server and singleplayer world has them without installing anything. Vanilla Tweaks' terms allow adapting its packs into a free project with credit; the credit is in `mod/src/main/resources/credits.txt`. Homes, spawn and tpa are left for the [home, spawn and friends](playtest-wishlist.md#home-spawn-and-tp-without-commands) design, and FancyUI isn't included.
+**Status: Decided** (December 2026). Small changes the group always added to its servers as Vanilla Tweaks data packs, built into the mod from 0.5.2 so every server and singleplayer world has them without installing anything. Vanilla Tweaks' terms allow adapting its packs into a free project with credit; the credit is in [CREDITS.md](../../CREDITS.md) and, inside the mod, `mod/src/main/resources/credits.txt`. Homes, spawn and tpa are left for the [home, spawn and friends](playtest-wishlist.md#home-spawn-and-tp-without-commands) design, and FancyUI isn't included.
 
 | Data pack | What it does in the mod | How |
 | --- | --- | --- |

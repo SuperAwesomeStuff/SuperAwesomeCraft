@@ -59,7 +59,7 @@ _Avoid_: Capacity, modifier slot, upgrade slot, ability slot, enchanting power
 A one-off upgrade that adds a Slot to an item, each paid with a material from a different Era.
 
 **Augment**:
-A proposed slotted part that adds a raw stat, such as speed, damage or protection, to an item. Raw stats may come from enchantments or tool tiers instead.
+A retired proposal (an open question for where raw stats come from): a slotted part that adds a raw stat, such as speed, damage or protection, to an item. Raw stats may come from enchantments or tool tiers instead.
 _Avoid_: Relic, gem, upgrade part
 
 ## World and getting around
@@ -72,12 +72,13 @@ _Avoid_: Shared loot, instanced chests
 A container holding a player's items after death. It never despawns. Convenience tools that locate it, reclaim it or return the player to it are on hold.
 _Avoid_: Corpse, gravestone
 
-**Travel cart**:
-The fast minecart variant built for getting around, beside the unchanged vanilla minecart.
-_Avoid_: Fast minecart, locomotion cart
+**Classic minecart**:
+A copper minecart (and its chest, hopper, furnace and TNT versions) that keeps vanilla's old minecart physics for farms and contraptions, while normal minecarts use the experimental fast physics.
+_Avoid_: Old minecart, legacy cart. The dropped Travel cart and Gold rail are retired terms.
 
-**Gold rail**:
-A stronger powered rail that boosts only Travel carts beyond vanilla speed.
+**Potion of Teleportation**:
+A brewed potion (Awkward Potion and an Ender Pearl) that takes the drinker to another player in the same dimension, or home to their respawn point, chosen by where they look while holding it.
+_Avoid_: Home potion, recall potion
 
 ## Villages and social
 
@@ -86,11 +87,11 @@ A vanilla village extended with Prosperity, quests and standing. Its identity is
 _Avoid_: Settlement, colony, town, base
 
 **Steward**:
-A Villager whose job block is the bell, and players' interface to a Village's quests, level-ups and stats. A Village can have several, and works without one.
+A Villager whose job block is the bell, and players' interface to a Village's quests, level-ups and stats. A Village can have several. A bell needs a Steward to become a Village, but if he later dies or loses his job, the Village carries on through the bell.
 _Avoid_: Chief, mayor, leader
 
 **Builder**:
-A Villager whose job block is the Builder's Bench. He builds any vanilla village building block by block from the chest next to his bench, only into air or replaceable blocks. Turned off by default for now (`builder.enabled` in `villages.json`).
+A Villager whose job block is the Builder's Bench. He builds any vanilla village building block by block from the chest next to his bench, only into air or replaceable blocks. He's told what to build with a blueprint, which also copies players' own builds. On by default; `builder.enabled` in `villages.json` turns him off.
 _Avoid_: Architect, constructor
 
 **Prosperity**:
@@ -101,7 +102,7 @@ A player's score with one Village, from quests, raids, items handed over, and ca
 _Avoid_: Reputation (vanilla's per-Villager gossip)
 
 **Crowding**:
-A Villager sleeping with too many others close by, or not sleeping at all. It raises his prices until the next night.
+A Villager whose claimed bed has too many other beds close by, or who has no bed. It raises his prices for as long as the beds stay that way.
 _Avoid_: Happiness (it measures only crowding)
 
 **Raid**:

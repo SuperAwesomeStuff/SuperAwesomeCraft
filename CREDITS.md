@@ -1,0 +1,36 @@
+# Credits
+
+Super Awesome Craft stands on a lot of other people's work. Thank you to everyone below.
+
+**If any of this is yours:** if you'd prefer I don't use your work in this project, would rather your name isn't mentioned, or have any other concern about the project, please [open an issue](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/issues/new) and I'll quickly work to put it right.
+
+## Built into the mod
+
+Behaviour or data adapted from these projects, under their licences or terms. The same list ships inside the mod as [credits.txt](mod/src/main/resources/credits.txt).
+
+- **[Vanilla Tweaks](https://vanillatweaks.net/)** data packs: anti enderman grief, anti ghast grief, cauldron concrete, cauldron mud, double shulker shells, dragon drops, fast leaf decay, more effective tools, multiplayer sleep, player head drops, unlock all recipes, wood stripper, and More Mob Heads (its head loot tables, rolled by the mod and by the Beheading enchantment). See [Season 1 tweaks](docs/season-1/tweaks.md).
+- **[Armored Elytra](https://github.com/DorkixAzIgazi/armored-elytra)** by DorkixAzIgazi (MIT): the armored Elytra's icon, model and grindstone split follow this mod.
+- **[Leaf Me Alone](https://github.com/NordAct/Leaf-Me-Alone)** by NordAct (MIT): ridden mounts passing through leaves follows this mod.
+
+## In the modpack
+
+- **[Fabric](https://fabricmc.net/)** and **Fabric API**, which the mod is built on.
+- **[Lootr](https://modrinth.com/mod/lootr)** (MIT), for loot chests that give each player their own loot.
+
+## Ideas and inspiration
+
+Designs we learned from or borrowed ideas from. No code was copied from these.
+
+- **[Tinkers' Construct](https://github.com/SlimeKnights/TinkersConstruct):** item slots and one-material-per-modifier pricing behind the enchanting slots, and several of the new enchantments (Smelting, Magnetism, Reach, Excavating and Felling as area tools, Harvesting, Beheading, Bane of Illagers, Frost Aspect, Rebounding).
+- **[Ensorcellation](https://github.com/CoFH/Ensorcellation)**, **[Apothic Enchanting](https://github.com/Shadows-of-Fire/Apothic-Enchanting)** and **[Enchancement](https://github.com/MoriyaShiine/enchancement)**: more of the new enchantments' ideas (Excavating, Smelting, Reach, Frost Aspect, Bulwark, Beheading, Bane of Illagers, Rebounding, Harvesting).
+- **[Ascendant Arcana](https://github.com/anticode-403/ascendant_arcana_architectury):** the enchanting table screen's layout.
+- **[Simple Corpse](https://modrinth.com/mod/simple-corpse):** how graves look and feel (a body where you died, posed by how you died). Our graves are written from scratch.
+- **Vanilla Tweaks' Graves** data pack: how graves behave (owner only, items back in their slots, safe from the void and lava).
+- **[Litematica](https://github.com/maruohon/litematica)** by maruohon: the look of the Builder's building ghost.
+- **[MineColonies](https://github.com/ldtteam/minecolonies)** and **TekTopia** (Tango Tek): ready-made buildings and the Builder, and free-style village buildings.
+- **Terraria:** shops that grow with progress, cheap building blocks from NPCs, and ideas for later Eras (Life Crystal-style heart upgrades, Hardmode-style power dips).
+- **[Matcha Flavoured](https://github.com/kleiwright/matcha-flavoured)** by Klei Wright: its Asylum Seeker inspired the Wandering Trader's Villager Charters.
+- **The Bottom Dweller's** modpack reviews: design rules we hold ourselves to (slower isn't harder, no invisible walls).
+- **Super Awesome Villagers** and the other [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks), this project's predecessors: fixed Villager prices and the price ladder.
+
+The full background reading, with sources, is in [docs/research](docs/research/).

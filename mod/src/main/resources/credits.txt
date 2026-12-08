@@ -1,4 +1,6 @@
 Super Awesome Craft builds in behaviour adapted from these projects. Thank you!
+The full credits, including the projects whose ideas inspired the design, are in CREDITS.md:
+https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/blob/master/CREDITS.md
 
 Vanilla Tweaks: https://vanillatweaks.net/
   Adapted from its data packs: anti enderman grief, anti ghast grief, cauldron concrete, cauldron mud, double shulker
@@ -9,4 +11,5 @@ Vanilla Tweaks: https://vanillatweaks.net/
 Armored Elytra by DorkixAzIgazi (MIT): https://github.com/DorkixAzIgazi/armored-elytra
   The armored Elytra's icon, model and grindstone split follow this mod.
 
-Leaf Me Alone (MIT): ridden mounts passing through leaves follows this mod.
+Leaf Me Alone by NordAct (MIT): https://github.com/NordAct/Leaf-Me-Alone
+  Ridden mounts passing through leaves follows this mod.

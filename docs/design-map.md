@@ -62,7 +62,7 @@ SuperAwesomeCraft
 
 ## Gear
 
-Everything in Gear except no XP is preliminary until Season 1 is designed.
+The Season 1 gear (no XP, durability, enchanting) is Decided and built; the numbers wait on the playtest. Everything else in Gear is preliminary.
 
 - **Decided:**
   - Convenience is cheap and early; Power is earned through Eras.
