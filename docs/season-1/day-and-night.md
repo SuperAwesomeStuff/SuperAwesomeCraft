@@ -10,7 +10,7 @@
 
 ## What changes
 
-- **Sleep doesn't skip the night.** The vanilla `players_sleeping_percentage` game rule is set to 101 once per world (a new world, or the first time 0.9.0 runs on an old one still at the mod's old value of 0), so a server can change it back. Beds still set your spawn, and lying in one still resets the Phantom timer. The "went to bed" chat line only shows when sleeping can skip the night.
+- **Sleep doesn't skip the night.** The vanilla `players_sleeping_percentage` game rule is set to 101 once per world (a new world, or the first time 0.9.0 runs on an old one still at the mod's old value of 0), so a server can change it back. Beds still set your spawn. **Phantoms are off** (0.9.1, the `spawn_phantoms` game rule, set once per world): without sleep skipping the night, players who never use a bed would get them. The "went to bed" chat line only shows when sleeping can skip the night.
 - **The day is 50% longer.** Daytime (sunrise to sunset) runs at two thirds of vanilla's speed, so it lasts 15 minutes instead of 10; the night is unchanged at 10. That's close to Terraria's 15 and 9. It's done with vanilla's own clock rate, which clients get too, so the sun moves smoothly. Setting: `day_length` in `config/superawesomecraft/day-and-night.json` (1 to 4, 1 is vanilla).
 - **Things on the day's clock follow it.** Villager work and restocking follow the clock already. The Village Market's daily demand, which counts game time so sleeping can't skip it, now resets every 25 minutes (one whole day), not 20 (`trades.market_day_minutes`, moved for files still at 20).
 - **Night has a reason to go out:** the **Hunt monsters at night** quest on the Village board (level 2, any monster on the Overworld's surface at night; [quests](villages/quests.md)). There's no "near the Village" night quest: lit, guarded Villages hardly ever see mobs close up, which is why the old kill-near-the-Village quests failed.
@@ -37,4 +37,4 @@ Terraria's 15-minute day and 9-minute night ([CREDITS](../../CREDITS.md)).
 
 ## Code
 
-`DayNight` (the clock rate and its settings), `Tweaks.applyWorldDefaults` (the sleep rule), `QuestTemplate.Place.SURFACE_AT_NIGHT`. Tests: `TweaksTests.theDayIsHalfAgainAsLong` and `everyRecipeIsUnlockedAndSleepDoesntSkipTheNight`, and the night hunt part of `QuestTests.killsBreedingAndVisitsCount`.
+`DayNight` (the clock rate and its settings), `Tweaks.applyWorldDefaults` (the sleep rule), `QuestTemplate.Place.SURFACE_AT_NIGHT`. Tests: `TweaksTests.theDayIsHalfAgainAsLong` and `everyRecipeIsUnlockedSleepDoesntSkipTheNightAndPhantomsAreOff`, and the night hunt part of `QuestTests.killsBreedingAndVisitsCount`.

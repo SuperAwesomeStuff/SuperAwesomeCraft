@@ -78,7 +78,7 @@ public class TweaksTests {
 	}
 
 	@GameTest
-	public void everyRecipeIsUnlockedAndSleepDoesntSkipTheNight(GameTestHelper helper) {
+	public void everyRecipeIsUnlockedSleepDoesntSkipTheNightAndPhantomsAreOff(GameTestHelper helper) {
 		var player = helper.makeMockServerPlayerInLevel();
 		Tweaks.unlockRecipes(player);
 		helper.assertTrue(player.getRecipeBook().contains(ResourceKey.create(Registries.RECIPE, Identifier.parse("minecraft:beacon"))), "the beacon recipe is unlocked");
@@ -86,11 +86,16 @@ public class TweaksTests {
 		var server = helper.getLevel().getServer();
 		var rules = helper.getLevel().getGameRules();
 		var defaults = server.overworld().getDataStorage().computeIfAbsent(Tweaks.Defaults.TYPE);
-		helper.assertValueEqual(defaults.version, 2, "the world defaults were applied at start-up");
+		helper.assertValueEqual(defaults.version, Tweaks.DEFAULTS_VERSION, "the world defaults were applied at start-up");
 		defaults.version = 0;
 		Tweaks.applyWorldDefaults(server);
 		helper.assertValueEqual(rules.get(GameRules.PLAYERS_SLEEPING_PERCENTAGE), Tweaks.NO_NIGHT_SKIP, "a new world: nobody can sleep through the night");
-		helper.assertValueEqual(defaults.version, 2, "and only once");
+		helper.assertFalse(rules.get(GameRules.SPAWN_PHANTOMS), "a new world: no Phantoms");
+		helper.assertValueEqual(defaults.version, Tweaks.DEFAULTS_VERSION, "and only once");
+		// Turned off once: a server that turns them back on keeps them.
+		rules.set(GameRules.SPAWN_PHANTOMS, true, server);
+		Tweaks.applyWorldDefaults(server);
+		helper.assertTrue(rules.get(GameRules.SPAWN_PHANTOMS), "a server can turn Phantoms back on");
 		// A world from before 0.9.0, still on the old one-sleeper value, moves to the new one.
 		defaults.version = 1;
 		rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, 0, server);
@@ -102,6 +107,7 @@ public class TweaksTests {
 		Tweaks.applyWorldDefaults(server);
 		helper.assertValueEqual(rules.get(GameRules.PLAYERS_SLEEPING_PERCENTAGE), 50, "a server's own value stays");
 		rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, Tweaks.NO_NIGHT_SKIP, server);
+		rules.set(GameRules.SPAWN_PHANTOMS, false, server);
 		helper.succeed();
 	}
 

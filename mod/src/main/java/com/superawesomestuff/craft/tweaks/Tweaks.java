@@ -36,8 +36,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
  * Small tweaks the group always played with as Vanilla Tweaks data packs, built into the mod (docs/season-1/tweaks.md).
  * The data-only ones live in resources: endermen can't pick up blocks, shulkers drop two shells, the dragon drops an Elytra
  * and its egg every time, players drop their heads when killed by a player, tools are effective on more blocks, and the
- * stonecutter strips logs. This class does the rest: every recipe is unlocked, sleeping doesn't skip the night (set once
- * per world), mobs can drop their heads (the More Mob Heads tables), items thrown into a water cauldron turn concrete
+ * stonecutter strips logs. This class does the rest: every recipe is unlocked, sleeping doesn't skip the night and Phantoms
+ * are off (set once per world), mobs can drop their heads (the More Mob Heads tables), items thrown into a water cauldron turn concrete
  * powder into concrete and dirt into mud. Ghast fireballs and fast leaf decay are mixins.
  */
 public final class Tweaks {
@@ -114,7 +114,7 @@ public final class Tweaks {
 	/**
 	 * World defaults, set once when the mod first runs on a world so a server can change them after. Version 1 let one
 	 * sleeper skip the night; version 2 (0.9.0) stops sleep skipping the night, and moves worlds still on version 1's
-	 * value to it.
+	 * value to it; version 3 (0.9.1) turns Phantoms off, since nights can no longer be slept away (docs/season-1/tweaks.md).
 	 */
 	public static void applyWorldDefaults(MinecraftServer server) {
 		Defaults defaults = server.overworld().getDataStorage().computeIfAbsent(Defaults.TYPE);
@@ -126,7 +126,15 @@ public final class Tweaks {
 			defaults.version = 2;
 			defaults.setDirty();
 		}
+		if (defaults.version < 3) {
+			rules.set(GameRules.SPAWN_PHANTOMS, false, server);
+			defaults.version = 3;
+			defaults.setDirty();
+		}
 	}
+
+	/** The newest world defaults version. */
+	public static final int DEFAULTS_VERSION = 3;
 
 	/** Whether the world defaults have been set on this world. */
 	public static final class Defaults extends SavedData {
