@@ -22,7 +22,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -54,7 +54,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -77,7 +78,7 @@ public final class Builders {
 	public static final ResourceKey<Block> BENCH_KEY = ResourceKey.create(Registries.BLOCK, SuperAwesomeCraft.id("builders_bench"));
 	public static final ResourceKey<Item> BENCH_ITEM_KEY = ResourceKey.create(Registries.ITEM, SuperAwesomeCraft.id("builders_bench"));
 	public static final Block BENCH = Blocks.register(BENCH_KEY, Block::new, BlockBehaviour.Properties.of()
-		.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.5F).sound(SoundType.WOOD).ignitedByLava());
+		.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.5F).sound(BlockSoundSets.WOOD).ignitedByLava());
 	public static final Item BENCH_ITEM = Registry.register(BuiltInRegistries.ITEM, BENCH_ITEM_KEY,
 		new BlockItem(BENCH, new Item.Properties().setId(BENCH_ITEM_KEY).useBlockDescriptionPrefix()));
 
@@ -145,7 +146,7 @@ public final class Builders {
 	}
 
 	public static void init() {
-		PoiHelper.register(POI.identifier(), 1, 1, BENCH);
+		PoiTypes.register(POI, ImmutableSet.copyOf(BENCH.getStateDefinition().getPossibleStates()), 1, 1);
 		Registry.register(BuiltInRegistries.VILLAGER_PROFESSION, KEY, new VillagerProfession(
 			Component.translatable("entity.superawesomecraft.villager.builder"),
 			poi -> enabled() && poi.is(POI),
@@ -721,8 +722,9 @@ public final class Builders {
 			// Placed as the template has it, without updating neighbours, so torches and doors stay put while the walls
 			// they hang on go up around them.
 			level.setBlock(pos, target, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-			SoundType sound = target.getSoundType();
-			level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+			BlockSoundSet sound = target.getSounds(level);
+			sound.placeSound().ifPresent(place ->
+				level.playSound(null, pos, place, SoundSource.BLOCKS, (sound.volume() + 1.0F) / 2.0F, sound.pitch() * 0.8F));
 			level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.0);
 			builder.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 			if (i == next) {

@@ -92,7 +92,7 @@ final class BuilderUi {
 
 	/** A vanilla button, as the trade screen's offers and our Start/Stop use. */
 	static void button(GuiGraphicsExtractor graphics, int x, int y, int w, int h, boolean highlighted, boolean active) {
-		graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, !active ? BUTTON_DISABLED : highlighted ? BUTTON_HIGHLIGHTED : BUTTON, x, y, w, h);
+		graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, !active ? BUTTON_DISABLED : highlighted ? BUTTON_HIGHLIGHTED : BUTTON, x, y, w, h);
 	}
 
 	/** A vanilla button with a centred label. */
@@ -111,9 +111,9 @@ final class BuilderUi {
 			int stepHeight = 1 + leftOver / steps + (ROWS * ROW_H - 1) / steps;
 			int max = ROWS * ROW_H - 1 - 27;
 			int offset = scroll >= steps - 1 ? max : Math.min(max, scroll * stepHeight);
-			graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCROLLER, x, y + offset, 6, 27);
+			graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, SCROLLER, x, y + offset, 6, 27);
 		} else {
-			graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCROLLER_DISABLED, x, y, 6, 27);
+			graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, SCROLLER_DISABLED, x, y, 6, 27);
 		}
 	}
 

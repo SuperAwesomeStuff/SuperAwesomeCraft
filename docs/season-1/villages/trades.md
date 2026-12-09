@@ -63,6 +63,9 @@
 | 3 | Calcite | 8 for 1 Emerald |  |
 | 3 | Dripstone block | 8 for 1 Emerald |  |
 | 3 | Amethyst block | 2 for 1 Emerald |  |
+| 3 | Calcite pillar | 8 for 1 Emerald |  |
+| 3 | Polished calcite | 8 for 1 Emerald |  |
+| 3 | Polished calcite bricks | 8 for 1 Emerald |  |
 | 4 | Purple terracotta | 8 for 1 Emerald |  |
 | 4 | Magenta terracotta | 8 for 1 Emerald |  |
 | 4 | Pink terracotta | 8 for 1 Emerald |  |
@@ -104,11 +107,17 @@
 | 3 | Ice | 8 for 1 Emerald | half again as many in snowy Villages |
 | 3 | Packed ice | 4 for 1 Emerald | half again as many in snowy Villages |
 | 3 | Item frame | 4 for 1 Emerald |  |
+| 3 | Packed ice bricks | 4 for 1 Emerald | half again as many in snowy Villages |
+| 3 | Chiseled packed ice | 4 for 1 Emerald | half again as many in snowy Villages |
+| 3 | Snow bricks | 8 for 1 Emerald | half again as many in snowy Villages |
 | 3 | Ocean explorer map | vanilla price (Emeralds and a Compass) |  |
 | 3 | Trial explorer map | vanilla price (Emeralds and a Compass) |  |
 | 4 | Blue ice | 2 Emeralds | half again as many in snowy Villages |
 | 4 | Sea lantern | 2 for 1 Emerald |  |
 | 4 | Glow item frame | 2 for 1 Emerald |  |
+| 4 | Ice crystal | 4 for 1 Emerald |  |
+| 4 | Icicle | 8 for 1 Emerald |  |
+| 4 | Brittle ice | 4 for 1 Emerald | half again as many in snowy Villages |
 | 5 | End rod | 4 for 1 Emerald |  |
 | 5 | Ochre froglight | 4 for 1 Emerald |  |
 | 5 | Verdant froglight | 4 for 1 Emerald |  |
@@ -297,6 +306,7 @@
 | 2 | Fermented spider eye | 2 for 1 Emerald |  |
 | 2 | Slime ball | 4 for 1 Emerald |  |
 | 2 | Ink sac | 8 for 1 Emerald |  |
+| 3 | Ice ball | **buys** 8 for 1 Emerald | daily demand 32 |
 | 3 | Glistering melon slice | 2 for 1 Emerald |  |
 | 3 | Rabbit foot | 2 Emeralds |  |
 | 3 | Phantom membrane | 2 Emeralds |  |

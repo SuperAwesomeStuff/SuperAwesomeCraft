@@ -47,7 +47,7 @@ public final class BuildGhosts {
 	public record GhostBlock(BlockPos pos, BlockState state) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, GhostBlock> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, GhostBlock::pos,
-			ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY), GhostBlock::state,
+			Block.BLOCK_STATE_REGISTRY_STREAM_CODEC, GhostBlock::state,
 			GhostBlock::new
 		);
 	}

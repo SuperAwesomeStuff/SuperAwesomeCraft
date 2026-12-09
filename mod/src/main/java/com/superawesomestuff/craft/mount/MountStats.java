@@ -39,7 +39,7 @@ public final class MountStats {
 
 	/** Squeezes a vanilla wild roll (between the vanilla minimum and the ceiling) into the range above the floor. */
 	public static double squeeze(double vanilla, double vanillaMin, double floor, double max) {
-		double t = Mth.clamp((vanilla - vanillaMin) / (max - vanillaMin), 0, 1);
+		double t = Math.clamp((vanilla - vanillaMin) / (max - vanillaMin), 0, 1);
 		return floor + t * (max - floor);
 	}
 
@@ -72,8 +72,8 @@ public final class MountStats {
 
 	/** Vanilla's inheritance formula (AbstractHorse.createOffspringAttribute) with {@link #BREEDING_SPREAD}. */
 	public static double offspring(double a, double b, double min, double max, RandomSource random) {
-		a = Mth.clamp(a, min, max);
-		b = Mth.clamp(b, min, max);
+		a = Math.clamp(a, min, max);
+		b = Math.clamp(b, min, max);
 		double margin = BREEDING_SPREAD * (max - min);
 		double range = Math.abs(a - b) + margin * 2;
 		double quality = (random.nextDouble() + random.nextDouble() + random.nextDouble()) / 3 - 0.5;
@@ -84,7 +84,7 @@ public final class MountStats {
 		} else if (value < min) {
 			value = min + (min - value);
 		}
-		return Mth.clamp(value, min, max);
+		return Math.clamp(value, min, max);
 	}
 
 	/** A mount's top speed in blocks a second, with any modifiers (what the rider sees). */

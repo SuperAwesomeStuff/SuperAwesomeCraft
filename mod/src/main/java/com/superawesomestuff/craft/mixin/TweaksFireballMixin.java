@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(LargeFireball.class)
 public abstract class TweaksFireballMixin {
-	@WrapOperation(method = "onHit", at = @At(value = "INVOKE",
+	@WrapOperation(method = "explode", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/world/level/Level;explode(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)V"))
 	private void superawesomecraft$noGrief(Level level, Entity source, double x, double y, double z, float power, boolean fire,
 		Level.ExplosionInteraction interaction, Operation<Void> original) {

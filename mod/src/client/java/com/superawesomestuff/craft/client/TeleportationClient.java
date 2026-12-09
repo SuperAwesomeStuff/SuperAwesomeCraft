@@ -98,7 +98,7 @@ public final class TeleportationClient {
 		Target best = null;
 		double bestAngle = Double.MAX_VALUE;
 		for (Target target : targets) {
-			double angle = Math.toDegrees(Math.acos(Mth.clamp(look.dot(target.direction()), -1.0, 1.0)));
+			double angle = Math.toDegrees(Math.acos(Math.clamp(look.dot(target.direction()), -1.0, 1.0)));
 			if (angle <= (target.home() ? HOME_REACH : PLAYER_REACH) && angle < bestAngle) {
 				best = target;
 				bestAngle = angle;
@@ -121,12 +121,12 @@ public final class TeleportationClient {
 		}
 	}
 
-	private static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	private static void render(GuiGraphicsExtractor graphics) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.gui.screen() != null || !holding(mc.player)) {
 			return;
 		}
-		float partial = delta.getGameTimeDeltaPartialTick(true);
+		float partial = graphics.deltaTracker().getGameTimeDeltaPartialTick(true);
 		List<Target> targets = targets(mc, partial);
 		Target hovered = pick(targets, mc.player.getViewVector(partial));
 		Camera camera = mc.gameRenderer.mainCamera();

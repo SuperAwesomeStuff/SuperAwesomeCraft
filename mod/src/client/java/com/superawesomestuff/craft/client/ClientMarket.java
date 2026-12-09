@@ -6,7 +6,7 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MerchantMenu;
@@ -70,10 +70,10 @@ public final class ClientMarket {
 			return;
 		}
 		int sold = Math.min(row.sold(), row.demand());
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BAR_BACKGROUND, left + BAR_X, top + BAR_Y, BAR_W, 5);
+		graphics.blitSprite(GuiPipeline.TEXTURED, BAR_BACKGROUND, left + BAR_X, top + BAR_Y, BAR_W, 5);
 		int w = sold * BAR_W / row.demand();
 		if (w > 0) {
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BAR_CURRENT, BAR_W, 5, 0, 0, left + BAR_X, top + BAR_Y, w, 5);
+			graphics.blitSprite(GuiPipeline.TEXTURED, BAR_CURRENT, BAR_W, 5, 0, 0, left + BAR_X, top + BAR_Y, w, 5);
 		}
 		String left2 = time((resetAt - System.currentTimeMillis()) / 1000);
 		boolean full = row.sold() >= row.demand();

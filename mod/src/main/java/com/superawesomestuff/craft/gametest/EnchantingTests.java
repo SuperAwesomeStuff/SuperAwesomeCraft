@@ -249,6 +249,15 @@ public class EnchantingTests {
 		add(helper, sword, sac("frost_aspect"), 1);
 		expect(helper, sword, Enchantments.FIRE_ASPECT, Status.INCOMPATIBLE);
 
+		// Frost Aspect freezes what it hits, with 26.4's Freezing effect.
+		@SuppressWarnings("removal")
+		net.minecraft.server.level.ServerPlayer attacker = helper.makeMockServerPlayerInLevel();
+		attacker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+		var cow = helper.spawn(net.minecraft.world.entity.EntityTypes.COW, new net.minecraft.core.BlockPos(1, 1, 1));
+		net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(helper.getLevel(), cow, helper.getLevel().damageSources().playerAttack(attacker));
+		helper.assertTrue(cow.hasEffect(net.minecraft.world.effect.MobEffects.FREEZING), "Frost Aspect freezes the target");
+		helper.assertValueEqual(cow.getEffect(net.minecraft.world.effect.MobEffects.FREEZING).getDuration(), 80, "for 4 seconds at level I");
+
 		ItemStack axe = new ItemStack(Items.IRON_AXE);
 		add(helper, axe, Enchantments.BREACH, 1);
 
@@ -292,6 +301,27 @@ public class EnchantingTests {
 		}
 		helper.runAfterDelay(5, () -> {
 			helper.assertItemEntityPresent(Items.ZOMBIE_HEAD);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void beheadingDropsFrostbiteHeads(GameTestHelper helper) {
+		// 26.4's Frostbite has no vanilla head; ours is a More Mob Heads-style table (docs/research/more-mob-heads.md).
+		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+		sword.enchant(ench(helper, sac("beheading")), 3);
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+		for (int i = 0; i < 40; i++) {
+			var frostbite = helper.spawn(net.minecraft.world.entity.EntityTypes.FROSTBITE, new net.minecraft.core.BlockPos(2, 2, 2));
+			frostbite.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 1000);
+		}
+		helper.runAfterDelay(5, () -> {
+			boolean head = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(net.minecraft.core.BlockPos.ZERO)).inflate(16))
+				.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem)
+				.anyMatch(stack -> stack.is(Items.PLAYER_HEAD) && stack.getHoverName().getString().equals("Frostbite Head"));
+			helper.assertTrue(head, "a Frostbite Head drops");
 			helper.succeed();
 		});
 	}
@@ -405,6 +435,8 @@ public class EnchantingTests {
 		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
 		player.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)), 0, 0);
+		// Blocking checks the angle from the head, which snapTo doesn't turn.
+		player.setYHeadRot(0);
 		ItemStack shield = new ItemStack(Items.SHIELD);
 		shield.enchant(ench(helper, sac("bulwark")), 2);
 		player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, shield);

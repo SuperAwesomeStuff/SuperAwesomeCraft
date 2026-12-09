@@ -203,7 +203,7 @@ public final class VillageConfig {
 		}
 
 		@Override
-		public boolean test(RegistryOps.@Nullable RegistryInfoLookup registryInfo) {
+		public boolean test(net.minecraft.core.HolderGetter.@Nullable Provider registries) {
 			// Data packs load before the server's start event, so catch edits made since the last read.
 			reloadIfChanged();
 			return get().builder.enabled;

@@ -24,7 +24,7 @@ public abstract class ArmoredElytraGrindstoneSlotMixin extends Slot {
 	GrindstoneMenu grindstoneMenu;
 
 	private ArmoredElytraGrindstoneSlotMixin(Container container, int slot, int x, int y) {
-		super(container, slot, x, y);
+		super(container, slot, x, y, Slot.Section.RESULT);
 	}
 
 	@Inject(method = "onTake", at = @At("HEAD"), cancellable = true)

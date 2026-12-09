@@ -121,7 +121,7 @@ Exploration should be painless but not free. Vanilla's adventuring problems are 
 - **Death:** items go into a grave that never despawns. Mid-game tools that locate a grave from far away, reclaim it remotely, or teleport you back to it are on hold (December 2026) until the playtest shows they're needed.
 - **Inventory:** backpacks expand your inventory as progression, and quick-dump and sort are standard. Shulker boxes stay in the End, but every Shulker drops two shells (earlier Shulker boxes were dropped in December 2026).
 - **Readable world generation:** the world stays infinite and random. There's no fixed starting region. Important structures are placed by biome rules players can learn by playing, not by hidden grid algorithms (the way Ancient Cities appear under mountains). Structures carry environmental storytelling, such as a ruined castle marking the Stronghold beneath it.
-- **Per-player loot:** generated loot containers (chests, End Ship Elytra, vaults) are rolled separately for each player, so arriving second never means arriving to nothing.
+- **Per-player loot:** generated loot containers (chests, End Ship Elytra, vaults) are rolled separately for each player, so arriving second never means arriving to nothing. Built into the mod from 0.8.0: [Season 1 per-player loot](season-1/loot/README.md).
 
 ### Economy
 

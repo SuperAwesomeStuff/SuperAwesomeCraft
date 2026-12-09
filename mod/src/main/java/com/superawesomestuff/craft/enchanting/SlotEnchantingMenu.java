@@ -78,7 +78,7 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 			public void set(int value) {
 			}
 		});
-		this.addSlot(new Slot(this.table, ITEM_SLOT, ITEM_X, ITEM_Y) {
+		this.addSlot(new Slot(this.table, ITEM_SLOT, ITEM_X, ITEM_Y, Slot.Section.INPUT) {
 			@Override
 			public int getMaxStackSize() {
 				return 1;
@@ -90,7 +90,7 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 			}
 		});
 		for (int i = 0; i <= LAST_MATERIAL_SLOT - FIRST_MATERIAL_SLOT; i++) {
-			this.addSlot(new Slot(this.table, FIRST_MATERIAL_SLOT + i, MATERIAL_X, MATERIAL_Y + i * MATERIAL_GAP));
+			this.addSlot(new Slot(this.table, FIRST_MATERIAL_SLOT + i, MATERIAL_X, MATERIAL_Y + i * MATERIAL_GAP, Slot.Section.SECOND_INPUT));
 		}
 		this.addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 	}

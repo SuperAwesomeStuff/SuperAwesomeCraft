@@ -65,7 +65,7 @@ _Avoid_: Relic, gem, upgrade part
 ## World and getting around
 
 **Per-player loot**:
-Generated loot containers that roll separately for each player who opens them. The first player to arrive never empties them for others.
+Generated loot containers that roll separately for each player who opens them. The first player to arrive never empties them for others. Built into the mod (it replaced the Lootr mod at Minecraft 26.4).
 _Avoid_: Shared loot, instanced chests
 
 **Grave**:

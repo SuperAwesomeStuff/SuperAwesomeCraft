@@ -12,7 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -266,11 +266,14 @@ public class StewardScreen extends Screen {
 	// Drawing
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
 		int x = this.left();
 		int y = this.top();
-		graphics.blit(RenderPipelines.GUI_TEXTURED, VILLAGER_LOCATION, x, y, 0.0F, 0.0F, IMAGE_W, IMAGE_H, 512, 256);
+		graphics.blit(GuiPipeline.TEXTURED, VILLAGER_LOCATION, x, y, 0.0F, 0.0F, IMAGE_W, IMAGE_H, 512, 256);
 
 		Component title = this.titleLine();
 		int titleX = x + 49 + IMAGE_W / 2 - this.font.width(title) / 2;
@@ -292,10 +295,10 @@ public class StewardScreen extends Screen {
 
 		// The level's progress, in vanilla's experience bar.
 		if (this.info.needVillagers() > 0) {
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BAR_BACKGROUND, x + BAR_X, y + BAR_Y, BAR_W, 5);
+			graphics.blitSprite(GuiPipeline.TEXTURED, BAR_BACKGROUND, x + BAR_X, y + BAR_Y, BAR_W, 5);
 			int w = Math.min(BAR_W, (int) (BAR_W * this.levelProgress()));
 			if (w > 0) {
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BAR_CURRENT, BAR_W, 5, 0, 0, x + BAR_X, y + BAR_Y, w, 5);
+				graphics.blitSprite(GuiPipeline.TEXTURED, BAR_CURRENT, BAR_W, 5, 0, 0, x + BAR_X, y + BAR_Y, w, 5);
 			}
 		}
 
@@ -334,11 +337,11 @@ public class StewardScreen extends Screen {
 			int by = y + OFFER_Y + i * OFFER_H;
 			boolean over = mouseX >= bx && mouseX < bx + OFFER_W && mouseY >= by && mouseY < by + OFFER_H;
 			boolean chosen = quest == null ? this.selected == LEVEL_UP : this.selected == quest.id();
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, over || chosen ? BUTTON_HIGHLIGHTED : BUTTON, bx, by, OFFER_W, OFFER_H);
+			graphics.blitSprite(GuiPipeline.TEXTURED, over || chosen ? BUTTON_HIGHLIGHTED : BUTTON, bx, by, OFFER_W, OFFER_H);
 			int iy = by + 2;
 			if (quest == null) {
 				graphics.fakeItem(banner, bx + 5, iy);
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.canLevelUp() ? ARROW : ARROW_OUT, bx + 55, iy + 3, 10, 9);
+				graphics.blitSprite(GuiPipeline.TEXTURED, this.canLevelUp() ? ARROW : ARROW_OUT, bx + 55, iy + 3, 10, 9);
 				ItemStack bell = new ItemStack(Items.BELL);
 				graphics.fakeItem(bell, bx + 68, iy);
 				graphics.itemDecorations(this.font, bell, bx + 68, iy, Integer.toString(this.info.level() + 1));
@@ -353,7 +356,7 @@ public class StewardScreen extends Screen {
 				if (quest.dimension()) {
 					graphics.text(this.font, "✦", bx + 38, iy + 4, 0xFFFFAA00, true);
 				}
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARROW, bx + 55, iy + 3, 10, 9);
+				graphics.blitSprite(GuiPipeline.TEXTURED, ARROW, bx + 55, iy + 3, 10, 9);
 			} else {
 				String done = quest.progress() + "/" + quest.amount();
 				graphics.text(this.font, done, bx + 46 - this.font.width(done) / 2, iy + 4, quest.dimension() ? 0xFFFFAA00 : 0xFFFFFFFF, true);
@@ -371,9 +374,9 @@ public class StewardScreen extends Screen {
 			int leftOver = 139 - (27 + (steps - 1) * 139 / steps);
 			int stepHeight = 1 + leftOver / steps + 139 / steps;
 			int offset = this.scroll == steps - 1 ? 113 : Math.min(113, this.scroll * stepHeight);
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER, x + 94, y + 18 + offset, 6, 27);
+			graphics.blitSprite(GuiPipeline.TEXTURED, SCROLLER, x + 94, y + 18 + offset, 6, 27);
 		} else {
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_DISABLED, x + 94, y + 18, 6, 27);
+			graphics.blitSprite(GuiPipeline.TEXTURED, SCROLLER_DISABLED, x + 94, y + 18, 6, 27);
 		}
 		if (hover != null) {
 			this.tooltip(graphics, hover, mouseX, mouseY);
@@ -384,7 +387,7 @@ public class StewardScreen extends Screen {
 		boolean overOutput = mouseX >= x + OUTPUT_X && mouseX < x + OUTPUT_X + 16 && mouseY >= y + SLOT_Y && mouseY < y + SLOT_Y + 16;
 		if (this.selected == LEVEL_UP && this.info.needVillagers() > 0) {
 			if (!this.canLevelUp()) {
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, OUT_OF_STOCK, x + 83 + 99, y + 35, 28, 21);
+				graphics.blitSprite(GuiPipeline.TEXTURED, OUT_OF_STOCK, x + 83 + 99, y + 35, 28, 21);
 				return;
 			}
 			graphics.item(new ItemStack(Items.BELL), x + OUTPUT_X, y + SLOT_Y);

@@ -52,7 +52,17 @@
 		"StructureTemplateAccessor",
 		"VillagerLeashMixin",
 		"VillagerTradeMixin",
-		"VillagerTradesMixin"
+		"VillagerTradesMixin",
+		"PersonalLootBlockEntityMixin",
+		"PersonalLootChestMixin",
+		"PersonalLootMinecartMixin",
+		"PersonalLootContainerEntityMixin",
+		"PersonalLootVehicleMixin",
+		"PersonalLootExplosionMixin",
+		"PersonalLootOpenersMixin",
+		"PersonalLootFrameMixin",
+		"PersonalLootEndCityMixin",
+		"LootrConversionMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -16,7 +16,7 @@
 | Player head drops | A player killed by a player drops their head, signed "Killed by …"; a placed head keeps its name and lore when mined | `data/minecraft/loot_table/entities/player.json`, `blocks/player_head.json` |
 | Unlock all recipes | Every recipe is in the recipe book, from joining and after every `/reload` | `Tweaks` |
 | Wood stripper | The stonecutter strips logs, wood, stems, hyphae and bamboo blocks, and turns wood back into logs | `data/superawesomecraft/recipe/stripping/` |
-| More Mob Heads | A player's kill has the pack's small chance (0.5–33% by mob, more with Looting) to drop the mob's head, with the right variant. Beheading adds its own 10% a level on top, and never doubles up | the pack's head tables in `data/more_mob_heads/`, rolled by `Tweaks` and by [Beheading](enchanting/README.md#new-enchantments) |
+| More Mob Heads | A player's kill has the pack's small chance (0.5–33% by mob, more with Looting) to drop the mob's head, with the right variant. Beheading adds its own 10% a level on top, and never doubles up. Minecraft 26.4's Frostbite isn't in the pack yet, so its head (0.8.0) uses a texture from minecraft-heads.com and the Husk's chances ([research](../research/more-mob-heads.md#minecraft-264-the-frostbite)) | the pack's head tables in `data/more_mob_heads/`, rolled by `Tweaks` and by [Beheading](enchanting/README.md#new-enchantments) |
 
 Already in the mod before: graves ([Season 1 graves](graves/README.md)), timber (the [Felling](enchanting/README.md#new-enchantments) enchantment; the timber pack itself would make Felling pointless, so it isn't included), armored elytra ([getting around](getting-around/README.md#armored-elytra)) and bat membranes (Phantom Membrane is craftable).
 

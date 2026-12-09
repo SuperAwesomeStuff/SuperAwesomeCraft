@@ -240,8 +240,11 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 	// Drawing
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
 		int x = this.leftPos;
 		int y = this.topPos;
 		graphics.fill(x, y, x + WIDTH, y + HEIGHT, BACKGROUND);
@@ -387,8 +390,10 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-		super.extractLabels(graphics, xm, ym);
+	protected void extractLabels(GuiGraphicsExtractor graphics) {
+		super.extractLabels(graphics);
+		int xm = graphics.mouseX();
+		int ym = graphics.mouseY();
 		ItemStack item = this.menu.item();
 		if (!item.isEmpty()) {
 			Component slots = Component.translatable("superawesomecraft.enchanting.slots", EnchantRules.usedSlots(item), EnchantRules.totalSlots(item));

@@ -30,6 +30,6 @@ public abstract class FixedPriceOfferMixin {
 
 	@Inject(method = "getModifiedCostCount", at = @At("HEAD"), cancellable = true)
 	private void superawesomecraft$ignoreDemand(ItemCost cost, CallbackInfoReturnable<Integer> cir) {
-		cir.setReturnValue(Mth.clamp(cost.count() + this.specialPriceDiff, 1, cost.itemStack().getMaxStackSize()));
+		cir.setReturnValue(Math.clamp(cost.count() + this.specialPriceDiff, 1, cost.itemStack().getMaxStackSize()));
 	}
 }

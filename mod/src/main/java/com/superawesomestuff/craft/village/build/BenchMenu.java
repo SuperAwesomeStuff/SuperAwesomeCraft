@@ -56,13 +56,13 @@ public class BenchMenu extends AbstractContainerMenu {
 		this.catalogue = catalogue;
 		this.level = inventory.player.level();
 		this.selected.set(-1);
-		this.addSlot(new Slot(this.input, 0, INPUT_X, SLOT_Y) {
+		this.addSlot(new Slot(this.input, 0, INPUT_X, SLOT_Y, Slot.Section.INPUT) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return stack.is(Blueprints.BLUEPRINT);
 			}
 		});
-		this.addSlot(new Slot(this.output, 0, OUTPUT_X, SLOT_Y) {
+		this.addSlot(new Slot(this.output, 0, OUTPUT_X, SLOT_Y, Slot.Section.RESULT) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return false;

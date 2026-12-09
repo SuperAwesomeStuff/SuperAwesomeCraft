@@ -29,9 +29,9 @@ public final class GravePlacement {
 		}
 		WorldBorder border = level.getWorldBorder();
 		BlockPos start = new BlockPos(
-			Mth.clamp(death.getX(), (int) Math.ceil(border.getMinX()), (int) Math.floor(border.getMaxX()) - 1),
-			Mth.clamp(death.getY(), minY, maxY),
-			Mth.clamp(death.getZ(), (int) Math.ceil(border.getMinZ()), (int) Math.floor(border.getMaxZ()) - 1));
+			Math.clamp(death.getX(), (int) Math.ceil(border.getMinX()), (int) Math.floor(border.getMaxX()) - 1),
+			Math.clamp(death.getY(), minY, maxY),
+			Math.clamp(death.getZ(), (int) Math.ceil(border.getMinZ()), (int) Math.floor(border.getMaxZ()) - 1));
 
 		// Out of lava, up to its surface.
 		boolean inLava = false;

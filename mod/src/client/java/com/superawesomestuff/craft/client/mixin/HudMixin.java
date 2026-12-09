@@ -3,7 +3,6 @@ package com.superawesomestuff.craft.client.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.superawesomestuff.craft.mount.MountStats;
 import java.util.Locale;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -41,9 +40,9 @@ public class HudMixin {
 
 	@Inject(
 		method = "extractHotbarAndDecorations",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
 	)
-	private void superawesomecraft$mountSpeed(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+	private void superawesomecraft$mountSpeed(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (minecraft.player == null || !(minecraft.player.getVehicle() instanceof AbstractHorse horse) || !MountStats.applies(horse)
 			|| horse.getControllingPassenger() != minecraft.player) {
 			return;

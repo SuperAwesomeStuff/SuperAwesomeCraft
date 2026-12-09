@@ -156,3 +156,47 @@ Beheading is currently implemented in `mod/.../enchanting/ToolAbilities.java` (`
 
 - With the pack, plain kills already drop heads at 0.5–100%. Beheading should be a flat, predictable chance per level on top of that, which (b)2 gives. Bosses (Wither, Warden, Elder Guardian) already drop 100% with the pack, so Beheading adds nothing there.
 - The pack only loads on data format 121 (26.3). Each Minecraft update needs a new download, so our mod must never *require* it.
+
+## Minecraft 26.4: the Frostbite
+
+Minecraft 26.4 (the "Deep Freeze" drop, released 2026-12-08) adds the Frostbite, a cold-biome zombie variant that throws Ice Balls. We need a head for it. This was checked on 2026-12-08, release day.
+
+### Vanilla Tweaks has no 26.4 pack yet
+
+- `https://vanillatweaks.net/assets/resources/json/26.4/dpcategories.json` returns **404**. *(source)*
+- The data pack picker (https://vanillatweaks.net/picker/datapacks/) only lists 26.3, 26.2, 26.1 and 1.21 and older. *(source)*
+- POSTing `packs={"decorative-cosmetic":["more mob heads"]}&version=26.4` to `https://vanillatweaks.net/assets/server/zipdatapacks.php` returns HTTP 400 `{"status":"error","message":"Please make sure you selected a valid version."}`. *(source)*
+- The 26.3 metadata still says More Mob Heads **2.20.1**, the same version we built in, so there's no newer 26.3 pack either. *(source)* Our built-in `more_mob_heads/loot_table/entities/` folder (84 tables plus `sheep/`) has no `frostbite.json`.
+- So there's no Vanilla Tweaks Frostbite head, drop chance or name yet, and no 26.4 file list to compare with ours. Check again when Vanilla Tweaks adds 26.4 to the picker.
+
+### minecraft-heads.com has a matching head
+
+- minecraft-heads.com's search pages sit behind a Cloudflare challenge (HTTP 403 to scripts), but its public API works: `https://minecraft-heads.com/scripts/api.php?cat=humanoid&tags=true` returns the whole category as JSON (name, uuid, value, tags). *(source)* We downloaded all ten categories and searched them for "frost".
+- The match is a head named **"Frostbite"** in the Humanoid category, uuid `85a61e39-eb49-4638-aa8c-96ce560ceded`. Its tags are "Zombie (Vanilla), Minecraft Dungeons, Snow Fight, Deep Freeze". *(source)* The "Minecraft Dungeons" tag looks like a leftover from an older Frozen Zombie head, but the pixel check below shows that's harmless. *(unverified why it's tagged that way)*
+- We couldn't open its page on the site because of the Cloudflare check. The page is probably `https://minecraft-heads.com/custom-heads/head/<id>-frostbite`, but the API doesn't give the numeric id. *(unverified page URL)*
+- Texture URL: `http://textures.minecraft.net/texture/1adafe4302217749a85c29755804daa62c081f2ec73b2923ffe9cd16a8781240` *(source)*
+- Base64 `textures` value *(source)*:
+
+```
+eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWFkYWZlNDMwMjIxNzc0OWE4NWMyOTc1NTgwNGRhYTYyYzA4MWYyZWM3M2IyOTIzZmZlOWNkMTZhODc4MTI0MCJ9fX0=
+```
+
+- **It's pixel-exact.** We downloaded the skin from textures.minecraft.net and compared it with `assets/minecraft/textures/entity/zombie/frostbite.png` from the 26.4 client jar. All 384 head pixels (the 32×16 head area) are identical. Neither file has a hat layer, and `frostbite_outer_layer.png` has no pixels in the head area, so the vanilla head has no overlay we'd be missing. *(source)*
+- Other related heads in the same database *(source)*:
+  - "Baby Frostbite" (`7c867b912d9de3cfbf919409b973b4b1721d3d69d81ddf8d19c4fcd66296f3d5`), tagged Deep Freeze. It does *not* match `frostbite_baby.png` pixel for pixel (52 of 384 head pixels match). *(source)* Vanilla Tweaks doesn't do baby heads anyway.
+  - "Christmas Frostbite" (Christmas cap) and "Frostbite Plushie" (decoration). These aren't the plain mob head.
+  - "Frostbite Spider" is a Skyrim head, not this mob.
+- **Licensing.** minecraft-heads.com's terms for reusing its texture values in a mod weren't checked. The skin is a copy of Mojang's own texture. *(unverified)*
+
+### What a Frostbite head table should use
+
+There's no Vanilla Tweaks table to copy, so these are our choices, following the pack's own pattern:
+
+- **item_name:** "Frostbite Head", following "Husk Head" and "Stray Head". *(our choice)*
+- **note_block_sound:** `minecraft:entity.frostbite.ambient`. That sound event is registered in 26.4's `SoundEvents` (`FROSTBITE_AMBIENT`), next to `hurt`, `death`, `step`, `throw` and the two conversion sounds. *(source: 26.4 sources jar)*
+- **Path:** `more_mob_heads:entities/frostbite`, matching vanilla's `data/minecraft/loot_table/entities/frostbite.json` in 26.4. *(source)*
+- **Drop chance:** no source gives one. The other biome variants all have a 6% base chance (`unenchanted_chance` 0.06), but their Looting bonus differs *(source)*:
+  - Husk, the other zombie variant: `linear` base 0.07, +0.01 per level above the first.
+  - Stray, Parched and Bogged: base 0.11, +0.05 per level above the first.
+  - Copying Husk (6%, then 7%, 8% and 9% with Looting I to III) fits best, since the Frostbite is also a zombie. *(our choice, not from Vanilla Tweaks)*
+- If Vanilla Tweaks later ships a 26.4 Frostbite head, compare its texture, name and chance with these and switch to theirs if they differ.

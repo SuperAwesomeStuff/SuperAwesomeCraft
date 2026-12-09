@@ -14,7 +14,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -59,6 +59,8 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 		super.init();
 		// Centre the panel and its tabs together.
 		this.topPos = (this.height - HEIGHT - TAB_ROOM) / 2 + TAB_ROOM;
+		// Slots are widgets placed at init from 26.4, so place them again at the new height.
+		this.updateSlotWidgets();
 		this.titleLabelX = 100 + (WIDTH - 100 - this.font.width(this.title)) / 2;
 		this.titleLabelY = 6;
 	}
@@ -132,14 +134,17 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 	private void tab(GuiGraphicsExtractor graphics, int i, boolean selected) {
 		int x = this.tabX(i);
 		int y = this.topPos - 28;
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(
+		graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace(
 			"container/creative_inventory/tab_top_" + (selected ? "selected_" : "unselected_") + (i + 1)), x, y, 26, 32);
 		graphics.item(BIOME_ICONS[i], x + 5, y + (selected ? 9 : 10));
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
 		int x = this.leftPos;
 		int y = this.topPos;
 		for (int i = 0; i < BIOMES.length; i++) {
@@ -157,7 +162,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 		for (Slot slot : this.menu.slots) {
 			VillageUi.inset(graphics, x + slot.x - 1, y + slot.y - 1, 18, 18, VillageUi.SLOT);
 		}
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("container/furnace/burn_progress"), x + 174, y + BenchMenu.SLOT_Y, 24, 16);
+		graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("container/furnace/burn_progress"), x + 174, y + BenchMenu.SLOT_Y, 24, 16);
 		Component label = Component.translatable("superawesomecraft.builder.buildings");
 		graphics.text(this.font, label, x + LIST_X + (BuilderUi.ROW_W - this.font.width(label)) / 2, y + 6, VillageUi.TEXT, false);
 

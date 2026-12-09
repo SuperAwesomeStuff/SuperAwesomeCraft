@@ -76,7 +76,7 @@ The Season 1 gear (no XP, durability, enchanting) is Decided and built; the numb
     - **Library tab:** a chest-like tab in the table showing every Chiseled Bookshelf nearby.
     - **Chipping in:** a table holds a half-paid recipe that anyone can add materials to.
     - **Spares:** duplicate books make something cheaper.
-    - **Biome recipes:** some enchantments need a material from one biome (Packed Ice, Prismarine, Soul Soil), so recipes send people exploring.
+    - **Biome recipes:** some enchantments need a material from one biome (Packed Ice, Prismarine, Soul Soil), so recipes send people exploring. Minecraft 26.4's **Ice Caves** (a cave biome under cold biomes, with Ice Crystals, Icicles, Brittle Ice and Frostbites) could be one of those places.
   - **Endless Convenience scaling:** Convenience enchantments (Efficiency VI and up) keep going with steeply rising costs and shrinking gains, for players who love growth with no cap. Power stays capped.
   - More enchantments from the [candidate list](research/enchantment-candidates.md) once the playtest shows what gets used: Exchanging (swap blocks in place), Vein Mining (reuses Felling), Night Vision on helmets, Cleaving on axes, Bane of Enders for the End Era, Grounding Shot for the sky Era.
   - Vanilla enchantments on more items, under their own names: Looting and Quick Charge on bows, Multishot on bows, Infinity on crossbows, Thorns on shields.
@@ -93,7 +93,7 @@ The Season 1 gear (no XP, durability, enchanting) is Decided and built; the numb
 - **Decided:**
   - The world stays infinite and random, with no fixed start region.
   - Structures are placed by learnable biome rules and carry environmental storytelling.
-  - Generated loot is per player. From 0.5.2 the modpack includes [Lootr](https://modrinth.com/mod/lootr) (MIT), which does this for loot chests, barrels, shulkers and minecarts.
+  - Generated loot is per player: loot chests, barrels, shulker boxes, chest minecarts and End City Elytra. The modpack used [Lootr](https://modrinth.com/mod/lootr) (MIT) for this from 0.5.2; from 0.8.0 (Minecraft 26.4) it's built into the mod, and Lootr worlds convert. See [Season 1 per-player loot](season-1/loot/README.md).
   - Each Era's new ores, dungeon walls and structure blocks need that Era's tools. Vanilla building blocks and anything players place never get harder.
 - **Open:** which vanilla structures stay, change or go.
 

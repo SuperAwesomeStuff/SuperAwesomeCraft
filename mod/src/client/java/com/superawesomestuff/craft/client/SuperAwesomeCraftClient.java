@@ -15,11 +15,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 public class SuperAwesomeCraftClient implements ClientModInitializer {
+	/** Menu screens are a client registry from 26.4. */
+	private static net.minecraft.core.WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> menuScreens() {
+		return (net.minecraft.core.WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN;
+	}
+
 	@Override
 	public void onInitializeClient() {
-		MenuScreens.register(ModMenus.SLOT_ENCHANTING, SlotEnchantingScreen::new);
+		MenuScreens.register(menuScreens(), ModMenus.SLOT_ENCHANTING, SlotEnchantingScreen::new);
 		TeleportationClient.init();
-		MenuScreens.register(com.superawesomestuff.craft.beacon.PowerBeaconMenu.TYPE, PowerBeaconScreen::new);
+		MenuScreens.register(menuScreens(), com.superawesomestuff.craft.beacon.PowerBeaconMenu.TYPE, PowerBeaconScreen::new);
 		// The server's enchanting costs, so the screen matches what it charges.
 		ClientPlayNetworking.registerGlobalReceiver(EnchantingRecipesSync.Payload.TYPE, (payload, context) -> {
 			try {
@@ -32,8 +37,8 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 			(payload, context) -> ClientMarket.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(StewardScreenSync.Payload.TYPE,
 			(payload, context) -> context.client().gui.setScreen(new StewardScreen(payload)));
-		MenuScreens.register(com.superawesomestuff.craft.village.build.Builders.BENCH_MENU, BenchScreen::new);
-		MenuScreens.register(com.superawesomestuff.craft.village.build.Builders.BUILDER_MENU, BuilderMenuScreen::new);
+		MenuScreens.register(menuScreens(), com.superawesomestuff.craft.village.build.Builders.BENCH_MENU, BenchScreen::new);
+		MenuScreens.register(menuScreens(), com.superawesomestuff.craft.village.build.Builders.BUILDER_MENU, BuilderMenuScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuilderScreenSync.Payload.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof BuilderMenuScreen open && open.builder() == payload.builder()) {
 				open.update(payload.status());
@@ -43,7 +48,9 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 			(payload, context) -> BuilderUi.receivePreview(payload));
 		BuildGhostRenderer.init();
 		com.superawesomestuff.craft.client.cart.ClassicCartRenderers.init();
-		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(com.superawesomestuff.craft.grave.Graves.BLOCK_ENTITY,
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+			(net.minecraft.core.WritableRegistry<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+			com.superawesomestuff.craft.grave.Graves.BLOCK_ENTITY,
 			com.superawesomestuff.craft.client.grave.GraveRenderer::new);
 		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(context -> new BuildingPreviewRenderer());
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> BlueprintTooltip.add(stack, lines));

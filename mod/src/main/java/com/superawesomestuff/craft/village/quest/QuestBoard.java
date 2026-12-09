@@ -685,7 +685,7 @@ public final class QuestBoard {
 				}
 				boolean there = template.kind() == QuestTemplate.Kind.VISIT_BIOME
 					? template.matchesBiome(level.getBiome(pos))
-					: level.structureManager().getStructureWithPieceAt(pos, template::matchesStructure).isValid();
+					: level.structureManager().getStructureWithPieceAt(pos, template::matchesStructure) != null;
 				if (there) {
 					here.put(template.id(), template);
 				}

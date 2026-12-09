@@ -52,9 +52,6 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
-	// Lootr ships in the modpack (modpack/modrinth.index.json); running with it here means every test checks we work together.
-	runtimeOnly "maven.modrinth:lootr:${project.lootr_version}"
 }
 
 processResources {

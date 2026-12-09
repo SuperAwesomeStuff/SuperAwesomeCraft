@@ -32,7 +32,7 @@ If any of it is your work and you'd prefer I don't use it, would rather your nam
 
 ## Building
 
-The mod lives in [`mod/`](mod/). It targets Minecraft 26.3 with Fabric and needs JDK 25 installed (Gradle finds it automatically).
+The mod lives in [`mod/`](mod/). It targets Minecraft 26.4 with Fabric and needs JDK 25 installed (Gradle finds it automatically).
 
 ```sh
 cd mod
@@ -47,7 +47,7 @@ cd mod
 
 1. Get the `.mrpack` file.
 2. In Prism, click **Add Instance**, choose **Import**, and pick the file.
-3. Launch the new instance. Prism downloads Minecraft, Fabric, Fabric API and Lootr itself.
+3. Launch the new instance. Prism downloads Minecraft, Fabric and Fabric API itself.
 
 For a new version, import the new file as a fresh instance and copy any worlds or settings across.
 

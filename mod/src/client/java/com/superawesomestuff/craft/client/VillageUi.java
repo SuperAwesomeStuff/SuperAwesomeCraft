@@ -2,7 +2,7 @@ package com.superawesomestuff.craft.client;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -72,7 +72,7 @@ final class VillageUi {
 		int mouseX, int mouseY) {
 		boolean hover = active && !pressed && hovering(mouseX, mouseY, x, y, w, h);
 		Identifier sprite = !active || pressed ? BUTTON_DISABLED : hover ? BUTTON_HOVER : BUTTON;
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);
+		graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, w, h);
 		int color = pressed ? 0xFFFFFF80 : active ? 0xFFFFFFFF : 0xFFA0A0A0;
 		String text = font.plainSubstrByWidth(label.getString(), w - 4);
 		graphics.text(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, color, true);

@@ -6,34 +6,19 @@
 	"summary": "Super Awesome Craft test build.",
 	"files": [
 		{
-			"path": "mods/fabric-api-0.166.2+26.3.jar",
+			"path": "mods/fabric-api-0.169.2+26.4.jar",
 			"hashes": {
-				"sha1": "65636253571429971f25f5619692e6c1a6362028",
-				"sha512": "fb686a9fa923248328107a12498229d6951e316257f18b7d0e4cbd6885ba447ed50a44076a8a5ba47cfe2043b329db3587ab000aeab1face26b2587a5d4ba6b5"
+				"sha1": "76cd786b058279e8a8d40d1947d6f0adca03e577",
+				"sha512": "50d2cff72a6ddeae4c29bf627a5725b9215325f375af92d5f8ce6e2fe1a19be5f4b446e40fefb0271f48e16faab28b10cb1504e9c8d4dbf46273512089a27035"
 			},
 			"env": {
 				"client": "required",
 				"server": "required"
 			},
 			"downloads": [
-				"https://cdn.modrinth.com/data/P7dR8mSH/versions/Zns5SSRA/fabric-api-0.166.2%2B26.3.jar"
+				"https://cdn.modrinth.com/data/P7dR8mSH/versions/6dNjdXKe/fabric-api-0.169.2%2B26.4.jar"
 			],
-			"fileSize": 1797523
-		},
-		{
-			"path": "mods/lootr-fabric-26.3-1.25.42.124.jar",
-			"hashes": {
-				"sha1": "34451e642ef673386359a584c4b83d381c69d252",
-				"sha512": "290786fd4af4011c4f09c425d262bacc80f6ef47e23fbf6424193c719b6045a70cae70308c95d30c5ab78bf1f5a3d089cc3b01db8cc4dacc1a74c0f2d70c245d"
-			},
-			"env": {
-				"client": "required",
-				"server": "required"
-			},
-			"downloads": [
-				"https://cdn.modrinth.com/data/EltpO5cN/versions/gVwn7m2v/lootr-fabric-26.3-1.25.42.124.jar"
-			],
-			"fileSize": 1583342
+			"fileSize": 1838438
 		}
 	],
 	"dependencies": {

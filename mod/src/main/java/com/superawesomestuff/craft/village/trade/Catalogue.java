@@ -48,7 +48,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Catalogue {
 	/** Bump when the catalogue changes, so existing Villagers rebuild their offers. */
-	public static final int VERSION = 3;
+	public static final int VERSION = 4;
 	private static final int UNLIMITED = 100_000;
 
 	/** One trade. {@code sell}: the player pays Emeralds for {@code count} items. Otherwise the Villager buys them. */
@@ -88,6 +88,8 @@ public final class Catalogue {
 		sell(3, "packed_mud", 8, 1, "swamp"); sell(3, "deepslate_bricks", 8, 1); sell(3, "deepslate_tiles", 8, 1); sell(3, "polished_deepslate", 8, 1);
 		sell(3, "tuff_bricks", 8, 1); sell(3, "polished_tuff", 8, 1); sell(3, "cracked_stone_bricks", 8, 1); sell(3, "chiseled_stone_bricks", 8, 1);
 		sell(3, "calcite", 8, 1); sell(3, "dripstone_block", 8, 1); sell(3, "amethyst_block", 2, 1);
+		// 26.4's calcite set.
+		sell(3, "calcite_pillar", 8, 1); sell(3, "polished_calcite", 8, 1); sell(3, "polished_calcite_bricks", 8, 1);
 		sell(4, "netherrack", 16, 1); sell(4, "nether_bricks", 8, 1); sell(4, "basalt", 16, 1); sell(4, "blackstone", 16, 1);
 		sell(4, "soul_sand", 8, 1); sell(4, "soul_soil", 8, 1); sell(4, "polished_blackstone_bricks", 8, 1); sell(4, "smooth_basalt", 8, 1);
 		sell(4, "red_nether_bricks", 8, 1); sell(4, "quartz_block", 2, 1); sell(4, "quartz_bricks", 2, 1); sell(4, "smooth_quartz", 2, 1);
@@ -102,9 +104,13 @@ public final class Catalogue {
 		vanilla(2, "cartographer/2/emerald_and_compass_explorer_jungle_map");
 		vanilla(2, "cartographer/2/emerald_and_compass_explorer_swamp_map");
 		sell(3, "spyglass", 1, 2); sell(3, "ice", 8, 1, "snow"); sell(3, "packed_ice", 4, 1, "snow"); sell(3, "item_frame", 4, 1);
+		// 26.4's ice and snow building blocks.
+		sell(3, "packed_ice_bricks", 4, 1, "snow"); sell(3, "chiseled_packed_ice", 4, 1, "snow"); sell(3, "snow_bricks", 8, 1, "snow");
 		vanilla(3, "cartographer/3/emerald_and_compass_ocean_monument_map");
 		vanilla(3, "cartographer/3/emerald_and_compass_buried_trial_chambers_map");
 		sell(4, "blue_ice", 1, 2, "snow"); sell(4, "sea_lantern", 2, 1); sell(4, "glow_item_frame", 2, 1);
+		// 26.4's Ice Cave decorations: Ice Crystals glow, Brittle Ice cracks underfoot.
+		sell(4, "ice_crystal", 4, 1); sell(4, "icicle", 8, 1); sell(4, "brittle_ice", 4, 1, "snow");
 		sell(5, "end_rod", 4, 1); sell(5, "ochre_froglight", 4, 1); sell(5, "verdant_froglight", 4, 1); sell(5, "pearlescent_froglight", 4, 1);
 		vanilla(5, "cartographer/5/emerald_and_compass_woodland_mansion_map");
 
@@ -170,6 +176,8 @@ public final class Catalogue {
 		buy(1, "rotten_flesh", 32, 1, 64); buy(1, "bone", 16, 1, 64); buy(1, "string", 16, 1, 64);
 		sell(1, "redstone", 16, 1); sell(1, "lapis_lazuli", 8, 1); sell(1, "glass_bottle", 8, 1);
 		buy(2, "spider_eye", 8, 1, 32); buy(2, "gunpowder", 8, 1, 32);
+		// Frostbites' Ice Balls brew 26.4's Freezing potions.
+		buy(3, "ice_ball", 8, 1, 32);
 		sell(2, "amethyst_shard", 8, 1); sell(2, "fermented_spider_eye", 2, 1); sell(2, "slime_ball", 4, 1); sell(2, "ink_sac", 8, 1);
 		sell(3, "glistering_melon_slice", 2, 1); sell(3, "rabbit_foot", 1, 2); sell(3, "phantom_membrane", 1, 2); sell(3, "golden_carrot", 4, 1);
 		sell(3, "glow_ink_sac", 4, 1);

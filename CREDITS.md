@@ -9,13 +9,14 @@ Super Awesome Craft stands on a lot of other people's work. Thank you to everyon
 Behaviour or data adapted from these projects, under their licences or terms. The same list ships inside the mod as [credits.txt](mod/src/main/resources/credits.txt).
 
 - **[Vanilla Tweaks](https://vanillatweaks.net/)** data packs: anti enderman grief, anti ghast grief, cauldron concrete, cauldron mud, double shulker shells, dragon drops, fast leaf decay, more effective tools, multiplayer sleep, player head drops, unlock all recipes, wood stripper, and More Mob Heads (its head loot tables, rolled by the mod and by the Beheading enchantment). See [Season 1 tweaks](docs/season-1/tweaks.md).
+- **[Minecraft Heads](https://minecraft-heads.com/)**: the Frostbite Head's texture, until More Mob Heads has one.
 - **[Armored Elytra](https://github.com/DorkixAzIgazi/armored-elytra)** by DorkixAzIgazi (MIT): the armored Elytra's icon, model and grindstone split follow this mod.
 - **[Leaf Me Alone](https://github.com/NordAct/Leaf-Me-Alone)** by NordAct (MIT): ridden mounts passing through leaves follows this mod.
+- **[Lootr](https://github.com/noobanidus/lootr)** by noobanidus (MIT): per-player loot chests, barrels, shulker boxes, chest minecarts and End City Elytra follow this mod, which the modpack carried until Minecraft 26.4. The mod reads Lootr's block names and saved data to convert worlds that had it. See [Season 1 per-player loot](docs/season-1/loot/README.md).
 
 ## In the modpack
 
 - **[Fabric](https://fabricmc.net/)** and **Fabric API**, which the mod is built on.
-- **[Lootr](https://modrinth.com/mod/lootr)** (MIT), for loot chests that give each player their own loot.
 
 ## Ideas and inspiration
 

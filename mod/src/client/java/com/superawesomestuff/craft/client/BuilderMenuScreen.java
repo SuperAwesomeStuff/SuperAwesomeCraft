@@ -109,8 +109,11 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 	// Drawing
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
 		int x = this.leftPos;
 		int y = this.topPos;
 		VillageUi.panel(graphics, x, y, WIDTH, HEIGHT);

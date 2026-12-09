@@ -3,7 +3,7 @@ package com.superawesomestuff.craft.village;
 import com.google.common.collect.ImmutableSet;
 import com.superawesomestuff.craft.SuperAwesomeCraft;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -27,7 +27,7 @@ public final class Engineers {
 	}
 
 	public static void init() {
-		PoiHelper.register(POI.identifier(), 1, 1, Blocks.CRAFTER);
+		PoiTypes.register(POI, ImmutableSet.copyOf(Blocks.CRAFTER.getStateDefinition().getPossibleStates()), 1, 1);
 		Registry.register(BuiltInRegistries.VILLAGER_PROFESSION, KEY, new VillagerProfession(
 			Component.translatable("entity.superawesomecraft.villager.engineer"),
 			poi -> poi.is(POI),

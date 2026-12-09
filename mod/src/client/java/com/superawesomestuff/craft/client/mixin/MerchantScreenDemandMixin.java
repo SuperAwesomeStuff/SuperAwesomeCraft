@@ -17,14 +17,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MerchantScreen.class)
 public abstract class MerchantScreenDemandMixin extends AbstractContainerScreen<MerchantMenu> {
 	@Shadow
-	private int shopItem;
+	private int selectedOfferIndex;
 
 	private MerchantScreenDemandMixin(MerchantMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, 276, 166);
 	}
 
 	@Inject(method = "extractContents", at = @At("TAIL"))
-	private void superawesomecraft$demandBar(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
-		ClientMarket.draw(graphics, this.font, this.menu, this.shopItem, this.leftPos, this.topPos, mouseX, mouseY);
+	private void superawesomecraft$demandBar(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+		ClientMarket.draw(graphics, this.font, this.menu, this.selectedOfferIndex, this.leftPos, this.topPos, graphics.mouseX(), graphics.mouseY());
 	}
 }

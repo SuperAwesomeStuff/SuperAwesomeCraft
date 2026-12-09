@@ -37,7 +37,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,7 +59,7 @@ public final class Graves {
 	public static final ResourceKey<Block> BLOCK_KEY = ResourceKey.create(Registries.BLOCK, SuperAwesomeCraft.id("grave"));
 	public static final Block BLOCK = Blocks.register(BLOCK_KEY, GraveBlock::new, BlockBehaviour.Properties.of()
 		.mapColor(MapColor.COLOR_BROWN).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().noCollision()
-		.pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.WOOL));
+		.pushReaction(PushReaction.IMMOVEABLE).sound(BlockSoundSets.WOOL));
 	public static final BlockEntityType<GraveBlockEntity> BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		SuperAwesomeCraft.id("grave"), new BlockEntityType<>(GraveBlockEntity::new, Set.of(BLOCK)));
 

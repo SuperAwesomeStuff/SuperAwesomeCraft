@@ -84,7 +84,7 @@
   "superawesomecraft.enchanting.desc.superawesomecraft.reach": "Break and place +1 block away per level.",
   "superawesomecraft.enchanting.desc.superawesomecraft.step_assist": "Walk up full blocks without jumping.",
   "superawesomecraft.enchanting.desc.superawesomecraft.bane_of_illagers": "+2.5 damage per level to illagers.",
-  "superawesomecraft.enchanting.desc.superawesomecraft.frost_aspect": "Slows targets. Not with Fire Aspect.",
+  "superawesomecraft.enchanting.desc.superawesomecraft.frost_aspect": "Freezes targets, like powder snow. Not with Fire Aspect.",
   "superawesomecraft.enchanting.desc.superawesomecraft.rebounding": "Knocks melee attackers away from you.",
   "superawesomecraft.enchanting.desc.superawesomecraft.bulwark": "-50% knockback per level. 15% per level to disarm a melee attacker you block.",
   "superawesomecraft.enchanting.no_item_title": "Enchanting",
@@ -288,5 +288,7 @@
   "superawesomecraft.teleport.spawn": "Spawn",
   "superawesomecraft.teleport.hint": "Look at a player or straight down for home",
   "superawesomecraft.enchanting.shelves": "Not enough power: needs %s bookshelves (this table has %s)",
-  "superawesomecraft.enchanting.shelves_short": "Needs %s bookshelves (%s here)"
+  "superawesomecraft.enchanting.shelves_short": "Needs %s bookshelves (%s here)",
+  "superawesomecraft.loot.sneak_to_break": "Everyone has their own loot in here. Sneak to break it.",
+  "superawesomecraft.loot.already_taken": "You already took yours."
 }

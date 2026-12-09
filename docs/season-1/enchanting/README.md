@@ -113,7 +113,7 @@ Two rules for anything new: **it must do something no existing enchantment does*
 | **Step Assist** | Boots | I | Convenience | Step up full blocks without jumping |
 | **Beheading** | Sword, axe | III | Convenience | 10% chance per level for a player's kill to drop the mob's head. Works on every mob with a head: the vanilla heads (zombie, skeleton, wither skeleton, creeper, piglin, dragon) and every mob in the built-in More Mob Heads tables, with the right variant ([research](../../research/more-mob-heads.md), [tweaks](../tweaks.md)) |
 | **Bane of Illagers** | Sword, axe, spear, mace | V | Power | Extra damage against illagers. Can sit beside the other damage enchantments |
-| **Frost Aspect** | Sword, axe, spear, mace | II | Power | Slows the target instead of burning it. Exclusive with Fire Aspect |
+| **Frost Aspect** | Sword, axe, spear, mace | II | Power | Freezes the target instead of burning it: Minecraft 26.4's Freezing effect for 4 seconds a level, as Fire Aspect burns for 4. Frost builds while it lasts, slowing the target more and more as powder snow does; fully frozen (7 seconds), it takes damage, five times as much for Blazes, Magma Cubes and Striders. Slowness until 0.8.0. Exclusive with Fire Aspect |
 | **Rebounding** | Chestplate | III | Power | Knocks melee attackers away. Can sit beside Thorns, which damages instead |
 | **Bulwark** | Shield | II | Power | -50% knockback per level while held, and blocking a melee hit has a 15% chance per level to disarm the attacker for 5 seconds (a player's weapon goes on cooldown; a mob's hits do nothing). A disarm clangs and throws sparks off the attacker. Shields' first real choice |
 

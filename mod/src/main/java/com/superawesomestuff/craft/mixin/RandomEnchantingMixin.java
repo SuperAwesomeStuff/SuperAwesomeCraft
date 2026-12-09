@@ -3,7 +3,7 @@ package com.superawesomestuff.craft.mixin;
 import com.superawesomestuff.craft.enchanting.RandomEnchantLimits;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -28,7 +28,7 @@ public abstract class RandomEnchantingMixin {
 	}
 
 	@Inject(method = "enchantItemFromProvider", at = @At("TAIL"))
-	private static void superawesomecraft$limitProvider(ItemStack itemStack, RegistryAccess registryAccess, ResourceKey<EnchantmentProvider> providerKey,
+	private static void superawesomecraft$limitProvider(ItemStack itemStack, HolderGetter.Provider registryAccess, ResourceKey<EnchantmentProvider> providerKey,
 		DifficultyInstance difficulty, RandomSource random, CallbackInfo ci) {
 		RandomEnchantLimits.limit(itemStack);
 	}

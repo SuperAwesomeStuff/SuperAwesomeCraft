@@ -281,7 +281,7 @@ public class GraveBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), Graves.LOGGER)) {
 			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
 			this.saveLook(output);

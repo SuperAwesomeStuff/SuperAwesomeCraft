@@ -35,7 +35,7 @@ public abstract class ArmoredElytraStackMixin {
 	private void superawesomecraft$barWidth(CallbackInfoReturnable<Integer> cir) {
 		ItemStack self = (ItemStack) (Object) this;
 		if (ArmoredElytra.isArmored(self)) {
-			cir.setReturnValue(Mth.clamp(Math.round(13.0F - ArmoredElytra.worstWear(self) * 13.0F), 0, 13));
+			cir.setReturnValue(Math.clamp(Math.round(13.0F - ArmoredElytra.worstWear(self) * 13.0F), 0, 13));
 		}
 	}
 

@@ -26,7 +26,7 @@ public abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> {
 	}
 
 	@Inject(method = "extractLabels", at = @At("TAIL"))
-	private void superawesomecraft$transferProblem(GuiGraphicsExtractor graphics, int xm, int ym, CallbackInfo ci) {
+	private void superawesomecraft$transferProblem(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		EnchantTransfer.Check check = EnchantTransfer.check(
 			this.menu.getSlot(AnvilMenu.INPUT_SLOT).getItem(), this.menu.getSlot(AnvilMenu.ADDITIONAL_SLOT).getItem());
 		Component line = switch (check.status()) {

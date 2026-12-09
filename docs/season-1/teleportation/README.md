@@ -33,7 +33,7 @@ One potion does both jobs.
 ## Getting it
 
 - **Brewing**, as above: Ender Pearls come from Endermen (Villagers don't sell them), so it's an early, cheap brew once someone hunts a few.
-- **Chest loot:** every structure chest (any `minecraft:chests/...` table) gets an **extra** roll, never replacing anything: a 15% chance of a stack of 3–5. With Lootr, each player rolls their own.
+- **Chest loot:** every structure chest (any `minecraft:chests/...` table) gets an **extra** roll, never replacing anything: a 15% chance of a stack of 3–5. Loot is [per player](../loot/README.md), so each player rolls their own.
 
 ## Who it serves
 

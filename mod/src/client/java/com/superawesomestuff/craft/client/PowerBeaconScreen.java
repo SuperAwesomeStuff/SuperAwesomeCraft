@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -80,8 +80,11 @@ public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> 
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
 		int x = this.leftPos;
 		int y = this.topPos;
 		graphics.fill(x, y, x + WIDTH, y + HEIGHT, BACKGROUND);
@@ -97,8 +100,8 @@ public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> 
 			int level = this.menu.level(i);
 			boolean usable = level > 0 || this.menu.canAdd(i);
 			Identifier sprite = !usable ? BUTTON_DISABLED : i == hovered ? BUTTON_HIGHLIGHTED : level > 0 ? BUTTON_SELECTED : BUTTON;
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, tx, ty, TILE, TILE);
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Hud.getMobEffectSprite(BeaconPower.EFFECTS.get(i)), tx + 2, ty + 2, 18, 18);
+			graphics.blitSprite(GuiPipeline.TEXTURED, sprite, tx, ty, TILE, TILE);
+			graphics.blitSprite(GuiPipeline.TEXTURED, Hud.getMobEffectSprite(BeaconPower.EFFECTS.get(i)), tx + 2, ty + 2, 18, 18);
 			if (level > 0) {
 				int active = this.menu.active(i);
 				this.small(graphics, roman(level), tx + 2, ty + TILE - 8, active < level ? NUMERAL_LOW : NUMERAL, true);
@@ -107,8 +110,10 @@ public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> 
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-		super.extractLabels(graphics, xm, ym);
+	protected void extractLabels(GuiGraphicsExtractor graphics) {
+		super.extractLabels(graphics);
+		int xm = graphics.mouseX();
+		int ym = graphics.mouseY();
 		int power = this.menu.power();
 		graphics.text(this.font, Component.translatable("superawesomecraft.beacon.power", power, this.menu.layers()), 8, INFO_Y, TEXT, false);
 		graphics.text(this.font, Component.translatable("superawesomecraft.beacon.spent", this.menu.spent()), 8, INFO_Y + 11, TEXT, false);
@@ -116,8 +121,11 @@ public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> 
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
 		int effect = this.effectAt(mouseX, mouseY);
 		if (effect >= 0) {
 			graphics.setTooltipForNextFrame(this.font, this.tooltip(effect), Optional.empty(), mouseX, mouseY);

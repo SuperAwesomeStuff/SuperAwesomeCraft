@@ -3,7 +3,7 @@ package com.superawesomestuff.craft.cart;
 import com.superawesomestuff.craft.SuperAwesomeCraft;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
-import net.minecraft.core.dispenser.MinecartDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -15,7 +15,6 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MinecartItem;
-import net.minecraft.world.level.block.DispenserBlock;
 
 /**
  * Minecarts (docs/season-1/getting-around/README.md#minecarts): every vanilla cart uses the experimental minecart
@@ -46,9 +45,9 @@ public final class Carts {
 
 	private static Item item(String name, EntityType<? extends AbstractMinecart> type) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, SuperAwesomeCraft.id(name));
-		Item item = Registry.register(BuiltInRegistries.ITEM, key, new MinecartItem(type, new Item.Properties().setId(key).stacksTo(1)));
-		DispenserBlock.registerBehavior(item, new MinecartDispenseItemBehavior(type));
-		return item;
+		// The entity_data component names the cart, and vanilla's data-driven minecart dispense behaviour places it.
+		return Registry.register(BuiltInRegistries.ITEM, key,
+			new MinecartItem(new Item.Properties().setId(key).stacksTo(1).spawns(type).dispensed(DispenseBehaviorIds.MINECART)));
 	}
 
 	/** Whether a cart uses the experimental physics: every cart but the classic ones. */

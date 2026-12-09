@@ -52,7 +52,8 @@
 			"com.superawesomestuff.craft.gametest.BrewingTests",
 			"com.superawesomestuff.craft.gametest.ArmoredElytraTests",
 			"com.superawesomestuff.craft.gametest.TweaksTests",
-			"com.superawesomestuff.craft.gametest.TeleportationTests"
+			"com.superawesomestuff.craft.gametest.TeleportationTests",
+			"com.superawesomestuff.craft.gametest.PersonalLootTests"
 		]
 	},
 	"mixins": [
@@ -64,7 +65,7 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.3",
+		"minecraft": "~26.4",
 		"java": ">=25",
 		"fabric-api": "*"
 	}

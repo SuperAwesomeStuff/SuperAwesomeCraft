@@ -42,7 +42,7 @@ public class CatalogueTests {
 	/** Farmed and hunted goods: the only things Villagers buy. */
 	private static final Set<String> BUYABLE = Set.of("wheat", "carrot", "potato", "beetroot", "pumpkin", "melon_slice", "nether_wart",
 		"chorus_fruit", "beef", "porkchop", "mutton", "chicken", "rabbit", "cod", "salmon", "pufferfish", "tropical_fish", "white_wool",
-		"rotten_flesh", "bone", "string", "spider_eye", "gunpowder");
+		"rotten_flesh", "bone", "string", "spider_eye", "gunpowder", "ice_ball");
 
 	private static String path(String id) {
 		return Identifier.parse(id).getPath();

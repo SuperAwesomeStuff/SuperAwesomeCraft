@@ -57,7 +57,7 @@ public class BuilderMenu extends AbstractContainerMenu {
 		super(Builders.BUILDER_MENU, containerId);
 		this.builderId = builderId;
 		this.builder = builder;
-		this.addSlot(new Slot(slot, 0, SLOT_X, SLOT_Y) {
+		this.addSlot(new Slot(slot, 0, SLOT_X, SLOT_Y, Slot.Section.INPUT) {
 			@Override
 			public int getMaxStackSize() {
 				return 1;
