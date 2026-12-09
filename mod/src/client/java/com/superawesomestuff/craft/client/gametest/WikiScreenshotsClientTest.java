@@ -110,12 +110,12 @@ public class WikiScreenshotsClientTest implements FabricClientGameTest {
 
 			// The Steward's screen, with a village part way to level 3.
 			List<StewardScreenSync.QuestView> quests = List.of(
-				new StewardScreenSync.QuestView(1, Component.literal("Bring Flint"), new ItemStack(Items.FLINT), 0, true, 10, 16, 4, 6, true, 6, false, 2),
-				new StewardScreenSync.QuestView(2, Component.literal("Kill Pillagers at 120, -340"), new ItemStack(Items.IRON_SWORD), 2, false, 7, 15, 12, 4, true, 0, false, 2),
-				new StewardScreenSync.QuestView(3, Component.literal("Visit a shipwreck"), new ItemStack(Items.COMPASS), 3, false, 0, 1, 8, 0, false, 0, false, 2),
-				new StewardScreenSync.QuestView(4, Component.literal("Bring Ghast Tears"), new ItemStack(Items.GHAST_TEAR), 1, true, 0, 6, 10, 0, false, 0, true, 2),
-				new StewardScreenSync.QuestView(5, Component.literal("Breed Cows"), new ItemStack(Items.WHEAT), 4, false, 2, 5, 5, 0, true, 0, false, 2),
-				new StewardScreenSync.QuestView(6, Component.literal("Make Lanterns"), new ItemStack(Items.LANTERN), 1, true, 0, 4, 5, 0, false, 4, false, 2));
+				new StewardScreenSync.QuestView(1, Component.literal("Bring Flint"), new ItemStack(Items.FLINT), 0, true, 10, 16, 4, 6, true, 6, false, 2, Component.empty(), false, false),
+				new StewardScreenSync.QuestView(2, Component.literal("Kill Pillagers at 120, -340"), new ItemStack(Items.IRON_SWORD), 2, false, 7, 15, 12, 4, true, 0, false, 2, Component.empty(), false, false),
+				new StewardScreenSync.QuestView(3, Component.literal("Visit a shipwreck"), new ItemStack(Items.COMPASS), 3, false, 0, 1, 8, 0, false, 0, false, 2, Component.literal("About 700 blocks north-east"), true, false),
+				new StewardScreenSync.QuestView(4, Component.literal("Bring Ghast Tears"), new ItemStack(Items.GHAST_TEAR), 1, true, 0, 6, 10, 0, false, 0, true, 2, Component.empty(), false, false),
+				new StewardScreenSync.QuestView(5, Component.literal("Breed Cows"), new ItemStack(Items.WHEAT), 4, false, 2, 5, 5, 0, true, 0, false, 2, Component.empty(), false, false),
+				new StewardScreenSync.QuestView(6, Component.literal("Make Lanterns"), new ItemStack(Items.LANTERN), 1, true, 0, 4, 5, 0, false, 4, false, 2, Component.empty(), false, false));
 			StewardScreenSync.Payload village = new StewardScreenSync.Payload(42, "Hazelmere", 2, 12, 11, 15, 0, 10, 15, 0, "", 2, quests, 3, 1500,
 				true, false, 74, 20, 4, 2, 2, 2, 6, 5, 20, 150, 30);
 			context.setScreen(() -> new StewardScreen(village));

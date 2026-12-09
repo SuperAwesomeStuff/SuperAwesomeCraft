@@ -190,15 +190,15 @@ public class CatalogueTests {
 		helper.assertValueEqual(Market.left(village, Items.WHEAT), 64, "yesterday's sales don't count");
 		VillageData.get(level.getServer()).remove(village.id);
 
-		// A Market day is one Minecraft day of play: 24,000 ticks.
+		// A Market day is one Minecraft day of play: 30,000 ticks (25 minutes) with the longer daytime.
 		var ticks = Market.ticks;
 		try {
-			Market.ticks = () -> 24_000L * 7 + 23_990L;
+			Market.ticks = () -> 30_000L * 7 + 29_990L;
 			helper.assertValueEqual(Market.today(), 7L, "day 7");
 			helper.assertValueEqual(Market.secondsToNextDay(), 1L, "half a second (rounded up) to go");
-			Market.ticks = () -> 24_000L * 8;
-			helper.assertValueEqual(Market.today(), 8L, "the next day 20 minutes after the last");
-			helper.assertValueEqual(Market.secondsToNextDay(), 1200L, "20 minutes to go");
+			Market.ticks = () -> 30_000L * 8;
+			helper.assertValueEqual(Market.today(), 8L, "the next day 25 minutes after the last");
+			helper.assertValueEqual(Market.secondsToNextDay(), 1500L, "25 minutes to go");
 		} finally {
 			Market.ticks = ticks;
 		}

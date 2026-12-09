@@ -8,6 +8,7 @@ import com.superawesomestuff.craft.village.quest.QuestTemplate;
 import com.superawesomestuff.craft.village.quest.QuestTemplates;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -259,22 +260,41 @@ public class QuestTests {
 		Village village = village(helper, 3);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 
-		// Kills near the Village count; far away they don't.
+		// Zombie, skeleton and spider kills count anywhere (for a Village visited lately).
 		Quest zombies = quest(village, "zombies");
+		QuestBoard.markVisit(village, player.getUUID());
 		Zombie near = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
 		QuestBoard.onKill(level, near, player);
 		helper.assertValueEqual(zombies.progress, 1, "a zombie killed near the Village");
 		Zombie far = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
 		far.setPos(far.getX() + 500, far.getY(), far.getZ());
 		QuestBoard.onKill(level, far, player);
-		helper.assertValueEqual(zombies.progress, 1, "one killed 500 blocks away doesn't count");
+		helper.assertValueEqual(zombies.progress, 2, "and one killed 500 blocks away");
 		Quest blazes = quest(village, "blazes");
 		QuestBoard.onKill(level, near, player);
 		helper.assertValueEqual(blazes.progress, 0, "a zombie isn't a blaze");
+
+		// Hunting at night: any monster on the surface, only at night (a skeleton, which no other quest here wants).
+		Quest hunt = quest(village, "night_hunt");
+		var skeleton = helper.spawn(EntityTypes.SKELETON, new BlockPos(2, 1, 2));
+		var wasNight = QuestBoard.isNight;
+		try {
+			QuestBoard.isNight = l -> false;
+			QuestBoard.onKill(level, skeleton, player);
+			helper.assertValueEqual(hunt.progress, 0, "not by day");
+			QuestBoard.isNight = l -> true;
+			QuestBoard.onKill(level, skeleton, player);
+			helper.assertValueEqual(hunt.progress, level.canSeeSky(skeleton.blockPosition().above()) ? 1 : 0,
+				"a monster under the open sky at night (and not under a roof)");
+			skeleton.discard();
+		} finally {
+			QuestBoard.isNight = wasNight;
+		}
 		near.discard();
 		far.discard();
 
 		// Breeding counts only for Villages the player has been to lately.
+		village.visits.remove(player.getUUID());
 		Quest cows = quest(village, "cows");
 		var calf = helper.spawn(EntityTypes.COW, new BlockPos(3, 1, 3));
 		QuestBoard.onBreed(level, calf, player);
@@ -303,6 +323,7 @@ public class QuestTests {
 		helper.assertFalse(brew.matchesItem(PotionContents.createItemStack(Items.POTION, Potions.AWKWARD)), "not an Awkward Potion");
 
 		// Nether quests count toward the Nether level.
+		int questsBefore = village.questsAtLevel;
 		Quest nether = quest(village, "ghast_tears");
 		player.getInventory().add(new ItemStack(Items.GHAST_TEAR, 4));
 		QuestBoard.handIn(level, village, nether, player);
@@ -311,7 +332,7 @@ public class QuestTests {
 		player.getInventory().add(new ItemStack(Items.APPLE, 16));
 		QuestBoard.handIn(level, village, overworld, player);
 		helper.assertValueEqual(village.dimensionQuestsAtLevel, 1, "an overworld quest doesn't");
-		helper.assertValueEqual(village.questsAtLevel, 2, "but both count as quests");
+		helper.assertValueEqual(village.questsAtLevel - questsBefore, 2, "but both count as quests");
 
 		VillageData.get(level.getServer()).remove(village.id);
 		helper.succeed();
@@ -324,7 +345,10 @@ public class QuestTests {
 			helper.assertTrue(template.amount() > 0 && template.emeralds() >= 2, "amount and pay: " + template.id());
 			switch (template.kind()) {
 				case HAND_IN -> helper.assertFalse(template.icon().isEmpty(), "hand-in item exists: " + template.id());
-				case KILL, BREED -> helper.assertTrue(template.entityType() != null, "entity exists: " + template.id());
+				case KILL, BREED -> helper.assertTrue(template.entityType() != null || template.target().equals(QuestTemplate.ANY_MONSTER),
+					"entity exists: " + template.id());
+				case STAT -> helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT.containsKey(net.minecraft.resources.Identifier.parse(template.target())),
+					"stat exists: " + template.id());
 				default -> {
 				}
 			}
@@ -391,6 +415,81 @@ public class QuestTests {
 		VillageData.get(level.getServer()).remove(near.id);
 		VillageData.get(level.getServer()).remove(far.id);
 		VillageData.get(level.getServer()).remove(unvisited.id);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void statQuestsTameAndCureCount(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Village village = village(helper, 3);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		QuestBoard.markVisit(village, player.getUUID());
+		Quest fish = quest(village, "catch_fish");
+		player.awardStat(net.minecraft.stats.Stats.FISH_CAUGHT);
+		helper.assertValueEqual(fish.progress, 1, "a fish caught");
+		Quest ride = quest(village, "ride_horse");
+		player.awardStat(net.minecraft.stats.Stats.HORSE_ONE_CM, 150);
+		helper.assertValueEqual(ride.progress, 1, "150 cm on a horse is one block");
+		player.awardStat(net.minecraft.stats.Stats.HORSE_ONE_CM, 50);
+		helper.assertValueEqual(ride.progress, 2, "the leftover 50 cm and 50 more make another");
+		player.awardStat(net.minecraft.stats.Stats.WALK_ONE_CM, 10_000);
+		helper.assertValueEqual(ride.progress, 2, "walking doesn't count");
+		Quest tame = quest(village, "tame");
+		QuestBoard.onDeed(player, player.blockPosition(), QuestTemplate.Kind.TAME);
+		helper.assertValueEqual(village.quests.contains(tame) ? tame.progress : 1, 1, "taming an animal finishes it");
+		VillageData.get(level.getServer()).remove(village.id);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void finishedQuestsWaitTheirTurn(GameTestHelper helper) {
+		Village village = village(helper, 1);
+		for (int i = 0; i < QuestBoard.RECENT_MEMORY + 3; i++) {
+			QuestBoard.remember(village, "q" + i);
+		}
+		helper.assertValueEqual(village.recentQuests.size(), QuestBoard.RECENT_MEMORY, "only the last few are remembered");
+		helper.assertTrue(village.recentQuests.contains("q" + (QuestBoard.RECENT_MEMORY + 2)) && !village.recentQuests.contains("q0"), "the newest, not the oldest");
+		village.recentQuests.clear();
+		QuestBoard.remember(village, "bones");
+		QuestBoard.remember(village, "beds");
+		for (int i = 0; i < 20; i++) {
+			QuestBoard.refresh(helper.getLevel(), village);
+			helper.assertTrue(village.quests.stream().noneMatch(q -> q.template.equals("bones") || q.template.equals("beds")),
+				"a quest just finished isn't offered again straight away");
+		}
+		// Saved and loaded with the Village.
+		var saved = Village.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, village).getOrThrow();
+		Village loaded = Village.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow();
+		helper.assertValueEqual(loaded.recentQuests, List.of("bones", "beds"), "the memory is saved");
+		VillageData.get(helper.getLevel().getServer()).remove(village.id);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void visitQuestsPointTheWayAndComeWithAMap(GameTestHelper helper) {
+		helper.assertValueEqual(QuestBoard.direction(0, -100), "north", "north is -Z");
+		helper.assertValueEqual(QuestBoard.direction(100, -100), "north_east", "north-east");
+		helper.assertValueEqual(QuestBoard.direction(0, 100), "south", "south");
+		helper.assertValueEqual(QuestBoard.direction(-100, 0), "west", "west");
+		ServerLevel level = helper.getLevel();
+		Village village = village(helper, 2);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos target = village.bellPos().offset(500, 0, -500);
+		Quest wreck = new Quest(village.nextQuestId++, "shipwreck", 1, 0, GlobalPos.of(level.dimension(), target), new HashMap<>(), new HashMap<>());
+		village.quests.add(wreck);
+		var lead = QuestBoard.lead(village, wreck);
+		helper.assertTrue(lead != null && lead.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+			&& t.getArgs()[0].equals(700), "about 700 blocks: " + lead);
+		helper.assertTrue(QuestBoard.giveMap(level, wreck, player), "a free map to a visit quest's place");
+		helper.assertValueEqual(player.getInventory().countItem(Items.FILLED_MAP), 1, "an explorer map in the inventory");
+		helper.assertFalse(QuestBoard.campMap(wreck), "a plain map for a shipwreck");
+		Quest camp = new Quest(village.nextQuestId++, "abandoned_camp", 1, 0, GlobalPos.of(level.dimension(), target), new HashMap<>(), new HashMap<>());
+		village.quests.add(camp);
+		helper.assertTrue(QuestBoard.campMap(camp) && QuestBoard.giveMap(level, camp, player), "the camp quest's map");
+		helper.assertValueEqual(player.getInventory().countItem(Items.ABANDONED_CAMP_MAP), 1, "is a vanilla Abandoned Camp Map");
+		Quest bones = quest(village, "bones");
+		helper.assertFalse(QuestBoard.mappable(bones), "hand-ins have no map");
+		VillageData.get(level.getServer()).remove(village.id);
 		helper.succeed();
 	}
 }

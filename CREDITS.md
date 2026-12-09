@@ -8,7 +8,7 @@ Super Awesome Craft stands on a lot of other people's work. Thank you to everyon
 
 Behaviour or data adapted from these projects, under their licences or terms. The same list ships inside the mod as [credits.txt](mod/src/main/resources/credits.txt).
 
-- **[Vanilla Tweaks](https://vanillatweaks.net/)** data packs: anti enderman grief, anti ghast grief, cauldron concrete, cauldron mud, double shulker shells, dragon drops, fast leaf decay, more effective tools, multiplayer sleep, player head drops, unlock all recipes, wood stripper, and More Mob Heads (its head loot tables, rolled by the mod and by the Beheading enchantment). See [Season 1 tweaks](docs/season-1/tweaks.md).
+- **[Vanilla Tweaks](https://vanillatweaks.net/)** data packs: anti enderman grief, anti ghast grief, cauldron concrete, cauldron mud, double shulker shells, dragon drops, fast leaf decay, more effective tools, multiplayer sleep (replaced in 0.9.0: sleep no longer skips the night, but the "went to bed" line stays for servers that turn it back on), player head drops, unlock all recipes, wood stripper, and More Mob Heads (its head loot tables, rolled by the mod and by the Beheading enchantment). See [Season 1 tweaks](docs/season-1/tweaks.md).
 - **[Minecraft Heads](https://minecraft-heads.com/)**: the Frostbite Head's texture, until More Mob Heads has one.
 - **[Armored Elytra](https://github.com/DorkixAzIgazi/armored-elytra)** by DorkixAzIgazi (MIT): the armored Elytra's icon, model and grindstone split follow this mod.
 - **[Leaf Me Alone](https://github.com/NordAct/Leaf-Me-Alone)** by NordAct (MIT): ridden mounts passing through leaves follows this mod.
@@ -29,7 +29,8 @@ Designs we learned from or borrowed ideas from. No code was copied from these.
 - **Vanilla Tweaks' Graves** data pack: how graves behave (owner only, items back in their slots, safe from the void and lava).
 - **[Litematica](https://github.com/maruohon/litematica)** by maruohon: the look of the Builder's building ghost.
 - **[MineColonies](https://github.com/ldtteam/minecolonies)** and **TekTopia** (Tango Tek): ready-made buildings and the Builder, and free-style village buildings.
-- **Terraria:** shops that grow with progress, cheap building blocks from NPCs, and ideas for later Eras (Life Crystal-style heart upgrades, Hardmode-style power dips).
+- **Terraria:** shops that grow with progress, cheap building blocks from NPCs, the day and night lengths (a 15-minute day and a 9-minute night; ours is 15 and 10, see [day and night](docs/season-1/day-and-night.md)), and ideas for later Eras (Life Crystal-style heart upgrades, Hardmode-style power dips).
+- **[Stardew Valley](https://stardewvalleywiki.com/Quests):** the help-wanted board only asks for what the player can already reach, which visit quests follow by only pointing at places near the Village ([research](docs/research/village-quest-ideas.md)).
 - **[Matcha Flavoured](https://github.com/kleiwright/matcha-flavoured)** by Klei Wright: its Asylum Seeker inspired the Wandering Trader's Villager Charters.
 - **The Bottom Dweller's** modpack reviews: design rules we hold ourselves to (slower isn't harder, no invisible walls).
 - **Super Awesome Villagers** and the other [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks), this project's predecessors: fixed Villager prices and the price ladder.

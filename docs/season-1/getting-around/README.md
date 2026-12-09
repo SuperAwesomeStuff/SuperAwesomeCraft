@@ -34,11 +34,12 @@ Written before the playtest so it can fail:
 - **Donkeys and mules start at the floor:** 7.55 blocks a second and a 3.1-block jump (vanilla donkeys jump about 1.6 blocks). They have the same ceiling as horses, so breeding can raise them all the way to the top. They start worse than horses, not capped lower.
 - **Breeding:**
   - **Plain carrots and apples work**, as well as golden carrots and golden apples.
-  - **Foals vary more:** a foal's random spread is 25% of the range, up from vanilla's 15%, so good foals come sooner. Bad foals still happen, so choosing which to keep still matters.
+  - **Foals take after the better parent** (0.9.0): a foal's stats centre on its better parent, give or take 15% of the range (most land near the middle), so about half of all foals beat the best parent and breeding climbs steadily to the top. Vanilla centres on the parents' average. From 0.4.0 to 0.8.0 the mod kept the average and widened the spread to 25%; in the playtest most foals came out worse than the good parent, and going from 12.5 to 14 blocks a second took many tries with only 2 foals better than their parents.
   - The 5-minute wait between breedings and the 20-minute growing up (or hay bales) are unchanged.
 - **Seeing speed:** while you ride, the number above the bar (where vanilla shows your XP level, which this mod has no use for) shows the horse's **top speed in blocks a second**, for example `11.8`. The jump bar works as normal.
 - **Leaves:** a mount a player is riding passes through leaves. Everything else, including the same horse when nobody's riding it, still collides with them. Based on Leaf Me Alone (MIT).
-- **Unchanged:** taming, saddles, armour, which mounts carry chests, step height, the camel, the llama, the happy ghast and the nautilus.
+- **A saddled horse stays put** (0.9.0): a saddled horse, donkey or mule nobody is riding doesn't wander off or bolt when hurt, so you can hop off to explore. It can still be pushed, led on a lead and tempted with food. Take the saddle off and it roams again (a stable or pen still looks alive). In the playtest, a horse left for a few seconds walked so far it had to be fenced in every time.
+- **Unchanged:** taming, armour, which mounts carry chests, step height, the camel, the llama, the happy ghast and the nautilus.
 
 ### Minecarts
 

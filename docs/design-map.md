@@ -67,7 +67,8 @@ The Season 1 gear (no XP, durability, enchanting) is Decided and built; the numb
 - **Decided:**
   - Convenience is cheap and early; Power is earned through Eras.
   - No XP. Mobs keep their hidden XP value for Sculk Catalysts. The anvil renames, combines enchanted books and moves enchantments to a new item of the same kind, all free.
-  - Durability stays but gear never breaks; repair in the crafting grid with its own material, 50% per item. Unbreaking stays, Mending is gone.
+  - Durability stays but gear never breaks; repair in the crafting grid with its own material, 50% per item, or with a plain spare of the same tool (keeps the enchantments). Broken gear sounds and looks broken. Unbreaking stays, Mending is gone.
+  - Shields block projectiles and explosions in full, melee only half unless parried. See [Season 1 shields](season-1/shields.md).
   - Enchanting with slots, starting early (Table: Book, 2 Lapis, 4 Amethyst Blocks). Slot count from material, one slot per enchantment at any level, three one-off slot upgrades. Each enchantment has one material that costs more each level (16, then 16 more per level); levels IV and V also need Blaze Rods, except Efficiency. Damage enchantments mix on one weapon and Protections on one armour piece, each in its own slot. About a dozen new enchantments (Excavating, Felling, Reach, Magnetism, Smelting, Harvesting, Step Assist, Beheading, Bane of Illagers, Frost Aspect, Rebounding, Bulwark), each doing something no vanilla one does; Breach also goes on swords, axes and spears. See [Season 1 enchanting](season-1/enchanting/README.md).
 - **Ideas:**
   - Every system can be learned in-game without a wiki or recipe viewer (recipe book, tooltips). Ascendant Arcana's Relics fail this.
@@ -105,6 +106,8 @@ The Season 1 gear (no XP, durability, enchanting) is Decided and built; the numb
   - The locator bar shows each player's face instead of a coloured dot (0.5.2).
   - The Potion of Teleportation does what /home, /spawn and /tp did: look at a friend's head to go to them, or straight down to go home. See [Season 1 teleportation](season-1/teleportation/README.md).
   - Small tweaks built in from the group's usual data packs: see [Season 1 tweaks](season-1/tweaks.md).
+  - Sleep doesn't skip the night, and daytime is 50% longer (15 minutes; night stays 10). See [Season 1 day and night](season-1/day-and-night.md).
+  - A saddled horse nobody rides stays put; foals centre on the better parent.
   - Armored Elytra: combine an Elytra and a chestplate at the anvil, split at the grindstone; each half keeps its own wear, repair material and enchantments (0.5.2). See [Season 1 getting around](season-1/getting-around/README.md#armored-elytra).
   - Normal minecarts use the experimental minecart physics; a copper classic minecart keeps the old physics. Powered rails are made from copper.
   - Graves never despawn. Remote recovery is on hold (December 2026). Season 1 graves work like the Vanilla Tweaks Graves datapack the group already uses (sneak-right-click restores your slots, owner only, never despawns, void and lava deaths leave it floating at the bottom of the world or on top of the lava), and look like Simple Corpse: your body in your skin, posed by how you died and visible from 128 blocks. Coordinates go in chat. Built in 0.3.0; see [Season 1 graves](season-1/graves/README.md).

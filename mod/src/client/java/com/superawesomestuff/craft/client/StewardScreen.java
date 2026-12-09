@@ -237,6 +237,11 @@ public class StewardScreen extends Screen {
 			} else {
 				lines.add(Component.translatable("superawesomecraft.steward.offer.hand_in_hint").withStyle(ChatFormatting.GREEN));
 			}
+		} else if (!quest.lead().getString().isEmpty()) {
+			lines.add(quest.lead().copy().withStyle(ChatFormatting.AQUA));
+			if (quest.map()) {
+				lines.add(Component.translatable("superawesomecraft.steward.offer.map_hint").withStyle(ChatFormatting.GREEN));
+			}
 		} else {
 			lines.add(Component.translatable("superawesomecraft.steward.offer.anywhere_hint").withStyle(ChatFormatting.GRAY));
 		}
@@ -401,6 +406,16 @@ public class StewardScreen extends Screen {
 		if (quest == null) {
 			return;
 		}
+		if (quest.map()) {
+			// A visit quest: the Steward gives a free map to the place (an Abandoned Camp Map for the camp quest).
+			ItemStack map = new ItemStack(quest.campMap() ? Items.ABANDONED_CAMP_MAP : Items.FILLED_MAP);
+			graphics.item(map, x + OUTPUT_X, y + SLOT_Y);
+			if (overOutput) {
+				graphics.fill(x + OUTPUT_X, y + SLOT_Y, x + OUTPUT_X + 16, y + SLOT_Y + 16, 0x80FFFFFF);
+				this.tooltip(graphics, List.of(Component.translatable("superawesomecraft.steward.offer.map_take")), mouseX, mouseY);
+			}
+			return;
+		}
 		int giving = this.giving(quest);
 		if (giving <= 0) {
 			return;
@@ -477,6 +492,10 @@ public class StewardScreen extends Screen {
 				return true;
 			}
 			QuestView quest = this.selectedQuest();
+			if (quest != null && quest.map()) {
+				this.send(StewardScreenSync.Action.MAP, quest.id());
+				return true;
+			}
 			if (quest != null && this.giving(quest) > 0) {
 				this.send(StewardScreenSync.Action.HAND_IN, quest.id());
 				return true;

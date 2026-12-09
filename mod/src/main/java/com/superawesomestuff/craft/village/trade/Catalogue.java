@@ -73,6 +73,8 @@ public final class Catalogue {
 		profession(VillagerProfession.MASON);
 		sell(1, "cobblestone", 16, 1); sell(1, "stone", 16, 1); sell(1, "dirt", 16, 1); sell(1, "gravel", 16, 1);
 		sell(1, "andesite", 16, 1); sell(1, "diorite", 16, 1); sell(1, "granite", 16, 1); sell(1, "cobbled_deepslate", 16, 1);
+		// Pure decoration (no recipe turns it back into shards), wanted early (playtest, December 2026).
+		sell(1, "amethyst_block", 2, 1);
 		sell(1, "sandstone", 8, 1, "desert");
 		sell(2, "stone_bricks", 8, 1); sell(2, "deepslate", 16, 1); sell(2, "tuff", 16, 1); sell(2, "bricks", 8, 1);
 		sell(2, "terracotta", 8, 1, "desert", "savanna"); sell(2, "mossy_cobblestone", 8, 1); sell(2, "mossy_stone_bricks", 8, 1);
@@ -87,7 +89,7 @@ public final class Catalogue {
 		sell(3, "mud_bricks", 8, 1, "swamp"); sell(3, "prismarine", 4, 1); sell(3, "obsidian", 2, 1); sell(3, "smooth_stone", 8, 1);
 		sell(3, "packed_mud", 8, 1, "swamp"); sell(3, "deepslate_bricks", 8, 1); sell(3, "deepslate_tiles", 8, 1); sell(3, "polished_deepslate", 8, 1);
 		sell(3, "tuff_bricks", 8, 1); sell(3, "polished_tuff", 8, 1); sell(3, "cracked_stone_bricks", 8, 1); sell(3, "chiseled_stone_bricks", 8, 1);
-		sell(3, "calcite", 8, 1); sell(3, "dripstone_block", 8, 1); sell(3, "amethyst_block", 2, 1);
+		sell(3, "calcite", 8, 1); sell(3, "dripstone_block", 8, 1);
 		// 26.4's calcite set.
 		sell(3, "calcite_pillar", 8, 1); sell(3, "polished_calcite", 8, 1); sell(3, "polished_calcite_bricks", 8, 1);
 		sell(4, "netherrack", 16, 1); sell(4, "nether_bricks", 8, 1); sell(4, "basalt", 16, 1); sell(4, "blackstone", 16, 1);

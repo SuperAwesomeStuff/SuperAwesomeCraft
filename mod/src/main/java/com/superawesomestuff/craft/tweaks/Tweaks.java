@@ -36,8 +36,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
  * Small tweaks the group always played with as Vanilla Tweaks data packs, built into the mod (docs/season-1/tweaks.md).
  * The data-only ones live in resources: endermen can't pick up blocks, shulkers drop two shells, the dragon drops an Elytra
  * and its egg every time, players drop their heads when killed by a player, tools are effective on more blocks, and the
- * stonecutter strips logs. This class does the rest: every recipe is unlocked, one sleeping player skips the night (on a
- * new world), mobs can drop their heads (the More Mob Heads tables), items thrown into a water cauldron turn concrete
+ * stonecutter strips logs. This class does the rest: every recipe is unlocked, sleeping doesn't skip the night (set once
+ * per world), mobs can drop their heads (the More Mob Heads tables), items thrown into a water cauldron turn concrete
  * powder into concrete and dirt into mud. Ghast fireballs and fast leaf decay are mixins.
  */
 public final class Tweaks {
@@ -52,7 +52,8 @@ public final class Tweaks {
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> server.getPlayerList().getPlayers().forEach(Tweaks::unlockRecipes));
 		ServerLifecycleEvents.SERVER_STARTED.register(Tweaks::applyWorldDefaults);
 		EntitySleepEvents.START_SLEEPING.register((entity, pos) -> {
-			if (entity instanceof ServerPlayer player) {
+			// Only worth saying when a sleeper can skip the night; by default nights can't be skipped (docs/season-1/day-and-night.md).
+			if (entity instanceof ServerPlayer player && player.level().getGameRules().get(GameRules.PLAYERS_SLEEPING_PERCENTAGE) <= 100) {
 				player.level().getServer().getPlayerList().broadcastSystemMessage(
 					Component.translatable("superawesomecraft.tweaks.sleeping", player.getDisplayName()), false);
 			}
@@ -107,28 +108,40 @@ public final class Tweaks {
 		}
 	}
 
-	/** One sleeping player skips the night, set once when the mod first runs on a world, so a server can change it after. */
+	/** The sleep rule that means nobody can skip the night: more than 100% of players would have to sleep. */
+	public static final int NO_NIGHT_SKIP = 101;
+
+	/**
+	 * World defaults, set once when the mod first runs on a world so a server can change them after. Version 1 let one
+	 * sleeper skip the night; version 2 (0.9.0) stops sleep skipping the night, and moves worlds still on version 1's
+	 * value to it.
+	 */
 	public static void applyWorldDefaults(MinecraftServer server) {
 		Defaults defaults = server.overworld().getDataStorage().computeIfAbsent(Defaults.TYPE);
-		if (!defaults.applied) {
-			server.overworld().getGameRules().set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, 0, server);
-			defaults.applied = true;
+		GameRules rules = server.overworld().getGameRules();
+		if (defaults.version < 2) {
+			if (defaults.version == 0 || rules.get(GameRules.PLAYERS_SLEEPING_PERCENTAGE) == 0) {
+				rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, NO_NIGHT_SKIP, server);
+			}
+			defaults.version = 2;
 			defaults.setDirty();
 		}
 	}
 
 	/** Whether the world defaults have been set on this world. */
 	public static final class Defaults extends SavedData {
-		public static final Codec<Defaults> CODEC = Codec.BOOL.xmap(Defaults::new, d -> d.applied);
+		/** Saved as a version number; worlds from before 0.9.0 saved a flag, which reads as version 1. */
+		public static final Codec<Defaults> CODEC = Codec.withAlternative(Codec.INT, Codec.BOOL.xmap(applied -> applied ? 1 : 0, version -> version > 0))
+			.xmap(Defaults::new, d -> d.version);
 		@SuppressWarnings("DataFlowIssue")
 		public static final SavedDataType<Defaults> TYPE = new SavedDataType<>(SuperAwesomeCraft.id("world_defaults"), Defaults::new, CODEC, null);
-		public boolean applied;
+		public int version;
 
 		public Defaults() {
 		}
 
-		private Defaults(boolean applied) {
-			this.applied = applied;
+		private Defaults(int version) {
+			this.version = version;
 		}
 	}
 }

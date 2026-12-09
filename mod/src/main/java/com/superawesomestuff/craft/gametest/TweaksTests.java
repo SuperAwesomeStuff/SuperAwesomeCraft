@@ -78,18 +78,30 @@ public class TweaksTests {
 	}
 
 	@GameTest
-	public void everyRecipeIsUnlockedAndOneSleeperSkipsTheNight(GameTestHelper helper) {
+	public void everyRecipeIsUnlockedAndSleepDoesntSkipTheNight(GameTestHelper helper) {
 		var player = helper.makeMockServerPlayerInLevel();
 		Tweaks.unlockRecipes(player);
 		helper.assertTrue(player.getRecipeBook().contains(ResourceKey.create(Registries.RECIPE, Identifier.parse("minecraft:beacon"))), "the beacon recipe is unlocked");
 		// The rule is set once per world at start-up (game tests reset rules between batches, so check the record and redo it).
 		var server = helper.getLevel().getServer();
+		var rules = helper.getLevel().getGameRules();
 		var defaults = server.overworld().getDataStorage().computeIfAbsent(Tweaks.Defaults.TYPE);
-		helper.assertTrue(defaults.applied, "the world defaults were applied at start-up");
-		defaults.applied = false;
+		helper.assertValueEqual(defaults.version, 2, "the world defaults were applied at start-up");
+		defaults.version = 0;
 		Tweaks.applyWorldDefaults(server);
-		helper.assertValueEqual(helper.getLevel().getGameRules().get(GameRules.PLAYERS_SLEEPING_PERCENTAGE), 0, "one sleeping player is enough");
-		helper.assertTrue(defaults.applied, "and only once");
+		helper.assertValueEqual(rules.get(GameRules.PLAYERS_SLEEPING_PERCENTAGE), Tweaks.NO_NIGHT_SKIP, "a new world: nobody can sleep through the night");
+		helper.assertValueEqual(defaults.version, 2, "and only once");
+		// A world from before 0.9.0, still on the old one-sleeper value, moves to the new one.
+		defaults.version = 1;
+		rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, 0, server);
+		Tweaks.applyWorldDefaults(server);
+		helper.assertValueEqual(rules.get(GameRules.PLAYERS_SLEEPING_PERCENTAGE), Tweaks.NO_NIGHT_SKIP, "an old world on the old default moves");
+		// One whose server picked its own value keeps it.
+		defaults.version = 1;
+		rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, 50, server);
+		Tweaks.applyWorldDefaults(server);
+		helper.assertValueEqual(rules.get(GameRules.PLAYERS_SLEEPING_PERCENTAGE), 50, "a server's own value stays");
+		rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, Tweaks.NO_NIGHT_SKIP, server);
 		helper.succeed();
 	}
 
@@ -151,5 +163,20 @@ public class TweaksTests {
 				}
 			}
 		});
+	}
+
+	@GameTest
+	public void theDayIsHalfAgainAsLong(GameTestHelper helper) {
+		helper.assertValueEqual(com.superawesomestuff.craft.daynight.DayNight.rateAt(6_000), (float) (1 / 1.5), "noon runs at two thirds speed");
+		helper.assertValueEqual(com.superawesomestuff.craft.daynight.DayNight.rateAt(18_000), 1.0F, "midnight at vanilla speed");
+		helper.assertValueEqual(com.superawesomestuff.craft.daynight.DayNight.rateAt(24_000 * 3 + 100), (float) (1 / 1.5), "every day, not just the first");
+		// 12,000 ticks of day at 2/3 take 18,000 ticks (15 minutes); 12,000 of night take 12,000 (10 minutes).
+		helper.assertValueEqual(Math.round(com.superawesomestuff.craft.daynight.DayNight.SUNSET / com.superawesomestuff.craft.daynight.DayNight.rateAt(0)), 18_000, "a 15-minute day");
+		var server = helper.getLevel().getServer();
+		var overworld = server.registryAccess().getOrThrow(net.minecraft.world.clock.WorldClocks.OVERWORLD);
+		com.superawesomestuff.craft.daynight.DayNight.tick(server);
+		var clock = server.clockManager().getInstance(overworld);
+		helper.assertValueEqual(clock.rate(), com.superawesomestuff.craft.daynight.DayNight.rateAt(clock.totalTicks()), "the Overworld clock runs at the rate for its time of day");
+		helper.succeed();
 	}
 }

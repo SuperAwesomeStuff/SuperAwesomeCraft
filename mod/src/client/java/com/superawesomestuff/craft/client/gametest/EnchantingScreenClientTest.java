@@ -82,11 +82,13 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			boolean blocked = context.computeOnClient(client -> {
 				SlotEnchantingMenu menu = ((SlotEnchantingScreen) client.gui.screen()).getMenu();
-				var bane = client.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BANE_OF_ARTHROPODS);
-				return menu.shelves() == 0 && menu.missingShelves(bane) > 0;
+				var registry = client.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+				// Level I of Bane costs 5, under the table's base power of 8, so it needs none; Sharpness IV needs a full table.
+				return menu.shelves() == 0 && menu.missingShelves(registry.getOrThrow(Enchantments.BANE_OF_ARTHROPODS)) == 0
+					&& menu.missingShelves(registry.getOrThrow(Enchantments.SHARPNESS)) > 0;
 			});
 			if (!blocked) {
-				throw new AssertionError("with no bookshelves, Bane of Arthropods IV should need more");
+				throw new AssertionError("with no bookshelves, Bane of Arthropods I should need none and Sharpness IV more");
 			}
 			context.takeScreenshot("enchanting-needs-bookshelves");
 

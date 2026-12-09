@@ -70,8 +70,18 @@ public final class QuestBoard {
 	public static int rerollFee() {
 		return VillageConfig.get().quests.rerollFee;
 	}
-	/** How far (in chunks) to look for a pillager outpost to name in a kill quest. */
-	private static final int OUTPOST_SEARCH_CHUNKS = 32;
+	/**
+	 * How far to look for a pillager outpost to name in a kill quest. The search counts in the structure's placement
+	 * cells, not chunks (outposts: 32 chunks a cell), so 3 cells is about 1,500 blocks; before 0.9.0 it was 32 cells,
+	 * about 16,000 blocks.
+	 */
+	private static final int OUTPOST_SEARCH_CELLS = 3;
+	/** The farthest a visit quest's target may be from the bell, in Overworld blocks. */
+	public static final int VISIT_RANGE = 1500;
+	/** The same in the Nether, in Nether blocks, measured from the bell's spot divided by 8. */
+	public static final int NETHER_VISIT_RANGE = 400;
+	/** How many recently finished quest kinds a Village remembers, so the board doesn't offer them again straight away. */
+	public static final int RECENT_MEMORY = 8;
 	private static final int VISIT_CHECK_TICKS = 40;
 
 	/** Real time, swappable for tests. */
@@ -81,6 +91,7 @@ public final class QuestBoard {
 	}
 
 	public static void init() {
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> forgetLocated());
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (source.getEntity() instanceof ServerPlayer player && entity.level() instanceof ServerLevel level) {
 				onKill(level, entity, player);
@@ -247,6 +258,20 @@ public final class QuestBoard {
 				added++;
 			}
 		}
+		// Some picks can't be offered (a visit with nothing in range, no free outpost): fill up from the rest of the pool.
+		for (QuestTemplate template : pool) {
+			if (added >= offers()) {
+				break;
+			}
+			if (!picked.contains(template) && fits(template, board(village))) {
+				picked.add(template);
+				Quest quest = create(level, village, template);
+				if (quest != null) {
+					village.quests.add(quest);
+					added++;
+				}
+			}
+		}
 		village.nextRefresh = clock.getAsLong() + refreshMillis();
 		VillageData.get(level.getServer()).changed();
 	}
@@ -265,10 +290,25 @@ public final class QuestBoard {
 			onBoard.add(quest.template);
 		}
 		pool.removeIf(t -> onBoard.contains(t.id()));
-		return pool;
+		// Recently finished kinds wait their turn, unless that would leave too little to choose from.
+		List<QuestTemplate> fresh = new ArrayList<>(pool);
+		fresh.removeIf(t -> village.recentQuests.contains(t.id()));
+		return fresh.size() >= offers() ? fresh : pool;
 	}
 
-	/** A new quest from {@code template}, or null if it needs an outpost and none is free. */
+	/** Remembers that a quest of {@code templateId} just finished (see {@link #RECENT_MEMORY}). */
+	public static void remember(Village village, String templateId) {
+		village.recentQuests.remove(templateId);
+		village.recentQuests.add(templateId);
+		while (village.recentQuests.size() > RECENT_MEMORY) {
+			village.recentQuests.remove(0);
+		}
+	}
+
+	/**
+	 * A new quest from {@code template}, or null if it needs an outpost and none is free, or it's a visit and nothing
+	 * like it is in range (see {@link #locate}).
+	 */
 	private static @Nullable Quest create(ServerLevel level, Village village, QuestTemplate template) {
 		GlobalPos location = null;
 		if (template.place() == QuestTemplate.Place.OUTPOST) {
@@ -278,6 +318,12 @@ public final class QuestBoard {
 			}
 		} else if (template.place() == QuestTemplate.Place.VILLAGE) {
 			location = village.bell;
+		} else if (template.kind() == QuestTemplate.Kind.VISIT_STRUCTURE || template.kind() == QuestTemplate.Kind.VISIT_BIOME) {
+			java.util.Optional<GlobalPos> found = locate(level.getServer(), village, template);
+			if (found == null) {
+				return null;
+			}
+			location = found.orElse(null);
 		}
 		return new Quest(village.nextQuestId++, template.id(), template.amountAt(village.level), 0, location, new java.util.HashMap<>(), new java.util.HashMap<>());
 	}
@@ -356,6 +402,172 @@ public final class QuestBoard {
 		inventory.setChanged();
 	}
 
+	/** Visit targets already found, by Village, bell and template, so rerolls and refreshes don't search again. */
+	private static final Map<String, java.util.Optional<GlobalPos>> LOCATED = new java.util.concurrent.ConcurrentHashMap<>();
+	/** Searches that found nothing in range, by the same key. */
+	private static final Set<String> NOT_IN_RANGE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/**
+	 * Where a visit quest's target is (docs/season-1/villages/README.md#quests): the nearest one within
+	 * {@link #VISIT_RANGE} of the bell in the Overworld, or {@link #NETHER_VISIT_RANGE} of the bell's spot in the Nether.
+	 * The board only offers visits it can point to, so nobody gets a quest for a place they can't find. The End's places
+	 * and strongholds aren't searched for (an empty result: offered with no lead, as before). Null if nothing is in
+	 * range. Searches never generate chunks.
+	 */
+	public static java.util.@Nullable Optional<GlobalPos> locate(MinecraftServer server, Village village, QuestTemplate template) {
+		String key = village.id + "@" + village.bell + "/" + template.id();
+		if (NOT_IN_RANGE.contains(key)) {
+			return null;
+		}
+		java.util.Optional<GlobalPos> known = LOCATED.get(key);
+		if (known != null) {
+			return known;
+		}
+		java.util.Optional<GlobalPos> result = search(server, village, template);
+		if (result == null) {
+			NOT_IN_RANGE.add(key);
+		} else {
+			LOCATED.put(key, result);
+		}
+		return result;
+	}
+
+	/** Forgets every located target (on server start, and in tests). */
+	public static void forgetLocated() {
+		LOCATED.clear();
+		NOT_IN_RANGE.clear();
+	}
+
+	private static java.util.@Nullable Optional<GlobalPos> search(MinecraftServer server, Village village, QuestTemplate template) {
+		ServerLevel home = server.getLevel(village.bell.dimension());
+		if (home == null || template.dimension() != null && template.dimension().equals("end")
+			|| template.target().equals("minecraft:stronghold") || template.target().startsWith("minecraft:end_")) {
+			return java.util.Optional.empty();
+		}
+		boolean nether = "nether".equals(template.dimension());
+		ServerLevel level = nether ? server.getLevel(Level.NETHER) : home;
+		if (level == null) {
+			return java.util.Optional.empty();
+		}
+		BlockPos bell = village.bellPos();
+		BlockPos origin = nether && home.dimension() != Level.NETHER ? new BlockPos(bell.getX() / 8, 64, bell.getZ() / 8) : bell;
+		int range = nether ? NETHER_VISIT_RANGE : VISIT_RANGE;
+		BlockPos found = null;
+		if (template.kind() == QuestTemplate.Kind.VISIT_BIOME) {
+			Pair<BlockPos, Holder<net.minecraft.world.level.biome.Biome>> biome = level.findClosestBiome3d(template::matchesBiome, origin, range, 32, 64);
+			found = biome == null ? null : biome.getFirst();
+		} else {
+			HolderSet<Structure> structures = structures(level, template);
+			if (structures == null || structures.size() == 0) {
+				return null;
+			}
+			int spacing = 1;
+			for (Holder<Structure> structure : structures) {
+				for (var placement : level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure)) {
+					if (placement instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread) {
+						spacing = Math.max(spacing, spread.spacing());
+					}
+				}
+			}
+			int cells = Math.min(100, range / (spacing * 16) + 2);
+			Pair<BlockPos, Holder<Structure>> structure = level.getChunkSource().getGenerator().findNearestMapStructure(level, structures, origin, cells, false);
+			found = structure == null ? null : structure.getFirst();
+		}
+		if (found == null || horizontalDistance(origin, found) > range) {
+			return null;
+		}
+		return java.util.Optional.of(GlobalPos.of(level.dimension(), found));
+	}
+
+	private static @Nullable HolderSet<Structure> structures(ServerLevel level, QuestTemplate template) {
+		var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		net.minecraft.resources.Identifier id = template.targetId();
+		if (template.isTag()) {
+			return registry.get(net.minecraft.tags.TagKey.create(Registries.STRUCTURE, id)).orElse(null);
+		}
+		return registry.get(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, id)).map(h -> (HolderSet<Structure>) HolderSet.direct(h)).orElse(null);
+	}
+
+	private static int horizontalDistance(BlockPos a, BlockPos b) {
+		return (int) Math.round(Math.sqrt(Math.pow(a.getX() - b.getX(), 2) + Math.pow(a.getZ() - b.getZ(), 2)));
+	}
+
+	/**
+	 * Where a visit quest's target is, as a lead rather than coordinates: "about 700 blocks north-east" of the bell
+	 * (in the Nether, of the bell's spot there). Null if the quest has no located target.
+	 */
+	public static @Nullable Component lead(Village village, Quest quest) {
+		QuestTemplate template = quest.template();
+		if (template == null || quest.location == null
+			|| template.kind() != QuestTemplate.Kind.VISIT_STRUCTURE && template.kind() != QuestTemplate.Kind.VISIT_BIOME) {
+			return null;
+		}
+		BlockPos bell = village.bellPos();
+		BlockPos target = quest.location.pos();
+		boolean nether = quest.location.dimension() == Level.NETHER && village.bell.dimension() != Level.NETHER;
+		BlockPos origin = nether ? new BlockPos(bell.getX() / 8, bell.getY(), bell.getZ() / 8) : bell;
+		int distance = Math.max(100, (int) Math.round(horizontalDistance(origin, target) / 100.0) * 100);
+		String direction = direction(target.getX() - origin.getX(), target.getZ() - origin.getZ());
+		Component way = Component.translatable("superawesomecraft.quest.direction." + direction);
+		return nether
+			? Component.translatable("superawesomecraft.quest.lead_nether", distance, way)
+			: Component.translatable("superawesomecraft.quest.lead", distance, way);
+	}
+
+	/** One of the eight compass points, for a move of {@code dx} east and {@code dz} south. */
+	public static String direction(int dx, int dz) {
+		double angle = Math.toDegrees(Math.atan2(dx, -dz));
+		String[] points = {"north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"};
+		return points[(int) Math.round(((angle % 360) + 360) % 360 / 45.0) % 8];
+	}
+
+	/** Whether the Steward can draw a map to a quest's target: a located visit in the Overworld. */
+	public static boolean mappable(Quest quest) {
+		QuestTemplate template = quest.template();
+		return template != null && quest.location != null && quest.location.dimension() == Level.OVERWORLD
+			&& (template.kind() == QuestTemplate.Kind.VISIT_STRUCTURE || template.kind() == QuestTemplate.Kind.VISIT_BIOME);
+	}
+
+	/**
+	 * Whether a visit quest's map is a vanilla Abandoned Camp Map (with the camp marker): the abandoned camp quest's,
+	 * since a camp's own maps then lead on to the next places. Other visits get a plain explorer map with a red X.
+	 */
+	public static boolean campMap(Quest quest) {
+		return mappable(quest) && "#minecraft:abandoned_camp".equals(quest.template().target());
+	}
+
+	/**
+	 * Gives {@code player} a free explorer map to a visit quest's target, like a Cartographer's. Returns false if the
+	 * quest can't be mapped.
+	 */
+	public static boolean giveMap(ServerLevel villageLevel, Quest quest, ServerPlayer player) {
+		if (!mappable(quest)) {
+			return false;
+		}
+		boolean camp = campMap(quest);
+		ServerLevel level = villageLevel.getServer().getLevel(Level.OVERWORLD);
+		if (level == null) {
+			return false;
+		}
+		BlockPos target = quest.location.pos();
+		ItemStack map = new ItemStack(camp ? Items.ABANDONED_CAMP_MAP : Items.FILLED_MAP);
+		net.minecraft.world.item.MapItem.applyNewSavedData(level, map, target.getX(), target.getZ(), (byte) 2, true, true);
+		net.minecraft.world.item.MapItem.renderBiomePreviewMap(level, map);
+		net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, target, "+", camp
+			? net.minecraft.world.level.saveddata.maps.MapDecorationTypes.ABANDONED_CAMP
+			: net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X);
+		if (!camp) {
+			map.set(net.minecraft.core.component.DataComponents.ITEM_NAME,
+				Component.translatable("superawesomecraft.quest.map", title(quest.template(), quest)));
+		}
+		Inventory inventory = player.getInventory();
+		if (!inventory.add(map)) {
+			player.spawnAtLocation(player.level(), map);
+		}
+		inventory.setChanged();
+		return true;
+	}
+
 	/** The nearest pillager outpost to the Village that no quest (on any board) names yet, or null. */
 	private static @Nullable GlobalPos freeOutpost(ServerLevel villageLevel, Village village) {
 		ServerLevel level = villageLevel.getServer().getLevel(village.bell.dimension());
@@ -364,7 +576,7 @@ public final class QuestBoard {
 		}
 		Holder<Structure> outpost = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.PILLAGER_OUTPOST);
 		Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator()
-			.findNearestMapStructure(level, HolderSet.direct(outpost), village.bellPos(), OUTPOST_SEARCH_CHUNKS, false);
+			.findNearestMapStructure(level, HolderSet.direct(outpost), village.bellPos(), OUTPOST_SEARCH_CELLS, false);
 		if (found == null) {
 			return null;
 		}
@@ -460,6 +672,7 @@ public final class QuestBoard {
 			village.quests.add(Math.max(0, Math.min(index, village.quests.size())), fresh);
 		}
 		village.questsAtLevel++;
+		remember(village, quest.template);
 		Prosperity.Requirement next = Prosperity.next(village.level);
 		if (next != null && next.dimension() != null && next.dimension().equals(template.dimension())) {
 			village.dimensionQuestsAtLevel++;
@@ -626,7 +839,7 @@ public final class QuestBoard {
 		for (Village village : VillageData.get(level.getServer()).all()) {
 			for (Quest quest : List.copyOf(village.quests)) {
 				QuestTemplate template = quest.template();
-				if (template == null || template.kind() != QuestTemplate.Kind.KILL || template.place() == QuestTemplate.Place.ANYWHERE
+				if (template == null || template.kind() != QuestTemplate.Kind.KILL || !template.place().tied()
 					|| !template.matchesEntity(killed)) {
 					continue;
 				}
@@ -638,8 +851,8 @@ public final class QuestBoard {
 		// A kill anywhere counts once, for the nearest recently visited Village that wants it.
 		Match match = nearest(level, killed.blockPosition(), player, quest -> {
 			QuestTemplate template = quest.template();
-			return template != null && template.kind() == QuestTemplate.Kind.KILL && template.place() == QuestTemplate.Place.ANYWHERE
-				&& template.matchesEntity(killed);
+			return template != null && template.kind() == QuestTemplate.Kind.KILL && !template.place().tied()
+				&& template.matchesEntity(killed) && inPlace(template, quest, level, killed.blockPosition());
 		});
 		if (match != null) {
 			contribute(level, match.village(), match.quest(), player, 1);
@@ -653,7 +866,71 @@ public final class QuestBoard {
 				&& quest.location.pos().closerThan(pos, VILLAGE_RADIUS);
 			case OUTPOST -> quest.location != null && quest.location.dimension().equals(level.dimension())
 				&& quest.location.pos().closerThan(pos, OUTPOST_RADIUS);
+			case SURFACE_AT_NIGHT -> level.dimension() == Level.OVERWORLD && night(level) && level.canSeeSky(pos.above());
 		};
+	}
+
+	/** Whether it's night where a level is: dark outside in a dimension with a day. Swappable for tests. */
+	public static java.util.function.Predicate<ServerLevel> isNight = Level::isDarkOutside;
+
+	public static boolean night(ServerLevel level) {
+		return isNight.test(level);
+	}
+
+	/** Leftover centimetres of distance stats, per player and stat, until they make a whole block. */
+	private static final Map<String, Integer> PARTIAL_CM = new java.util.concurrent.ConcurrentHashMap<>();
+	/** The stats some quest counts, so the far more common other stats are skipped cheaply. */
+	private static volatile @Nullable Set<net.minecraft.resources.Identifier> countedStats;
+
+	/** Rebuilds {@link #countedStats} from the live quest list. */
+	public static void refreshCountedStats() {
+		Set<net.minecraft.resources.Identifier> stats = new HashSet<>();
+		for (QuestTemplate template : QuestTemplates.all()) {
+			if (template.kind() == QuestTemplate.Kind.STAT) {
+				stats.add(template.targetId());
+			}
+		}
+		countedStats = Set.copyOf(stats);
+	}
+
+	/** A vanilla custom stat went up: it counts once, for the nearest recently visited Village with a quest for it. */
+	public static void onStat(ServerPlayer player, net.minecraft.resources.Identifier stat, int count) {
+		Set<net.minecraft.resources.Identifier> counted = countedStats;
+		if (counted == null) {
+			refreshCountedStats();
+			counted = countedStats;
+		}
+		if (count <= 0 || !counted.contains(stat) || !(player.level() instanceof ServerLevel level)) {
+			return;
+		}
+		int units = count;
+		if (stat.getPath().endsWith("_one_cm")) {
+			String key = player.getUUID() + "/" + stat;
+			int cm = PARTIAL_CM.getOrDefault(key, 0) + count;
+			units = cm / 100;
+			PARTIAL_CM.put(key, cm % 100);
+			if (units == 0) {
+				return;
+			}
+		}
+		Match match = nearest(level, player.blockPosition(), player, quest -> {
+			QuestTemplate template = quest.template();
+			return template != null && template.matchesStat(stat);
+		});
+		if (match != null) {
+			contribute(level, match.village(), match.quest(), player, units);
+		}
+	}
+
+	/** A tamed animal or a cured Zombie Villager counts once, for the nearest recently visited Village that wants it. */
+	public static void onDeed(ServerPlayer player, BlockPos at, QuestTemplate.Kind kind) {
+		if (!(player.level() instanceof ServerLevel level)) {
+			return;
+		}
+		Match match = nearest(level, at, player, quest -> quest.template() != null && quest.template().kind() == kind);
+		if (match != null) {
+			contribute(level, match.village(), match.quest(), player, 1);
+		}
 	}
 
 	/** A bred animal counts once, for the nearest recently visited Village that wants it. */

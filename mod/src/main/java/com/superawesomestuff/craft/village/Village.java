@@ -20,7 +20,8 @@ import net.minecraft.core.UUIDUtil;
 public final class Village {
 	private static final Codec<Map<UUID, Integer>> PLAYER_INTS = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT);
 
-	public static final Codec<Village> CODEC = RecordCodecBuilder.create(i -> i.group(
+	/** The first 16 fields (a record codec's most); {@link #CODEC} adds the rest. */
+	private static final com.mojang.serialization.MapCodec<Village> BASE = RecordCodecBuilder.mapCodec(i -> i.group(
 		UUIDUtil.CODEC.fieldOf("id").forGetter(v -> v.id),
 		Codec.STRING.fieldOf("name").forGetter(v -> v.name),
 		GlobalPos.CODEC.fieldOf("bell").forGetter(v -> v.bell),
@@ -38,6 +39,12 @@ public final class Village {
 		Market.Sales.CODEC.optionalFieldOf("market", Market.Sales.empty()).forGetter(v -> v.market),
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("visits", Map.of()).forGetter(v -> v.visits)
 	).apply(i, Village::new));
+	public static final Codec<Village> CODEC = Codec.mapPair(BASE, Codec.STRING.listOf().optionalFieldOf("recent_quests", List.of()))
+		.xmap(pair -> {
+			pair.getFirst().recentQuests.addAll(pair.getSecond());
+			return pair.getFirst();
+		}, (Village village) -> com.mojang.datafixers.util.Pair.of(village, List.copyOf(village.recentQuests)))
+		.codec();
 
 	public final UUID id;
 	public String name;
@@ -67,6 +74,8 @@ public final class Village {
 	public Market.Sales market;
 	/** When each player was last here (within 64 blocks of the bell, or at a Steward), in real time. Remote quest progress only counts for Villages visited recently. */
 	public final Map<UUID, Long> visits;
+	/** The quest kinds finished most recently, oldest first, which the board holds back for a while (0.9.0). */
+	public final List<String> recentQuests = new ArrayList<>();
 
 	public Village(UUID id, String name, GlobalPos bell, int level, int questsAtLevel) {
 		this(id, name, bell, level, questsAtLevel, 0, List.of(), 0L, 1, Map.of(), Map.of(), 0, Map.of(), Map.of(), Market.Sales.empty(), Map.of());

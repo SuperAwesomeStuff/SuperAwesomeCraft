@@ -8,6 +8,7 @@
 		"ArmoredElytraModelMixin",
 		"ArmoredElytraWingsMixin",
 		"BlueprintScrollMixin",
+		"BrokenItemOverlayMixin",
 		"ClassicCartTextureMixin",
 		"EntityRenderDispatcherAccessor",
 		"HudMixin",

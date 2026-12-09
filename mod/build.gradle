@@ -65,10 +65,16 @@ processResources {
 
 // The client tests also start a dedicated server (the playtest runs on one), which won't start without the EULA.
 def clientGametestEula = file("build/clientgametest/eula.txt")
+def clientGametestOptions = file("build/clientgametest/options.txt")
 tasks.matching { it.name == "runClientGametest" }.configureEach {
 	doFirst {
 		clientGametestEula.parentFile.mkdirs()
 		clientGametestEula.text = "eula=true" + System.lineSeparator()
+		// Use the OpenGL renderer: 26.4's Vulkan one loses the GPU device partway through the run on the dev machine.
+		def options = clientGametestOptions
+		def lines = options.exists() ? options.readLines().findAll { !it.startsWith("preferredGraphicsBackend:") } : []
+		lines << 'preferredGraphicsBackend:"opengl"'
+		options.text = lines.join(System.lineSeparator()) + System.lineSeparator()
 	}
 }
 

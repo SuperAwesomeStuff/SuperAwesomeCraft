@@ -36,6 +36,7 @@ public class SuperAwesomeCraft implements ModInitializer {
 		RepairMaterials.init();
 		RandomEnchantLimits.init();
 		com.superawesomestuff.craft.tweaks.Tweaks.init();
+		com.superawesomestuff.craft.daynight.DayNight.init();
 		ToolAbilities.init();
 		Harvesting.init();
 		EnchantingRecipesSync.init();

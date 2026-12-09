@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -41,6 +42,9 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 	public static final int ACTION_ADD = 0;
 	public static final int ACTION_REMOVE = 1;
 	public static final int ACTION_UPGRADE = 3;
+	/** Selecting an enchantment or upgrade moves what it costs from the inventory into the material slots. */
+	public static final int ACTION_FILL_ENCHANTMENT = 4;
+	public static final int ACTION_FILL_UPGRADE = 5;
 
 	public static final int ITEM_X = 18;
 	public static final int ITEM_Y = 52;
@@ -217,6 +221,17 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		ItemStack item = this.item();
 		Registry<Enchantment> registry = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
 
+		if (action == ACTION_FILL_ENCHANTMENT || action == ACTION_FILL_UPGRADE) {
+			List<Cost> wanted = this.fillCosts(action, argument, registry);
+			if (wanted == null || wanted.isEmpty() || player.hasInfiniteMaterials() || this.canPay(player, wanted)) {
+				return false;
+			}
+			if (!player.level().isClientSide()) {
+				this.fill(player, wanted);
+			}
+			return true;
+		}
+
 		EnchantRules.Check check;
 		List<Cost> costs;
 		Runnable apply;
@@ -291,6 +306,70 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 			null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F
 		));
 		return true;
+	}
+
+	/** What selecting an entry would pay with, or null if it can't be added now. */
+	private @Nullable List<Cost> fillCosts(int action, int argument, Registry<Enchantment> registry) {
+		ItemStack item = this.item();
+		if (action == ACTION_FILL_ENCHANTMENT) {
+			Optional<? extends Holder<Enchantment>> holder = registry.get(argument);
+			if (holder.isEmpty()) {
+				return null;
+			}
+			EnchantRules.Check check = EnchantRules.checkAddLevel(item, holder.get());
+			return check.ok() ? this.addCosts(holder.get(), check) : null;
+		}
+		if (argument < 0 || argument >= SlotUpgrade.values().length) {
+			return null;
+		}
+		EnchantRules.Check check = EnchantRules.checkUpgrade(item, SlotUpgrade.values()[argument]);
+		return check.ok() ? check.costs() : null;
+	}
+
+	/**
+	 * Moves what {@code costs} still needs from the player's inventory into the material slots, as far as it has it and
+	 * the slots hold it. Anything else in the slots goes back to the inventory first, except enchanted books.
+	 */
+	private void fill(Player player, List<Cost> costs) {
+		net.minecraft.world.entity.player.Inventory inventory = player.getInventory();
+		for (int slot = FIRST_MATERIAL_SLOT; slot <= LAST_MATERIAL_SLOT; slot++) {
+			ItemStack stack = this.table.getItem(slot);
+			if (!stack.isEmpty() && !stack.is(Items.ENCHANTED_BOOK) && costs.stream().noneMatch(cost -> cost.matches(stack))) {
+				ItemStack back = stack.copy();
+				if (inventory.add(back) && back.isEmpty()) {
+					this.table.setItem(slot, ItemStack.EMPTY);
+				} else {
+					stack.setCount(back.getCount());
+				}
+			}
+		}
+		for (Cost cost : costs) {
+			int missing = cost.count() - this.materialCount(cost);
+			for (int i = 0; i < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE && missing > 0; i++) {
+				ItemStack source = inventory.getItem(i);
+				if (!cost.matches(source)) {
+					continue;
+				}
+				for (int slot = FIRST_MATERIAL_SLOT; slot <= LAST_MATERIAL_SLOT && missing > 0 && !source.isEmpty(); slot++) {
+					ItemStack target = this.table.getItem(slot);
+					if (target.isEmpty()) {
+						int moved = Math.min(missing, Math.min(source.getCount(), source.getMaxStackSize()));
+						this.table.setItem(slot, source.split(moved));
+						missing -= moved;
+					} else if (ItemStack.isSameItemSameComponents(target, source)) {
+						int moved = Math.min(missing, Math.min(source.getCount(), target.getMaxStackSize() - target.getCount()));
+						if (moved > 0) {
+							target.grow(moved);
+							source.shrink(moved);
+							missing -= moved;
+						}
+					}
+				}
+			}
+		}
+		inventory.setChanged();
+		this.table.setChanged();
+		this.broadcastChanges();
 	}
 
 	/** Writes what was just done at the table, what it cost and the item afterwards to the playtest log. */

@@ -6,6 +6,7 @@
 - Pay: half the Emeralds as people contribute, half as the completion bonus split by contribution. Standing equals Emeralds earned.
 - **Growth:** amount = base x (1 + 0.5 x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.
 - Marked quests count toward the next level's dimension requirement (Nether quests for level 4, End quests for level 5).
+- Visits are only offered for a place of that kind within 1,500 blocks of the bell (400 Nether blocks from the bell's spot), with a direction in the tooltip and, in the Overworld, a free map from the Steward. The last 8 finished kinds wait their turn. Stat quests count blocks ridden or fish caught.
 - The tests check: every level 1 category is covered, no quest asks for ores or for anything a Villager sells.
 - These are the defaults. Servers can change every number (and turn quests off) in `config/superawesomecraft/villages.json`, read by `VillageConfig.java`.
 
@@ -26,9 +27,13 @@
 | Bake Bread | Crafting | 6 for 3 | 9 for 5 | 12 for 6 | 15 for 8 | 18 for 9 |
 | Cook Steak | Crafting | 6 for 3 | 9 for 5 | 12 for 6 | 15 for 8 | 18 for 9 |
 | Make Beds | Crafting | 2 for 3 | 3 for 5 | 4 for 6 | 5 for 8 | 6 for 9 |
-| Kill Zombies near the Village | Combat, near the Village | 5 for 3 | 8 for 5 | 10 for 6 | 13 for 8 | 15 for 9 |
-| Kill Skeletons near the Village | Combat, near the Village | 4 for 3 | 6 for 5 | 8 for 6 | 10 for 8 | 12 for 9 |
-| Kill Spiders near the Village | Combat, near the Village | 4 for 3 | 6 for 5 | 8 for 6 | 10 for 8 | 12 for 9 |
+| Kill Zombies | Combat | 5 for 3 | 8 for 5 | 10 for 6 | 13 for 8 | 15 for 9 |
+| Kill Skeletons | Combat | 4 for 3 | 6 for 5 | 8 for 6 | 10 for 8 | 12 for 9 |
+| Kill Spiders | Combat | 4 for 3 | 6 for 5 | 8 for 6 | 10 for 8 | 12 for 9 |
+| Make Composters | Crafting | 2 for 3 | 3 for 5 | 4 for 6 | 5 for 8 | 6 for 9 |
+| Catch fish | Gathering | 5 for 4 | 8 for 6 | 10 for 8 | 13 for 10 | 15 for 12 |
+| Tame an animal | Animals | 4 Emeralds | 4 Emeralds | 4 Emeralds | 4 Emeralds | 4 Emeralds |
+| Visit an abandoned camp | Exploration | 4 Emeralds | 4 Emeralds | 4 Emeralds | 4 Emeralds | 4 Emeralds |
 | Visit a forest | Exploration | 3 Emeralds | 3 Emeralds | 3 Emeralds | 3 Emeralds | 3 Emeralds |
 | Visit a taiga | Exploration | 3 Emeralds | 3 Emeralds | 3 Emeralds | 3 Emeralds | 3 Emeralds |
 | Visit a river | Exploration | 3 Emeralds | 3 Emeralds | 3 Emeralds | 3 Emeralds | 3 Emeralds |
@@ -81,6 +86,14 @@
 | Breed Horses | Animals | 2 for 6 | 3 for 9 | 4 for 12 | 5 for 15 |
 | Breed Rabbits | Animals | 3 for 5 | 5 for 8 | 6 for 10 | 8 for 13 |
 | Breed Goats | Animals | 2 for 5 | 3 for 8 | 4 for 10 | 5 for 13 |
+| Hunt monsters at night | Combat, on the surface at night | 12 for 6 | 18 for 9 | 24 for 12 | 30 for 15 |
+| Kill Squid | Combat | 5 for 5 | 8 for 8 | 10 for 10 | 13 for 13 |
+| Cure a Zombie Villager | Combat | 8 Emeralds | 8 Emeralds | 8 Emeralds | 8 Emeralds |
+| Ride a horse | Animals | 500 for 4 | 750 for 6 | 1000 for 8 | 1250 for 10 |
+| Bring Pottery Sherds | Gathering | 2 for 6 | 3 for 9 | 4 for 12 | 5 for 15 |
+| Bring a Goat Horn | Gathering | 6 Emeralds | 6 Emeralds | 6 Emeralds | 6 Emeralds |
+| Bring Honeycomb | Gathering | 6 for 5 | 9 for 8 | 12 for 10 | 15 for 13 |
+| Make Copper Chests | Crafting | 2 for 4 | 3 for 6 | 4 for 8 | 5 for 10 |
 
 ## Level 3: The Nether
 
@@ -107,6 +120,17 @@
 | Visit a woodland mansion | Exploration | 20 Emeralds | 20 Emeralds | 20 Emeralds |
 | Visit an ocean monument | Exploration | 15 Emeralds | 15 Emeralds | 15 Emeralds |
 | Visit trial chambers | Exploration | 12 Emeralds | 12 Emeralds | 12 Emeralds |
+| Bring Trial Keys | Gathering | 3 for 8 | 5 for 13 | 6 for 16 |
+| Bring Breeze Rods | Gathering | 4 for 8 | 6 for 12 | 8 for 16 |
+| Bring Echo Shards | Gathering | 2 for 10 | 3 for 15 | 4 for 20 |
+| Bring Turtle Scutes | Gathering | 2 for 6 | 3 for 9 | 4 for 12 |
+| Bring a Heart of the Sea | Gathering | 10 Emeralds | 10 Emeralds | 10 Emeralds |
+| Make Soul Lanterns (nether) | Crafting | 4 for 6 | 6 for 9 | 8 for 12 |
+| Bring Gilded Blackstone (nether) | Gathering | 2 for 8 | 3 for 12 | 4 for 16 |
+| Kill Hoglins (nether) | Combat | 5 for 8 | 8 for 13 | 10 for 16 |
+| Kill Magma Cubes (nether) | Combat | 5 for 8 | 8 for 13 | 10 for 16 |
+| Ride a Strider (nether) | Animals | 100 for 6 | 150 for 9 | 200 for 12 |
+| Visit a Nether fossil (nether) | Exploration | 6 Emeralds | 6 Emeralds | 6 Emeralds |
 
 ## Level 4: Getting ready for the End
 
@@ -131,5 +155,7 @@
 | Bring Chorus Flowers | Gathering | 6 for 10 |
 | Make Popped Chorus Fruit | Crafting | 16 for 8 |
 | Kill Shulkers | Combat | 6 for 12 |
+| Bring Shulker Shells | Gathering | 4 for 12 |
+| Bring Dragon's Breath | Gathering | 3 for 12 |
 | Visit an End city | Exploration | 20 Emeralds |
 | Visit the End's outer islands | Exploration | 12 Emeralds |

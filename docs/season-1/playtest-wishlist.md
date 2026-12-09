@@ -68,3 +68,11 @@
 
 - **Dropped (December 2026).** Shulker boxes stay where vanilla has them, in the End. Instead, every Shulker drops two shells, as the group's usual "double shulker shells" data pack did; that's now built in ([tweaks](tweaks.md)).
 - Earlier notes: "Backpacks and earlier Shulkers" ([design map](../design-map.md#getting-around), [vision.md](../vision.md#adventuring)), listed as Convenience.
+
+### Day and night (from the first solo playtest)
+
+- **Decided and built (December 2026, 0.9.0): [Season 1 day and night](day-and-night.md).** Sleep doesn't skip the night; daytime is 50% longer (15 minutes, night 10, after Terraria); night quests on the Village board.
+
+### Shields (from the first solo playtest)
+
+- **Decided and built (December 2026, 0.9.0): [Season 1 shields](shields.md).** Projectiles and explosions are blocked in full; melee only half, unless parried just after raising the shield (a full block that throws the attacker back). Bulwark widens the window and disarms on a parry.

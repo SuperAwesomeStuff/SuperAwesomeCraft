@@ -131,14 +131,31 @@ public class CrowdingAndCharterTests {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
 
-		// The Wandering Trader gives away 4 Charters a visit.
+		// The Wandering Trader's first trade gives away 4 Charters a visit, for nothing.
 		WanderingTrader trader = helper.spawn(EntityTypes.WANDERING_TRADER, new BlockPos(1, 1, 1));
 		trader.setNoAi(true);
+		Charters.addFreeTrade(trader);
+		Charters.addFreeTrade(trader);
+		var offers = trader.getOffers();
+		helper.assertTrue(Charters.isFree(offers.get(0)), "the free Charter trade is first");
+		helper.assertValueEqual(offers.stream().filter(Charters::isFree).count(), 1L, "and only added once");
+		trader.setTradingPlayer(player);
+		var menu = new net.minecraft.world.inventory.MerchantMenu(1, player.getInventory(), trader);
+		menu.setSelectionHint(0);
+		helper.assertTrue(menu.getSlot(2).getItem().is(Charters.CHARTER), "selecting it offers a Charter with nothing paid");
 		for (int i = 0; i < Charters.perVisit(); i++) {
-			helper.assertTrue(Charters.give(trader, player), "Charter " + (i + 1));
+			ItemStack taken = menu.getSlot(2).getItem().copy();
+			menu.getSlot(2).set(ItemStack.EMPTY);
+			menu.getSlot(2).onTake(player, taken);
+			player.getInventory().add(taken);
+			menu.setSelectionHint(0);
 		}
-		helper.assertFalse(Charters.give(trader, player), "no fifth Charter this visit");
+		helper.assertTrue(offers.get(0).isOutOfStock(), "4 a visit");
+		helper.assertTrue(menu.getSlot(2).getItem().isEmpty(), "no fifth Charter");
 		helper.assertValueEqual(player.getInventory().countItem(Charters.CHARTER), Charters.perVisit(), "4 Charters in the inventory");
+		helper.assertTrue(offers.get(0).satisfiedBy(ItemStack.EMPTY, ItemStack.EMPTY) && !offers.get(0).satisfiedBy(new ItemStack(net.minecraft.world.item.Items.EMERALD), ItemStack.EMPTY),
+			"the free trade only takes empty slots, so it never swallows another trade's payment");
+		trader.setTradingPlayer(null);
 
 		// A Charter spawns an adult, unemployed Villager and is used up.
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Charters.CHARTER, 2));

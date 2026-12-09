@@ -412,8 +412,15 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 		if (mx >= LIST_X && mx < LIST_X + TILE_W && my >= LIST_Y && my < LIST_Y + LIST_H) {
 			int index = (int) ((my - LIST_Y) / TILE_H) + this.scroll;
 			if (index < entries.size()) {
-				this.selectedKey = entries.get(index).key;
+				Entry picked = entries.get(index);
+				this.selectedKey = picked.key;
 				this.confirmRemoveKey = null;
+				// Selecting it pulls what it costs out of the inventory into the material slots (the menu skips it when
+				// they already hold enough).
+				this.press(switch (picked.kind) {
+					case ENCHANTMENT -> SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_ENCHANTMENT, picked.registryId);
+					case UPGRADE -> SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_UPGRADE, picked.upgrade.ordinal());
+				});
 			}
 			return true;
 		}

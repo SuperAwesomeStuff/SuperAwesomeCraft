@@ -155,23 +155,44 @@ public final class ToolAbilities {
 		return result;
 	}
 
+	/**
+	 * Felling: the logs joined to {@code start}, going up and sideways. Only a tree counts: the logs must touch natural
+	 * leaves (leaves the player didn't place) or a Nether fungus's wart blocks, so log buildings like savanna village
+	 * houses are never cut down. Otherwise nothing extra is cut.
+	 */
 	private static List<BlockPos> connectedLogs(Level level, BlockPos start) {
 		List<BlockPos> result = new ArrayList<>();
 		Set<BlockPos> seen = new HashSet<>();
 		ArrayDeque<BlockPos> queue = new ArrayDeque<>();
 		seen.add(start);
 		queue.add(start);
+		boolean tree = false;
 		while (!queue.isEmpty() && result.size() < FELLING_LIMIT) {
 			BlockPos current = queue.poll();
 			for (BlockPos next : BlockPos.betweenClosed(current.offset(-1, 0, -1), current.offset(1, 1, 1))) {
 				BlockPos immutable = next.immutable();
-				if (seen.add(immutable) && level.getBlockState(immutable).is(BlockTags.LOGS)) {
+				if (!seen.add(immutable)) {
+					continue;
+				}
+				BlockState state = level.getBlockState(immutable);
+				if (state.is(BlockTags.LOGS)) {
 					result.add(immutable);
 					queue.add(immutable);
+				} else if (!tree && isCanopy(state)) {
+					tree = true;
 				}
 			}
 		}
-		return result;
+		return tree ? result : List.of();
+	}
+
+	/** Natural leaves, or the wart blocks a Nether fungus grows instead of leaves. */
+	static boolean isCanopy(BlockState state) {
+		if (state.is(BlockTags.LEAVES)) {
+			return !state.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
+				|| !state.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT);
+		}
+		return state.is(BlockTags.WART_BLOCKS);
 	}
 
 	/** Magnetism: drops from blocks you mine and mobs you kill go into your inventory. What doesn't fit drops as normal. */

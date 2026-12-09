@@ -24,8 +24,12 @@ public final class MountStats {
 	public static final double VANILLA_MIN_SPEED = 0.1125, VANILLA_MIN_JUMP = 0.4, MIN_HEALTH = 15;
 	/** The floor: 7.55 blocks a second (sprinting is 5.6) and a 3.1-block jump. Donkeys and mules start here. */
 	public static final double MIN_SPEED = 0.175, MIN_JUMP = 0.7;
-	/** A foal's random spread, as a share of the stat's range. Vanilla uses 0.15. */
-	public static final double BREEDING_SPREAD = 0.25;
+	/**
+	 * A foal's random spread either side of its better parent, as a share of the stat's range. Vanilla spreads 0.15
+	 * around the parents' average; 0.9.0 centres on the better parent instead (0.4.0 to 0.8.0 used 0.25 around the
+	 * average, and most foals came out worse than the good parent).
+	 */
+	public static final double BREEDING_SPREAD = 0.15;
 	/** Movement speed attribute to blocks a second, as minecraft.wiki measures it. */
 	public static final double BLOCKS_PER_SECOND = 43.17;
 
@@ -59,7 +63,7 @@ public final class MountStats {
 		}
 	}
 
-	/** Sets a foal's stats from its parents' natural (base) stats, with the wider spread. */
+	/** Sets a foal's stats from its parents' natural (base) stats, centred on the better parent. */
 	public static void breed(AbstractHorse parent, Entity partner, AbstractHorse baby, RandomSource random) {
 		if (!(partner instanceof AbstractHorse other)) {
 			return;
@@ -70,14 +74,17 @@ public final class MountStats {
 		baby.setHealth(baby.getMaxHealth());
 	}
 
-	/** Vanilla's inheritance formula (AbstractHorse.createOffspringAttribute) with {@link #BREEDING_SPREAD}. */
+	/**
+	 * A foal's stat: centred on the better parent, give or take {@link #BREEDING_SPREAD} of the range (most foals land
+	 * near the middle), so about half of all foals beat their best parent and breeding climbs steadily. Vanilla centres on
+	 * the parents' average (AbstractHorse.createOffspringAttribute), which drags a good horse down to its partner.
+	 */
 	public static double offspring(double a, double b, double min, double max, RandomSource random) {
 		a = Math.clamp(a, min, max);
 		b = Math.clamp(b, min, max);
-		double margin = BREEDING_SPREAD * (max - min);
-		double range = Math.abs(a - b) + margin * 2;
+		double range = BREEDING_SPREAD * (max - min) * 2;
 		double quality = (random.nextDouble() + random.nextDouble() + random.nextDouble()) / 3 - 0.5;
-		double value = (a + b) / 2 + range * quality;
+		double value = Math.max(a, b) + range * quality;
 		// Past an end, bounce back inside, as vanilla does.
 		if (value > max) {
 			value = max - (value - max);
@@ -127,5 +134,14 @@ public final class MountStats {
 		stats.addProperty("jump", Math.round(horse.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) * 1000) / 1000.0);
 		stats.addProperty("health", horse.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH));
 		return stats;
+	}
+
+	/**
+	 * A saddled horse, donkey or mule nobody is riding stays where it was left: it doesn't wander off or bolt when hurt
+	 * (docs/season-1/getting-around/README.md). It can still be pushed, led on a lead and tempted with food. Take the
+	 * saddle off and it roams again.
+	 */
+	public static boolean staysPut(net.minecraft.world.entity.PathfinderMob mob) {
+		return mob instanceof AbstractHorse horse && horse.isSaddled() && !horse.isVehicle() && !horse.isLeashed();
 	}
 }

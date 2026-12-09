@@ -12,7 +12,7 @@
 | Dragon drops | The Ender Dragon drops an Elytra and the dragon egg every time it's killed | `data/minecraft/loot_table/entities/ender_dragon.json` |
 | Fast leaf decay | Leaves cut off from every log fall within about a second, instead of over minutes | `TweaksLeavesMixin` |
 | More effective tools | Pickaxes break glass, glowstone, sea lanterns, heads and the like fast; axes beds, candles, cactus and honeycomb blocks; hoes carpets; shovels cake | `data/minecraft/tags/block/mineable/*.json` (added to vanilla's lists) |
-| Multiplayer sleep | One sleeping player skips the night, and the chat says who went to bed. Set once on a new world (or the first time the mod runs on an old one) through the `players_sleeping_percentage` game rule, so a server can change it | `Tweaks` |
+| Multiplayer sleep | **Replaced in 0.9.0:** sleeping no longer skips the night ([day and night](day-and-night.md)); the rule is set to 101 once per world. If a server sets it back to 100 or less, the chat says who went to bed, as the pack did | `Tweaks` |
 | Player head drops | A player killed by a player drops their head, signed "Killed by …"; a placed head keeps its name and lore when mined | `data/minecraft/loot_table/entities/player.json`, `blocks/player_head.json` |
 | Unlock all recipes | Every recipe is in the recipe book, from joining and after every `/reload` | `Tweaks` |
 | Wood stripper | The stonecutter strips logs, wood, stems, hyphae and bamboo blocks, and turns wood back into logs | `data/superawesomecraft/recipe/stripping/` |
@@ -22,4 +22,4 @@ Already in the mod before: graves ([Season 1 graves](graves/README.md)), timber 
 
 **On servers that still have the packs installed:** remove them. They'd double up: More Mob Heads would roll heads twice, and graves would make two graves.
 
-**Tests:** `TweaksTests` (the loot tables, tags and recipes, unlocked recipes, the sleep rule, cauldrons, leaves and ghast fireballs).
+**Tests:** `TweaksTests` (the loot tables, tags and recipes, unlocked recipes, the sleep rule, the longer day, cauldrons, leaves and ghast fireballs).

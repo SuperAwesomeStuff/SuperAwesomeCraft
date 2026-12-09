@@ -36,6 +36,11 @@ import org.jspecify.annotations.Nullable;
  */
 public final class EnchantingRecipes {
 	public static final String FILE_NAME = "enchanting.json";
+	/**
+	 * Bump when a default changes in a way older files should pick up (see {@link #migrate}). Files from before versions
+	 * existed read as 1.
+	 */
+	public static final int VERSION = 2;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	private static final java.util.regex.Pattern COST_BLOCK = java.util.regex.Pattern.compile("\\{\\s*(\"tag\"[^\\n]*\\s*)?\"item\"[^\\n]*\\s*\"count\": \\d+(,\\s*\"per_level\": \\d+)?\\s*}");
 	private static final String README = "Costs at the enchanting table. 'enchantments' maps each enchantment to what ONE level costs; "
@@ -109,11 +114,41 @@ public final class EnchantingRecipes {
 				Files.writeString(file, toJson(defaults()), StandardCharsets.UTF_8);
 				SuperAwesomeCraft.LOGGER.info("Wrote default enchanting recipes to {}", file);
 			}
-			install(fromJson(Files.readString(file, StandardCharsets.UTF_8)));
+			String text = Files.readString(file, StandardCharsets.UTF_8);
+			String migrated = migrate(text);
+			if (migrated != null) {
+				Files.writeString(file, migrated, StandardCharsets.UTF_8);
+				SuperAwesomeCraft.LOGGER.info("Updated {} to the new enchanting defaults", file);
+				text = migrated;
+			}
+			install(fromJson(text));
 			SuperAwesomeCraft.LOGGER.info("Loaded {} enchanting recipes from {}", current.perLevel.size(), file);
 		} catch (IOException | RuntimeException e) {
 			SuperAwesomeCraft.LOGGER.error("Couldn't read {}; keeping the previous enchanting recipes", file, e);
 		}
+	}
+
+	/**
+	 * Brings a file written with older defaults up to date, changing only values still at the old default so a server's
+	 * own choices stay. Returns the new text, or null if nothing changed. Version 2 (mod 0.9.0): Felling costs Flint
+	 * (was Iron Ingots), so an axe doesn't show Iron twice with Magnetism.
+	 */
+	public static @Nullable String migrate(String json) {
+		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+		int version = root.has("version") ? root.get("version").getAsInt() : 1;
+		if (version >= VERSION) {
+			return null;
+		}
+		Table table = fromJson(json);
+		Map<Identifier, Cost> perLevel = new TreeMap<>(table.perLevel);
+		if (version < 2) {
+			Identifier felling = Identifier.parse("superawesomecraft:felling");
+			Cost old = perLevel.get(felling);
+			if (old != null && old.tag() == null && old.display() == Items.IRON_INGOT && old.count() == RISING && old.step() == RISING) {
+				perLevel.put(felling, defaults().perLevel.get(felling));
+			}
+		}
+		return toJson(new Table(Map.copyOf(perLevel), table.highLevelFrom, table.highLevelCost, table.highLevelExempt, table.curseRemoval, table.upgrades));
 	}
 
 	// JSON
@@ -121,6 +156,7 @@ public final class EnchantingRecipes {
 	public static String toJson(Table table) {
 		JsonObject root = new JsonObject();
 		root.addProperty("_readme", README);
+		root.addProperty("version", VERSION);
 		JsonObject high = new JsonObject();
 		high.addProperty("from_level", table.highLevelFrom);
 		high.add("cost", costToJson(table.highLevelCost));
@@ -280,11 +316,11 @@ public final class EnchantingRecipes {
 		Defaults d = new Defaults(perLevel);
 		d.rising(Items.REDSTONE, "efficiency", "quick_charge");
 		d.rising(Items.COPPER_INGOT, "unbreaking");
-		d.rising(Items.IRON_INGOT, "protection", "sac:felling", "sac:magnetism", "sac:bulwark");
+		d.rising(Items.IRON_INGOT, "protection", "sac:magnetism", "sac:bulwark");
 		d.rising(Items.LAPIS_LAZULI, "fortune", "looting", "luck_of_the_sea");
 		d.rising(Items.EMERALD, "sac:bane_of_illagers");
 		d.rising(Items.AMETHYST_SHARD, "sharpness", "power");
-		d.rising(Items.FLINT, "piercing");
+		d.rising(Items.FLINT, "piercing", "sac:felling");
 		d.rising(Items.STRING, "lure", "multishot");
 		d.rising(Items.GOLD_INGOT, "density");
 		d.rising(Items.BONE_MEAL, "sac:harvesting");

@@ -84,4 +84,28 @@ public class DurabilityTests {
 		}
 		helper.succeed();
 	}
+
+	@GameTest
+	public void aPlainToolRepairsAnEnchantedOneAndKeepsItsEnchantments(GameTestHelper helper) {
+		var efficiency = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+			.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.EFFICIENCY);
+		ItemStack enchanted = brokenPick(helper);
+		enchanted.enchant(efficiency, 3);
+		ItemStack plain = new ItemStack(Items.IRON_PICKAXE);
+		plain.setDamageValue(50);
+		var recipe = net.minecraft.world.item.crafting.RepairItemRecipe.INSTANCE;
+		CraftingInput input = CraftingInput.of(2, 1, List.of(plain, enchanted));
+		helper.assertTrue(recipe.matches(input, helper.getLevel()), "an enchanted and a plain pickaxe combine");
+		ItemStack result = recipe.assemble(input);
+		helper.assertValueEqual(net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(efficiency, result), 3, "Efficiency III is kept");
+		int max = enchanted.getMaxDamage();
+		helper.assertValueEqual(result.getDamageValue(), Math.max(0, max - ((max - 50) + max * 5 / 100)), "with the plain one's durability and vanilla's bonus");
+
+		ItemStack other = new ItemStack(Items.IRON_PICKAXE);
+		other.enchant(efficiency, 1);
+		helper.assertFalse(recipe.matches(CraftingInput.of(2, 1, List.of(other, enchanted)), helper.getLevel()), "two enchanted pickaxes don't combine");
+		ItemStack plainBroken = brokenPick(helper);
+		helper.assertTrue(recipe.matches(CraftingInput.of(2, 1, List.of(plain, plainBroken)), helper.getLevel()), "two plain ones still do, as in vanilla");
+		helper.succeed();
+	}
 }

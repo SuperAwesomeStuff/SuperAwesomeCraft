@@ -33,11 +33,11 @@ That's the whole system: slots from material, one material per enchantment that 
 | --- | --- |
 | Redstone | Efficiency, Quick Charge |
 | Copper Ingots | Unbreaking |
-| Iron Ingots | Protection, Felling, Magnetism, Bulwark |
+| Iron Ingots | Protection, Magnetism, Bulwark |
 | Lapis Lazuli | Fortune, Looting, Luck of the Sea |
 | Emeralds | Bane of Illagers |
 | Amethyst Shards | Sharpness, Power |
-| Flint | Piercing |
+| Flint | Piercing, Felling |
 | String | Lure, Multishot |
 | Gold Ingots | Density |
 | Bone Meal | Harvesting |
@@ -91,7 +91,7 @@ That's the whole system: slots from material, one material per enchantment that 
 2. **Rising cost instead of a flat pile.** Level I is cheap (16), so trying an enchantment is easy, but each level asks for 16 more. A farm makes level I trivial, not level V. The user asked for this to apply to every common material.
 3. **One rule for high levels:** levels IV and V need Blaze Rods. Efficiency is the exception, so mining speed (Convenience) never waits on the Nether. Instant-mining stone still needs Haste II from a beacon, which needs the Wither.
 4. **Fortune stays Overworld.** It only goes to III, so it never needs Blaze Rods. It will be the first thing people chase, and it shouldn't send anyone rushing to a blaze spawner.
-5. **Materials don't repeat on one item's list** where it can be avoided: Smite isn't Gold because the mace shows Density, Unbreaking moved to Copper so axes don't show Iron twice (Felling).
+5. **Materials don't repeat on one item's list** where it can be avoided: Smite isn't Gold because the mace shows Density, Unbreaking moved to Copper and Felling to Flint (0.9.0) so axes don't show Iron twice (Magnetism goes on every tool).
 6. **The End lives in the last slot upgrade**, not in enchantment levels. Max gear needs Shulker Shells from End Cities, which keeps the long climb.
 
 ## Things that changed from earlier decisions

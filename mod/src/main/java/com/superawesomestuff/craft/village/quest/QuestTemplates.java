@@ -45,9 +45,14 @@ public final class QuestTemplates {
 		hand("bread", Category.CRAFTING, "minecraft:bread", 6, 3, 1, null, "Bake Bread");
 		hand("cooked_beef", Category.CRAFTING, "minecraft:cooked_beef", 6, 3, 1, null, "Cook Steak");
 		hand("beds", Category.CRAFTING, "#minecraft:beds", 2, 3, 1, null, "Make Beds");
-		kill("zombies", "minecraft:zombie", 5, 3, 1, null, Place.VILLAGE, "Kill Zombies near the Village");
-		kill("skeletons", "minecraft:skeleton", 4, 3, 1, null, Place.VILLAGE, "Kill Skeletons near the Village");
-		kill("spiders", "minecraft:spider", 4, 3, 1, null, Place.VILLAGE, "Kill Spiders near the Village");
+		// Counted anywhere since 0.9.0: lit, guarded Villages hardly ever see mobs up close (playtest, December 2026).
+		kill("zombies", "minecraft:zombie", 5, 3, 1, null, Place.ANYWHERE, "Kill Zombies");
+		kill("skeletons", "minecraft:skeleton", 4, 3, 1, null, Place.ANYWHERE, "Kill Skeletons");
+		kill("spiders", "minecraft:spider", 4, 3, 1, null, Place.ANYWHERE, "Kill Spiders");
+		hand("composters", Category.CRAFTING, "minecraft:composter", 2, 3, 1, null, "Make Composters");
+		stat("catch_fish", Category.GATHERING, "minecraft:fish_caught", 5, 4, 1, null, "Catch fish");
+		tame("tame", 4, 1, "Tame an animal");
+		structure("abandoned_camp", "#minecraft:abandoned_camp", 4, 1, null, "Visit an abandoned camp");
 		biome("forest", "#minecraft:is_forest", 3, 1, null, "Visit a forest");
 		biome("taiga", "#minecraft:is_taiga", 3, 1, null, "Visit a taiga");
 		biome("river", "#minecraft:is_river", 3, 1, null, "Visit a river");
@@ -93,6 +98,14 @@ public final class QuestTemplates {
 		breed("horses", "minecraft:horse", 2, 6, 2, "Breed Horses");
 		breed("rabbits", "minecraft:rabbit", 3, 5, 2, "Breed Rabbits");
 		breed("goats", "minecraft:goat", 2, 5, 2, "Breed Goats");
+		kill("night_hunt", QuestTemplate.ANY_MONSTER, 12, 6, 2, null, Place.SURFACE_AT_NIGHT, "Hunt monsters at night");
+		kill("squid", "minecraft:squid", 5, 5, 2, null, Place.ANYWHERE, "Kill Squid");
+		cure("cure_zombie_villager", 8, 2, "Cure a Zombie Villager");
+		stat("ride_horse", Category.ANIMALS, "minecraft:horse_one_cm", 500, 4, 2, null, "Ride a horse");
+		hand("pottery_sherds", Category.GATHERING, "#minecraft:decorated_pot_sherds", 2, 6, 2, null, "Bring Pottery Sherds");
+		hand("goat_horn", Category.GATHERING, "minecraft:goat_horn", 1, 6, 2, null, "Bring a Goat Horn");
+		hand("honeycomb", Category.GATHERING, "minecraft:honeycomb", 6, 5, 2, null, "Bring Honeycomb");
+		hand("copper_chests", Category.CRAFTING, "minecraft:copper_chest", 2, 4, 2, null, "Make Copper Chests");
 
 		// Level 3: the Nether (level 4 needs these), and the bigger overworld structures.
 		hand("nether_wart", Category.GATHERING, "minecraft:nether_wart", 16, 6, 3, "nether", "Bring Nether Wart");
@@ -114,6 +127,17 @@ public final class QuestTemplates {
 		structure("mansion", "minecraft:mansion", 20, 3, null, "Visit a woodland mansion");
 		structure("monument", "minecraft:monument", 15, 3, null, "Visit an ocean monument");
 		structure("trial_chambers", "minecraft:trial_chambers", 12, 3, null, "Visit trial chambers");
+		hand("trial_keys", Category.GATHERING, "minecraft:trial_key", 3, 8, 3, null, "Bring Trial Keys");
+		hand("breeze_rods", Category.GATHERING, "minecraft:breeze_rod", 4, 8, 3, null, "Bring Breeze Rods");
+		hand("echo_shards", Category.GATHERING, "minecraft:echo_shard", 2, 10, 3, null, "Bring Echo Shards");
+		hand("turtle_scutes", Category.GATHERING, "minecraft:turtle_scute", 2, 6, 3, null, "Bring Turtle Scutes");
+		hand("heart_of_the_sea", Category.GATHERING, "minecraft:heart_of_the_sea", 1, 10, 3, null, "Bring a Heart of the Sea");
+		hand("soul_lanterns", Category.CRAFTING, "minecraft:soul_lantern", 4, 6, 3, "nether", "Make Soul Lanterns");
+		hand("gilded_blackstone", Category.GATHERING, "minecraft:gilded_blackstone", 2, 8, 3, "nether", "Bring Gilded Blackstone");
+		kill("hoglins", "minecraft:hoglin", 5, 8, 3, "nether", Place.ANYWHERE, "Kill Hoglins");
+		kill("magma_cubes", "minecraft:magma_cube", 5, 8, 3, "nether", Place.ANYWHERE, "Kill Magma Cubes");
+		stat("ride_strider", Category.ANIMALS, "minecraft:strider_one_cm", 100, 6, 3, "nether", "Ride a Strider");
+		structure("nether_fossil", "minecraft:nether_fossil", 6, 3, "nether", "Visit a Nether fossil");
 
 		// Level 4: getting ready for the End (level 5 needs these).
 		kill("blazes", "minecraft:blaze", 8, 10, 4, "end", Place.ANYWHERE, "Kill Blazes");
@@ -128,6 +152,8 @@ public final class QuestTemplates {
 		hand("chorus_flowers", Category.GATHERING, "minecraft:chorus_flower", 6, 10, 5, null, "Bring Chorus Flowers");
 		hand("popped_chorus_fruit", Category.CRAFTING, "minecraft:popped_chorus_fruit", 16, 8, 5, null, "Make Popped Chorus Fruit");
 		kill("shulkers", "minecraft:shulker", 6, 12, 5, null, Place.ANYWHERE, "Kill Shulkers");
+		hand("shulker_shells", Category.GATHERING, "minecraft:shulker_shell", 4, 12, 5, null, "Bring Shulker Shells");
+		hand("dragon_breath", Category.GATHERING, "minecraft:dragon_breath", 3, 12, 5, null, "Bring Dragon's Breath");
 		structure("end_city", "minecraft:end_city", 20, 5, null, "Visit an End city");
 		biome("end_highlands", "minecraft:end_highlands", 12, 5, null, "Visit the End's outer islands");
 	}
@@ -149,6 +175,18 @@ public final class QuestTemplates {
 
 	private static void breed(String id, String entity, int amount, int emeralds, int level, String title) {
 		add(new QuestTemplate(id, Category.ANIMALS, Kind.BREED, entity, amount, emeralds, level, null, Place.ANYWHERE, title));
+	}
+
+	private static void stat(String id, Category category, String stat, int amount, int emeralds, int level, @Nullable String dimension, String title) {
+		add(new QuestTemplate(id, category, Kind.STAT, stat, amount, emeralds, level, dimension, Place.ANYWHERE, title));
+	}
+
+	private static void tame(String id, int emeralds, int level, String title) {
+		add(new QuestTemplate(id, Category.ANIMALS, Kind.TAME, "any", 1, emeralds, level, null, Place.ANYWHERE, title));
+	}
+
+	private static void cure(String id, int emeralds, int level, String title) {
+		add(new QuestTemplate(id, Category.COMBAT, Kind.CURE, "zombie_villager", 1, emeralds, level, null, Place.ANYWHERE, title));
 	}
 
 	private static void structure(String id, String structure, int emeralds, int level, @Nullable String dimension, String title) {
@@ -186,6 +224,7 @@ public final class QuestTemplates {
 				minLevel, template.dimension(), template.place(), template.title()));
 		}
 		live = next;
+		QuestBoard.refreshCountedStats();
 	}
 
 	public static @Nullable QuestTemplate get(String id) {

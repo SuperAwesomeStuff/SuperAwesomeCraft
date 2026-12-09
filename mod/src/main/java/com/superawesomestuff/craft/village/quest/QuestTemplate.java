@@ -20,7 +20,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A kind of quest the board can offer. {@code target} is an item id or {@code #tag} (hand-in), an entity id
- * (kill, breed), a structure or biome id or {@code #tag} (visit), or {@code potion:brewed} for any brewed potion.
+ * (kill, breed) or {@link #ANY_MONSTER}, a structure or biome id or {@code #tag} (visit), {@code potion:brewed} for any
+ * brewed potion, or a vanilla custom stat id (stat quests, such as {@code minecraft:fish_caught}; distance stats count
+ * blocks). Tame and cure quests ignore it.
  *
  * @param minLevel the Village level it starts appearing at (docs/season-1/villages/README.md#quests)
  * @param dimension {@code nether} or {@code end} for the quests a dimension's level needs, else null
@@ -37,22 +39,41 @@ public record QuestTemplate(
 	}
 
 	public enum Kind {
-		HAND_IN, KILL, BREED, VISIT_STRUCTURE, VISIT_BIOME
+		HAND_IN, KILL, BREED, VISIT_STRUCTURE, VISIT_BIOME,
+		/** A vanilla statistic going up: fish caught, blocks ridden. */
+		STAT,
+		/** Taming any animal. */
+		TAME,
+		/** Curing a Zombie Villager. */
+		CURE
 	}
+
+	/** A kill target meaning any monster (hostile mob). */
+	public static final String ANY_MONSTER = "group:monster";
 
 	public enum Place {
 		ANYWHERE,
 		/** Within {@link QuestBoard#VILLAGE_RADIUS} of the Village's bell. */
 		VILLAGE,
 		/** Within {@link QuestBoard#OUTPOST_RADIUS} of a named pillager outpost. */
-		OUTPOST
+		OUTPOST,
+		/** Anywhere on the Overworld's surface (under open sky), at night. */
+		SURFACE_AT_NIGHT;
+
+		/** Whether a kill only counts at one place (and for that place's Village). */
+		public boolean tied() {
+			return this == VILLAGE || this == OUTPOST;
+		}
 	}
 
 	public boolean isTag() {
 		return this.target.startsWith("#");
 	}
 
-	private Identifier targetId() {
+	Identifier targetId() {
+		if (this.kind == Kind.TAME || this.kind == Kind.CURE || this.target.equals(ANY_MONSTER)) {
+			return Identifier.withDefaultNamespace("none");
+		}
 		return Identifier.parse(this.isTag() ? this.target.substring(1) : this.target);
 	}
 
@@ -88,18 +109,44 @@ public record QuestTemplate(
 				Item item = BuiltInRegistries.ITEM.getValue(this.targetId());
 				yield new ItemStack(item);
 			}
-			case KILL -> new ItemStack(Items.IRON_SWORD);
+			case KILL -> new ItemStack(this.place == Place.SURFACE_AT_NIGHT ? Items.LANTERN : Items.IRON_SWORD);
 			case BREED -> new ItemStack(Items.WHEAT);
 			case VISIT_STRUCTURE, VISIT_BIOME -> new ItemStack(Items.COMPASS);
+			case STAT -> new ItemStack(switch (this.targetId().getPath()) {
+				case "fish_caught" -> Items.FISHING_ROD;
+				case "horse_one_cm" -> Items.SADDLE;
+				case "strider_one_cm" -> Items.WARPED_FUNGUS_ON_A_STICK;
+				default -> Items.CLOCK;
+			});
+			case TAME -> new ItemStack(Items.LEAD);
+			case CURE -> new ItemStack(Items.GOLDEN_APPLE);
 		};
 	}
 
 	public boolean matchesEntity(Entity entity) {
-		return (this.kind == Kind.KILL || this.kind == Kind.BREED)
-			&& BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).equals(this.targetId());
+		if (this.kind != Kind.KILL && this.kind != Kind.BREED) {
+			return false;
+		}
+		if (this.target.equals(ANY_MONSTER)) {
+			return entity.getType().getCategory() == net.minecraft.world.entity.MobCategory.MONSTER;
+		}
+		return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).equals(this.targetId());
+	}
+
+	/** Whether a stat quest counts {@code stat} (a vanilla custom stat id). */
+	public boolean matchesStat(Identifier stat) {
+		return this.kind == Kind.STAT && this.targetId().equals(stat);
+	}
+
+	/** Whether a stat quest's stat is a distance, counted in centimetres; the quest counts blocks. */
+	public boolean distanceStat() {
+		return this.kind == Kind.STAT && this.targetId().getPath().endsWith("_one_cm");
 	}
 
 	public @Nullable EntityType<?> entityType() {
+		if (this.target.equals(ANY_MONSTER)) {
+			return null;
+		}
 		return BuiltInRegistries.ENTITY_TYPE.getOptional(this.targetId()).orElse(null);
 	}
 

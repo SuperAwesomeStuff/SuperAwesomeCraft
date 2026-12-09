@@ -50,12 +50,29 @@ public abstract class ItemStackMixin {
 			boolean wasWorking = this.getDamageValue() < this.getMaxDamage();
 			this.setDamageValue(this.getMaxDamage());
 			if (player != null && wasWorking) {
+				superawesomecraft$breakEffects(player);
 				com.google.gson.JsonObject data = new com.google.gson.JsonObject();
 				data.add("item", PlaytestLog.item((ItemStack) (Object) this));
 				PlaytestLog.event(player, "gear_broken", data);
 			}
 			ci.cancel();
 		}
+	}
+
+	/**
+	 * Vanilla's break sound and item particles, so it's obvious the item stopped working (it isn't destroyed). Through
+	 * the vanilla equipment-break path, which also takes the item's slot-based effects off.
+	 */
+	private void superawesomecraft$breakEffects(ServerPlayer player) {
+		ItemStack self = (ItemStack) (Object) this;
+		for (EquipmentSlot slot : EquipmentSlot.values()) {
+			if (player.getItemBySlot(slot) == self) {
+				player.onEquippedItemBroken(self, slot);
+				return;
+			}
+		}
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.ITEM_BREAK,
+			player.getSoundSource(), 0.8F, 0.8F + player.level().getRandom().nextFloat() * 0.4F);
 	}
 
 	@Inject(method = "getDestroySpeed", at = @At("HEAD"), cancellable = true)

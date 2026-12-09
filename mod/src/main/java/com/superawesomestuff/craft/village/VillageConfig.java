@@ -45,10 +45,10 @@ public final class VillageConfig {
 		+ "enabled false to stop offering it (it leaves boards it's on). standing.bands: standing needed and percent off. "
 		+ "crowding: other beds allowed within horizontal/vertical blocks of a villager's bed, then per_extra percent each, "
 		+ "up to max. quests.max_per_category and max_dimension cap how many of one category and how many Nether or End "
-		+ "quests the board shows. trades.market_day_minutes: how often the Market's daily demand resets (20 = one "
-		+ "Minecraft day).";
+		+ "quests the board shows. trades.market_day_minutes: how often the Market's daily demand resets (25 = one "
+		+ "Minecraft day with the mod's longer daytime; 20 for vanilla's).";
 	/** Bump when a default changes in a way older files should pick up (see {@link #migrate}). */
-	public static final int VERSION = 4;
+	public static final int VERSION = 5;
 
 	/** Everything in the file. Public fields so Gson can fill them; read them through {@link #get()}. */
 	public static final class Settings {
@@ -184,7 +184,7 @@ public final class VillageConfig {
 		/** Vanilla's Hero of the Village discount. */
 		public boolean heroOfTheVillageDiscount = true;
 		/** How often the Market's daily demand resets, in minutes of play: 20 is one Minecraft day. */
-		public int marketDayMinutes = 20;
+		public int marketDayMinutes = 25;
 	}
 
 	public static final class CharterSettings {
@@ -338,6 +338,10 @@ public final class VillageConfig {
 			// range is measured from the building's edge.
 			if (!settings.builder.enabled) settings.builder.enabled = true;
 			if (settings.builder.workRange == 48) settings.builder.workRange = 6;
+		}
+		if (settings.version < 5) {
+			// 0.9.0: daytime is 50% longer (docs/season-1/day-and-night.md), so a Minecraft day is 25 minutes.
+			if (settings.trades.marketDayMinutes == 20) settings.trades.marketDayMinutes = 25;
 		}
 		settings.version = VERSION;
 		return true;

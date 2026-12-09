@@ -94,18 +94,18 @@ public class MountTests {
 			helper.assertTrue(health >= MountStats.MIN_HEALTH - EPSILON && health <= MountStats.MAX_HEALTH + EPSILON, "foal health in range: " + health);
 			best = Math.max(best, speed(foal));
 		}
-		// From two floor donkeys, the 25% spread reaches well above the floor (vanilla's 15% of the old range barely moved them).
-		helper.assertTrue(best * MountStats.BLOCKS_PER_SECOND > 8.5, "best donkey foal " + best * MountStats.BLOCKS_PER_SECOND + " blocks a second");
+		// From two floor donkeys, foals reach above the floor (vanilla's spread of the old range barely moved them).
+		helper.assertTrue(best * MountStats.BLOCKS_PER_SECOND > 8.2, "best donkey foal " + best * MountStats.BLOCKS_PER_SECOND + " blocks a second");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void foalsCentreOnTheirParents(GameTestHelper helper) {
+	public void foalsCentreOnTheirBetterParent(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		Horse a = spawn(helper, EntityTypes.HORSE);
 		Horse b = spawn(helper, EntityTypes.HORSE);
 		a.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
-		b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
+		b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.25);
 		double sum = 0;
 		int better = 0, count = 400;
 		for (int i = 0; i < count; i++) {
@@ -116,8 +116,8 @@ public class MountTests {
 			}
 		}
 		double average = sum / count;
-		helper.assertTrue(Math.abs(average - 0.3) < 0.01, "foals average near their parents: " + average);
-		helper.assertTrue(better > count / 4 && better < count * 3 / 4, "some foals beat their parents: " + better);
+		helper.assertTrue(Math.abs(average - 0.3) < 0.01, "foals average near the better parent, not the pair: " + average);
+		helper.assertTrue(better > count * 3 / 10 && better < count * 7 / 10, "about half beat the better parent: " + better);
 		helper.succeed();
 	}
 
@@ -174,6 +174,22 @@ public class MountTests {
 		ServerPlayer walker = helper.makeMockServerPlayerInLevel();
 		helper.assertFalse(state.getCollisionShape(helper.getLevel(), abs, CollisionContext.of(walker)).isEmpty(), "leaves are solid to a player on foot");
 		helper.assertFalse(helper.getBlockState(leaves).getCollisionShape(helper.getLevel(), abs, CollisionContext.empty()).isEmpty(), "and to everything else");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aSaddledHorseNobodyRidesStaysPut(GameTestHelper helper) {
+		Horse horse = spawn(helper, EntityTypes.HORSE);
+		horse.setTamed(true);
+		var stroll = new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal(horse, 0.7);
+		stroll.trigger();
+		helper.assertFalse(MountStats.staysPut(horse), "an unsaddled horse roams");
+		horse.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE));
+		helper.assertTrue(MountStats.staysPut(horse), "a saddled one stays put");
+		helper.assertFalse(stroll.canUse(), "so it doesn't wander off");
+		var panic = new net.minecraft.world.entity.ai.goal.PanicGoal(horse, 1.2);
+		horse.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1.0F);
+		helper.assertFalse(panic.canUse(), "or bolt when hurt");
 		helper.succeed();
 	}
 }

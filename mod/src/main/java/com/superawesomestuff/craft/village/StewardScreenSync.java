@@ -25,9 +25,13 @@ import net.minecraft.world.item.ItemStack;
  * sends it, the client shows it, and the client's buttons come back as {@link Action}s.
  */
 public final class StewardScreenSync {
-	/** One quest as the screen shows it. {@code available} is how many items the player could hand in now. */
+	/**
+	 * One quest as the screen shows it. {@code available} is how many items the player could hand in now. {@code lead}
+	 * says where a visit quest's target is (empty if it has none), {@code map} whether the Steward draws a map to it and
+	 * {@code campMap} whether that map is a vanilla Abandoned Camp Map (the camp quest's).
+	 */
 	public record QuestView(int id, Component title, ItemStack icon, int category, boolean handIn, int progress, int amount,
-		int emeralds, int mine, boolean started, int available, boolean dimension, int payNow) {
+		int emeralds, int mine, boolean started, int available, boolean dimension, int payNow, Component lead, boolean map, boolean campMap) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, QuestView> CODEC = new StreamCodec<>() {
 			@Override
 			public QuestView decode(RegistryFriendlyByteBuf buf) {
@@ -35,7 +39,7 @@ public final class StewardScreenSync {
 					ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), buf.readBoolean(),
 					ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
 					ByteBufCodecs.VAR_INT.decode(buf), buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf), buf.readBoolean(),
-					ByteBufCodecs.VAR_INT.decode(buf));
+					ByteBufCodecs.VAR_INT.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean());
 			}
 
 			@Override
@@ -53,6 +57,9 @@ public final class StewardScreenSync {
 				ByteBufCodecs.VAR_INT.encode(buf, q.available);
 				buf.writeBoolean(q.dimension);
 				ByteBufCodecs.VAR_INT.encode(buf, q.payNow);
+				ComponentSerialization.STREAM_CODEC.encode(buf, q.lead);
+				buf.writeBoolean(q.map);
+				buf.writeBoolean(q.campMap);
 			}
 		};
 	}
@@ -136,6 +143,8 @@ public final class StewardScreenSync {
 		public static final int START_LEVEL_UP = 3;
 		/** The screen was closed: the Steward can go about his day. */
 		public static final int CLOSE = 4;
+		/** Take a free map to a visit quest's target. */
+		public static final int MAP = 5;
 		public static final Type<Action> TYPE = new Type<>(SuperAwesomeCraft.id("steward_action"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, Action::steward,
@@ -204,6 +213,8 @@ public final class StewardScreenSync {
 		if (quest != null) {
 			if (action.action == Action.HAND_IN) {
 				QuestBoard.handIn(level, village, quest, player);
+			} else if (action.action == Action.MAP) {
+				QuestBoard.giveMap(level, quest, player);
 			} else if (action.action == Action.REROLL) {
 				QuestBoard.Reroll result = QuestBoard.reroll(level, village, quest, player);
 				if (result != QuestBoard.Reroll.REROLLED) {
@@ -235,8 +246,10 @@ public final class StewardScreenSync {
 			int available = viewer == null ? 0 : QuestBoard.handInAvailable(viewer, quest);
 			boolean forNext = next != null && next.dimension() != null && next.dimension().equals(template.dimension());
 			int payNow = viewer == null ? 0 : QuestBoard.payFor(quest, viewer.getUUID(), available);
+			Component lead = QuestBoard.lead(village, quest);
 			quests.add(new QuestView(quest.id, QuestBoard.title(template, quest), template.icon(), template.category().ordinal(),
-				template.kind() == QuestTemplate.Kind.HAND_IN, quest.progress, quest.amount, quest.emeralds(), mine, quest.started(), available, forNext, payNow));
+				template.kind() == QuestTemplate.Kind.HAND_IN, quest.progress, quest.amount, quest.emeralds(), mine, quest.started(), available, forNext, payNow,
+				lead == null ? Component.empty() : lead, QuestBoard.mappable(quest), QuestBoard.campMap(quest)));
 		}
 		long refresh = Math.max(0, (village.nextRefresh - QuestBoard.clock.getAsLong()) / 1000);
 		int inProgress = QuestBoard.inProgress(village);

@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,11 +24,18 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.entity.player.Player;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Villager Charters (docs/season-1/villages/README.md#getting-villagers): each one spawns an adult, unemployed
  * Villager. The Wandering Trader gives away {@link #perVisit} per visit, free, because a player with no Village has no
- * way to earn Emeralds yet. A trade can't cost nothing, so he hands one over when a player right-clicks him.
+ * way to earn Emeralds yet: the first trade on his list costs {@link #FREE}, a placeholder that stands for nothing, so
+ * the trade takes empty payment slots (FreeTradeMixin and FreeTradeContainerMixin). Before 0.9.0 he handed one over
+ * on each right-click instead.
  */
 public final class Charters {
 	public static int perVisit() {
@@ -37,7 +43,13 @@ public final class Charters {
 	}
 	public static final ResourceKey<Item> KEY = ResourceKey.create(Registries.ITEM, SuperAwesomeCraft.id("villager_charter"));
 	public static final Item CHARTER = Registry.register(BuiltInRegistries.ITEM, KEY, new CharterItem(new Item.Properties().setId(KEY).stacksTo(16)));
-	/** How many Charters a Wandering Trader still has to give. */
+	/** The cost shown on a free trade. It pays for nothing and can't be obtained. */
+	public static final ResourceKey<Item> FREE_KEY = ResourceKey.create(Registries.ITEM, SuperAwesomeCraft.id("free_trade"));
+	public static final Item FREE = Registry.register(BuiltInRegistries.ITEM, FREE_KEY, new Item(new Item.Properties().setId(FREE_KEY)));
+	/**
+	 * How many Charters a Wandering Trader still had to give, from before 0.9.0, when he handed them out on right-click.
+	 * Read once to set up the free trade on a trader saved then.
+	 */
 	public static final AttachmentType<Integer> LEFT = AttachmentRegistry.create(SuperAwesomeCraft.id("charters_left"),
 		builder -> builder.persistent(Codec.INT));
 
@@ -47,29 +59,42 @@ public final class Charters {
 	public static void init() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.accept(CHARTER));
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (entity instanceof WanderingTrader trader && player instanceof ServerPlayer serverPlayer && !player.isSpectator()) {
-				give(trader, serverPlayer);
+			if (entity instanceof WanderingTrader trader && !level.isClientSide() && !player.isSpectator()) {
+				addFreeTrade(trader);
 			}
 			return InteractionResult.PASS;
 		});
 	}
 
-	/** The Wandering Trader hands {@code player} a Charter if he has any left. Returns true if he did. */
-	public static boolean give(WanderingTrader trader, ServerPlayer player) {
-		int left = trader.getAttachedOrElse(LEFT, perVisit());
-		if (left <= 0) {
-			return false;
+	/** Whether {@code offer} is a free trade (it costs {@link #FREE}). */
+	public static boolean isFree(MerchantOffer offer) {
+		return offer.getItemCostA().item().value() == FREE;
+	}
+
+	/**
+	 * Puts the free Charter trade first on a Wandering Trader's list, if it isn't there already, with this visit's
+	 * Charters. Called when a player goes to trade, so every trader has it, whenever he spawned.
+	 */
+	public static void addFreeTrade(WanderingTrader trader) {
+		MerchantOffers offers = trader.getOffers();
+		if (perVisit() <= 0 || offers.stream().anyMatch(Charters::isFree)) {
+			return;
 		}
-		trader.setAttached(LEFT, left - 1);
-		ItemStack charter = new ItemStack(CHARTER);
-		if (!player.getInventory().add(charter)) {
-			player.spawnAtLocation(player.level(), charter);
+		MerchantOffer offer = new MerchantOffer(new ItemCost(FREE), new ItemStack(CHARTER), perVisit(), 0, 0.0F);
+		int given = perVisit() - Math.clamp(trader.getAttachedOrElse(LEFT, perVisit()), 0, perVisit());
+		for (int i = 0; i < given; i++) {
+			offer.increaseUses();
 		}
-		player.sendSystemMessage(Component.translatable("superawesomecraft.charter.given", left - 1));
-		JsonObject data = new JsonObject();
-		data.addProperty("left", left - 1);
-		PlaytestLog.event(player, "charter_given", data);
-		return true;
+		offers.add(0, offer);
+	}
+
+	/** Records a Charter taken from the free trade. */
+	public static void taken(MerchantOffer offer, @Nullable Player player) {
+		if (isFree(offer) && player instanceof ServerPlayer serverPlayer) {
+			JsonObject data = new JsonObject();
+			data.addProperty("left", offer.getMaxUses() - offer.getUses());
+			PlaytestLog.event(serverPlayer, "charter_given", data);
+		}
 	}
 
 	/** A Charter: use it on a block to spawn an adult, unemployed Villager there. */

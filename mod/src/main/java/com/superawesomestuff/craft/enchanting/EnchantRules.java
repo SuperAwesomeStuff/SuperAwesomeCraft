@@ -69,10 +69,13 @@ public final class EnchantRules {
 
 	/** All the bookshelves an enchanting table can use. */
 	public static final int MAX_SHELVES = 15;
+	/** The power a table has with no bookshelves, as vanilla's top slot can reach level 8 with none. */
+	public static final int BASE_POWER = 8;
 
 	/**
 	 * Bookshelves needed to add {@code level} of an enchantment with materials (docs/season-1/enchanting/README.md#bookshelves):
-	 * the table's power is 2 per bookshelf, as vanilla's top slot, and a level needs power at least its vanilla minimum cost.
+	 * the table's power is 2 per bookshelf and never under {@link #BASE_POWER}, as vanilla's top slot, and a level needs power
+	 * at least its vanilla minimum cost, so the cheapest levels (Efficiency I, Unbreaking I) need no bookshelves.
 	 * Levels costing more than a full table's 30, and enchantments a vanilla table never gives (loot-only ones), need all 15.
 	 * This mod's own enchantments use their own costs, like table enchantments.
 	 */
@@ -83,7 +86,10 @@ public final class EnchantRules {
 			return MAX_SHELVES;
 		}
 		int cost = enchantment.value().getMinCost(level);
-		return cost > MAX_SHELVES * 2 ? MAX_SHELVES : Math.max(0, (cost + 1) / 2);
+		if (cost <= BASE_POWER) {
+			return 0;
+		}
+		return cost > MAX_SHELVES * 2 ? MAX_SHELVES : (cost + 1) / 2;
 	}
 
 	/** Bookshelves powering the enchanting table at {@code pos}, counted the vanilla way (up to {@link #MAX_SHELVES}). */
