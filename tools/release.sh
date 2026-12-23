@@ -13,7 +13,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 MOD="$REPO/mod"
-FABRIC_INSTALLER=1.1.2   # keep in step with tools/devserver.sh
+FABRIC_INSTALLER=2.0.1   # keep in step with tools/devserver.sh
 
 prop() { grep "^$1=" "$MOD/gradle.properties" | cut -d= -f2- | tr -d '\r'; }
 VERSION="$(prop version)"
