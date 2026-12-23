@@ -17,7 +17,7 @@ PORT="${SAC_SERVER_PORT:-25566}"
 MEMORY="${SAC_SERVER_MEMORY:-4G}"
 JAVA="${SAC_SERVER_JAVA:-\$HOME/.local/jvm/jdk-25.0.3+9-jre/bin/java}"
 SESSION=sac
-FABRIC_INSTALLER=1.1.2
+FABRIC_INSTALLER=2.0.1
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 MOD="$REPO/mod"
