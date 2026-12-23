@@ -23,7 +23,7 @@ If any of it is your work and you'd prefer I don't use it, would rather your nam
 
 ## Building
 
-The mod lives in [`mod/`](mod/). It targets Minecraft 26.4 with Fabric and needs JDK 25 installed (Gradle finds it automatically).
+The mod lives in [`mod/`](mod/). It targets Minecraft 26.4.1 with Fabric and needs JDK 25 installed (Gradle finds it automatically).
 
 ```sh
 cd mod
