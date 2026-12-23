@@ -1,0 +1,22 @@
+{
+	"required": true,
+	"package": "com.superawesomestuff.craft.fasttest.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientGameTestContextImplMixin",
+		"ConnectionMixin",
+		"DeltaTrackerTimerMixin",
+		"FabricClientGameTestRunnerMixin",
+		"LoadingOverlayMixin",
+		"MinecraftMixin",
+		"MinecraftServerMixin",
+		"RenderSectionMixin",
+		"SectionRenderDispatcherMixin",
+		"TestWorldBuilderImplMixin",
+		"ThreadingImplMixin",
+		"UtilMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

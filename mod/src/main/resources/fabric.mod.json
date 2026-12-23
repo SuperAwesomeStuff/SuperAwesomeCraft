@@ -26,6 +26,7 @@
 			"com.superawesomestuff.craft.client.gametest.VillageInputClientTest",
 			"com.superawesomestuff.craft.client.gametest.WikiScreenshotsClientTest",
 			"com.superawesomestuff.craft.client.gametest.GraveClientTest",
+			"com.superawesomestuff.craft.client.gametest.GraveServerClientTest",
 			"com.superawesomestuff.craft.client.gametest.MountClientTest",
 			"com.superawesomestuff.craft.client.gametest.CartClientTest",
 			"com.superawesomestuff.craft.client.gametest.BeaconClientTest",

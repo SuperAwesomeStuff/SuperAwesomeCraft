@@ -8,8 +8,6 @@ import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
@@ -34,12 +32,14 @@ import net.minecraft.world.phys.Vec3;
  * Graves in a real game (docs/season-1/graves/README.md): a real player dies in many ways (a real fall, a real lava
  * lake, the End's real void, and arrows, fire, frost, wither, cactus, slime and drowning), screenshots show every body,
  * and then the player collects one grave with a real sneak-right-click and mines another with the real attack key. It
- * runs in singleplayer and again on a dedicated server, as the playtest does. Screenshots go to
- * build/clientgametest/screenshots. Run with {@code ./gradlew runClientGametest}.
+ * runs in singleplayer, and {@link GraveServerClientTest} runs it on a dedicated server, as the playtest does. Screenshots
+ * go to build/clientgametest/screenshots. Run with {@code ./gradlew runClientGametest}.
  */
 public class GraveClientTest implements FabricClientGameTest {
 	/** The test area: a stone floor at y 99, so the player stands at y 100. */
 	private static final int Y = 100;
+	/** Where slow deaths start: from full health, suffocating and burning take hundreds of ticks. */
+	private static final float SLOW_DEATH_HEALTH = 4;
 	private static final int HEAD = 39, CHEST = 38, LEGS = 37, FEET = 36, OFFHAND = 40;
 
 	@Override
@@ -49,14 +49,9 @@ public class GraveClientTest implements FabricClientGameTest {
 			singleplayer.getConnection().waitForChunksRender();
 			play(context, singleplayer.getServer(), "singleplayer");
 		}
-		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
-			TestDedicatedServerConnection connection = server.connect()) {
-			connection.waitForChunksRender();
-			play(context, server, "server");
-		}
 	}
 
-	private static void play(ClientGameTestContext context, TestServerContext server, String where) {
+	static void play(ClientGameTestContext context, TestServerContext server, String where) {
 		server.runCommand("time set noon");
 		server.runCommand("gamerule advance_time false");
 		server.runCommand("gamerule advance_weather false");
@@ -192,6 +187,7 @@ public class GraveClientTest implements FabricClientGameTest {
 		// Buried by real falling sand and gravel: the grave goes on top of the pile.
 		realDeath(context, server, p -> {
 			kit(p, false);
+			p.setHealth(SLOW_DEATH_HEALTH);
 			p.connection.teleport(-2.5, Y, 7.5, 0, 0);
 			p.setDeltaMovement(Vec3.ZERO);
 			for (int y = Y + 3; y <= Y + 5; y++) {
@@ -204,6 +200,7 @@ public class GraveClientTest implements FabricClientGameTest {
 		check(grave(server, sand).cause() == GraveCause.NONE, where, "suffocating has the plain pose");
 		realDeath(context, server, p -> {
 			kit(p, true);
+			p.setHealth(SLOW_DEATH_HEALTH);
 			p.connection.teleport(-2.5, Y, 2.5, 0, 0);
 			p.setDeltaMovement(Vec3.ZERO);
 			for (int y = Y + 3; y <= Y + 5; y++) {
@@ -218,6 +215,7 @@ public class GraveClientTest implements FabricClientGameTest {
 		realDeath(context, server, p -> {
 			kit(p, false);
 			p.getInventory().setItem(FEET, ItemStack.EMPTY);
+			p.setHealth(SLOW_DEATH_HEALTH);
 			p.connection.teleport(-2.5, Y, -3.5, 0, 0);
 		});
 		BlockPos magma = onServer(server, p -> newestGrave(p));
