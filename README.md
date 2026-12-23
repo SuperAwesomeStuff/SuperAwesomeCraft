@@ -2,7 +2,7 @@
 
 A total conversion of Minecraft Java Edition for a small server of roughly 5 to 10 friends. It uses Minecraft as an engine and keeps vanilla's familiar moment-to-moment play, but replaces its progression with **Eras**: chains of dungeon encounters that unlock new areas, materials and systems. Growing **Villages** and their **Raids** give the server shared reasons to gather.
 
-**Status:** Season 1 (Gear) in progress. The test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases) have the new enchanting and durability (no XP), Villages, graves, horse and minecart changes, the Armored Elytra, the beacon rework, stacking potions, the Potion of Teleportation and the group's usual data-pack tweaks built in. Every Season 1 system is in the test build; the [wiki](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/wiki/In-the-Test-Build) lists everything in plain language.
+**Status:** every system planned for Season 1 (Gear) is in the test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases). The [wiki](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/wiki/In-the-Test-Build) lists it all in plain language.
 
 It succeeds [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks). Those packs worked well as individual system reworks, but a playtest showed that the progression problems are structural. See [the vision](docs/vision.md) for why.
 
@@ -12,23 +12,14 @@ This project builds on and borrows ideas from Vanilla Tweaks, Armored Elytra, Le
 
 If any of it is your work and you'd prefer I don't use it, would rather your name isn't mentioned, or have any other concern about this project, please [open an issue](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/issues/new) and I'll quickly work to put it right.
 
-## Design pillars
-
-1. **Familiar actions, new structure.** Mining, crafting, building and fighting work the way a vanilla player expects. Progression, economy and goals are ours.
-2. **Convenience is cheap; power is expensive.** Quality-of-life tools come early and don't require combat, so builders are never pushed up the combat ladder. Power is earned through encounters.
-3. **Progression belongs to the world.** When anyone clears a Stronghold, the next dimension opens for everyone. Nobody is ever stopped from joining friends because they haven't met some condition.
-4. **Encounters, not arena bosses.** Challenges are dungeon crawls and fights against groups of enemies, ending in climax fights inside arenas the game designed, which can't be cheesed.
-5. **Every playstyle has a project that matters.** Huge builds, colonies, collections and growth with no cap all feed into the world instead of sitting beside it.
-6. **Nothing destroys what players build.** Encounters and Raids never break player blocks.
-7. **Technical parity.** Mechanics that contraptions rely on stay exactly vanilla. New behavior comes as a separate variant, never as a change to the original.
-
 ## Documentation
 
-- [Vision](docs/vision.md): the problem, the pillars in detail, and the game's structure.
-- [Design map](docs/design-map.md): every area of the design at a glance, with loose ideas that aren't decided yet.
-- [GLOSSARY.md](GLOSSARY.md): glossary of domain terms.
-- [ADRs](docs/adr/): architectural and design decisions.
-- [Research](docs/research/): background reading summaries.
+- [Vision](docs/vision.md): the goal, the players and the design rules.
+- [Season 1](docs/season-1/README.md): every system that's built.
+- [Design map](docs/design-map.md): what isn't built yet, decided or not.
+- [Dropped designs](docs/dropped.md): what we rejected and why.
+- [Research](docs/research/): how other games and mods do things.
+- [Glossary](GLOSSARY.md): words with a specific meaning here.
 
 ## Building
 

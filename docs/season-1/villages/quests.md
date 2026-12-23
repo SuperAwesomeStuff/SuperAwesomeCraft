@@ -1,12 +1,12 @@
 # Season 1 Village quests
 
-**Status: Decided** as the first pass to tune in the playtest. Generated from `QuestTemplates.java` by `tools/villages/quests_page.py`; don't edit by hand. Rules: [Season 1 Villages](README.md#quests).
+Generated from `QuestTemplates.java` by `tools/villages/quests_page.py`; don't edit by hand. Rules: [Season 1 Villages](README.md#quests).
 
 - The board: 6 fresh offers every real hour, covering at least 4 categories, at most 2 of one category, and from level 3 at least 1 and at most 2 Nether or End quests (the next level's dimension first); a fresh quest whenever one finishes. At most 6 in progress. Any quest can be rerolled for 2 Emeralds.
 - Pay: half the Emeralds as people contribute, half as the completion bonus split by contribution. Standing equals Emeralds earned.
 - **Growth:** amount = base x (1 + 0.5 x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.
 - Marked quests count toward the next level's dimension requirement (Nether quests for level 4, End quests for level 5).
-- Visits are only offered for a place of that kind within 1,500 blocks of the bell (400 Nether blocks from the bell's spot), with a direction in the tooltip and, in the Overworld, a free map from the Steward. The last 8 finished kinds wait their turn. Stat quests count blocks ridden or fish caught.
+- Visits are only offered for a place of that kind within 1,500 blocks of the bell (400 Nether blocks from the bell's spot), with a direction in the tooltip and, in the Overworld, a free map from the Steward. Strongholds and End places are offered without a search. The last 8 finished kinds wait their turn. Stat quests count blocks ridden or fish caught.
 - The tests check: every level 1 category is covered, no quest asks for ores or for anything a Villager sells.
 - These are the defaults. Servers can change every number (and turn quests off) in `config/superawesomecraft/villages.json`, read by `VillageConfig.java`.
 

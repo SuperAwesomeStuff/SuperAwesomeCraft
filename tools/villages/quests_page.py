@@ -133,12 +133,12 @@ def main():
         out.append('')
     else:
         out.append('# Season 1 Village quests\n')
-        out.append('**Status: Decided** as the first pass to tune in the playtest. Generated from `QuestTemplates.java` by `tools/villages/quests_page.py`; don\'t edit by hand. Rules: [Season 1 Villages](README.md#quests).\n')
+        out.append('Generated from `QuestTemplates.java` by `tools/villages/quests_page.py`; don\'t edit by hand. Rules: [Season 1 Villages](README.md#quests).\n')
         out.append('- The board: %s fresh offers every real hour, covering at least 4 categories, at most 2 of one category, and from level 3 at least 1 and at most 2 Nether or End quests (the next level\'s dimension first); a fresh quest whenever one finishes. At most %s in progress. Any quest can be rerolled for %s Emeralds.' % (offers, in_progress, fee))
         out.append('- Pay: half the Emeralds as people contribute, half as the completion bonus split by contribution. Standing equals Emeralds earned.')
         out.append('- **Growth:** amount = base x (1 + %s x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.' % GROWTH)
         out.append('- Marked quests count toward the next level\'s dimension requirement (Nether quests for level 4, End quests for level 5).')
-        out.append('- Visits are only offered for a place of that kind within 1,500 blocks of the bell (400 Nether blocks from the bell\'s spot), with a direction in the tooltip and, in the Overworld, a free map from the Steward. The last 8 finished kinds wait their turn. Stat quests count blocks ridden or fish caught.')
+        out.append('- Visits are only offered for a place of that kind within 1,500 blocks of the bell (400 Nether blocks from the bell\'s spot), with a direction in the tooltip and, in the Overworld, a free map from the Steward. Strongholds and End places are offered without a search. The last 8 finished kinds wait their turn. Stat quests count blocks ridden or fish caught.')
         out.append('- The tests check: every level 1 category is covered, no quest asks for ores or for anything a Villager sells.')
         out.append('- These are the defaults. Servers can change every number (and turn quests off) in `config/superawesomecraft/villages.json`, read by `VillageConfig.java`.\n')
     for level in range(1, 6):
