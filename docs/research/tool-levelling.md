@@ -2,7 +2,7 @@
 
 Should player progression live on tools instead of in a separate skills system? This page covers "gear that levels up with use" systems and how they could fold into the planned Ascendant Arcana-style enchanting (see [Ascendant Arcana](ascendant-arcana.md)) instead of the separate Proficiencies track proposed in [Skill and Levelling Systems](skills-systems.md). Gathered November 2026 from mod pages, the official Tinkers' Construct FAQ, mod source code on GitHub, and game wikis. Statements marked *(source)* were read directly from code. Statements marked *(unverified)* come from one secondary source only, or the sources disagree.
 
-This page assumes the brief's premise that a **client mod is allowed**. [ADR-0001](../adr/0001-server-side-fabric-with-polymer.md) still says unmodified client, and needs revisiting if that has changed.
+This page assumes the brief's premise that a **client mod is allowed**. [ADR-0001](../adr/0001-fabric-client-and-server-mod.md) has since settled this: the mod runs on both client and server.
 
 ## Tinkers' Construct across versions
 
@@ -137,7 +137,7 @@ These are the parts that should *not* live on tools, and they replace the rest o
 - **The Codex (knowledge).** The first time any of your tools reaches level 2, 4 or 5, you learn that tier's Techniques permanently, FF9-style. A tool can only slot Techniques you know. The Codex also holds **recipes and blueprints**: builder palettes, Settlement building types, locomotion track, technical-player recipes. These unlock from Collection Log pages and Prosperity, not from XP. Knowledge is never lost with a tool.
 - **Mastery per tool type.** Taking any tool of a type to level 5 marks you a Master of that type. Every **new** tool of that type you craft starts at Familiarity 2 and levels at double speed up to 4. This is the anti-loss floor and the main catch-up mechanic.
 - **Settling stays with Settlements.** Running a Settlement is not a tool; its progression is Prosperity. Remove the Settling Proficiency entirely.
-- **Era unlocks stay personal** per [ADR-0002](../adr/0002-personal-progression-with-catch-up-easing.md). Power remains the Era ladder.
+- **Era unlocks stay personal** per [ADR-0002](../adr/0002-personal-progression-with-catch-up-easing.md), since superseded by [ADR-0003](../adr/0003-world-progression-through-portals.md): Eras now open for the whole world. Power remains the Era ladder.
 - **No player XP bars.** Proficiencies as a separate system go away. What survives is the Codex (a list of things you know), the Mastery flags, and the Collection Log that feeds both.
 
 ### 5. Fighters: weapons and armour do not level
@@ -161,7 +161,7 @@ The system relies on its shape rather than on detection: novelty-weighted XP, a 
 - **Builder and explorer fit.** The signature-tool idea (Wand, Wayfinder's kit) needs prototyping. "Blocks placed in a project area" shares the unsolved Prosperity measurement question.
 - **Technical players** have no tool. Their progression is Codex recipes (from the Collection Log and Prosperity); check that this is enough of a project.
 - **Too much Convenience behind Familiarity.** Keep level 2 (first Technique slot) an evening's play. Basic comfort such as early Shulkers and the glider stays outside the system entirely.
-- **UI.** A client mod makes this easy: a Familiarity bar in the tooltip, a slot screen at the workbench, and a keybind or radial menu for toggling Techniques. If ADR-0001's unmodified-client rule still holds, Technique toggles become a sneak-use cycle and the slot screen a chest GUI.
+- **UI.** A client mod makes this easy: a Familiarity bar in the tooltip, a slot screen at the workbench, and a keybind or radial menu for toggling Techniques.
 
 ## Sources
 

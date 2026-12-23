@@ -2,7 +2,7 @@
 
 > **Retired.** Superseded by [the library design](library.md), which was itself replaced by [the slot design](../README.md). Kept for reference.
 
-**Status: Idea.** One of three Season 1 candidates; see the [comparison](README.md). The [shared ground rules](README.md#shared-ground-rules) apply.
+**Status: Idea.** One of three Season 1 candidates; see the [comparison](README-three-candidates.md). The [shared ground rules](README-three-candidates.md#shared-ground-rules) apply.
 
 **In two sentences:** every enchantment is known at level I from day one, and the world funds **research** together up to one level below each enchantment's top, so those levels and the world's base stats (**world Sharpness, Protection and Power**) belong to everyone. You choose which known enchantments fill your item's few **slots**, and **Masterwork** your favourite items with far-off materials to take them the last step.
 
@@ -91,11 +91,11 @@ Shields and Elytra have no slots. **Netherite weapons and armour get one more sl
 - **Applying and removing are free.** Changing a build is a click at any table, and a slot can hold any level the world knows, not only the highest (Knockback I if you don't want II).
 - **Tooltip:** `Slots ●●○○` with each slotted enchantment, then `Familiarity 3 · Techniques 1/2` for tools. They are separate budgets.
 - **Example, diamond sword (2 slots):** Looting II and Fire Aspect II for the mob farm; Smite IV and Knockback II for a skeleton spawner (Smite replaces World Sharpness on this sword); Venom II and Sweeping Edge II for a raid (Venom does nothing to spiders or undead).
-- **Found gear** keeps its enchantments as found. Slotting an enchantment it already has replaces the found one, with a confirm prompt if that would lower it (a found Smite II sword while the world only knows Smite I). To change it at a table you first remove enough to fit its slots ([shared rule](README.md#random-sources-stay-below-the-ladder)).
+- **Found gear** keeps its enchantments as found. Slotting an enchantment it already has replaces the found one, with a confirm prompt if that would lower it (a found Smite II sword while the world only knows Smite I). To change it at a table you first remove enough to fit its slots ([shared rule](README-three-candidates.md#random-sources-stay-below-the-ladder)).
 
 ### Masterwork: the personal horizon
 
-- **Each item can be Masterworked up to twice**, each time with a **different** one of [the shared five far-off materials](README.md#tier-4-fair-access-and-shared-upgrade-materials). Each Masterwork gives the item that material's small Convenience effect (silent to Sculk, faster swimming, a drop that can't be destroyed, free Ender Pearls, higher Wind Charge jumps). **The first Masterwork also takes the item the last step** (below); the second adds a second effect. Slots stay fixed per item type, so the Archive's collection grows while the budget doesn't, as in Kanai's Cube.
+- **Each item can be Masterworked up to twice**, each time with a **different** one of [the shared five far-off materials](README-three-candidates.md#tier-4-fair-access-and-shared-upgrade-materials). Each Masterwork gives the item that material's small Convenience effect (silent to Sculk, faster swimming, a drop that can't be destroyed, free Ender Pearls, higher Wind Charge jumps). **The first Masterwork also takes the item the last step** (below); the second adds a second effect. Slots stay fixed per item type, so the Archive's collection grows while the budget doesn't, as in Kanai's Cube.
 - **A Masterworked item counts the enchantments slotted when it was Masterworked, and its world stats, one level higher, up to vanilla's maximum** (re-slotting moves the last step to the new enchantments for a tier 2 material, so one Masterworked item can't cover every loadout for free) (found gear's own enchantments stay as found; level I of a world stat if the world hasn't researched any). Two-level enchantments (Fire Aspect, Knockback and so on) are already researched to their top, and their tooltip says Masterwork doesn't change them. One rule: the world takes everything to one below the top, and your own trip takes your item the last step, whether it's World Sharpness V, Smite V, Looting III or Protection IV.
 - **Tools** can be Masterworked too: the first Masterwork takes their slotted Fortune or Luck of the Sea to its top level, so Fortune III is a pickaxe's far-off step (a Heart of the Sea works, no combat needed). Axes count as weapons. Shields and Elytra get the effect only.
 - The tooltip stamps it: *"Masterworked by <player> with Echo Shards and a Heart of the Sea"*. Smithing up to netherite keeps Masterworks (smithing copies item components).
@@ -106,7 +106,7 @@ Shields and Elytra have no slots. **Netherite weapons and armour get one more sl
 
 ### Villagers
 
-- Librarians sell **no** enchanted books: Power and Yield are never sold ([shared rule](README.md#convenience-costs-no-budget)), and Convenience is already known. Their paper, Bookshelf and other trades stay. Smiths' equipment trades roll at most level II.
+- Librarians sell **no** enchanted books: Power and Yield are never sold ([shared rule](README-three-candidates.md#convenience-costs-no-budget)), and Convenience is already known. Their paper, Bookshelf and other trades stay. Smiths' equipment trades roll at most level II.
 
 ## Design lenses
 
@@ -121,14 +121,14 @@ Shields and Elytra have no slots. **Netherite weapons and armour get one more sl
 
 ## Playtest prediction
 
-Written before the playtest. The measures are the [shared ones](README.md#measuring-the-playtest); the two layers are logged separately.
+Written before the playtest. The measures are the [shared ones](README-three-candidates.md#measuring-the-playtest); the two layers are logged separately.
 
 - **Primary (personal layer):** at least **3** of the players who reach their milestone Masterwork **two or more items** (first and second Masterworks counted separately, since only the first adds levels), and at least **30%** of their sessions after the milestone include a paid operation as the README defines it (contributing or Masterworking), the same measure as A and C. **The deciding number for the personal layer is the Masterwork-only share: at least 15% of post-milestone sessions include a Masterwork**, together with tier 4 spend, so the personal layer can fail on its own; free slot swaps are reported separately.
 - **Primary (shared layer):** milestones of **World Sharpness II by day 3**, **the first far-off line filled by day 10** and **World Sharpness IV by day 14**. Missing two of these means the bills are too big for the group, and the prepared lever is that every bill not yet filled drops by a third, pulled at the first missed milestone.
 - **Horizon estimate:** the Archive lasts about **2 weeks** of group play (the 55 player-hour target). The fastest player's personal horizon after full Netherite is about **15 hours**: two Masterworks each on a sword, a bow and a chestplate, and one on the other armour (about 9 trips, no Heavy Cores needed; six take an item the last step, three add a second effect).
 - **Easier mobs:** damage taken per player-hour is logged before and after each World stat level, so a rise in comfort can be told apart from enchanting effort.
 - **Spread:** no single player supplies more than **40%** of the value of completed bills, and at least **4 of 6** supply at least 5% each. If the first fails by day 7, the per-player share limit (per line; far-off lines exempt) turns on; it's one of the two pre-registered in-playtest levers.
-- **Top-step spend on later items** ([measure 4](README.md#measuring-the-playtest)): Masterwork spend on each player's second and later items is at least **50%** of their first item's.
+- **Top-step spend on later items** ([measure 4](README-three-candidates.md#measuring-the-playtest)): Masterwork spend on each player's second and later items is at least **50%** of their first item's.
 - **Sink floor:** at least **2 stacks of tier 1 and 2 materials per player per week** go into bills in weeks 1 and 2, with a week-3 reading to show what's left once the Archive nears completion.
 - In a fixed post-playtest question ("Did your effort feel like it mattered to you, to the group, or neither?"), gear-focused players don't answer "neither".
 

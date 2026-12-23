@@ -124,7 +124,7 @@ Infinity no longer needs an arrow. Piercing works on bows only. Arrows from the 
 - **Rocketry and Rocket Riding gates** take away existing vanilla capabilities. That is against parity, and players would resent it.
 - **Very Rare power (100) favours big bases.** We should check that a solo player can reach it.
 
-**Server-side (Polymer) feasibility:**
+**Server-side (Polymer) feasibility** (outdated as a constraint: the mod now runs on both client and server, [ADR-0001](../adr/0001-fabric-client-and-server-mod.md)):
 
 - **Works server-side with a resource pack:**
   - Custom table and Restorine blocks and items (Polymer blocks and items with models in the pack).

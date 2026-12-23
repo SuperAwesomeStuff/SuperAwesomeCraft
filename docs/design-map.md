@@ -2,7 +2,7 @@
 
 A rough map of the whole design, so ideas have somewhere to live before they're decided. Each area lists what's **Decided**, what we're **Leaning** toward, loose **Ideas**, and **Open** questions. Ideas here aren't commitments; promote them when the Season that needs them gets designed.
 
-Season 1 ships everything in the [playtest wishlist](season-1/playtest-wishlist.md) alongside Gear; those systems' designs are still Ideas below. Details for decided items live in [vision.md](vision.md), terms in [GLOSSARY.md](../GLOSSARY.md), and big decisions in [adr/](adr/).
+Season 1 ships everything in the [playtest wishlist](season-1/playtest-wishlist.md) alongside Gear; those systems are designed and built, and each area below links to its design. Details for decided items live in [vision.md](vision.md), terms in [GLOSSARY.md](../GLOSSARY.md), and big decisions in [adr/](adr/).
 
 ```
 SuperAwesomeCraft

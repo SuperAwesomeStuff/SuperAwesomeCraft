@@ -32,7 +32,7 @@ A data-driven Fabric/Forge framework rather than a fixed skill set. Skill trees 
 - **Rewards:** attributes, commands, scoreboard values, tags, and more points. An Origins add-on can grant Origins powers.
 - **Anti-farming:** built into each source: a limit per chunk or per entity with a sliding reset window (for example, 15 kills per chunk per 300 seconds).
 - **Caps:** `level_limit` is set per category.
-- **Fit for us:** its design is the closest to what we would want, but Modrinth lists it as client and server, and its skills screen is client UI. We would build our own on Polymer (see [ADR-0001](../adr/0001-server-side-fabric-with-polymer.md)) and borrow the ideas.
+- **Fit for us:** its design is the closest to what we would want, but Modrinth lists it as client and server, and its skills screen is client UI. We would build our own (the mod runs on both client and server, see [ADR-0001](../adr/0001-fabric-client-and-server-mod.md)) and borrow the ideas.
 
 ## Other references
 
@@ -120,7 +120,7 @@ Working name: **Proficiency** (to be settled in [GLOSSARY.md](../../GLOSSARY.md)
 - **Duplication.** Proficiencies, the Collection Log and Convenience unlocks can overlap. Proficiency rewards should be the Convenience unlocks for that playstyle, and Collection Log pages should feed Proficiency XP, so there is one system with several entry points rather than three.
 - **Convenience becoming expensive.** If too much basic comfort sits behind ranks, Proficiencies become the new grind. Keep ranks 1 to 3 trivially fast and keep baseline Convenience outside the system.
 - **Measuring projects.** "Built something large" is hard to score without dictating how people build; this shares the open question of how Settlement Prosperity is measured.
-- **Unmodified client.** All UI must be chest menus, boss bars, action bars, advancements and resource-pack textures (see ADR-0001). An advancement-style tree per Proficiency is a natural fit.
+- **UI.** This note was written for an unmodified client, with UI limited to chest menus, boss bars, action bars, advancements and resource-pack textures. [ADR-0001](../adr/0001-fabric-client-and-server-mod.md) now allows custom screens. An advancement-style tree per Proficiency is a natural fit.
 
 ## Sources
 

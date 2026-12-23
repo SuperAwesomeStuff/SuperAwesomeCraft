@@ -2,7 +2,7 @@
 
 > **Retired.** Superseded by [the library design](library.md), which was itself replaced by [the slot design](../README.md). Kept for reference.
 
-**Status: Idea.** One of three Season 1 candidates; see the [comparison](README.md). The [shared ground rules](README.md#shared-ground-rules) apply.
+**Status: Idea.** One of three Season 1 candidates; see the [comparison](README-three-candidates.md). The [shared ground rules](README-three-candidates.md#shared-ground-rules) apply.
 
 **In two sentences:** every Power and Yield enchantment is a **rune**, an item you carve, keep until you rank it up, and slot into your gear's **sockets** (one per item wearing it at a time); runes come out intact whenever you like, so your collection is your progress. The top rank of each rune is **Grand** and needs a socket **Gilded** with a far-off material, while Convenience enchantments use no socket and cost almost nothing.
 
@@ -26,7 +26,7 @@ This candidate borrows Monster Hunter's decorations (crafted jewels in limited s
 - **Carving** happens on the table's Runes tab, which lists every rune for the item you've put in (or all of them, with no item) and its full recipe. No recipe book or viewer is needed.
   - **Rank I:** the enchantment's catalyst plus 2 Lapis and 1 Amethyst Shard.
   - **Rank up:** a rune of the rank below plus the next catalyst (if it's socketed, the table offers to pull it out first). The lower rune is used up (the recipe line says so, so Sharpness IV on two items means carving it twice); the new rune names whoever carved it. Carving rank III when you have nothing costs ranks I, II and III together.
-- Catalysts climb the [source ladder](README.md#the-source-ladder): rank I from tier 1, middle ranks tier 2 or 3, **every Grand rune needs a tier 3 or 4 material** (tier 4 for Yield). Heavy Cores are never used in carving. Examples:
+- Catalysts climb the [source ladder](README-three-candidates.md#the-source-ladder): rank I from tier 1, middle ranks tier 2 or 3, **every Grand rune needs a tier 3 or 4 material** (tier 4 for Yield). Heavy Cores are never used in carving. Examples:
 
 | Rune | Recipe |
 |---|---|
@@ -62,7 +62,7 @@ This candidate borrows Monster Hunter's decorations (crafted jewels in limited s
 
 - **Every weapon and armour piece has fewer sockets than useful runes** (tools have one socket for their one Yield rune), so every one is a choice even fully Gilded: a sword has six (Sharpness or Smite or Bane, Looting, Fire Aspect, Knockback, Sweeping Edge, Venom) for 3 sockets; an axe three (a damage rune, Fortune, Venom) for 2; armour has three (a Protection, Thorns, Steadfast) for 2; a bow has four for 3; a mace three for 2; a crossbow two (Multishot or Piercing, Quick Charge) and a trident three (Impaling, Channeling, Frostbite) for 1. Frostbite also fits swords, but it excludes Fire Aspect, so the sword's count is unchanged. Netherite's advantage over diamond is its base stats, not sockets.
 - **One rune per enchantment per item.** Vanilla's incompatibilities are checked across runes and Convenience enchantments, in both directions, and shown on screen: Silk Touch blocks a Fortune rune, a socketed Channeling blocks Riptide.
-- **Gilding (the long horizon):** at the table, Gild one socket with one of [the shared five far-off materials](README.md#tier-4-fair-access-and-shared-upgrade-materials). **Each material can Gild only one socket per item**, and each gives the item its small Convenience effect (silent to Sculk, faster swimming, a drop that can't be destroyed, free Ender Pearls, higher Wind Charge jumps). No item has more than three sockets, so the rare Heavy Core is never required. Smithing to netherite keeps Gilding (smithing copies item components).
+- **Gilding (the long horizon):** at the table, Gild one socket with one of [the shared five far-off materials](README-three-candidates.md#tier-4-fair-access-and-shared-upgrade-materials). **Each material can Gild only one socket per item**, and each gives the item its small Convenience effect (silent to Sculk, faster swimming, a drop that can't be destroyed, free Ender Pearls, higher Wind Charge jumps). No item has more than three sockets, so the rare Heavy Core is never required. Smithing to netherite keeps Gilding (smithing copies item components).
 - **No one has to Gild.** Protection III, Sharpness IV, Looting II and every one- or two-level enchantment fit ordinary sockets, so a full set of solid gear never needs a far-off trip. Grand runes are the top step, not the floor.
 - **Tools** (pickaxes, shovels, hoes and fishing rods; axes are weapons) have one socket because Fortune (or Luck of the Sea) is their only rune; **a tool's single socket counts as Gilded**, so Fortune III or Luck of the Sea III needs only its own recipe and builders never pay twice (it can still be Gilded for an effect). Tool choices come from Techniques; the tooltip shows `Familiarity 3 · Techniques 1/2` on its own line.
 
@@ -82,7 +82,7 @@ This candidate borrows Monster Hunter's decorations (crafted jewels in limited s
 
 ### Books and found gear
 
-- **Putting an enchanted book in the table breaks it down** (a book with only Power and Yield enchantments comes back as a plain Book): its Power and Yield enchantments become runes, and the book comes back holding only its Convenience enchantments, which can be applied from it for free (using the book up) or kept. Random books are at most level II ([shared rule](README.md#random-sources-stay-below-the-ladder)), so a fish farm hands out rank I and II runes, never Grand ones. That skips the tier 1 and 2 carving sink at those ranks, and so do mob-farm gear and smiths' equipment trades (below); the sink floor tests it, and if it fails, the prepared lever is that fished books, mob gear and traded gear break down into Convenience only.
+- **Putting an enchanted book in the table breaks it down** (a book with only Power and Yield enchantments comes back as a plain Book): its Power and Yield enchantments become runes, and the book comes back holding only its Convenience enchantments, which can be applied from it for free (using the book up) or kept. Random books are at most level II ([shared rule](README-three-candidates.md#random-sources-stay-below-the-ladder)), so a fish farm hands out rank I and II runes, never Grand ones. That skips the tier 1 and 2 carving sink at those ranks, and so do mob-farm gear and smiths' equipment trades (below); the sink floor tests it, and if it fails, the prepared lever is that fished books, mob gear and traded gear break down into Convenience only.
 - **A rune pulled from found gear** is clamped to vanilla's maximum level, and to rank II unless the mod's own carving made it (the clamp is logged), so commands, other mods or a missed random source can't mint over-max or Grand runes.
 - **Enchanted loot gear** keeps working as found; its Power and Yield enchantments count as runes in its sockets and can be pulled out at the table like any others. If it has more than its socket count, you break it down before adding anything; the item comes back clean, so nothing is duplicated.
 
@@ -95,7 +95,7 @@ This candidate borrows Monster Hunter's decorations (crafted jewels in limited s
 
 ### Villagers
 
-- Librarians sell **Convenience books** (applied from the book for free) plus Bookshelves, and **no** Power or Yield books ([shared rule](README.md#convenience-costs-no-budget)). Smiths' equipment trades roll at most level II.
+- Librarians sell **Convenience books** (applied from the book for free) plus Bookshelves, and **no** Power or Yield books ([shared rule](README-three-candidates.md#convenience-costs-no-budget)). Smiths' equipment trades roll at most level II.
 
 ## Design lenses
 
@@ -110,9 +110,9 @@ This candidate borrows Monster Hunter's decorations (crafted jewels in limited s
 
 ## Playtest prediction
 
-Written before the playtest. The measures are the [shared ones](README.md#measuring-the-playtest).
+Written before the playtest. The measures are the [shared ones](README-three-candidates.md#measuring-the-playtest).
 
-- **Reuse** ([measure 4](README.md#measuring-the-playtest)): at least **40%** of Grand runes are, at some point, socketed into a second item or given to another player; that's C's identity measured directly. Secondary reading: tier 3 and 4 Grand-rune spend on later items, at undiscounted prices, is at most 60% of the first item's.
+- **Reuse** ([measure 4](README-three-candidates.md#measuring-the-playtest)): at least **40%** of Grand runes are, at some point, socketed into a second item or given to another player; that's C's identity measured directly. Secondary reading: tier 3 and 4 Grand-rune spend on later items, at undiscounted prices, is at most 60% of the first item's.
 - **Primary:** players who reach their milestone average **3 or more Gildings** each, and at least **30%** of their sessions after the milestone include a paid enchanting operation (carving or Gilding; swaps reported separately).
 - **Collection:** each regular player carves at least **4 new runes** (any rank) in days 7 to 14, and median carving spend in week 2, valued at undiscounted prices, is at least **half** of week 1; if not, the collection bet has plateaued.
 - **Horizon estimate:** for the fastest player, about **25 hours of play after full Netherite** to carve and Gild for a sword, a bow and a full armour set (around twelve Gildings: three on the sword for Grand Sharpness, Looting and Sweeping Edge, one on the bow, two per armour piece from Echo Shards, Hearts of the Sea, Shulker Shells and Dragon's Breath, with no Heavy Cores, plus the Grand runes' tier 3 and 4 catalysts), plus carving for second loadouts.

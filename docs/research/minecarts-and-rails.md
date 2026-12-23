@@ -55,6 +55,8 @@ Added in 24w33a (1.21.2) as the `minecraft:minecart_improvements` experimental d
 
 ## Feasibility as a server-side Fabric mod with Polymer
 
+> Outdated as a constraint: the mod now runs on both client and server ([ADR-0001](../adr/0001-fabric-client-and-server-mod.md)).
+
 **Verdict: feasible.** The travel cart is already proven by Express Carts. The gold rail is feasible, with one visual compromise.
 
 - **Precedent: Express Carts** (MIT, Fabric, server-side, bundles Polymer). It supports 26.1–26.3 and adds an Express Minecart: 16 m/s by default, with experimental physics and vanilla carts left alone. How it works:

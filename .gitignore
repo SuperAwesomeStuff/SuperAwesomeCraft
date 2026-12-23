@@ -20,3 +20,6 @@ __pycache__/
 
 # Wiki is its own git repo (SuperAwesomeCraft.wiki), cloned here for convenience
 wiki/
+
+# Personal Claude Code settings (plugins, hidden skills)
+.claude/settings.local.json

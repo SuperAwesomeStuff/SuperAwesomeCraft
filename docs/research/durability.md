@@ -210,7 +210,7 @@ The middle grounds all keep a chore to solve a problem we don't have. Players wh
 - **Iron and diamond demand collapse.** Check in playtest that slot and upgrade costs plus Settlements absorb ore. If early iron goes unused, add iron to more Convenience recipes (backpacks, rails, early Shulkers) rather than bringing wear back.
 - **Era Gates feel free to brute-force.** Tune encounters against permanent armour, and lean on consumables and mechanics.
 - **XP without a job.** Decide whether XP becomes one cost among several (anvil labour, enchant power) or is retired, as the Ascendant Arcana research suggests.
-- **ADR conflict.** [ADR-0001](../adr/0001-server-side-fabric-with-polymer.md) assumes an unmodified client. Removing durability components works server-side either way, because clients see the item data the server sends.
+- **Client or server.** [ADR-0001](../adr/0001-fabric-client-and-server-mod.md) now requires the mod on the client, so either works. Removing durability components works server-side either way, because clients see the item data the server sends.
 
 ## Sources
 

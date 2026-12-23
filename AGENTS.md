@@ -1,16 +1,22 @@
-## Agent skills
+## Issues
 
-### Issue tracker
+Issues and specs are GitHub Issues; use the `gh` CLI. Triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`.
 
-Issues and specs are tracked in GitHub Issues using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+## Domain docs
 
-### Triage labels
+Before working in an area, read `GLOSSARY.md` and any ADR in `docs/adr/` that touches it. Use the glossary's terms, not the ones it lists under _Avoid_, and say so if a concept you need is missing. If your work contradicts an accepted ADR, point it out instead of quietly overriding it.
 
-Triage uses the five default canonical labels. See `docs/agents/triage-labels.md`.
+## Build and test
 
-### Domain docs
+The mod is in `mod/`. `cd mod && ./gradlew runGametest` runs the automated in-game tests; `README.md` lists the other commands.
 
-Domain documentation uses the single-context layout. See `docs/agents/domain.md`.
+## Skills
+
+- `design-lens`: game design work (see Design principles below).
+- `release`: publishes a GitHub release. Only the user can start it, with `/release`.
+- `pstack:*`: engineering workflows from the pstack plugin, turned on for this repo in the git-ignored `.claude/settings.local.json`. If they are listed, use them for code. Changes to game design or to design docs alone go through `design-lens`, not `pstack:poteto-mode`. pstack skills may start the subagents they call for; in T3 Code, start them with `run_in_background: false`, several in one message to run them in parallel.
+
+That file also hides user-level skills that don't belong here. Leave them off.
 
 ## Private notes
 
