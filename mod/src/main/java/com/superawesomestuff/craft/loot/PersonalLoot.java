@@ -50,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Generated loot is per player (docs/vision.md#adventuring). A structure's chest, barrel, shulker box or chest minecart
+ * Generated loot is per player (docs/season-1/loot/README.md). A structure's chest, barrel, shulker box or chest minecart
  * still holding its loot table never unpacks it: each player who opens it gets their own copy, rolled the first time
  * they open it and kept in {@link PersonalLootData}, so a friend who got there first never empties it for everyone. The
  * Elytra in an End City's item frame works the same way: each player can take one.

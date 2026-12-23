@@ -14,7 +14,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Run with {@code ./gradlew runGametest}. Covers "No XP" from docs/vision.md#gear. */
+/** Run with {@code ./gradlew runGametest}. Covers "No XP" from docs/season-1/enchanting/README.md#no-xp. */
 public class NoExperienceTests {
 	@GameTest
 	public void orbsNeverSpawn(GameTestHelper helper) {

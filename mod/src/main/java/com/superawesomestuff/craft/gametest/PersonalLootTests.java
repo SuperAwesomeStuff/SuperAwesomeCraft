@@ -37,7 +37,7 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.Vec3;
 
-/** Run with {@code ./gradlew runGametest}. Covers per-player loot (docs/vision.md#adventuring) and converting Lootr worlds. */
+/** Run with {@code ./gradlew runGametest}. Covers per-player loot (docs/season-1/loot/README.md) and converting Lootr worlds. */
 public class PersonalLootTests {
 	@SuppressWarnings("removal")
 	private static ServerPlayer player(GameTestHelper helper) {

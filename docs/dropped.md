@@ -1,0 +1,60 @@
+# Dropped designs
+
+What we tried or designed and rejected, and why. Check here before you propose something, and don't bring one of these back without new evidence. Full texts are in git: `git show c6ad0e2:<path>`.
+
+## Progression and platform
+
+- **Personal progression with catch-up easing** (November 2026). Clearing a Stronghold unlocked the next Era only for the player who cleared it. It stopped players from joining friends, and it needed a check on every gated thing. [World progression](design-map.md#eras-and-strongholds) replaced it. (`docs/adr/0002-personal-progression-with-catch-up-easing.md`)
+- **Letting others into a dimension as guests.** They would still meet "you can't do that yet" inside.
+- **A datapack, or a server-only Polymer mod.** See [how we build it](vision.md#how-we-build-it). (`docs/adr/0001-fabric-client-and-server-mod.md`)
+
+## Enchanting
+
+Slots replaced four full designs. Their texts are in `docs/season-1/enchanting/retired/`.
+
+- **Catalysts and Capacity.** Each item had a points budget, each level a fixed recipe, and found books unlocked higher levels. A fast player would finish their items and be done.
+- **The Archive.** The whole server researched levels and base stats together. Gear-focused players would feel their effort diluted.
+- **Runes.** Enchantments were items you kept and moved between sockets. The collection stops growing once everyone has their runes.
+- **The library.** Books on Chiseled Bookshelves were never used up, and unlocked their enchantments for anyone at that table. It served shared progress, which enchanting doesn't have to drive, and did nothing about everyone ending up with the same gear.
+- **Two kinds of slot,** for upgrades and abilities. One kind is simpler and forces the same choice.
+- **Augments.** Parts slotted into gear for raw stats, after Ascendant Arcana's Relics. They played like a second enchanting system, and nobody could find the recipes without a viewer.
+- **Mending and unbreakable gear.** Both cancel repairs. In September unbreakable gear also pulled builders into the Netherite grind.
+
+## Getting around
+
+### Grapple
+
+An enchantment for fishing rods, built and playtested in four versions (0.4.0 to 0.4.3) and removed in 0.4.4. All four were fun, and all four made climbing trivial.
+
+| Version | How it worked | What happened |
+| --- | --- | --- |
+| 0.4.0 | The hook stuck to a block and threw you to it. | A free launch to anywhere in sight. |
+| 0.4.1 | You hung from a rope, swung, and winched in slowly. | Swinging along the Nether's ceiling played like an Elytra. |
+| 0.4.2 | The same rope with a normal rod's cast. | Fine in the Overworld, but it still reached the Nether roof. |
+| 0.4.3 | You could cast only with your feet on something. | Most climbing was still trivial. |
+
+Any hook that holds you makes height free, because the hard part of a climb is the first hold. The code is in git history up to 0.4.3 (`enchanting/Grapple*`, `GrappleRopeClient`). The enchantment's definition stays as "Grapple (removed)" so old rods still load.
+
+### Other travel
+
+- **The travel cart and gold rail.** Normal carts got the new physics instead.
+- **Chests on horses and armour on donkeys.** Mounts change as little as possible.
+- **Higher jumps and automatic step-up** for every player. Movement stays vanilla, and Step Assist is an enchantment.
+
+## Villages
+
+- **Building rules** (room, roof, light and floor-space checks). They push how people build, and about half of vanilla's own workplaces would fail a 12-tile rule. [Crowding](season-1/villages/README.md#crowding) replaced them.
+- **Counting sleepers at midnight for crowding.** Skipped nights charged Villagers who hadn't reached bed yet. Beds are counted instead.
+- **A minimum number of different jobs per level.** Growing Villages get there anyway.
+- **Paying for level-ups in Emeralds or materials.** Handing piles of blocks to Villagers who never use them felt arbitrary. Quests are the cost.
+- **A salary for standing.** Veterans would pull ahead on income. Standing gives discounts instead.
+- **A Market tab or Market Villager** listing every trade. Separate professions keep each menu about one thing and make the Village a place to walk around.
+- **A cap on menu length** (25 trades). Each stage needs room for what players want by then.
+- **Kill quests near the Village.** Lit, guarded Villages hardly ever see mobs that close.
+- **Gold tools and weapons as trades.** Nobody used them.
+
+## Everything else
+
+- **Shulker boxes before the End** (December 2026). Every Shulker drops two shells instead.
+- **Beacon payment items, and Water Breathing from beacons.**
+- **A 15% chance to disarm on any blocked hit** (Bulwark). A parry disarms every time instead.

@@ -9,7 +9,7 @@ Run a design proposal, problem or playtest result through the lenses below. The 
 
 ## Steps
 
-1. **Load context.** Read `docs/vision.md`, `docs/design-map.md`, the relevant `docs/research/` notes and any ADR touching the area. Done when you can say which motivations from the vision's table the thing serves and which Season it belongs to.
+1. **Load context.** Read `docs/vision.md`, `docs/dropped.md`, the system's page in `docs/season-1/` or its section in `docs/design-map.md`, and the relevant `docs/research/` notes. Done when you can say which motivations from the vision's table the thing serves and which Season it belongs to.
 2. **Pick the branch:**
    - **Designing**: a new or changed mechanic or system. Apply every lens.
    - **Fixing**: something reported as broken. Start with *Root cause* and *Levers*, then apply the rest to each candidate fix.
