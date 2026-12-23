@@ -37,12 +37,14 @@ cd mod
 
 ### Client tests on another machine
 
-`tools/clienttest.sh` runs the client tests on another machine over ssh, so no game window opens on yours. It includes uncommitted changes and copies the screenshots and logs back to `mod/build/clientgametest/`. A run takes about 5 minutes. The machine needs Docker, Python 3, at least 8 cores and your ssh key.
+`tools/clienttest.sh` runs the client tests on another machine over ssh, so no game window opens on yours. It includes uncommitted changes and copies the screenshots and logs back to `mod/build/clientgametest/`. A run takes about 90 seconds. The machine needs Docker, rsync, at least 8 cores, 16 GB of memory and your ssh key.
 
 ```sh
 git config sac.testHost <user@host>   # once per clone; stays on your machine
 tools/clienttest.sh
 ```
+
+The client tests run as fast as the machine allows instead of in real time, and the game window stays blank. The code for that is in `mod/src/fasttest/`, which only `runClientGametest` loads.
 
 ## Installing the modpack (Prism Launcher)
 
