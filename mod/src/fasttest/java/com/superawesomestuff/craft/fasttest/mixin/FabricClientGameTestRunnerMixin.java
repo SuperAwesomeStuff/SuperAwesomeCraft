@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(FabricClientGameTestRunner.class)
 class FabricClientGameTestRunnerMixin {
-	@ModifyReturnValue(method = "getTestToRun", at = @At("RETURN"))
+	@ModifyReturnValue(method = "getTestsToRun", at = @At("RETURN"))
 	private static List<EntrypointContainer<FabricClientGameTest>> onlyThisGroup(List<EntrypointContainer<FabricClientGameTest>> tests) {
 		return FastTests.group(tests);
 	}
