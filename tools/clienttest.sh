@@ -85,8 +85,6 @@ run_game() {
 	local dir="build/clientgametest/$1" start=$SECONDS code=0
 	mkdir -p "$dir"
 	echo "eula=true" > "$dir/eula.txt"
-	# OpenGL for the same reason as in build.gradle.
-	echo 'preferredGraphicsBackend:"opengl"' > "$dir/options.txt"
 	# Its own temporary folder: games unpack native libraries there, and Java crashes on one that's still being written.
 	mkdir "/tmp/$1"
 	(cd "$dir" && exec timeout -s QUIT -k 10 8m java "${java_options[@]}" "-Djava.io.tmpdir=/tmp/$1" "-Dsac.fasttest.$2=$3" @/mod/build/clientgametest.args) >"$dir/output.log" 2>&1 </dev/null || code=$?
