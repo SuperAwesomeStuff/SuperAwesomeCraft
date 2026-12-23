@@ -38,9 +38,19 @@ The mod lives in [`mod/`](mod/). It targets Minecraft 26.4 with Fabric and needs
 cd mod
 ./gradlew build         # mod jar in mod/build/libs/
 ./gradlew runGametest   # automated in-game tests, headless
+./gradlew runClientGametest  # client tests: opens the game and drives it
 ./gradlew runClient     # play it in a dev client
 ./gradlew runServer     # dev server in mod/run/
 ./gradlew modpack       # mod/build/modpack/SuperAwesomeCraft-<version>.mrpack
+```
+
+### Client tests on another machine
+
+`tools/clienttest.sh` runs the client tests on another machine over ssh, so no game window opens on yours. It includes uncommitted changes and copies the screenshots and logs back to `mod/build/clientgametest/`. A run takes about 5 minutes. The machine needs Docker, Python 3, at least 8 cores and your ssh key.
+
+```sh
+git config sac.testHost <user@host>   # once per clone; stays on your machine
+tools/clienttest.sh
 ```
 
 ## Installing the modpack (Prism Launcher)

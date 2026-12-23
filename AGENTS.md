@@ -10,6 +10,8 @@ Before working in an area, read `GLOSSARY.md` and any ADR in `docs/adr/` that to
 
 The mod is in `mod/`. `cd mod && ./gradlew runGametest` runs the automated in-game tests; `README.md` lists the other commands.
 
+The client game tests (`runClientGametest`) open a real game window that takes over the screen. If `git config sac.testHost` prints a host, run them with `tools/clienttest.sh` instead, which runs them on that machine and copies the screenshots back in about 5 minutes; start it in the background. If it prints nothing, ask before running them locally. Never add a self-hosted GitHub runner: the repo is public, and pull requests could run code on it.
+
 ## Skills
 
 - `design-lens`: game design work (see Design principles below).
