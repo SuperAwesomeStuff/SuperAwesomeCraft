@@ -14,7 +14,7 @@ The mod is in `mod/`. `cd mod && ./gradlew runGametest` runs the automated in-ga
 
 - `design-lens`: game design work (see Design principles below).
 - `release`: publishes a GitHub release. Only the user can start it, with `/release`.
-- `pstack:*`: engineering workflows from the pstack plugin, turned on for this repo in the git-ignored `.claude/settings.local.json`. If they are listed, use them for code. Changes to game design or to design docs alone go through `design-lens`, not `pstack:poteto-mode`. pstack skills may start the subagents they call for; in T3 Code, start them with `run_in_background: false`, several in one message to run them in parallel.
+- `pstack:*`: engineering workflows from the pstack plugin, turned on for this repo in `.claude/settings.json`. If they are listed, use them for code. Changes to game design or to design docs alone go through `design-lens`, not `pstack:poteto-mode`. pstack skills may start the subagents they call for; in T3 Code, start them with `run_in_background: false`, several in one message to run them in parallel.
 
 That file also hides user-level skills that don't belong here. Leave them off.
 
