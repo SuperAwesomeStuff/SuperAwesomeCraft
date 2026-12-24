@@ -28,15 +28,15 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * The Season 1 enchanting table. Slots: the item, and two material slots the player fills from their inventory to pay for
+ * The Season 1 enchanting table. Slots: the item, and three material slots the player fills from their inventory to pay for
  * the selected enchantment. An enchanted book in a material slot takes one of its enchantments straight up to the book's
  * level instead, and that enchantment comes off the book. Actions arrive as menu button ids: {@code action * 1000 + argument}.
  */
 public class SlotEnchantingMenu extends AbstractContainerMenu {
 	public static final int ITEM_SLOT = 0;
 	public static final int FIRST_MATERIAL_SLOT = 1;
-	public static final int LAST_MATERIAL_SLOT = 2;
-	private static final int TABLE_SLOTS = 3;
+	public static final int LAST_MATERIAL_SLOT = 3;
+	private static final int TABLE_SLOTS = 4;
 
 	public static final int ACTION_ADD = 0;
 	public static final int ACTION_REMOVE = 1;
@@ -49,9 +49,9 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 
 	public static final int ITEM_X = 29;
 	public static final int ITEM_Y = 49;
-	public static final int MATERIAL_X = 19;
+	public static final int MATERIAL_X = 11;
 	public static final int MATERIAL_Y = 81;
-	public static final int MATERIAL_GAP = 20;
+	public static final int MATERIAL_GAP = 18;
 	public static final int INVENTORY_X = 47;
 	public static final int INVENTORY_Y = 140;
 

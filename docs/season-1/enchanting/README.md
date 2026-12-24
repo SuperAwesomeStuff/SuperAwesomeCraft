@@ -26,7 +26,7 @@ XP, its bar and its orbs are gone, and nothing costs levels. Mobs still carry th
 ## The table
 
 - **Recipe:** 1 Book, 2 Lapis Lazuli and 4 Amethyst Blocks in the vanilla shape, so enchanting starts in the iron age.
-- **All enchanting happens here.** The item goes on the left and the enchantments are a list, each with its price and the level you have. Picking one moves its materials from your inventory into the two material slots, with what you're short of shown faded, and **Enchant** buys it. When Enchant is off, its tooltip says why. An enchantment is dimmed while the table has too few bookshelves for it.
+- **All enchanting happens here.** The item goes on the left and the enchantments are a list, each with its price and the level you have. Picking one moves its materials from your inventory into the three material slots, with what you're short of shown faded, and **Enchant** buys it. When Enchant is off, its tooltip says why. An enchantment is dimmed while the table has too few bookshelves for it.
 - **Removing an enchantment** is the cross on its row, and asks for a second click.
 - **Books can't go in the item slot,** and are never applied to gear at the anvil. The anvil renames, combines two enchanted books by vanilla's rules, and [moves enchantments](#moving-enchantments). All of that is free.
 

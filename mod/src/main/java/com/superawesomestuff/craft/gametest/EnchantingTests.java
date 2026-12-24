@@ -702,6 +702,44 @@ public class EnchantingTests {
 	}
 
 	@GameTest
+	public void everyPriceFitsInTheMaterialSlots(GameTestHelper helper) {
+		int slots = SlotEnchantingMenu.LAST_MATERIAL_SLOT - SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1;
+		var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+		for (Holder<Enchantment> enchantment : registry.listElements().toList()) {
+			ItemStack item = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().map(ItemStack::new)
+				.filter(stack -> EnchantRules.checkAddLevel(stack, enchantment).ok()).findFirst().orElse(null);
+			for (int level = 0; item != null && level < enchantment.value().getMaxLevel(); level++) {
+				if (level > 0) {
+					EnchantRules.setLevel(item, enchantment, level);
+				}
+				int stacks = EnchantRules.checkAddLevel(item, enchantment).costs().stream()
+					.mapToInt(cost -> net.minecraft.util.Mth.positiveCeilDiv(cost.count(), new ItemStack(cost.display()).getMaxStackSize())).sum();
+				helper.assertTrue(stacks <= slots, EnchantRules.id(enchantment) + " " + (level + 1) + " needs " + stacks + " stacks");
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void sharpnessFiveCanBeBoughtWithMaterials(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		menu.setShelves(EnchantRules.MAX_SHELVES);
+		Holder<Enchantment> sharpness = ench(helper, Enchantments.SHARPNESS);
+		ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
+		EnchantRules.setLevel(sword, sharpness, 4);
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(sword);
+		player.getInventory().setItem(0, new ItemStack(Items.AMETHYST_SHARD, 64));
+		player.getInventory().setItem(1, new ItemStack(Items.AMETHYST_SHARD, 64));
+		player.getInventory().setItem(2, new ItemStack(Items.BLAZE_ROD, 64));
+		int id = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getId(sharpness.value());
+		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_ENCHANTMENT, id)), "the materials move in");
+		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, id)), "and buy Sharpness V");
+		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(sharpness), 5, "Sharpness V");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void takingACurseOffPullsItsPriceFromTheInventory(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
