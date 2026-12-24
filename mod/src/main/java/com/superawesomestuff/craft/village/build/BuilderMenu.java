@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.village.build;
 
 import com.superawesomestuff.craft.village.Talking;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -20,9 +21,9 @@ import org.jspecify.annotations.Nullable;
  */
 public class BuilderMenu extends AbstractContainerMenu {
 	public static final int SLOT_X = 136;
-	public static final int SLOT_Y = 80;
+	public static final int SLOT_Y = 92;
 	public static final int INVENTORY_X = 108;
-	public static final int INVENTORY_Y = 112;
+	public static final int INVENTORY_Y = 124;
 
 	private final int builderId;
 	private final @Nullable Villager builder;
@@ -66,6 +67,11 @@ public class BuilderMenu extends AbstractContainerMenu {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return stack.is(Blueprints.BLUEPRINT);
+			}
+
+			@Override
+			public Identifier getNoItemIcon() {
+				return Blueprints.EMPTY_SLOT;
 			}
 		});
 		this.addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);

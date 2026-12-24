@@ -51,7 +51,8 @@ The September 2026 server ran the [Super Awesome Villagers](../../research/super
 - **The level-up is the first trade.** It has a red X until the Village is ready.
 - **Quests are the other trades:** the items still needed, for the Emeralds this hand-in pays. Kills, breeding and visits show their progress instead.
 - **The bar under the title** is the Village's progress. Its tooltip is the checklist, and the title's tooltip is your standing by source.
-- **Shift-click a quest twice** to reroll it.
+- **Over and under the slots:** the picked quest's name, and what to do next. For the level-up that's the first thing still missing.
+- **The button by the output rerolls** the picked quest, on a second click.
 
 ## Getting Villagers
 

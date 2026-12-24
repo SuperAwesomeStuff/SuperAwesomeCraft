@@ -64,6 +64,7 @@ public class BuilderClientTest implements FabricClientGameTest {
 					throw new AssertionError("Right-clicking the Builder should open his screen, got " + client.gui.screen());
 				}
 			});
+			context.runOnClient(client -> client.gui.toastManager().clear());
 			context.takeScreenshot("builder-screen");
 
 			// The bench's catalogue, where a blueprint gets its building.
@@ -72,6 +73,7 @@ public class BuilderClientTest implements FabricClientGameTest {
 				Builders.openBench(player, player.level(), player.blockPosition().south(3).east());
 			});
 			context.waitTicks(5);
+			context.runOnClient(client -> client.gui.toastManager().clear());
 			context.takeScreenshot("builder-bench");
 
 			// Plan a house behind the player, facing away from the bench.

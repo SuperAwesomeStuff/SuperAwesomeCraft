@@ -28,7 +28,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * The Season 1 enchanting table, laid out like Ascendant Arcana's. Slots: the item, and two material slots the player
+ * The Season 1 enchanting table, styled as vanilla's. Slots: the item, and two material slots the player
  * fills from their inventory to pay for the selected enchantment. An enchanted book in a material slot takes one of its
  * enchantments straight up to the book's level instead, and that enchantment comes off the book. Actions arrive as menu button ids:
  * {@code action * 1000 + argument}.
@@ -45,11 +45,13 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 	/** Selecting an enchantment or upgrade moves what it costs from the inventory into the material slots. */
 	public static final int ACTION_FILL_ENCHANTMENT = 4;
 	public static final int ACTION_FILL_UPGRADE = 5;
+	/** The same for taking an enchantment off: only curses cost anything. */
+	public static final int ACTION_FILL_REMOVE = 6;
 
-	public static final int ITEM_X = 18;
-	public static final int ITEM_Y = 52;
-	public static final int MATERIAL_X = 169;
-	public static final int MATERIAL_Y = 67;
+	public static final int ITEM_X = 29;
+	public static final int ITEM_Y = 49;
+	public static final int MATERIAL_X = 19;
+	public static final int MATERIAL_Y = 81;
 	public static final int MATERIAL_GAP = 20;
 	public static final int INVENTORY_X = 47;
 	public static final int INVENTORY_Y = 140;
@@ -94,7 +96,7 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 			}
 		});
 		for (int i = 0; i <= LAST_MATERIAL_SLOT - FIRST_MATERIAL_SLOT; i++) {
-			this.addSlot(new Slot(this.table, FIRST_MATERIAL_SLOT + i, MATERIAL_X, MATERIAL_Y + i * MATERIAL_GAP, Slot.Section.SECOND_INPUT));
+			this.addSlot(new Slot(this.table, FIRST_MATERIAL_SLOT + i, MATERIAL_X + i * MATERIAL_GAP, MATERIAL_Y, Slot.Section.SECOND_INPUT));
 		}
 		this.addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 	}
@@ -221,7 +223,7 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		ItemStack item = this.item();
 		Registry<Enchantment> registry = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
 
-		if (action == ACTION_FILL_ENCHANTMENT || action == ACTION_FILL_UPGRADE) {
+		if (action == ACTION_FILL_ENCHANTMENT || action == ACTION_FILL_UPGRADE || action == ACTION_FILL_REMOVE) {
 			List<Cost> wanted = this.fillCosts(action, argument, registry);
 			if (wanted == null || wanted.isEmpty() || player.hasInfiniteMaterials() || this.canPay(player, wanted)) {
 				return false;
@@ -308,13 +310,16 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		return true;
 	}
 
-	/** What selecting an entry would pay with, or null if it can't be added now. */
+	/** What the action a fill is for would pay with, or null if it can't be done now. */
 	private @Nullable List<Cost> fillCosts(int action, int argument, Registry<Enchantment> registry) {
 		ItemStack item = this.item();
-		if (action == ACTION_FILL_ENCHANTMENT) {
+		if (action != ACTION_FILL_UPGRADE) {
 			Optional<? extends Holder<Enchantment>> holder = registry.get(argument);
 			if (holder.isEmpty()) {
 				return null;
+			}
+			if (action == ACTION_FILL_REMOVE) {
+				return EnchantRules.checkRemove(item, holder.get()).costs();
 			}
 			EnchantRules.Check check = EnchantRules.checkAddLevel(item, holder.get());
 			return check.ok() ? this.addCosts(holder.get(), check) : null;

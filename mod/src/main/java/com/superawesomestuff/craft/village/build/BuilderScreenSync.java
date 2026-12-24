@@ -292,9 +292,8 @@ public final class BuilderScreenSync {
 		for (Map.Entry<Item, Integer> entry : Builders.stillNeeds(level, builder).entrySet()) {
 			needs.add(new Material(entry.getKey(), entry.getValue()));
 		}
-		BlockPos corner = job.origin().offset(building.minCorner(job.rotation()));
 		return new Status(job.started() ? BUILDING : PLANNED, building.id().toString(), building.name(), building.size().getX(), building.size().getY(),
-			building.size().getZ(), corner.getX(), corner.getY(), corner.getZ(),
+			building.size().getZ(), job.origin().getX(), job.origin().getY(), job.origin().getZ(),
 			job.started() ? job.next() : 0, building.blocks(), inTheWay.size(), problems, needs);
 	}
 }

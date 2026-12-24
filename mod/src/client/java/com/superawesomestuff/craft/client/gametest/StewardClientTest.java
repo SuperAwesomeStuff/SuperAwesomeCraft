@@ -59,6 +59,13 @@ public class StewardClientTest implements FabricClientGameTest {
 			context.setScreen(() -> new StewardScreen(levelOne));
 			context.waitTicks(2);
 			context.takeScreenshot("steward-screen-level-1");
+			VillageInputClientTest.hover(context, context.computeOnClient(client -> ((StewardScreen) client.gui.screen()).offerCenter(3)));
+			context.takeScreenshot("steward-screen-visit-tooltip");
+			VillageInputClientTest.click(context, context.computeOnClient(client -> ((StewardScreen) client.gui.screen()).offerCenter(4)));
+			VillageInputClientTest.hover(context, context.computeOnClient(client -> ((StewardScreen) client.gui.screen()).rerollCenter()));
+			context.takeScreenshot("steward-screen-nothing-to-hand-in");
+			VillageInputClientTest.click(context, context.computeOnClient(client -> ((StewardScreen) client.gui.screen()).offerCenter(0)));
+			context.takeScreenshot("steward-screen-level-up-not-ready");
 
 			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(
 				43, "Hazelmere", 3, 18, 16, 31, 6, 16, 30, 6, "nether", 3, quests, 2, 1500, true, false, 140, 60, 4, 2, 3, 2, 6, 0, 20, 150, 30)));

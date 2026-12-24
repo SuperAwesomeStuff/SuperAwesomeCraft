@@ -26,9 +26,9 @@ public class BenchMenu extends AbstractContainerMenu {
 	public static final int OUTPUT = 1;
 	public static final int INPUT_X = 136;
 	public static final int OUTPUT_X = 220;
-	public static final int SLOT_Y = 80;
+	public static final int SLOT_Y = 92;
 	public static final int INVENTORY_X = 108;
-	public static final int INVENTORY_Y = 112;
+	public static final int INVENTORY_Y = 124;
 
 	private final List<BuilderScreenSync.Entry> catalogue;
 	private final ContainerLevelAccess access;
@@ -60,6 +60,11 @@ public class BenchMenu extends AbstractContainerMenu {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return stack.is(Blueprints.BLUEPRINT);
+			}
+
+			@Override
+			public Identifier getNoItemIcon() {
+				return Blueprints.EMPTY_SLOT;
 			}
 		});
 		this.addSlot(new Slot(this.output, 0, OUTPUT_X, SLOT_Y, Slot.Section.RESULT) {
