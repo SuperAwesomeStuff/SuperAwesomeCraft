@@ -35,6 +35,7 @@ The client game tests (`runClientGametest`) open a real game window that takes o
 ## Skills
 
 - `design-lens`: game design work (see Design principles below).
+- `full-send`: takes a change to `master` unattended: PR, reviewer agent, merge, wiki. Only when the user says "full send".
 - `release`: publishes a GitHub release. Only the user can start it, with `/release`.
 - `pstack:*`: engineering workflows from the pstack plugin, turned on for this repo in `.claude/settings.json`. If they are listed, use them for code. Changes to game design or to design docs alone go through `design-lens`, not `pstack:poteto-mode`. pstack skills may start the subagents they call for; in T3 Code, start them with `run_in_background: false`, several in one message to run them in parallel.
 
