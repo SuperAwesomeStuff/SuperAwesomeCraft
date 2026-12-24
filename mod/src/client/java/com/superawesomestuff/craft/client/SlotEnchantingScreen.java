@@ -57,8 +57,6 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 	private static final int BUTTON_Y = 102;
 	private static final int BUTTON_W = 58;
 	private static final int CROSS = 14;
-	/** How long Enchant rests after a click, so a double-click doesn't buy two levels. */
-	private static final int REST_TICKS = 10;
 
 	/** Vanilla's colours for its enchantment buttons: text under the mouse, and the level. */
 	private static final int TEXT_LIT = 0xFFFFFF80;
@@ -120,15 +118,10 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 		super.init();
 		this.book.model = new BookModel(this.minecraft.getEntityModels().bakeLayer(ModelLayers.BOOK));
 		// The table plays its own sound.
-		this.enchantButton = this.addRenderableWidget(new Button.Plain(this.leftPos + BUTTON_X, this.topPos + BUTTON_Y, BUTTON_W, 20,
-			Component.translatable("superawesomecraft.enchanting.button.enchant"), button -> this.enchant(), narration -> narration.get()) {
+		this.enchantButton = this.addRenderableWidget(new SinglePressButton(this.leftPos + BUTTON_X, this.topPos + BUTTON_Y, BUTTON_W, 20,
+			Component.translatable("superawesomecraft.enchanting.button.enchant"), button -> this.enchant()) {
 			@Override
 			public void playDownSound(SoundManager soundManager) {
-			}
-
-			@Override
-			public boolean keyPressed(KeyEvent event) {
-				return !event.repeat() && super.keyPressed(event);
 			}
 		});
 		this.enchantButton.setTabOrderGroup(6);
@@ -211,25 +204,28 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 		return Math.max(0, cost.count() - count);
 	}
 
-	/** Whether an enchanted book takes up a material slot that {@code costs} need. Filling the slots never moves books. */
-	private boolean isBookInTheWay(List<Cost> costs) {
-		int needed = 0;
-		for (Cost cost : costs) {
-			int stack = new ItemStack(cost.display()).getMaxStackSize();
-			needed += (cost.count() + stack - 1) / stack;
-		}
-		for (int i = SlotEnchantingMenu.FIRST_MATERIAL_SLOT; i <= SlotEnchantingMenu.LAST_MATERIAL_SLOT; i++) {
-			needed -= this.menu.getSlot(i).getItem().is(Items.ENCHANTED_BOOK) ? 0 : 1;
-		}
-		return needed > 0 && !this.minecraft.player.hasInfiniteMaterials();
-	}
-
-	/** Why {@code costs} can't be paid, or null. */
+	/** Why the material slots can't be filled with {@code costs}, or null. */
 	private @Nullable Component paymentProblem(List<Cost> costs) {
+		if (this.minecraft.player.hasInfiniteMaterials()) {
+			return null;
+		}
 		if (costs.stream().anyMatch(cost -> this.shortOf(cost) > 0)) {
 			return Component.translatable("superawesomecraft.enchanting.add_materials");
 		}
-		return this.isBookInTheWay(costs) ? Component.translatable("superawesomecraft.enchanting.book_in_the_way") : null;
+		int stacks = 0;
+		for (Cost cost : costs) {
+			stacks += Mth.positiveCeilDiv(cost.count(), new ItemStack(cost.display()).getMaxStackSize());
+		}
+		int slots = 0;
+		int books = 0;
+		for (int i = SlotEnchantingMenu.FIRST_MATERIAL_SLOT; i <= SlotEnchantingMenu.LAST_MATERIAL_SLOT; i++) {
+			slots++;
+			books += this.menu.getSlot(i).getItem().is(Items.ENCHANTED_BOOK) ? 1 : 0;
+		}
+		if (stacks > slots) {
+			return Component.translatable("superawesomecraft.enchanting.does_not_fit", slots);
+		}
+		return stacks > slots - books ? Component.translatable("superawesomecraft.enchanting.book_in_the_way") : null;
 	}
 
 	private @Nullable Entry selected() {
@@ -303,6 +299,9 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 			: entry == null ? Component.translatable("superawesomecraft.enchanting.select") : this.problem(entry);
 		if (problem == null) {
 			problem = this.paymentProblem(this.costs(entry));
+			if (problem == null && !this.menu.canPay(this.minecraft.player, this.costs(entry))) {
+				problem = Component.translatable("superawesomecraft.enchanting.load_materials");
+			}
 		}
 		this.enchantButton.active = problem == null && this.ticks >= this.readyAt;
 		this.enchantButton.setTooltip(problem == null ? null : Tooltip.create(problem));
@@ -336,20 +335,19 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 		this.updateButton();
 	}
 
-	/** Buys the selected entry with what's in the slots and the inventory, then loads what its next level costs. */
+	/** Buys the selected entry, then loads what its next level costs. */
 	private void enchant() {
 		Entry entry = this.selected();
 		if (entry == null) {
 			return;
 		}
-		this.sendFill(entry);
 		if (entry.upgrade != null) {
 			this.send(SlotEnchantingMenu.ACTION_UPGRADE, entry.upgrade.ordinal());
 		} else {
 			this.send(SlotEnchantingMenu.ACTION_ADD, entry.registryId);
 		}
 		this.sendFill(entry);
-		this.readyAt = this.ticks + REST_TICKS;
+		this.readyAt = this.ticks + SinglePressButton.REST_TICKS;
 		this.updateButton();
 	}
 
@@ -575,6 +573,11 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 			if (entry.remove != null && SlotEnchantingScreen.this.minecraft.getLastInputType().isKeyboard()) {
 				lines.add(Component.translatable(SlotEnchantingScreen.this.isConfirming(entry) ? "superawesomecraft.enchanting.remove_key_confirm"
 					: "superawesomecraft.enchanting.remove_key").withStyle(ChatFormatting.GRAY));
+				SlotEnchantingScreen.this.addCostLines(lines, entry.remove.costs());
+				Component removeProblem = SlotEnchantingScreen.this.paymentProblem(entry.remove.costs());
+				if (removeProblem != null) {
+					lines.add(removeProblem.copy().withStyle(ChatFormatting.RED));
+				}
 			}
 			return Tooltip.create(CommonComponents.joinLines(lines));
 		}

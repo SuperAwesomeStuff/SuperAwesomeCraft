@@ -331,14 +331,14 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 	}
 
 	/**
-	 * Moves what {@code costs} still needs from the player's inventory into the material slots, as far as it has it and
-	 * the slots hold it. Anything else in the slots goes back to the inventory first, except enchanted books.
+	 * Moves what {@code costs} needs from the player's inventory into the material slots, as far as it has it and the slots
+	 * hold it. What's in the slots goes back to the inventory first, except enchanted books, so stacks don't end up split.
 	 */
 	private void fill(Player player, List<Cost> costs) {
 		net.minecraft.world.entity.player.Inventory inventory = player.getInventory();
 		for (int slot = FIRST_MATERIAL_SLOT; slot <= LAST_MATERIAL_SLOT; slot++) {
 			ItemStack stack = this.table.getItem(slot);
-			if (!stack.isEmpty() && !stack.is(Items.ENCHANTED_BOOK) && costs.stream().noneMatch(cost -> cost.matches(stack))) {
+			if (!stack.isEmpty() && !stack.is(Items.ENCHANTED_BOOK)) {
 				ItemStack back = stack.copy();
 				if (inventory.add(back) && back.isEmpty()) {
 					this.table.setItem(slot, ItemStack.EMPTY);

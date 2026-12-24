@@ -141,6 +141,9 @@ public class StewardScreen extends Screen {
 			this.info.inProgress(), this.info.maxInProgress(), ClientMarket.time(this.info.refreshSeconds()))));
 		this.levelBar.setMessage(Component.translatable("superawesomecraft.steward.next", this.info.level() + 1));
 		this.levelBar.setTooltip(this.info.level() == 0 ? null : tooltip(this.checklist()));
+		for (HoverLabel label : List.of(this.titleLabel, this.questsLabel, this.levelBar)) {
+			label.active = this.info.level() > 0;
+		}
 		this.output.update();
 		this.reroll.disarm();
 	}

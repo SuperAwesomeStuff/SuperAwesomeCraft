@@ -47,6 +47,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 
 	private Status status = Status.EMPTY;
 	private int ticks;
+	private int readyAt;
 	private final BuildingPreview preview = new BuildingPreview();
 	private @Nullable ScrollableLayout list;
 	private @Nullable Button button;
@@ -64,9 +65,12 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		this.titleLabelX = 100 + (WIDTH - 100 - this.font.width(this.title)) / 2;
 		this.preview.setPosition(this.leftPos + PREVIEW_X, this.topPos + PREVIEW_Y);
 		this.addRenderableWidget(this.preview);
-		this.button = this.addRenderableWidget(Button.builder(Component.translatable("superawesomecraft.builder.start"),
-			pressed -> ClientPlayNetworking.send(new Action(this.builder(), this.buttonAction(), "")))
-			.bounds(this.leftPos + BUTTON_X, this.topPos + BUTTON_Y, BUTTON_W, 20).build());
+		this.button = this.addRenderableWidget(new SinglePressButton(this.leftPos + BUTTON_X, this.topPos + BUTTON_Y, BUTTON_W, 20,
+			Component.translatable("superawesomecraft.builder.start"), pressed -> {
+				ClientPlayNetworking.send(new Action(this.builder(), this.buttonAction(), ""));
+				this.readyAt = this.ticks + SinglePressButton.REST_TICKS;
+				this.updateButton();
+			}));
 		this.problems = this.addRenderableWidget(new HoverLabel(this.leftPos + INFO_X, this.topPos + PREVIEW_Y, INFO_W, BuildingPreview.HEIGHT,
 			CommonComponents.EMPTY));
 		this.listNeeds();
@@ -112,7 +116,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		int state = this.status.state();
 		boolean building = state == BuilderScreenSync.BUILDING;
 		this.button.setMessage(Component.translatable(building ? "superawesomecraft.builder.stop" : "superawesomecraft.builder.start"));
-		this.button.active = building || state == BuilderScreenSync.PLANNED && this.status.inTheWay() == 0;
+		this.button.active = this.ticks >= this.readyAt && (building || state == BuilderScreenSync.PLANNED && this.status.inTheWay() == 0);
 		Component why = !this.status.problems().isEmpty() ? CommonComponents.joinLines(this.status.problems())
 			: state == BuilderScreenSync.NONE ? Component.translatable("superawesomecraft.builder.start_no_plan") : null;
 		this.button.setTooltip(this.button.active || why == null ? null : Tooltip.create(why));
@@ -144,6 +148,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 			ClientPlayNetworking.send(new Action(this.builder(), Action.PREVIEW, this.status.building()));
 		}
 		this.preview.show(this.status.building());
+		this.updateButton();
 		if (++this.ticks % 10 == 0) {
 			ClientPlayNetworking.send(new Action(this.builder(), Action.REFRESH, ""));
 		}

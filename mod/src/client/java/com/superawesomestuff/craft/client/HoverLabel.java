@@ -1,5 +1,6 @@
 package com.superawesomestuff.craft.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
@@ -11,11 +12,12 @@ import net.minecraft.network.chat.Component;
 class HoverLabel extends AbstractWidget {
 	HoverLabel(int x, int y, int width, int height, Component message) {
 		super(x, y, width, height, message);
+		this.setTabOrderGroup(8);
 	}
 
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
-		if (this.isFocused()) {
+		if (this.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) {
 			graphics.outline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), VanillaUi.WHITE);
 		}
 	}

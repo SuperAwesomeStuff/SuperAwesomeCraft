@@ -682,6 +682,26 @@ public class EnchantingTests {
 	}
 
 	@GameTest
+	public void fillingMergesSplitStacksSoBothPricesFit(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		Holder<Enchantment> sharpness = ench(helper, Enchantments.SHARPNESS);
+		ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+		EnchantRules.setLevel(sword, sharpness, 3);
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(sword);
+		var costs = EnchantRules.checkAddLevel(sword, sharpness).costs();
+		helper.assertValueEqual(costs.size(), 2, "Sharpness IV has two prices");
+		var first = costs.get(0);
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1).set(new ItemStack(first.display(), first.count() / 2));
+		player.getInventory().setItem(3, new ItemStack(first.display(), first.count() - first.count() / 2));
+		player.getInventory().setItem(4, new ItemStack(costs.get(1).display(), costs.get(1).count()));
+		int id = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getId(sharpness.value());
+		menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_ENCHANTMENT, id));
+		helper.assertTrue(menu.canPay(player, costs), "both prices should be in the slots");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void takingACurseOffPullsItsPriceFromTheInventory(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
