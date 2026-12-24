@@ -37,12 +37,15 @@ cd mod
 
 ### Client tests on another machine
 
-`tools/clienttest.sh` runs the client tests on another machine over ssh, so no game window opens on yours. It includes uncommitted changes and copies the screenshots and logs back to `mod/build/clientgametest/`. A run takes about 90 seconds. The machine needs Docker, rsync, at least 8 cores, 16 GB of memory and your ssh key.
+`tools/clienttest.sh` runs the client tests on another machine over ssh, so no game window opens on yours. It includes uncommitted changes and copies the screenshots and logs back to `mod/build/clientgametest/`. A run takes just under a minute. The machine needs Docker, rsync, at least 8 cores, 16 GB of memory and your ssh key.
 
 ```sh
 git config sac.testHost <user@host>   # once per clone; stays on your machine
-tools/clienttest.sh
+tools/clienttest.sh                    # every test
+tools/clienttest.sh GraveClientTest    # only the tests you name
 ```
+
+The full run leaves out `WikiScreenshotsClientTest`, which only takes the wiki's pictures. Name it to run it.
 
 The client tests run as fast as the machine allows instead of in real time, and the game window stays blank. The code for that is in `mod/src/fasttest/`, which only `runClientGametest` loads.
 

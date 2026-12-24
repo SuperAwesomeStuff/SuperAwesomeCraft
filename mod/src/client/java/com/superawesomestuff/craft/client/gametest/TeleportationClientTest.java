@@ -17,8 +17,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The Potion of Teleportation in a real game (docs/season-1/teleportation/README.md): a friend stands 40 blocks away. Holding
  * the potion and looking away, nothing is selected and it won't drink. Looking at the friend's head selects them, and holding
- * use drinks it and arrives next to them. Looking straight down selects home, and drinking goes back to spawn. Run with
- * {@code ./gradlew runClientGametest}.
+ * use drinks it and arrives next to them. Looking straight down selects home, and drinking goes back to spawn. The locator
+ * bar also shows the friend's face (see {@code LocatorBarHeadsMixin}). Run with {@code ./gradlew runClientGametest}.
  */
 public class TeleportationClientTest implements FabricClientGameTest {
 	@Override
@@ -45,7 +45,12 @@ public class TeleportationClientTest implements FabricClientGameTest {
 				s.overworld().getWaypointManager().updateWaypoint(other);
 				return player.position();
 			});
-			context.waitTicks(40);
+			context.waitFor(client -> {
+				boolean[] tracked = {false};
+				client.player.connection.getWaypointManager().forEachWaypoint(client.player,
+					waypoint -> tracked[0] |= waypoint.id().left().map(friend::equals).orElse(false));
+				return tracked[0];
+			});
 
 			// Looking up at the sky: nothing selected, and the potion won't drink.
 			context.runOnClient(client -> {
@@ -54,7 +59,11 @@ public class TeleportationClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(3);
 			check(context.computeOnClient(client -> TeleportationClient.selected() == null), "looking at the sky selects nothing");
-			context.getInput().holdKeyFor(options -> options.keyUse, 45);
+			context.getInput().holdKey(options -> options.keyUse);
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> !client.player.isUsingItem()), "with nothing selected the player shouldn't start to drink");
+			context.waitTicks(40);
+			context.getInput().releaseKey(options -> options.keyUse);
 			context.waitTicks(5);
 			check(server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().getItem(0).getCount()) == 3,
 				"with nothing selected the potion isn't drunk");
@@ -67,7 +76,10 @@ public class TeleportationClientTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check(context.computeOnClient(client -> TeleportationClient.selected() != null && friend.equals(TeleportationClient.selected().player())),
 				"looking at the friend selects their head");
-			context.takeScreenshot("teleport-friend-selected");
+			// The friend's skin goes by their name, so it's the same every time.
+			Pixels.shoot(context, "teleport-friend-selected")
+				.shows("the friend's face on the locator bar", 50, 620, 630, 660, 646, Pixels.exactly(0xAA7259))
+				.shows("the friend's head", 100, 610, 330, 670, 392, Pixels.exactly(0xAA7D6D));
 			context.getInput().holdKeyFor(options -> options.keyUse, 45);
 			context.waitTicks(10);
 			double gap = server.computeOnServer(s -> {
@@ -81,7 +93,7 @@ public class TeleportationClientTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check(context.computeOnClient(client -> TeleportationClient.selected() != null && TeleportationClient.selected().player() == null),
 				"looking down selects home");
-			context.takeScreenshot("teleport-home-selected");
+			Pixels.shoot(context, "teleport-home-selected").shows("the way home", 200, 600, 300, 680, 400, Pixels.exactly(0xF2EBE8));
 			context.getInput().holdKeyFor(options -> options.keyUse, 45);
 			context.waitTicks(10);
 			Vec3 now = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().position());

@@ -41,6 +41,8 @@ loom {
 			client()
 			name = "Client Game Test"
 			vmArg "-Dfabric.client.gametest"
+			// A player's skin goes by their name. Tests look for colours in screenshots, so it has to be the same every time.
+			programArgs "--username", "Player1"
 			source sourceSets.fasttest
 			runDir "build/clientgametest"
 		}
@@ -97,9 +99,10 @@ tasks.register("writeClientGametestCommand") {
 	def classpath = run.classpath
 	def jvmArgs = provider { run.allJvmArgs.findAll { !it.startsWith("@") } }
 	def main = run.mainClass
+	def programArgs = provider { run.argumentProviders.collectMany { it.asArguments().toList() } }
 	def out = file("build/clientgametest.args")
 	doLast {
-		out.text = (["-classpath", classpath.asPath] + jvmArgs.get() + [main.get()]).join("\n") + "\n"
+		out.text = (["-classpath", classpath.asPath] + jvmArgs.get() + [main.get()] + programArgs.get()).join("\n") + "\n"
 	}
 }
 

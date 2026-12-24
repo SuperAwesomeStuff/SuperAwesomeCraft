@@ -1,12 +1,8 @@
 package com.superawesomestuff.craft.client.gametest;
 
 import com.superawesomestuff.craft.mount.MountStats;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,30 +19,20 @@ import net.minecraft.world.level.block.LeavesBlock;
 
 /**
  * Horses in a real game (docs/season-1/getting-around/README.md#horses-donkeys-and-mules): a real player rides a horse
- * with the real forward key straight through a wall of leaves, with the horse's top speed showing above the bar. Runs
- * in singleplayer and on a dedicated server. Screenshots go to build/clientgametest/screenshots. Run with
- * {@code ./gradlew runClientGametest}.
+ * with the real forward key straight through a wall of leaves, with the horse's top speed showing above the bar.
+ * {@link ServerPlayClientTest} and
+ * {@link SingleplayerPlayClientTest} run it.
  */
-public class MountClientTest implements FabricClientGameTest {
-	private static final int Y = 100;
+final class MountPlay {
+	private MountPlay() {
+	}
+
+	/** Above the beacon's pyramid. */
+	private static final int Y = 200;
 	/** The horse's speed attribute: 12.95 blocks a second. */
 	private static final double SPEED = 0.3;
 
-	@Override
-	public void runTest(ClientGameTestContext context) {
-		context.getInput().resizeWindow(1280, 720);
-		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
-			singleplayer.getConnection().waitForChunksRender();
-			ride(context, singleplayer.getServer(), "singleplayer");
-		}
-		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
-			TestDedicatedServerConnection connection = server.connect()) {
-			connection.waitForChunksRender();
-			ride(context, server, "server");
-		}
-	}
-
-	private static void ride(ClientGameTestContext context, TestServerContext server, String where) {
+	static void play(ClientGameTestContext context, TestServerContext server, String where) {
 		server.runCommand("time set noon");
 		server.runCommand("gamerule advance_time false");
 		server.runCommand("weather clear");
@@ -87,7 +73,7 @@ public class MountClientTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> client.player.getVehicle() instanceof AbstractHorse), where, "the player should be riding the horse");
 		double shown = context.computeOnClient(client -> MountStats.blocksPerSecond((AbstractHorse) client.player.getVehicle()));
 		check(Math.abs(shown - SPEED * MountStats.BLOCKS_PER_SECOND) < 0.05, where, "the readout should show 13.0, shows " + shown);
-		context.takeScreenshot(where + "-horse-speed");
+		Pixels.shoot(context, where + "-horse-speed").shows("the horse's speed above the hotbar", 200, 590, 600, 690, 650, Pixels.exactly(0x80FF20));
 
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitTicks(16);

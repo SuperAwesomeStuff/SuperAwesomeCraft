@@ -1,19 +1,17 @@
 package com.superawesomestuff.craft.client.gametest;
 
 import com.superawesomestuff.craft.cart.Carts;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.MinecartBehavior;
 import net.minecraft.world.entity.vehicle.minecart.NewMinecartBehavior;
 import net.minecraft.world.entity.vehicle.minecart.OldMinecartBehavior;
 import net.minecraft.world.level.block.Blocks;
@@ -24,28 +22,18 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Minecarts in a real game (docs/season-1/getting-around/README.md#minecarts): a real player rides a normal minecart
  * and then a copper classic minecart down the same powered track. The normal cart, on the experimental physics, goes
- * far past vanilla's 8 blocks a second; the classic cart keeps it. Both carts are photographed side by side. Runs in
- * singleplayer and on a dedicated server, as the playtest does. Run with {@code ./gradlew runClientGametest}.
+ * far past vanilla's 8 blocks a second; the classic cart keeps it. Both carts are photographed side by side.
+ * {@link ServerPlayClientTest} and
+ * {@link SingleplayerPlayClientTest} run it.
  */
-public class CartClientTest implements FabricClientGameTest {
+final class CartPlay {
+	private CartPlay() {
+	}
+
 	private static final int Y = 150;
 	private static final int LENGTH = 160;
 
-	@Override
-	public void runTest(ClientGameTestContext context) {
-		context.getInput().resizeWindow(1280, 720);
-		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
-			singleplayer.getConnection().waitForChunksRender();
-			ride(context, singleplayer.getServer(), "singleplayer");
-		}
-		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
-			TestDedicatedServerConnection connection = server.connect()) {
-			connection.waitForChunksRender();
-			ride(context, server, "server");
-		}
-	}
-
-	private static void ride(ClientGameTestContext context, TestServerContext server, String where) {
+	static void play(ClientGameTestContext context, TestServerContext server, String where) {
 		server.runCommand("time set noon");
 		server.runCommand("gamerule advance_time false");
 		server.runCommand("weather clear");
@@ -87,13 +75,17 @@ public class CartClientTest implements FabricClientGameTest {
 			player.connection.teleport(0.5, Y + 2.2, -2.5, -35, 35);
 		});
 		context.waitTicks(30);
-		context.takeScreenshot(where + "-carts-side-by-side");
+		Pixels.shoot(context, where + "-carts-side-by-side").shows("the classic cart in copper", 250, 640, 300, 1000, 500,
+			(red, green, blue) -> red > 150 && red > green * 1.4 && red < green * 2.2 && blue > green * 0.6 && blue < green);
+		// The client moves the rider's view, so a cart with different physics there stutters.
+		check(context.computeOnClient(client -> behaviour(client.level.getEntity(normal)) instanceof NewMinecartBehavior
+			&& behaviour(client.level.getEntity(classic)) instanceof OldMinecartBehavior), where, "the player's game should use each cart's own physics too");
 
-		double fast = run(context, server, normal, where + "-cart-normal");
-		double slow = run(context, server, classic, where + "-cart-classic");
+		double fast = run(context, server, normal);
+		double slow = run(context, server, classic);
 		check(fast > 12, where, "the normal cart should go well past 8 blocks a second, went " + fast);
 		check(slow <= 8.2, where, "the classic cart should keep vanilla's 8 blocks a second, went " + slow);
-		System.out.printf("[CartClientTest] %s: normal cart %.1f blocks/s, classic cart %.1f blocks/s%n", where, fast, slow);
+		System.out.printf("[CartPlay] %s: normal cart %.1f blocks/s, classic cart %.1f blocks/s%n", where, fast, slow);
 	}
 
 	/** Spawns a cart at the start of the track on row {@code z}, returning its UUID (ids change when a chunk reloads). */
@@ -109,7 +101,7 @@ public class CartClientTest implements FabricClientGameTest {
 	}
 
 	/** Puts the player in the cart, lets the powered track carry it, and returns its top speed in blocks a second. */
-	private static double run(ClientGameTestContext context, TestServerContext server, java.util.UUID id, String shot) {
+	private static double run(ClientGameTestContext context, TestServerContext server, java.util.UUID id) {
 		// Back to the start first, so the cart's chunk is loaded.
 		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().connection.teleport(1.5, Y + 2, -2.5, -90, 10));
 		context.waitTicks(40);
@@ -132,9 +124,6 @@ public class CartClientTest implements FabricClientGameTest {
 				top = Math.max(top, Math.abs(now[0] - last[0]) / (now[1] - last[1]) * 20);
 				last = now;
 			}
-			if (tick == 50) {
-				context.takeScreenshot(shot);
-			}
 			if (now[0] > LENGTH - 2) {
 				break;
 			}
@@ -142,6 +131,10 @@ public class CartClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().stopRiding());
 		context.waitTicks(5);
 		return top;
+	}
+
+	private static MinecartBehavior behaviour(Entity cart) {
+		return ((AbstractMinecart) cart).getBehavior();
 	}
 
 	/** The cart's x and the server's tick count. */

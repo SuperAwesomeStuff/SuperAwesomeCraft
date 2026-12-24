@@ -6,26 +6,27 @@ import com.superawesomestuff.craft.enchanting.SlotEnchantingMenu;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Opens the enchanting table in a real client and takes screenshots: empty, a sword with an enchantment selected,
- * and the materials filled in. Then the anvil, moving enchantments to a sword with too few slots and to one with room. Run with {@code ./gradlew runClientGametest}; screenshots land in
- * build/clientgametest/screenshots.
+ * The enchanting table in a real client: pick an enchantment with the mouse, fill in the materials and press Enchant.
+ * Then the anvil, moving enchantments to a sword with too few slots and to one with room. Run with
+ * {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
  */
 public class EnchantingScreenClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		context.getInput().resizeWindow(854, 480);
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			singleplayer.getConnection().waitForChunksRender();
 			singleplayer.getServer().runCommand("gamemode survival @a");
@@ -54,20 +55,17 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(5);
 			// Select the first tile (Bane of Arthropods).
-			context.runOnClient(client -> {
-				SlotEnchantingScreen screen = (SlotEnchantingScreen) client.gui.screen();
-				int left = (screen.width - 256) / 2;
-				int top = (screen.height - 222) / 2;
-				screen.mouseClicked(new MouseButtonEvent(left + 70, top + 12, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
-			});
+			click(context, 70, 12);
 			context.waitTicks(2);
-			context.takeScreenshot("enchanting-selected");
+			Pixels.shoot(context, "enchanting-selected")
+				.shows("the enchanting screen", 20_000, Pixels.exactly(0xC6C6C6))
+				.shows("the picked enchantment", 3000, Pixels.exactly(0xC9839B));
 
 			singleplayer.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 				var bane = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BANE_OF_ARTHROPODS);
 				player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(
-					net.minecraft.world.item.enchantment.EnchantmentHelper.createBook(new net.minecraft.world.item.enchantment.EnchantmentInstance(bane, 2)));
+					EnchantmentHelper.createBook(new EnchantmentInstance(bane, 2)));
 				player.containerMenu.broadcastChanges();
 			});
 			context.waitTicks(5);
@@ -92,6 +90,19 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			}
 			context.takeScreenshot("enchanting-needs-bookshelves");
 
+			// So the Enchant button works.
+			click(context, 190, 112);
+			context.waitTicks(3);
+			singleplayer.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				var bane = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BANE_OF_ARTHROPODS);
+				int level = EnchantmentHelper.getItemEnchantmentLevel(bane, player.containerMenu.getSlot(SlotEnchantingMenu.ITEM_SLOT).getItem());
+				int eyes = player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).getItem().getCount();
+				if (level != 1 || eyes != 48) {
+					throw new AssertionError("Enchant should add Bane of Arthropods I for 16 of 64 Spider Eyes, got level " + level + " and " + eyes + " left");
+				}
+			});
+
 			// The anvil: a transfer that doesn't fit, then one that does.
 			singleplayer.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
@@ -114,7 +125,7 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 				player.containerMenu.broadcastChanges();
 			});
 			context.waitTicks(5);
-			context.takeScreenshot("anvil-too-few-slots");
+			Pixels.shoot(context, "anvil-too-few-slots").shows("why the enchantments won't move", 300, 370, 205, 585, 235, Pixels.exactly(0xFF6060));
 			singleplayer.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 				player.containerMenu.getSlot(0).set(new ItemStack(Items.NETHERITE_SWORD));
@@ -123,5 +134,13 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("anvil-transfer");
 		}
+	}
+
+	/** Clicks the enchanting screen, at a spot measured from its top left corner. */
+	private static void click(ClientGameTestContext context, int x, int y) {
+		VillageInputClientTest.click(context, context.computeOnClient(client -> {
+			var screen = client.gui.screen();
+			return new int[] {(screen.width - 256) / 2 + x, (screen.height - 222) / 2 + y};
+		}));
 	}
 }
