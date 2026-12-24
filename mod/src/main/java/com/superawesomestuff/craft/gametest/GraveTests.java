@@ -9,9 +9,7 @@ import com.superawesomestuff.craft.grave.GraveIndex;
 import com.superawesomestuff.craft.grave.GravePlacement;
 import com.superawesomestuff.craft.grave.Graves;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -23,6 +21,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -371,35 +371,45 @@ public class GraveTests {
 
 	@GameTest
 	public void theCauseOfDeathSetsThePose(GameTestHelper helper) {
-		floor(helper);
+		ServerPlayer player = player(helper, new BlockPos(4, 1, 4));
 		var sources = helper.getLevel().damageSources();
-		var slime = EntityTypes.SLIME.create(helper.getLevel(), EntitySpawnReason.COMMAND);
-		var zombie = EntityTypes.ZOMBIE.create(helper.getLevel(), EntitySpawnReason.COMMAND);
-		Map<GraveCause, DamageSource> deaths = new EnumMap<>(GraveCause.class);
-		deaths.put(GraveCause.NONE, sources.inWall());
-		deaths.put(GraveCause.ARROW, sources.source(DamageTypes.ARROW));
-		deaths.put(GraveCause.STING, sources.sting(null));
-		deaths.put(GraveCause.FREEZE, sources.freeze());
-		deaths.put(GraveCause.WITHER, sources.wither());
-		deaths.put(GraveCause.FIRE, sources.hotFloor());
-		deaths.put(GraveCause.FALL, sources.fall());
-		deaths.put(GraveCause.EXPLOSION, sources.source(DamageTypes.EXPLOSION));
-		deaths.put(GraveCause.CACTUS, sources.cactus());
-		deaths.put(GraveCause.BERRY, sources.sweetBerryBush());
-		deaths.put(GraveCause.DRIPSTONE, sources.stalagmite());
-		deaths.put(GraveCause.CRUSHED, sources.source(DamageTypes.FALLING_ANVIL));
-		deaths.put(GraveCause.SLIME, sources.mobAttack(slime));
-		deaths.put(GraveCause.ATTACK, sources.mobAttack(zombie));
-		int spot = 0;
-		for (var death : deaths.entrySet()) {
-			BlockPos at = new BlockPos(1 + spot % 4 * 2, 1, 1 + spot / 4 * 2);
-			spot++;
-			ServerPlayer player = player(helper, at);
-			player.getInventory().setItem(0, new ItemStack(Items.APPLE));
-			kill(player, death.getValue());
-			helper.assertValueEqual(graveAt(helper, at).cause(), death.getKey(), "pose for " + death.getValue().getMsgId());
-		}
+		pose(helper, player, GraveCause.NONE, sources.inWall());
+		pose(helper, player, GraveCause.ARROW, sources.source(DamageTypes.ARROW));
+		pose(helper, player, GraveCause.STING, sources.sting(null));
+		pose(helper, player, GraveCause.FREEZE, sources.freeze());
+		pose(helper, player, GraveCause.WITHER, sources.wither(), sources.source(DamageTypes.WITHER_SKULL));
+		pose(helper, player, GraveCause.FIRE, sources.onFire(), sources.hotFloor(), sources.lava(), sources.lightningBolt());
+		pose(helper, player, GraveCause.DROWN, sources.drown());
+		pose(helper, player, GraveCause.FALL, sources.fall(), sources.flyIntoWall(), sources.source(DamageTypes.MACE_SMASH));
+		pose(helper, player, GraveCause.EXPLOSION, sources.source(DamageTypes.EXPLOSION));
+		pose(helper, player, GraveCause.CACTUS, sources.cactus());
+		pose(helper, player, GraveCause.BERRY, sources.sweetBerryBush());
+		pose(helper, player, GraveCause.DRIPSTONE, sources.stalagmite(), sources.fallingStalactite(player));
+		pose(helper, player, GraveCause.CRUSHED, sources.source(DamageTypes.FALLING_ANVIL), sources.source(DamageTypes.FALLING_BLOCK));
+		pose(helper, player, GraveCause.SLIME, sources.mobAttack(EntityTypes.SLIME.create(helper.getLevel(), EntitySpawnReason.COMMAND)));
+		pose(helper, player, GraveCause.MAGMA, sources.mobAttack(EntityTypes.MAGMA_CUBE.create(helper.getLevel(), EntitySpawnReason.COMMAND)));
+		pose(helper, player, GraveCause.ATTACK, sources.mobAttack(EntityTypes.ZOMBIE.create(helper.getLevel(), EntitySpawnReason.COMMAND)));
+
+		// What the player was suffering from counts too.
+		player.addEffect(new MobEffectInstance(MobEffects.WITHER, 100));
+		pose(helper, player, GraveCause.WITHER, sources.inWall());
+		player.setArrowCount(1);
+		pose(helper, player, GraveCause.ARROW, sources.inWall());
+		player.setTicksFrozen(player.getTicksRequiredToFreeze());
+		pose(helper, player, GraveCause.FREEZE, sources.inWall());
+
+		// And the grave gets it.
+		floor(helper);
+		player.getInventory().setItem(0, new ItemStack(Items.APPLE));
+		kill(player, sources.fallingStalactite(player));
+		helper.assertValueEqual(graveAt(helper, new BlockPos(4, 1, 4)).cause(), GraveCause.DRIPSTONE, "the grave's cause");
 		helper.succeed();
+	}
+
+	private static void pose(GameTestHelper helper, ServerPlayer player, GraveCause expected, DamageSource... deaths) {
+		for (DamageSource death : deaths) {
+			helper.assertValueEqual(GraveCause.of(player, death), expected, "pose for " + death.getMsgId());
+		}
 	}
 
 	@GameTest
