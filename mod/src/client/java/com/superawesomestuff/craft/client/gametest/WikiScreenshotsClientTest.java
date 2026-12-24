@@ -36,8 +36,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Takes the screenshots on the wiki, in a bigger window with notices cleared. Every name starts with "wiki-";
- * {@code tools/wiki_screenshots.py} copies them into the wiki's images folder. Run with {@code ./gradlew runClientGametest}.
+ * Takes the screenshots on the wiki, in a bigger window with notices cleared. It checks nothing, so
+ * {@code tools/clienttest.sh} only runs it when you name it. Every name starts with "wiki-"; copy the ones you want into the
+ * wiki's images folder.
  */
 public class WikiScreenshotsClientTest implements FabricClientGameTest {
 	private static final Identifier HOUSE = Identifier.withDefaultNamespace("village/plains/houses/plains_small_house_1");

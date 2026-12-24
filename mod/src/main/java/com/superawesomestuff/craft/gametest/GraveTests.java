@@ -9,7 +9,10 @@ import com.superawesomestuff.craft.grave.GraveIndex;
 import com.superawesomestuff.craft.grave.GravePlacement;
 import com.superawesomestuff.craft.grave.Graves;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -19,6 +22,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -365,15 +370,85 @@ public class GraveTests {
 	@GameTest
 	public void theCauseOfDeathSetsThePose(GameTestHelper helper) {
 		floor(helper);
-		ServerPlayer player = player(helper, new BlockPos(4, 1, 4));
-		player.getInventory().setItem(0, new ItemStack(Items.APPLE));
-		kill(player, helper.getLevel().damageSources().fall());
-		helper.assertValueEqual(graveAt(helper, new BlockPos(4, 1, 4)).cause(), GraveCause.FALL, "fall");
+		var sources = helper.getLevel().damageSources();
+		var slime = EntityTypes.SLIME.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+		var zombie = EntityTypes.ZOMBIE.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+		Map<GraveCause, DamageSource> deaths = new EnumMap<>(GraveCause.class);
+		deaths.put(GraveCause.NONE, sources.inWall());
+		deaths.put(GraveCause.ARROW, sources.source(DamageTypes.ARROW));
+		deaths.put(GraveCause.STING, sources.sting(null));
+		deaths.put(GraveCause.FREEZE, sources.freeze());
+		deaths.put(GraveCause.WITHER, sources.wither());
+		deaths.put(GraveCause.FIRE, sources.hotFloor());
+		deaths.put(GraveCause.FALL, sources.fall());
+		deaths.put(GraveCause.EXPLOSION, sources.source(DamageTypes.EXPLOSION));
+		deaths.put(GraveCause.CACTUS, sources.cactus());
+		deaths.put(GraveCause.BERRY, sources.sweetBerryBush());
+		deaths.put(GraveCause.DRIPSTONE, sources.stalagmite());
+		deaths.put(GraveCause.CRUSHED, sources.source(DamageTypes.FALLING_ANVIL));
+		deaths.put(GraveCause.SLIME, sources.mobAttack(slime));
+		deaths.put(GraveCause.ATTACK, sources.mobAttack(zombie));
+		int spot = 0;
+		for (var death : deaths.entrySet()) {
+			BlockPos at = new BlockPos(1 + spot % 4 * 2, 1, 1 + spot / 4 * 2);
+			spot++;
+			ServerPlayer player = player(helper, at);
+			player.getInventory().setItem(0, new ItemStack(Items.APPLE));
+			kill(player, death.getValue());
+			helper.assertValueEqual(graveAt(helper, at).cause(), death.getKey(), "pose for " + death.getValue().getMsgId());
+		}
+		helper.succeed();
+	}
 
-		ServerPlayer burnt = player(helper, new BlockPos(2, 1, 2));
-		burnt.getInventory().setItem(0, new ItemStack(Items.APPLE));
-		kill(burnt, helper.getLevel().damageSources().onFire());
-		helper.assertValueEqual(graveAt(helper, new BlockPos(2, 1, 2)).cause(), GraveCause.FIRE, "fire");
+	@GameTest
+	public void aVoidDeathLeavesTheGraveAtTheBottomOfTheWorld(GameTestHelper helper) {
+		ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+		ServerPlayer player = player(helper, new BlockPos(4, 1, 4));
+		// The test server's worlds are all flat, so make a hole down to the void.
+		BlockPos bottom = new BlockPos(5000, end.getMinY(), 5000);
+		for (int y = 0; y < 8; y++) {
+			end.setBlockAndUpdate(bottom.above(y), Blocks.AIR.defaultBlockState());
+		}
+		player.teleportTo(end, 5000.5, -70, 5000.5, Set.of(), 0, 0, false);
+		player.getInventory().setItem(0, new ItemStack(Items.APPLE));
+		kill(player, end.damageSources().fellOutOfWorld());
+		helper.assertTrue(end.getBlockEntity(bottom) instanceof GraveBlockEntity grave && grave.stackCount() == 1 && grave.floating(),
+			"a floating grave with the apple in it at " + bottom);
+		end.removeBlock(bottom, false);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aGraveOnStairsOrLavaDoesntReplaceThem(GameTestHelper helper) {
+		floor(helper);
+		helper.setBlock(2, 1, 2, Blocks.STONE_STAIRS);
+		ServerPlayer onStairs = player(helper, new BlockPos(2, 1, 2));
+		onStairs.snapTo(onStairs.getX(), onStairs.getY() + 0.5, onStairs.getZ(), 0, 0);
+		onStairs.getInventory().setItem(0, new ItemStack(Items.APPLE));
+		kill(onStairs, generic(helper));
+		helper.assertBlockPresent(Blocks.STONE_STAIRS, new BlockPos(2, 1, 2));
+		graveAt(helper, new BlockPos(2, 2, 2));
+
+		helper.setBlock(5, 1, 5, Blocks.LAVA);
+		ServerPlayer inLava = player(helper, new BlockPos(5, 1, 5));
+		inLava.getInventory().setItem(0, new ItemStack(Items.APPLE));
+		kill(inLava, helper.getLevel().damageSources().lava());
+		GraveBlockEntity grave = graveAt(helper, new BlockPos(5, 2, 5));
+		helper.assertTrue(grave.floating(), "a body on lava lies flat");
+		helper.assertValueEqual(grave.cause(), GraveCause.FIRE, "cause");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void playersGamesAreNeverToldWhatsInside(GameTestHelper helper) {
+		floor(helper);
+		ServerPlayer player = player(helper, new BlockPos(4, 1, 4));
+		player.getInventory().setItem(HEAD, new ItemStack(Items.IRON_HELMET));
+		player.getInventory().setItem(20, new ItemStack(Items.DIAMOND, 5));
+		kill(player, generic(helper));
+		String sent = graveAt(helper, new BlockPos(4, 1, 4)).getUpdateTag(helper.getLevel().registryAccess()).toString();
+		helper.assertTrue(sent.contains("iron_helmet"), "what the body wears is sent");
+		helper.assertFalse(sent.contains("diamond"), "the rest isn't, got " + sent);
 		helper.succeed();
 	}
 
