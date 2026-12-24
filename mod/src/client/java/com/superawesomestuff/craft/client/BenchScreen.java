@@ -135,6 +135,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 	}
 
 	private void showBiome(Biome biome) {
+		double scrolled = biome == this.biome && this.list != null ? this.list.getScrollAmount() : 0;
 		this.biome = biome;
 		if (this.list != null) {
 			this.list.visitWidgets(this::removeWidget);
@@ -149,6 +150,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 			}
 		}
 		this.list = VanillaUi.tradeListArea(this.minecraft, layout, LIST_H, this.leftPos + LIST_X, this.topPos + LIST_Y);
+		this.list.setScrollAmount(scrolled);
 		this.list.visitWidgets(this::addRenderableWidget);
 	}
 

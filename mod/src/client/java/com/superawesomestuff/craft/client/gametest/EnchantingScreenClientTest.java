@@ -6,14 +6,20 @@ import com.superawesomestuff.craft.enchanting.SlotEnchantingMenu;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EnchantingTableBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -59,18 +65,17 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			VillageInputClientTest.hover(context, row(context, "Sharpness"));
 			shot(context, "enchanting-row-tooltip");
 
-			// Taking an enchantment off takes a second click.
 			int[] cross = context.computeOnClient(client -> screen(client).crossCenter("Sharpness"));
 			VillageInputClientTest.hover(context, cross);
 			shot(context, "enchanting-remove-tooltip");
 			VillageInputClientTest.click(context, cross);
 			shot(context, "enchanting-remove-confirm");
-			if (sharpness(singleplayer) != 3) {
+			if (level(singleplayer, Enchantments.SHARPNESS) != 3) {
 				throw new AssertionError("one click on the cross should only ask to confirm");
 			}
 			VillageInputClientTest.click(context, cross);
 			context.waitTicks(3);
-			if (sharpness(singleplayer) != 0) {
+			if (level(singleplayer, Enchantments.SHARPNESS) != 0) {
 				throw new AssertionError("the second click on the cross should take Sharpness off");
 			}
 			singleplayer.getServer().runOnServer(server -> {
@@ -121,11 +126,40 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			}
 			shot(context, "enchanting-needs-bookshelves");
 
-			// Real materials, then the Enchant button.
-			VillageInputClientTest.click(context, row(context, "Bane of Arthropods"));
-			VillageInputClientTest.click(context, context.computeOnClient(client -> screen(client).enchantCenter()));
+			// Holding Delete isn't a second click.
+			context.getInput().pressKey(InputConstants.KEY_DELETE);
+			context.waitTicks(10);
+			context.runOnClient(client -> screen(client).keyPressed(new KeyEvent(InputConstants.KEY_DELETE, 0, 0, true)));
 			context.waitTicks(3);
+			if (level(singleplayer, Enchantments.SHARPNESS) != 3) {
+				throw new AssertionError("holding Delete should only ask to confirm");
+			}
+
+			// With bookshelves and materials for two levels, two quick clicks on Enchant buy one, and a later click the other.
+			singleplayer.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				BlockPos table = player.blockPosition().relative(player.getDirection(), 2);
+				for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+					BlockPos pos = table.offset(offset);
+					if (!player.getBoundingBox().intersects(new AABB(pos))) {
+						player.level().setBlockAndUpdate(pos, Blocks.BOOKSHELF.defaultBlockState());
+					}
+				}
+			});
+			context.waitTicks(3);
+			VillageInputClientTest.click(context, row(context, "Bane of Arthropods"));
+			int[] enchant = context.computeOnClient(client -> screen(client).enchantCenter());
+			VillageInputClientTest.click(context, enchant);
+			VillageInputClientTest.click(context, enchant);
+			if (level(singleplayer, Enchantments.BANE_OF_ARTHROPODS) != 1) {
+				throw new AssertionError("two quick clicks on Enchant should buy one level");
+			}
+			context.waitTicks(10);
 			shot(context, "enchanting-enchanted");
+			VillageInputClientTest.click(context, enchant);
+			if (level(singleplayer, Enchantments.BANE_OF_ARTHROPODS) != 2) {
+				throw new AssertionError("a later click should buy the next level");
+			}
 
 			// The anvil: a transfer that doesn't fit, then one that does.
 			singleplayer.getServer().runOnServer(server -> {
@@ -174,11 +208,11 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 		return context.computeOnClient(client -> screen(client).rowCenter(name));
 	}
 
-	/** The Sharpness on the sword in the table, as the server has it. */
-	private static int sharpness(TestSingleplayerContext singleplayer) {
+	/** The level of an enchantment on the sword in the table, as the server has it. */
+	private static int level(TestSingleplayerContext singleplayer, ResourceKey<Enchantment> enchantment) {
 		return singleplayer.getServer().computeOnServer(server -> {
 			ItemStack sword = server.getPlayerList().getPlayers().getFirst().containerMenu.getSlot(SlotEnchantingMenu.ITEM_SLOT).getItem();
-			return EnchantRules.enchantments(sword).getLevel(server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS));
+			return EnchantRules.enchantments(sword).getLevel(server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment));
 		});
 	}
 }

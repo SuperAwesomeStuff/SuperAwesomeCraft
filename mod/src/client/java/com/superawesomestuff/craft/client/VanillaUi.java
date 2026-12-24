@@ -18,10 +18,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The parts our container screens are drawn from. Each is cut out of a vanilla texture and stretched to size, so the
- * screens match the game's own, resource packs included.
- */
+/** Vanilla's textures, colours and text styles for our screens. Drawing from the game's own textures keeps resource packs working. */
 final class VanillaUi {
 	/** Vanilla's container label colour. */
 	static final int LABEL = 0xFF404040;
@@ -32,7 +29,7 @@ final class VanillaUi {
 	/** Vanilla's text on a button that can't be pressed. */
 	static final int DISABLED = 0xFFA0A0A0;
 
-	/** The trade screen's list: its rows, and how much wider it is than them with its scroll bar. */
+	/** The trade screen's list: a row's size, and the list's whole width with its scroll bar. */
 	static final int ROW_W = 88;
 	static final int ROW_H = 20;
 	private static final int TRADE_LIST_W = 97;

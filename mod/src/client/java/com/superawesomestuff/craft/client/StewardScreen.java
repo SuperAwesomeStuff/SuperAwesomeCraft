@@ -28,13 +28,9 @@ import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The Steward's screen (docs/season-1/villages/README.md#the-steward), laid out as vanilla's villager trade screen:
- * the Steward's "trades" are the Village's quests. A hand-in quest is a trade (the items it still needs for its
- * Emeralds): pick it and the items you have go in the input slot, and taking the Emeralds from the output hands them
- * in. Kills, breeding and visits show their progress instead of an arrow. The first offer starts the level-up (a red
- * X until the Village is ready), and the bar under the title, where a vanilla villager shows his level progress, shows
- * the Village's progress toward its next level. The button by the output swaps the picked quest for a new one, on the
- * second click. What's picked is named over the slots, with what to do about it under them; tooltips carry the details.
+ * The Steward's screen (docs/season-1/villages/README.md#the-steward), laid out as vanilla's villager trade screen: the
+ * Steward's "trades" are the Village's quests. Picking a hand-in quest puts the items you have in the input slot, and
+ * taking the Emeralds from the output hands them in.
  */
 public class StewardScreen extends Screen {
 	private static final Identifier VILLAGER_LOCATION = Identifier.withDefaultNamespace("textures/gui/container/villager.png");
@@ -58,8 +54,6 @@ public class StewardScreen extends Screen {
 	private static final int TEXT_W = 160;
 	private static final int REROLL_X = 247;
 	private static final int REROLL_Y = 35;
-	/** How long the reroll button waits for its second click. */
-	private static final int CONFIRM_TICKS = 60;
 	private static final int GOLD = 0xFFFFAA00;
 	/** {@link #selected} for the level-up offer. */
 	private static final int LEVEL_UP = -2;
@@ -92,7 +86,7 @@ public class StewardScreen extends Screen {
 		return this.info;
 	}
 
-	/** Shows the Village as it is after a hand-in, reroll or level-up, without losing your place. */
+	/** Shows fresh data from the server, keeping the scroll and, if it's still offered, the selection. */
 	public void update(StewardScreenSync.Payload info) {
 		this.info = info;
 		if (this.selected == LEVEL_UP ? info.needVillagers() == 0 : this.selectedQuest() == null) {
@@ -191,7 +185,6 @@ public class StewardScreen extends Screen {
 		return VanillaUi.centre(this.output);
 	}
 
-	/** The middle of the button that swaps the picked quest. */
 	public int[] rerollCenter() {
 		return VanillaUi.centre(this.reroll);
 	}
@@ -415,7 +408,7 @@ public class StewardScreen extends Screen {
 		VanillaUi.centredLabel(graphics, this.font, status, x + TEXT_CENTRE, y + 61, TEXT_W, 0xFF000000 | status.getStyle().getColor().getValue());
 	}
 
-	/** What you'd hand in, or, faded, what you have none of. */
+	/** What you'd hand in now, or, faded, what the quest still needs. */
 	private void extractInput(GuiGraphicsExtractor graphics, QuestView quest, int x, int y) {
 		int giving = this.giving(quest);
 		ItemStack items = quest.icon().copyWithCount(1);
@@ -589,6 +582,11 @@ public class StewardScreen extends Screen {
 			StewardScreen.this.send(this.action, this.action == StewardScreenSync.Action.START_LEVEL_UP ? 0 : StewardScreen.this.selected);
 		}
 
+		@Override
+		public boolean keyPressed(KeyEvent event) {
+			return !event.repeat() && super.keyPressed(event);
+		}
+
 		/** Slots don't click. */
 		@Override
 		public void playDownSound(SoundManager soundManager) {
@@ -611,18 +609,18 @@ public class StewardScreen extends Screen {
 
 	/** Swaps the picked quest for a new one, for a fee, on the second click. */
 	private final class Reroll extends Button {
-		private int armedUntil;
+		private final SecondClick clicks = new SecondClick();
 
 		Reroll(int x, int y) {
 			super(x, y, 20, 20, Component.translatable("superawesomecraft.steward.reroll"), button -> {}, DEFAULT_NARRATION);
 		}
 
 		private boolean armed() {
-			return StewardScreen.this.ticks < this.armedUntil;
+			return this.clicks.isWaiting(StewardScreen.this.selected, StewardScreen.this.ticks);
 		}
 
 		void disarm() {
-			this.armedUntil = 0;
+			this.clicks.cancel();
 			this.update();
 		}
 
@@ -649,13 +647,15 @@ public class StewardScreen extends Screen {
 
 		@Override
 		public void onPress(InputWithModifiers input) {
-			if (this.armed()) {
+			if (this.clicks.click(StewardScreen.this.selected, StewardScreen.this.ticks)) {
 				StewardScreen.this.send(StewardScreenSync.Action.REROLL, StewardScreen.this.selected);
-				this.disarm();
-			} else {
-				this.armedUntil = StewardScreen.this.ticks + CONFIRM_TICKS;
-				this.update();
 			}
+			this.update();
+		}
+
+		@Override
+		public boolean keyPressed(KeyEvent event) {
+			return !event.repeat() && super.keyPressed(event);
 		}
 
 		@Override

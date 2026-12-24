@@ -682,6 +682,26 @@ public class EnchantingTests {
 	}
 
 	@GameTest
+	public void takingACurseOffPullsItsPriceFromTheInventory(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		Holder<Enchantment> curse = ench(helper, Enchantments.VANISHING_CURSE);
+		ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
+		EnchantRules.setLevel(pickaxe, curse, 1);
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(pickaxe);
+		int id = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getId(curse.value());
+		int remove = SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_REMOVE, id);
+		var price = EnchantRules.checkRemove(pickaxe, curse).costs().getFirst();
+		player.getInventory().setItem(3, new ItemStack(price.display(), price.count()));
+		helper.assertFalse(menu.clickMenuButton(player, remove), "the curse stays while its price isn't in the slots");
+		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_REMOVE, id)), "the price moves in");
+		helper.assertTrue(menu.clickMenuButton(player, remove), "then the curse comes off");
+		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(curse), 0, "no curse left");
+		helper.assertValueEqual(player.getInventory().countItem(price.display()), 0, "and it was paid for");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void theTableWontEnchantWithoutEnoughBookshelvesUnlessABookPays(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);

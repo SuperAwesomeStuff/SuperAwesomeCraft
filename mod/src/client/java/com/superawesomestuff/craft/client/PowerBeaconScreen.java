@@ -23,11 +23,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The power beacon's screen (docs/season-1/beacons/README.md#the-beacon-screen), on vanilla's beacon buttons and frame:
- * every effect in two rows, left-click to add a level, right-click to take one off, the level as a Roman numeral in the
- * icon's corner. Under them, how much of the pyramid's power is left, and the range.
- */
+/** The power beacon's screen (docs/season-1/beacons/README.md#the-beacon-screen), on vanilla's beacon buttons and frame. */
 public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> {
 	private static final int WIDTH = 176;
 	private static final int HEIGHT = 122;

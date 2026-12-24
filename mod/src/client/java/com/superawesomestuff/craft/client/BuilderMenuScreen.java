@@ -50,6 +50,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 	private final BuildingPreview preview = new BuildingPreview();
 	private @Nullable ScrollableLayout list;
 	private @Nullable Button button;
+	private @Nullable HoverLabel problems;
 
 	public BuilderMenuScreen(BuilderMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
@@ -66,6 +67,8 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		this.button = this.addRenderableWidget(Button.builder(Component.translatable("superawesomecraft.builder.start"),
 			pressed -> ClientPlayNetworking.send(new Action(this.builder(), this.buttonAction(), "")))
 			.bounds(this.leftPos + BUTTON_X, this.topPos + BUTTON_Y, BUTTON_W, 20).build());
+		this.problems = this.addRenderableWidget(new HoverLabel(this.leftPos + INFO_X, this.topPos + PREVIEW_Y, INFO_W, BuildingPreview.HEIGHT,
+			CommonComponents.EMPTY));
 		this.listNeeds();
 		this.updateButton();
 	}
@@ -105,7 +108,6 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		return this.status.state() == BuilderScreenSync.BUILDING ? Action.CANCEL : Action.START;
 	}
 
-	/** Start stays on screen while it can't be pressed, with the reason in its tooltip. */
 	private void updateButton() {
 		int state = this.status.state();
 		boolean building = state == BuilderScreenSync.BUILDING;
@@ -114,6 +116,10 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		Component why = !this.status.problems().isEmpty() ? CommonComponents.joinLines(this.status.problems())
 			: state == BuilderScreenSync.NONE ? Component.translatable("superawesomecraft.builder.start_no_plan") : null;
 		this.button.setTooltip(this.button.active || why == null ? null : Tooltip.create(why));
+		Component problems = CommonComponents.joinLines(this.status.problems());
+		this.problems.setMessage(problems);
+		this.problems.setTooltip(this.status.problems().isEmpty() ? null : Tooltip.create(problems));
+		this.problems.active = !this.status.problems().isEmpty();
 	}
 
 	private void listNeeds() {
@@ -145,7 +151,6 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 
 	// For tests.
 
-	/** True once the job's building has its 3D preview. */
 	public boolean previewReady() {
 		return this.preview.ready();
 	}
@@ -202,7 +207,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 		}
 	}
 
-	/** A material his chest is short of. It's only a label, so it looks like one, not like a button. */
+	/** A material his chest is short of. */
 	private final class Need extends HoverLabel {
 		private final ItemStack stack;
 		private final int count;
@@ -216,6 +221,7 @@ public class BuilderMenuScreen extends AbstractContainerScreen<BuilderMenu> {
 
 		@Override
 		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+			super.extractWidgetRenderState(graphics);
 			int x = this.getX() + 3;
 			int y = this.getY() + 2;
 			graphics.fakeItem(this.stack, x, y);

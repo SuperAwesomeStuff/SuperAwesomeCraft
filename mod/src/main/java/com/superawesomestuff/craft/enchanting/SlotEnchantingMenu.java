@@ -28,10 +28,9 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * The Season 1 enchanting table, styled as vanilla's. Slots: the item, and two material slots the player
- * fills from their inventory to pay for the selected enchantment. An enchanted book in a material slot takes one of its
- * enchantments straight up to the book's level instead, and that enchantment comes off the book. Actions arrive as menu button ids:
- * {@code action * 1000 + argument}.
+ * The Season 1 enchanting table. Slots: the item, and two material slots the player fills from their inventory to pay for
+ * the selected enchantment. An enchanted book in a material slot takes one of its enchantments straight up to the book's
+ * level instead, and that enchantment comes off the book. Actions arrive as menu button ids: {@code action * 1000 + argument}.
  */
 public class SlotEnchantingMenu extends AbstractContainerMenu {
 	public static final int ITEM_SLOT = 0;
@@ -310,7 +309,7 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		return true;
 	}
 
-	/** What the action a fill is for would pay with, or null if it can't be done now. */
+	/** What a fill action should put in the material slots. Null or empty if there's nothing to pay for. */
 	private @Nullable List<Cost> fillCosts(int action, int argument, Registry<Enchantment> registry) {
 		ItemStack item = this.item();
 		if (action != ACTION_FILL_UPGRADE) {
