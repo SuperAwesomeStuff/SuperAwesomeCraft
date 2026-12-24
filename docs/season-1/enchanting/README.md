@@ -93,7 +93,7 @@ A new enchantment must do something no existing one does. If it does the same th
 | **Bane of Illagers** | Melee weapons | V | Extra damage to illagers |
 | **Frost Aspect** | Melee weapons | II | 26.4's Freezing effect for 4 seconds a level. After 7 seconds the target takes damage, five times as much for Blazes, Magma Cubes and Striders |
 | **Rebounding** | Chestplate | III | Knocks melee attackers away |
-| **Bulwark** | Shield | II | 50% less knockback per level while held, raised or not. Blocking a melee hit has a 15% chance per level to disarm the attacker for 5 seconds: a player's weapon goes on cooldown, and a mob's hits do nothing |
+| **Bulwark** | Shield | II | 50% less knockback per level while held, raised or not. Blocking a melee hit has a 15% chance per level to disarm the attacker for 5 seconds: a mob's hits do nothing, and a player's weapon goes on cooldown and its attacks do nothing. The cooldown covers every item of that type, but switching to a different weapon gets around it. Bare hands can't be disarmed |
 
 - Crouch to use Excavating, Felling or Harvesting on a single block. Every block they break costs durability.
 - **Breach** also goes on swords, axes and spears.

@@ -1,5 +1,6 @@
 package com.superawesomestuff.craft.mixin;
 
+import com.superawesomestuff.craft.enchanting.DisarmCooldowns;
 import com.superawesomestuff.craft.enchanting.ModEnchantments;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import net.minecraft.core.particles.ParticleTypes;
@@ -19,8 +20,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Bulwark: blocking a melee hit with a Bulwark shield has a 15% chance per level to disarm the attacker for 5 seconds.
- * A player's weapon goes on cooldown; a mob gets Weakness strong enough that its hits do nothing. A disarm clangs (the
- * shield-break sound) and throws sparks off the attacker so it's obvious when it happens.
+ * A player's weapon goes on cooldown and can't attack ({@link DisarmedAttackMixin}); a mob gets Weakness strong enough that
+ * its hits do nothing. A disarm clangs (the shield-break sound) and throws sparks off the attacker so it's obvious when it
+ * happens. Bare hands can't be disarmed.
  */
 @Mixin(LivingEntity.class)
 public abstract class BulwarkMixin {
@@ -39,10 +41,12 @@ public abstract class BulwarkMixin {
 			return;
 		}
 		if (attacker instanceof Player player) {
-			ItemStack weapon = player.getMainHandItem();
-			if (!weapon.isEmpty()) {
-				player.getCooldowns().addCooldown(weapon, DISARM_TICKS);
+			// An item in use is a charging spear, which can be in either hand.
+			ItemStack weapon = player.isUsingItem() ? player.getUseItem() : player.getWeaponItem();
+			if (weapon.isEmpty()) {
+				return;
 			}
+			((DisarmCooldowns) player.getCooldowns()).superawesomecraft$disarm(weapon, DISARM_TICKS);
 		} else {
 			attacker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, DISARM_TICKS, 9));
 		}
