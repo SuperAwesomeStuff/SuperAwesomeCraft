@@ -2,7 +2,7 @@
 
 **The question:** when enchanting is a long climb with real choices, do people keep playing past where they quit last time?
 
-Every system below is agreed and built (mod 0.9.2). Numbers are a first pass until the group playtest. Anything not listed is vanilla.
+Every system below is agreed and built (mod 0.10.0). Numbers are a first pass until the group playtest. Anything not listed is vanilla.
 
 | Page | What it covers |
 | --- | --- |
