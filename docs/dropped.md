@@ -57,4 +57,5 @@ Any hook that holds you makes height free, because the hard part of a climb is t
 
 - **Shulker boxes before the End** (December 2026). Every Shulker drops two shells instead.
 - **Beacon payment items, and Water Breathing from beacons.**
-- **A 15% chance to disarm on any blocked hit** (Bulwark). A parry disarms every time instead.
+- **Half-blocked melee hits and parries** (December 2026). Shields are vanilla again. A hit was blocked in full only just after the shield came up. Vanilla's 0.25-second raise delay and mobs that hit without a wind-up made the timing a guess, and a half-blocked hit played no hurt sound. Bulwark's disarm on every parry went with them, and it has its chance to disarm on a block again.
+- **Shields that tire** (December 2026). An instant shield that bashed on left-click and ran down a meter, either with time held or with damage blocked. It was tried in a test world and wasn't liked.

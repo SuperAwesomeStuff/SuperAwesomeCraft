@@ -61,6 +61,7 @@ The first Stronghold and the Nether Era, bigger raids, the sky dimension and the
 - **Biome recipes.** Some enchantments need a material from one biome, such as 26.4's Ice Caves, so recipes send people exploring.
 - **Shared enchanting,** in case shared progress needs a boost: a half-paid recipe on the table that anyone can add to, a view of every bookshelf near the table, or duplicate books making something cheaper.
 - **Every system can be learned in the game,** through the recipe book and tooltips, without a wiki or recipe viewer.
+- **On hold: shields that block too much.** In the first solo playtest a shield blocked more damage than the player took. Two reworks were [dropped](dropped.md#everything-else), so shields are vanilla for now. Before trying again, measure blocked melee damage separately: the two statistics compared then [don't measure the same thing](research/shields.md#what-the-statistics-measure).
 - **Builder's wand and explorer tools.**
 - **Tool levelling** is parked. See [tool levelling](research/tool-levelling.md) and [skills systems](research/skills-systems.md).
 

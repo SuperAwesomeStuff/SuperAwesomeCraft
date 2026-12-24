@@ -14,7 +14,6 @@ Every system below is agreed and built (mod 0.9.2). Numbers are a first pass unt
 | [Beacons](beacons/README.md) | Power from pyramid blocks |
 | [Per-player loot](loot/README.md) | Chests that roll for each player |
 | [Day and night](day-and-night.md) | A longer day, and nights you can't sleep through |
-| [Shields](shields.md) | Parries |
 | [Brewing](brewing/README.md) | Stacking potions |
 | [Tweaks](tweaks.md) | The group's usual data packs, built in |
 

@@ -484,61 +484,46 @@ public class EnchantingTests {
 		helper.succeed();
 	}
 
-	/** A blocking mock player, its shield up for {@code ticksUp} ticks after vanilla's raise delay. */
-	private static net.minecraft.server.level.ServerPlayer blocking(GameTestHelper helper, ItemStack shield, int ticksUp) {
+	@GameTest
+	public void bulwarkStopsKnockbackWhileHeld(GameTestHelper helper) {
+		var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
+		double bare = zombie.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+		ItemStack shield = new ItemStack(Items.SHIELD);
+		shield.enchant(ench(helper, sac("bulwark")), 1);
+		zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, shield);
+		helper.runAfterDelay(5, () -> {
+			helper.assertValueEqual(zombie.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE), bare + 0.5,
+				"Bulwark I halves knockback");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void bulwarkDisarmsBlockedMeleeAttackers(GameTestHelper helper) {
 		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
 		player.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)), 0, 0);
 		// Blocking checks the angle from the head, which snapTo doesn't turn.
 		player.setYHeadRot(0);
+		ItemStack shield = new ItemStack(Items.SHIELD);
+		shield.enchant(ench(helper, sac("bulwark")), 2);
 		player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, shield);
 		player.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
-		setTicksUp(player, shield, ticksUp);
-		helper.assertTrue(player.isBlocking(), "the player is blocking");
-		return player;
-	}
-
-	private static void setTicksUp(net.minecraft.server.level.ServerPlayer player, ItemStack shield, int ticksUp) {
-		int delay = shield.get(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS).blockDelayTicks();
 		try {
 			java.lang.reflect.Field remaining = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("useItemRemaining");
 			remaining.setAccessible(true);
-			remaining.setInt(player, shield.getUseDuration(player) - delay - ticksUp);
+			remaining.setInt(player, remaining.getInt(player) - 40);
 		} catch (ReflectiveOperationException e) {
 			throw new RuntimeException(e);
 		}
-	}
+		helper.assertTrue(player.isBlocking(), "the player is blocking");
 
-	@GameTest
-	public void shieldsHalfBlockMeleeUnlessParried(GameTestHelper helper) {
-		ItemStack shield = new ItemStack(Items.SHIELD);
-		net.minecraft.server.level.ServerPlayer player = blocking(helper, shield, 30);
-		var level = helper.getLevel();
 		var piglin = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIFIED_PIGLIN, new net.minecraft.core.BlockPos(1, 1, 3));
-		// The shield-block step of a real hit (mock players can't take damage, so call it directly).
-		helper.assertValueEqual(player.applyItemBlocking(level, level.damageSources().mobAttack(piglin), 6.0F).orElse(0F), 3.0F,
-			"a melee hit long after raising the shield is half blocked");
-		helper.assertValueEqual(player.applyItemBlocking(level, level.damageSources().explosion(piglin, piglin), 6.0F).orElse(0F), 6.0F,
-			"an explosion is fully blocked");
-		setTicksUp(player, shield, 3);
-		piglin.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-		helper.assertValueEqual(player.applyItemBlocking(level, level.damageSources().mobAttack(piglin), 6.0F).orElse(0F), 6.0F,
-			"a hit just after raising it is parried: fully blocked");
-		helper.assertTrue(piglin.getDeltaMovement().z > 0, "and the attacker is thrown back: " + piglin.getDeltaMovement());
-		helper.assertFalse(piglin.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "no disarm without Bulwark");
-		helper.succeed();
-	}
-
-	@GameTest
-	public void bulwarkWidensTheParryAndDisarms(GameTestHelper helper) {
-		ItemStack shield = new ItemStack(Items.SHIELD);
-		shield.enchant(ench(helper, sac("bulwark")), 2);
-		net.minecraft.server.level.ServerPlayer player = blocking(helper, shield, com.superawesomestuff.craft.combat.Shields.PARRY_TICKS + 4);
-		var level = helper.getLevel();
-		var piglin = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIFIED_PIGLIN, new net.minecraft.core.BlockPos(1, 1, 3));
-		helper.assertValueEqual(player.applyItemBlocking(level, level.damageSources().mobAttack(piglin), 6.0F).orElse(0F), 6.0F,
-			"Bulwark II parries a hit that would be too late without it");
-		helper.assertTrue(piglin.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "a Bulwark parry disarms");
+		for (int i = 0; i < 60 && !piglin.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS); i++) {
+			// The shield-block step of a real hit (mock players can't take damage, so call it directly).
+			player.applyItemBlocking(helper.getLevel(), helper.getLevel().damageSources().mobAttack(piglin), 5.0F);
+		}
+		helper.assertTrue(piglin.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "60 blocked hits at 30% should disarm the piglin");
 		helper.assertValueEqual(piglin.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE), 0.0, "a disarmed mob's hits do nothing");
 		helper.succeed();
 	}
