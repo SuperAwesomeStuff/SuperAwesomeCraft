@@ -26,6 +26,7 @@
 			"com.superawesomestuff.craft.client.gametest.WikiScreenshotsClientTest",
 			"com.superawesomestuff.craft.client.gametest.GraveClientTest",
 			"com.superawesomestuff.craft.client.gametest.ServerPlayClientTest",
+			"com.superawesomestuff.craft.client.gametest.SingleplayerPlayClientTest",
 			"com.superawesomestuff.craft.client.gametest.TeleportationClientTest"
 		],
 		"fabric-gametest": [

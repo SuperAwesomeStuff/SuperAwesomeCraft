@@ -59,6 +59,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		// The Builder is off by default for now; turn him on to test him.
 		com.superawesomestuff.craft.village.VillageConfig.get().builder.enabled = true;
+		context.getInput().resizeWindow(854, 480);
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
 			TestDedicatedServerConnection connection = server.connect()) {
 			connection.waitForChunksRender();

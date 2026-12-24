@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 public class EnchantingScreenClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		context.getInput().resizeWindow(854, 480);
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			singleplayer.getConnection().waitForChunksRender();
 			singleplayer.getServer().runCommand("gamemode survival @a");

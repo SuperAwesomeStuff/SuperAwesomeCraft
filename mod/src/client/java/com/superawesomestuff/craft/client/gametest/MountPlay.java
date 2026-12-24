@@ -20,7 +20,8 @@ import net.minecraft.world.level.block.LeavesBlock;
 /**
  * Horses in a real game (docs/season-1/getting-around/README.md#horses-donkeys-and-mules): a real player rides a horse
  * with the real forward key straight through a wall of leaves, with the horse's top speed showing above the bar.
- * {@link ServerPlayClientTest} runs it.
+ * {@link ServerPlayClientTest} and
+ * {@link SingleplayerPlayClientTest} run it.
  */
 final class MountPlay {
 	private MountPlay() {

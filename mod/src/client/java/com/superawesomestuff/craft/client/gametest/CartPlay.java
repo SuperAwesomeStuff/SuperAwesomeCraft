@@ -23,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * Minecarts in a real game (docs/season-1/getting-around/README.md#minecarts): a real player rides a normal minecart
  * and then a copper classic minecart down the same powered track. The normal cart, on the experimental physics, goes
  * far past vanilla's 8 blocks a second; the classic cart keeps it. Both carts are photographed side by side.
- * {@link ServerPlayClientTest} runs it.
+ * {@link ServerPlayClientTest} and
+ * {@link SingleplayerPlayClientTest} run it.
  */
 final class CartPlay {
 	private CartPlay() {

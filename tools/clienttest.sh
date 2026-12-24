@@ -16,7 +16,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="$(git -C "$REPO" config sac.testHost || true)"
 if [ -z "$HOST" ]; then
-	sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 fi
 
@@ -29,13 +29,15 @@ CACHE=.cache/sac-clienttest   # relative to the remote home folder
 GROUPS_OF_TESTS=(
 	GraveClientTest,TeleportationClientTest
 	VillageInputClientTest,EnchantingScreenClientTest
+	SingleplayerPlayClientTest
 )
 # Checks nothing: it takes the pictures for the wiki. Name it to run it.
 ON_REQUEST=WikiScreenshotsClientTest
 
 # Each game is "only:<tests>" or "except:<tests>".
 if [ "$#" -gt 0 ]; then
-	GAMES=("only:$(IFS=,; echo "$*")")
+	names="$*"
+	GAMES=("only:${names// /,}")
 else
 	GAMES=("${GROUPS_OF_TESTS[@]/#/only:}" "except:$(IFS=,; echo "${GROUPS_OF_TESTS[*]},$ON_REQUEST")")
 fi

@@ -106,6 +106,7 @@ public class GraveTests {
 		floor(helper);
 		ServerPlayer player = player(helper, new BlockPos(4, 1, 4));
 		Inventory inventory = player.getInventory();
+		inventory.setSelectedSlot(0);
 		inventory.setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
 		inventory.setItem(7, new ItemStack(Items.COBBLESTONE, 40));
 		inventory.setItem(20, new ItemStack(Items.TORCH, 12));
@@ -119,6 +120,7 @@ public class GraveTests {
 		helper.assertValueEqual(grave.stackCount(), 5, "stacks in the grave (the vanishing sword isn't kept)");
 		helper.assertValueEqual(grave.owner(), player.getUUID(), "owner");
 		helper.assertTrue(grave.worn(GraveBlockEntity.WORN_HEAD).is(Items.IRON_HELMET), "the body wears the helmet");
+		helper.assertTrue(grave.worn(GraveBlockEntity.WORN_MAINHAND).is(Items.DIAMOND_PICKAXE), "the pickaxe lies beside the body");
 		helper.assertTrue(grave.worn(GraveBlockEntity.WORN_OFFHAND).is(Items.SHIELD), "the body holds the shield");
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			if (slot != 3) {

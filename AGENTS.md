@@ -30,7 +30,7 @@ When a design changes:
 
 The mod is in `mod/`. `cd mod && ./gradlew runGametest` runs the automated in-game tests; `README.md` lists the other commands.
 
-The client game tests (`runClientGametest`) open a real game window that takes over the screen. If `git config sac.testHost` prints a host, run them with `tools/clienttest.sh` instead, which runs them on that machine and copies the screenshots back in about 50 seconds; start it in the background. Nothing compares the screenshots, so a test for something we draw has to look for its colours with `Pixels`. If it prints nothing, ask before running them locally. Never add a self-hosted GitHub runner: the repo is public, and pull requests could run code on it.
+The client game tests (`runClientGametest`) open a real game window that takes over the screen. If `git config sac.testHost` prints a host, run them with `tools/clienttest.sh` instead, which runs them on that machine and copies the screenshots back in just under a minute; start it in the background. Nothing compares the screenshots, so a test for something we draw has to look for its colours with `Pixels`. If it prints nothing, ask before running them locally. Never add a self-hosted GitHub runner: the repo is public, and pull requests could run code on it.
 
 ## Skills
 

@@ -20,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The power beacon in a real game (docs/season-1/beacons/README.md). A real player opens a beacon on a netherite and iron
  * pyramid (313 power), left-clicks Haste three times and Speed once with the real mouse, gets Haste III and Speed I from it,
- * finds Night Vision can't be afforded, then right-clicks Speed off. {@link ServerPlayClientTest} runs it.
+ * finds Night Vision can't be afforded, then right-clicks Speed off. {@link ServerPlayClientTest} and
+ * {@link SingleplayerPlayClientTest} run it.
  */
 final class BeaconPlay {
 	private BeaconPlay() {
