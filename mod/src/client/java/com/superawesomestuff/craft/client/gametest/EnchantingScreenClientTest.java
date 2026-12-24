@@ -16,6 +16,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EnchantingTableBlock;
@@ -24,13 +26,14 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Opens the enchanting table in a real client and takes screenshots: empty, a sword with an enchantment selected,
- * and the materials filled in. Then the anvil, moving enchantments to a sword with too few slots and to one with room. Run with {@code ./gradlew runClientGametest}; screenshots land in
- * build/clientgametest/screenshots.
+ * The enchanting table in a real client: pick an enchantment with the mouse, fill in the materials and press Enchant.
+ * Then the anvil, moving enchantments to a sword with too few slots and to one with room. Run with
+ * {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
  */
 public class EnchantingScreenClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		context.getInput().resizeWindow(854, 480);
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			singleplayer.getConnection().waitForChunksRender();
 			singleplayer.getServer().runCommand("gamemode survival @a");
@@ -59,7 +62,11 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(5);
 			VillageInputClientTest.click(context, row(context, "Bane of Arthropods"));
-			shot(context, "enchanting-selected");
+			VillageInputClientTest.hover(context, new int[] {2, 2});
+			context.runOnClient(client -> client.gui.toastManager().clear());
+			Pixels.shoot(context, "enchanting-selected")
+				.shows("the enchanting screen", 20_000, Pixels.exactly(0xC6C6C6))
+				.shows("the picked enchantment", 200, Pixels.exactly(0xFFFF80));
 			VillageInputClientTest.hover(context, context.computeOnClient(client -> screen(client).enchantCenter()));
 			shot(context, "enchanting-enchant-tooltip");
 			VillageInputClientTest.hover(context, row(context, "Sharpness"));
@@ -94,7 +101,7 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 				var bane = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BANE_OF_ARTHROPODS);
 				player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(
-					net.minecraft.world.item.enchantment.EnchantmentHelper.createBook(new net.minecraft.world.item.enchantment.EnchantmentInstance(bane, 2)));
+					EnchantmentHelper.createBook(new EnchantmentInstance(bane, 2)));
 				player.containerMenu.broadcastChanges();
 			});
 			context.waitTicks(5);
@@ -154,11 +161,38 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			if (level(singleplayer, Enchantments.BANE_OF_ARTHROPODS) != 1) {
 				throw new AssertionError("two quick clicks on Enchant should buy one level");
 			}
+			int eyes = singleplayer.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst()
+				.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).getItem().getCount());
+			if (eyes != 48) {
+				throw new AssertionError("Bane of Arthropods I should take 16 of 64 Spider Eyes, and left " + eyes);
+			}
 			context.waitTicks(10);
 			shot(context, "enchanting-enchanted");
 			VillageInputClientTest.click(context, enchant);
 			if (level(singleplayer, Enchantments.BANE_OF_ARTHROPODS) != 2) {
 				throw new AssertionError("a later click should buy the next level");
+			}
+
+			// Sharpness V costs 80 Amethyst Shards and 4 Blaze Rods, which takes all three material slots.
+			singleplayer.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+				for (int i = 0; i < 4; i++) {
+					EnchantRules.addLevel(sword, server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS));
+				}
+				player.containerMenu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(sword);
+				player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(new ItemStack(Items.AMETHYST_SHARD, 64));
+				player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1).set(new ItemStack(Items.AMETHYST_SHARD, 16));
+				player.containerMenu.getSlot(SlotEnchantingMenu.LAST_MATERIAL_SLOT).set(new ItemStack(Items.BLAZE_ROD, 4));
+				player.containerMenu.broadcastChanges();
+			});
+			context.waitTicks(5);
+			VillageInputClientTest.click(context, row(context, "Sharpness"));
+			VillageInputClientTest.hover(context, new int[] {2, 2});
+			shot(context, "enchanting-sharpness-five");
+			VillageInputClientTest.click(context, enchant);
+			if (level(singleplayer, Enchantments.SHARPNESS) != 5) {
+				throw new AssertionError("the three material slots should pay for Sharpness V");
 			}
 
 			// The anvil: a transfer that doesn't fit, then one that does.
@@ -183,7 +217,17 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 				player.containerMenu.broadcastChanges();
 			});
 			context.waitTicks(5);
-			shot(context, "anvil-too-few-slots");
+			context.runOnClient(client -> client.gui.toastManager().clear());
+			Pixels.shoot(context, "anvil-too-few-slots").shows("why the enchantments won't move", 300, 370, 205, 585, 235, Pixels.exactly(0xFF6060));
+			singleplayer.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				ItemStack enchanted = new ItemStack(Items.IRON_SWORD);
+				EnchantRules.addLevel(enchanted, server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.MENDING));
+				player.containerMenu.getSlot(0).set(enchanted);
+				player.containerMenu.broadcastChanges();
+			});
+			context.waitTicks(5);
+			shot(context, "anvil-already-enchanted");
 			singleplayer.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 				player.containerMenu.getSlot(0).set(new ItemStack(Items.NETHERITE_SWORD));

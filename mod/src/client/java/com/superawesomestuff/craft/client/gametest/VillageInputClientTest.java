@@ -23,7 +23,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -48,20 +47,19 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Plays the Village the way a player does, with real input: a real Villager takes a real bell, the player right-clicks
  * him with the use key, and presses every button on the Steward's and the Builder's screens with the mouse, then checks
- * on the server that each press did what it says. Nothing here calls the screens directly. It runs in singleplayer and
- * again on a dedicated server, as the playtest does. Run with {@code ./gradlew runClientGametest}.
+ * on the server that each press did what it says. Nothing here calls the screens directly. It runs on a
+ * dedicated server, as the playtest does. Run with {@code ./gradlew runClientGametest}.
  */
 public class VillageInputClientTest implements FabricClientGameTest {
+	/** The planks and logs of the house, in any light. */
+	private static final Pixels.Colour WOOD = (red, green, blue) -> red > 60 && red > green * 1.1 && green > blue * 1.2;
 	private static final Identifier HOUSE = Identifier.withDefaultNamespace("village/plains/houses/plains_small_house_1");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		// The Builder is off by default for now; turn him on to test him.
 		com.superawesomestuff.craft.village.VillageConfig.get().builder.enabled = true;
-		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
-			singleplayer.getConnection().waitForChunksRender();
-			play(context, singleplayer.getServer(), "singleplayer");
-		}
+		context.getInput().resizeWindow(854, 480);
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
 			TestDedicatedServerConnection connection = server.connect()) {
 			connection.waitForChunksRender();
@@ -172,7 +170,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5);
 		openSteward(context, server);
-		context.takeScreenshot(where + "-steward-opened");
+		Pixels.shoot(context, where + "-steward-opened").shows("the Steward's screen", 30_000, Pixels.exactly(0xC6C6C6));
 
 		// Hand in, as a trade: pick the Flint quest (offer 1, after the level-up), then take the Emeralds.
 		int flint = context.computeOnClient(client -> stewardScreen(client).indexOf(villageOfClient(client)));
@@ -263,7 +261,8 @@ public class VillageInputClientTest implements FabricClientGameTest {
 			"the Farmer's trade screen should know the Village has bought 40 of its 64 Wheat today");
 		context.runOnClient(client -> client.gui.toastManager().clear());
 		context.waitTicks(20);
-		context.takeScreenshot(where + "-trade-demand");
+		// 40 of 64 sold: the bar is 63 of its 102 pixels long.
+		Pixels.shoot(context, where + "-trade-demand").shows("how much Wheat the Village has bought, as a bar", 150, 415, 100, 635, 120, Pixels.exactly(0xAEEE7A));
 		context.setScreen(() -> null);
 	}
 
@@ -374,7 +373,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		// Its 3D preview arrives, and dragging turns it.
 		context.waitFor(client -> benchScreen(client).previewReady(), 60);
 		context.waitTicks(3);
-		context.takeScreenshot(where + "-builder-bench");
+		Pixels.shoot(context, where + "-builder-bench").shows("the house in 3D", 1000, 370, 110, 510, 230, WOOD);
 		float yawBefore = context.computeOnClient(client -> benchScreen(client).yaw());
 		int[] middle = context.computeOnClient(client -> benchScreen(client).previewCenter());
 		double[] from = raw(context, middle[0] + 0.5, middle[1] + 0.5);
@@ -415,7 +414,15 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		});
 		check(doorFacesYou, where, "the placed house's door should face the player");
 		context.waitTicks(10);
-		context.takeScreenshot(where + "-builder-blueprint-placed");
+		Pixels.shoot(context, where + "-builder-blueprint-placed").shows("the house's outline", 200, Pixels.exactly(0x33B3E6));
+		// Something in the way shows in red.
+		BlockPos inTheWay = onServer(server, player -> {
+			BuildingCatalogue.Building house = BuildingCatalogue.get(player.level().getServer(), HOUSE);
+			BlockPos pos = house.place(house.steps().getFirst(), placed.origin().get().pos(), placed.rotation());
+			player.level().setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+			return pos;
+		});
+		context.waitFor(client -> BuildGhostRenderer.lookAt(inTheWay) == BuildGhostRenderer.Look.IN_THE_WAY, 40);
 
 		// Clear the site and fill the chest by his bench.
 		onServer(server, player -> {

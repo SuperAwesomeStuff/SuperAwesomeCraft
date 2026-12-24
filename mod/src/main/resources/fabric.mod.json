@@ -21,17 +21,12 @@
 		],
 		"fabric-client-gametest": [
 			"com.superawesomestuff.craft.client.gametest.EnchantingScreenClientTest",
-			"com.superawesomestuff.craft.client.gametest.StewardClientTest",
-			"com.superawesomestuff.craft.client.gametest.BuilderClientTest",
+			"com.superawesomestuff.craft.client.gametest.LooksClientTest",
 			"com.superawesomestuff.craft.client.gametest.VillageInputClientTest",
 			"com.superawesomestuff.craft.client.gametest.WikiScreenshotsClientTest",
 			"com.superawesomestuff.craft.client.gametest.GraveClientTest",
-			"com.superawesomestuff.craft.client.gametest.GraveServerClientTest",
-			"com.superawesomestuff.craft.client.gametest.MountClientTest",
-			"com.superawesomestuff.craft.client.gametest.CartClientTest",
-			"com.superawesomestuff.craft.client.gametest.BeaconClientTest",
-			"com.superawesomestuff.craft.client.gametest.LocatorBarClientTest",
-			"com.superawesomestuff.craft.client.gametest.ArmoredElytraClientTest",
+			"com.superawesomestuff.craft.client.gametest.ServerPlayClientTest",
+			"com.superawesomestuff.craft.client.gametest.SingleplayerPlayClientTest",
 			"com.superawesomestuff.craft.client.gametest.TeleportationClientTest"
 		],
 		"fabric-gametest": [

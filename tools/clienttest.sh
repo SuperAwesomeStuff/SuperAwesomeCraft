@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Run the client game tests on another machine over ssh, so no game window opens on this one.
 #
-#   tools/clienttest.sh
+#   tools/clienttest.sh                    every test, except the one that only takes the wiki's pictures
+#   tools/clienttest.sh GraveClientTest    only the tests you name
 #
-# Copies mod/ as it is now, uncommitted changes included, runs all client game tests there in a container with a virtual
+# Copies mod/ as it is now, uncommitted changes included, runs the client game tests there in a container with a virtual
 # display, and copies screenshots and logs back to mod/build/clientgametest. Fails if any test fails.
 # The tests run as fast as the machine can, not in real time: see mod/src/fasttest.
 #
@@ -15,7 +16,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="$(git -C "$REPO" config sac.testHost || true)"
 if [ -z "$HOST" ]; then
-	sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 fi
 
@@ -26,10 +27,20 @@ CACHE=.cache/sac-clienttest   # relative to the remote home folder
 # Starting a game costs about 25 s of processor time, so another game only helps while one takes much longer than the
 # rest. First try moving tests around.
 GROUPS_OF_TESTS=(
-	GraveClientTest,ArmoredElytraClientTest,LocatorBarClientTest
-	GraveServerClientTest,EnchantingScreenClientTest
-	VillageInputClientTest,StewardClientTest,WikiScreenshotsClientTest,BuilderClientTest
+	GraveClientTest,TeleportationClientTest
+	VillageInputClientTest,EnchantingScreenClientTest
+	SingleplayerPlayClientTest
 )
+# Checks nothing: it takes the pictures for the wiki. Name it to run it.
+ON_REQUEST=WikiScreenshotsClientTest
+
+# Each game is "only:<tests>" or "except:<tests>".
+if [ "$#" -gt 0 ]; then
+	names="$*"
+	GAMES=("only:${names// /,}")
+else
+	GAMES=("${GROUPS_OF_TESTS[@]/#/only:}" "except:$(IFS=,; echo "${GROUPS_OF_TESTS[*]},$ON_REQUEST")")
+fi
 
 REMOTE_SCRIPT="$(cat <<'REMOTE'
 set -euo pipefail
@@ -61,7 +72,7 @@ docker ps -aq --filter name=^sac-clienttest- | xargs -r docker rm -f >/dev/null
 rsync -a --checksum --delete --exclude /build --exclude /.gradle "$out/new/mod/" "$base/work/mod/"
 rm -rf "$out/new" "$base/work/mod/build/clientgametest"
 
-# Builds once, then starts a game per group of tests, side by side in one container. They share cores 2-7, which leaves
+# Builds once, then starts the games, side by side in one container. They share cores 2-7, which leaves
 # two for the game servers.
 # The game asks for an sRGB window, which Xvfb doesn't offer; SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER=skip drops the request.
 code=0
@@ -106,11 +117,9 @@ games=()
 number=0
 for tests in "$@"; do
 	number=$((number + 1))
-	run_game "game$number" only "$tests" &
+	run_game "game$number" "${tests%%:*}" "${tests#*:}" &
 	games+=($!)
 done
-run_game "game$((number + 1))" except "$(IFS=,; echo "$*")" &
-games+=($!)
 code=0
 for game in "${games[@]}"; do wait "$game" || code=1; done
 # Not the game's own code: a crashed game's is 255, which ssh uses for a lost connection.
@@ -141,7 +150,7 @@ code=0
 	git ls-files -z --cached --others --exclude-standard mod \
 		| while IFS= read -r -d '' file; do [ ! -f "$file" ] || printf '%s\0' "$file"; done \
 		| tar --null -T - -cf -
-) | ssh -o BatchMode=yes "$HOST" "bash -c $(printf '%q' "$REMOTE_SCRIPT") clienttest $CACHE $RUN ${GROUPS_OF_TESTS[*]}" || code=$?
+) | ssh -o BatchMode=yes "$HOST" "bash -c $(printf '%q' "$REMOTE_SCRIPT") clienttest $CACHE $RUN ${GAMES[*]}" || code=$?
 if [ "$code" -eq 255 ]; then echo "Couldn't reach the test host, or lost the connection." >&2; exit 255; fi
 
 ssh -n -o BatchMode=yes "$HOST" "tar -cf - -C ~/$CACHE/runs/$RUN ." | tar -xf - -C "$OUT" || echo "No results to copy back." >&2
