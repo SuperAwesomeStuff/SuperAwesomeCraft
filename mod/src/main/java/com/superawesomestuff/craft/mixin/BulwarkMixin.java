@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Bulwark: blocking a melee hit with a Bulwark shield has a 15% chance per level to disarm the attacker for 5 seconds.
- * A player's weapon goes on cooldown and can't attack ({@link DisarmedAttackMixin}); a mob gets Weakness strong enough that
+ * A player's weapon goes on cooldown and can't attack ({@link DisarmedAttackMixin}, {@link DisarmedJabMixin}); a mob gets Weakness strong enough that
  * its hits do nothing. A disarm clangs (the shield-break sound) and throws sparks off the attacker so it's obvious when it
  * happens. Bare hands can't be disarmed.
  */

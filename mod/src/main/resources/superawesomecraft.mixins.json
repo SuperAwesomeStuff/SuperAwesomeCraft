@@ -30,6 +30,7 @@
 		"BreedQuestMixin",
 		"BulwarkMixin",
 		"DisarmedAttackMixin",
+		"DisarmedJabMixin",
 		"GrindstoneAccessor",
 		"ResistanceMixin",
 		"ChestedHorseStatsMixin",

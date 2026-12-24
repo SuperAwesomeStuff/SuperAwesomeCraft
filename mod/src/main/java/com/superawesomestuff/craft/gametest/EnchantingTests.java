@@ -534,7 +534,7 @@ public class EnchantingTests {
 
 		disarm(helper, attacker, sword);
 		helper.assertValueEqual(damageFromAttack(helper, attacker), 0.0F, "damage from a disarmed player's hit");
-		helper.assertValueEqual(damageFromStab(helper, attacker), 0.0F, "damage from a disarmed player's spear attack");
+		helper.assertValueEqual(damageFromStab(helper, attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND), 0.0F, "damage from a disarmed player's spear attack");
 
 		attacker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
 		helper.assertTrue(damageFromAttack(helper, attacker) > 0, "a different weapon still works");
@@ -545,7 +545,7 @@ public class EnchantingTests {
 			attacker.getCooldowns().tick();
 		}
 		helper.assertTrue(damageFromAttack(helper, attacker) > 0, "attacks work again after 5 seconds");
-		helper.assertTrue(damageFromStab(helper, attacker) > 0, "spear attacks work again after 5 seconds");
+		helper.assertTrue(damageFromStab(helper, attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND) > 0, "spear attacks work again after 5 seconds");
 		attacker.getCooldowns().addCooldown(sword, 100);
 		helper.assertTrue(damageFromAttack(helper, attacker) > 0, "a later cooldown on the same weapon isn't a disarm");
 		helper.succeed();
@@ -558,6 +558,31 @@ public class EnchantingTests {
 		attacker.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, spear);
 		attacker.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
 		disarm(helper, attacker, spear);
+		helper.assertValueEqual(damageFromStab(helper, attacker, net.minecraft.world.entity.EquipmentSlot.OFFHAND), 0.0F, "damage from a disarmed off-hand spear");
+		helper.assertTrue(damageFromStab(helper, attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND) > 0, "the main hand isn't disarmed");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void disarmedSpearsDontLunge(GameTestHelper helper) {
+		net.minecraft.server.level.ServerPlayer attacker = playerFacingTheShield(helper);
+		ItemStack spear = new ItemStack(Items.IRON_SPEAR);
+		spear.enchant(ench(helper, Enchantments.LUNGE), 3);
+		attacker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, spear);
+		disarm(helper, attacker, spear);
+		var jab = spear.get(net.minecraft.core.component.DataComponents.PIERCING_WEAPON);
+
+		int wear = spear.getDamageValue();
+		attacker.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+		jab.attack(attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+		helper.assertValueEqual(attacker.getDeltaMovement().length(), 0.0, "speed after a disarmed jab");
+		helper.assertValueEqual(spear.getDamageValue(), wear, "spear wear after a disarmed jab");
+
+		for (int i = 0; i < 100; i++) {
+			attacker.getCooldowns().tick();
+		}
+		jab.attack(attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+		helper.assertTrue(attacker.getDeltaMovement().length() > 0, "Lunge works again after 5 seconds");
 		helper.succeed();
 	}
 
@@ -625,8 +650,8 @@ public class EnchantingTests {
 		return damageTo(helper, attacker::attack);
 	}
 
-	private static float damageFromStab(GameTestHelper helper, net.minecraft.server.level.ServerPlayer attacker) {
-		return damageTo(helper, cow -> attacker.stabAttack(net.minecraft.world.entity.EquipmentSlot.MAINHAND, cow, 5.0F, true, true, false));
+	private static float damageFromStab(GameTestHelper helper, net.minecraft.server.level.ServerPlayer attacker, net.minecraft.world.entity.EquipmentSlot slot) {
+		return damageTo(helper, cow -> attacker.stabAttack(slot, cow, 5.0F, true, true, false));
 	}
 
 	private static float damageTo(GameTestHelper helper, java.util.function.Consumer<net.minecraft.world.entity.LivingEntity> hit) {

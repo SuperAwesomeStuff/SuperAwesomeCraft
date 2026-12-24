@@ -1,5 +1,6 @@
 package com.superawesomestuff.craft.enchanting;
 
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -10,4 +11,8 @@ public interface DisarmCooldowns {
 	void superawesomecraft$disarm(ItemStack weapon, int ticks);
 
 	boolean superawesomecraft$isDisarmed(ItemStack weapon);
+
+	static boolean isDisarmed(Player player, ItemStack weapon) {
+		return ((DisarmCooldowns) player.getCooldowns()).superawesomecraft$isDisarmed(weapon);
+	}
 }
