@@ -20,7 +20,6 @@ Words that mean something specific in this project. Use them in docs, code and i
 
 - **Slot:** room on an item for one enchantment, at any level.
 - **Slot upgrade:** a one-off upgrade that adds a slot to an item.
-- **Parry:** a melee hit that lands just after the shield comes up, and is blocked in full ([shields](docs/season-1/shields.md)).
 
 ## World
 

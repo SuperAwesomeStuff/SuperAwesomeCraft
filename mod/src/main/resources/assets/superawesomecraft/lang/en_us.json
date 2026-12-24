@@ -84,7 +84,7 @@
   "superawesomecraft.enchanting.desc.superawesomecraft.bane_of_illagers": "+2.5 damage per level to illagers.",
   "superawesomecraft.enchanting.desc.superawesomecraft.frost_aspect": "Freezes targets, like powder snow. Not with Fire Aspect.",
   "superawesomecraft.enchanting.desc.superawesomecraft.rebounding": "Knocks melee attackers away from you.",
-  "superawesomecraft.enchanting.desc.superawesomecraft.bulwark": "-50% knockback and +0.15 seconds to parry per level. Parries disarm for 5 seconds.",
+  "superawesomecraft.enchanting.desc.superawesomecraft.bulwark": "-50% knockback per level. 15% per level to disarm a melee attacker you block.",
   "superawesomecraft.enchanting.cost": "%s × %s",
   "superawesomecraft.durability.repair": "Repair with: %s",
   "superawesomecraft.durability.repair_any": "%s or similar",
