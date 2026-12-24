@@ -85,7 +85,12 @@ These parts were checked and set aside in December 2026:
 
 - **Villager needs.** Prices rise by 5 Emeralds a day once a need is unmet for 2 days, and trading stops after 7 ([`VillagerMixin.java`](https://github.com/GreenJAB/fixed-minecraft/blob/main/src/main/java/net/greenjab/fixedminecraft/mixin/villager/VillagerMixin.java), *source*). Villages have no upkeep.
 - **Shops closed at night** *(source)*. Night can't be slept through, so this locks players out for part of every day.
-- **Stamina** that limits sprinting, attacking and mining, and a doubled Jump Boost *(wiki)*. Player movement stays vanilla.
+- **Stamina** that limits sprinting, attacking and mining. Player movement stays vanilla. How it works ([`FoodDataMixin.java`](https://github.com/GreenJAB/fixed-minecraft/blob/main/src/main/java/net/greenjab/fixedminecraft/mixin/food/FoodDataMixin.java) and [`ServerPlayerMixin.java`](https://github.com/GreenJAB/fixed-minecraft/blob/main/src/main/java/net/greenjab/fixedminecraft/mixin/food/ServerPlayerMixin.java), *source*, at commit `fc14683`):
+  - Saturation is the stamina, from 0 to 20, and the hunger level is its maximum.
+  - Holding up a shield or drawing a bow drains 0.6 a second. Nothing in these files charges for a blocked hit.
+  - It refills after 1 second without use or damage, faster the fuller it is. Every 8 points refilled cost 1 hunger.
+  - At zero, shields and bows lock, sprinting stops, and the player has Weakness and Mining Fatigue.
+- **A doubled Jump Boost** *(wiki)*, for the same reason.
 - **Swords that block** 50% of damage with no raise delay ([`ToolMaterialMixin.java`](https://github.com/GreenJAB/fixed-minecraft/blob/main/src/main/java/net/greenjab/fixedminecraft/mixin/enchanting/ToolMaterialMixin.java), *source*). Shields were already blocking more than the damage players took.
 - **Loot enchantments above their maximum level.** They have a 5% chance *(source)*.
 - **Stronger vanilla mobs, changed golem spawning, copper bulb delays and Illusioners in raids** *(mostly wiki)*. Farms, redstone and raids stay vanilla.
