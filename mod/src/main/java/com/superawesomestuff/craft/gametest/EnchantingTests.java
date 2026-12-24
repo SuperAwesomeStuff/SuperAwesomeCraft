@@ -46,6 +46,8 @@ public class EnchantingTests {
 		helper.assertValueEqual(EnchantRules.totalSlots(new ItemStack(Items.BOW)), 2, "bow");
 		helper.assertValueEqual(EnchantRules.totalSlots(new ItemStack(Items.DIAMOND_CHESTPLATE)), 3, "diamond");
 		helper.assertValueEqual(EnchantRules.totalSlots(new ItemStack(Items.NETHERITE_AXE)), 4, "netherite");
+		helper.assertValueEqual(EnchantRules.totalSlots(new ItemStack(Items.GOLDEN_PICKAXE)), 4, "gold tool");
+		helper.assertValueEqual(EnchantRules.totalSlots(new ItemStack(Items.GOLDEN_CHESTPLATE)), 4, "gold armour");
 		helper.succeed();
 	}
 
