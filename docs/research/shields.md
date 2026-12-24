@@ -5,7 +5,7 @@
 ## How vanilla's shield works
 
 - **The raise is drawn before it protects.** The item model switches to `shield_blocking` as soon as the player uses the shield (`assets/minecraft/items/shield.json`, *source*). Blocking starts 5 ticks (0.25 seconds) later, from `block_delay_seconds` (`LivingEntity.getItemBlockingWith`, *source*). Nothing on screen shows the difference.
-- **It blocks everything within 90° of where the player looks,** so 180° in total. The angle, the delay, and a flat and a percentage reduction per damage type are all data in the `blocks_attacks` component (*source*).
+- **It blocks nearly everything within 90° of where the player looks,** so 180° in total. Two things get through from the front: arrows with Piercing, and damage in the `bypasses_shield` tag, such as lava, lightning, a falling anvil and anything that ignores armour (`LivingEntity.applyItemBlocking`, *source*). The angle, the delay, and a flat and a percentage reduction per damage type are all data in the `blocks_attacks` component (*source*).
 - **Partial blocks give the defender no hurt sound.** `LivingEntity.hurtServer` sends the damage event only when nothing was blocked. Otherwise it plays the block sound. The server's own hurt sound skips the player who was hit, because `Player.playSound` leaves out its source. The camera still tilts, because the health update sets `hurtTime` (*source*).
 - **Partial blocks push the defender twice.** `blockedByItem` applies 0.5 and `dealDefaultKnockback` then applies 0.4. An unblocked hit applies only the 0.4 (*source*).
 - **Attack does nothing while a shield is raised.** The client discards the click (`Minecraft`, *source*).
@@ -19,7 +19,7 @@ A raised spear passes through stages set by its `kinetic_weapon` component. It s
 ## How melee mobs attack
 
 - **There is no wind-up.** `MeleeAttackGoal` swings and deals its damage in the same tick, as soon as the target is in reach and the cooldown is over. The default cooldown is 20 ticks (*source*).
-- **Zombies raise their arms** when half or less of the cooldown is left (`ZombieAttackGoal`, *source*). That hints at a repeat hit, not at the first one.
+- **Zombies raise their arms** when less than half of the cooldown is left (`ZombieAttackGoal`, *source*). That hints at a repeat hit, not at the first one.
 - After a hit lands, only a stronger hit does anything for the next 10 ticks (*source*).
 
 ## What the statistics measure

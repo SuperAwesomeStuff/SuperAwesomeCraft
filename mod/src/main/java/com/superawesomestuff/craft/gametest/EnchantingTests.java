@@ -509,15 +509,7 @@ public class EnchantingTests {
 		player.setYHeadRot(0);
 		ItemStack shield = new ItemStack(Items.SHIELD);
 		shield.enchant(ench(helper, sac("bulwark")), 2);
-		player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, shield);
-		player.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
-		try {
-			java.lang.reflect.Field remaining = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("useItemRemaining");
-			remaining.setAccessible(true);
-			remaining.setInt(player, remaining.getInt(player) - 40);
-		} catch (ReflectiveOperationException e) {
-			throw new RuntimeException(e);
-		}
+		raiseShield(player, shield);
 		helper.assertTrue(player.isBlocking(), "the player is blocking");
 
 		var piglin = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIFIED_PIGLIN, new net.minecraft.core.BlockPos(1, 1, 3));
@@ -528,6 +520,159 @@ public class EnchantingTests {
 		helper.assertTrue(piglin.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "60 blocked hits at 30% should disarm the piglin");
 		helper.assertValueEqual(piglin.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE), 0.0, "a disarmed mob's hits do nothing");
 		helper.succeed();
+	}
+
+	@GameTest
+	public void disarmedPlayersAttacksDoNothing(GameTestHelper helper) {
+		net.minecraft.server.level.ServerPlayer attacker = playerFacingTheShield(helper);
+		ItemStack sword = new ItemStack(Items.IRON_SWORD);
+		attacker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+
+		attacker.getCooldowns().addCooldown(sword, 100);
+		helper.assertTrue(damageFromAttack(helper, attacker) > 0, "a cooldown that isn't from a disarm doesn't stop attacks");
+		attacker.getCooldowns().removeCooldown(attacker.getCooldowns().getCooldownGroup(sword));
+
+		disarm(helper, attacker, sword);
+		helper.assertValueEqual(damageFromAttack(helper, attacker), 0.0F, "damage from a disarmed player's hit");
+		helper.assertValueEqual(damageFromStab(helper, attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND), 0.0F, "damage from a disarmed player's spear attack");
+
+		attacker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+		helper.assertTrue(damageFromAttack(helper, attacker) > 0, "a different weapon still works");
+		attacker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+		helper.assertValueEqual(damageFromAttack(helper, attacker), 0.0F, "damage from another weapon of the same type");
+
+		for (int i = 0; i < 100; i++) {
+			attacker.getCooldowns().tick();
+		}
+		helper.assertTrue(damageFromAttack(helper, attacker) > 0, "attacks work again after 5 seconds");
+		helper.assertTrue(damageFromStab(helper, attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND) > 0, "spear attacks work again after 5 seconds");
+		attacker.getCooldowns().addCooldown(sword, 100);
+		helper.assertTrue(damageFromAttack(helper, attacker) > 0, "a later cooldown on the same weapon isn't a disarm");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void bulwarkDisarmsAnOffhandSpear(GameTestHelper helper) {
+		net.minecraft.server.level.ServerPlayer attacker = playerFacingTheShield(helper);
+		ItemStack spear = new ItemStack(Items.IRON_SPEAR);
+		attacker.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, spear);
+		attacker.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+		disarm(helper, attacker, spear);
+		helper.assertValueEqual(damageFromStab(helper, attacker, net.minecraft.world.entity.EquipmentSlot.OFFHAND), 0.0F, "damage from a disarmed off-hand spear");
+		helper.assertTrue(damageFromStab(helper, attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND) > 0, "the main hand isn't disarmed");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void disarmedSpearsDontLunge(GameTestHelper helper) {
+		net.minecraft.server.level.ServerPlayer attacker = playerFacingTheShield(helper);
+		ItemStack spear = new ItemStack(Items.IRON_SPEAR);
+		spear.enchant(ench(helper, Enchantments.LUNGE), 3);
+		attacker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, spear);
+		disarm(helper, attacker, spear);
+		var jab = spear.get(net.minecraft.core.component.DataComponents.PIERCING_WEAPON);
+
+		int wear = spear.getDamageValue();
+		attacker.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+		jab.attack(attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+		helper.assertValueEqual(attacker.getDeltaMovement().length(), 0.0, "speed after a disarmed jab");
+		helper.assertValueEqual(spear.getDamageValue(), wear, "spear wear after a disarmed jab");
+
+		for (int i = 0; i < 100; i++) {
+			attacker.getCooldowns().tick();
+		}
+		jab.attack(attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+		helper.assertTrue(attacker.getDeltaMovement().length() > 0, "Lunge works again after 5 seconds");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void bulwarkIgnoresBareHands(GameTestHelper helper) {
+		net.minecraft.server.level.ServerPlayer attacker = playerFacingTheShield(helper);
+		var defender = shieldedZombie(helper, 2);
+		for (int i = 0; i < 60; i++) {
+			attacker.attack(defender);
+		}
+		helper.assertValueEqual(defender.getHealth(), defender.getMaxHealth(), "health behind the shield");
+		helper.assertFalse(attacker.getCooldowns().isOnCooldown(ItemStack.EMPTY), "there is no weapon to put on cooldown");
+		helper.assertTrue(damageFromAttack(helper, attacker) > 0, "a bare-handed player can keep punching");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void plainShieldBlocksInFullAndNeverDisarms(GameTestHelper helper) {
+		var defender = shieldedZombie(helper, 0);
+		net.minecraft.server.level.ServerPlayer attacker = playerFacingTheShield(helper);
+		ItemStack sword = new ItemStack(Items.IRON_SWORD);
+		attacker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+		var piglin = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIFIED_PIGLIN, new net.minecraft.core.BlockPos(1, 1, 3));
+		for (int i = 0; i < 60; i++) {
+			attacker.attack(defender);
+			defender.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(piglin), 5.0F);
+		}
+		helper.assertValueEqual(defender.getHealth(), defender.getMaxHealth(), "health after 120 blocked hits");
+		helper.assertFalse(attacker.getCooldowns().isOnCooldown(sword), "a plain shield never disarms a player");
+		helper.assertFalse(piglin.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "a plain shield never disarms a mob");
+		helper.succeed();
+	}
+
+	/** Hits a Bulwark II shield with real attacks until it puts {@code weapon} on cooldown. */
+	private static void disarm(GameTestHelper helper, net.minecraft.server.level.ServerPlayer attacker, ItemStack weapon) {
+		var defender = shieldedZombie(helper, 2);
+		for (int i = 0; i < 60 && !attacker.getCooldowns().isOnCooldown(weapon); i++) {
+			attacker.attack(defender);
+		}
+		helper.assertTrue(attacker.getCooldowns().isOnCooldown(weapon), "60 blocked hits at 30% should disarm the player");
+		defender.discard();
+	}
+
+	/** A zombie behind a raised shield, looking along +z at {@link #playerFacingTheShield}. */
+	private static net.minecraft.world.entity.monster.zombie.Zombie shieldedZombie(GameTestHelper helper, int bulwark) {
+		var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
+		zombie.setYHeadRot(0);
+		ItemStack shield = new ItemStack(Items.SHIELD);
+		if (bulwark > 0) {
+			shield.enchant(ench(helper, sac("bulwark")), bulwark);
+		}
+		raiseShield(zombie, shield);
+		helper.assertTrue(zombie.isBlocking(), "the zombie is blocking");
+		return zombie;
+	}
+
+	private static net.minecraft.server.level.ServerPlayer playerFacingTheShield(GameTestHelper helper) {
+		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 3.5)), 180, 0);
+		return player;
+	}
+
+	private static float damageFromAttack(GameTestHelper helper, net.minecraft.server.level.ServerPlayer attacker) {
+		return damageTo(helper, attacker::attack);
+	}
+
+	private static float damageFromStab(GameTestHelper helper, net.minecraft.server.level.ServerPlayer attacker, net.minecraft.world.entity.EquipmentSlot slot) {
+		return damageTo(helper, cow -> attacker.stabAttack(slot, cow, 5.0F, true, true, false));
+	}
+
+	private static float damageTo(GameTestHelper helper, java.util.function.Consumer<net.minecraft.world.entity.LivingEntity> hit) {
+		var cow = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.COW, new net.minecraft.core.BlockPos(1, 1, 5));
+		hit.accept(cow);
+		float damage = cow.getMaxHealth() - cow.getHealth();
+		cow.discard();
+		return damage;
+	}
+
+	/** Raises a shield in the off hand, past its raise delay. */
+	private static void raiseShield(net.minecraft.world.entity.LivingEntity holder, ItemStack shield) {
+		holder.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, shield);
+		holder.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+		try {
+			java.lang.reflect.Field remaining = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("useItemRemaining");
+			remaining.setAccessible(true);
+			remaining.setInt(holder, remaining.getInt(holder) - 40);
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	@GameTest
