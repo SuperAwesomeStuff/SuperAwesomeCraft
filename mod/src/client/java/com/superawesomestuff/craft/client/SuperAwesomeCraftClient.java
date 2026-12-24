@@ -35,8 +35,13 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.trade.MarketSync.Payload.TYPE,
 			(payload, context) -> ClientMarket.receive(payload));
-		ClientPlayNetworking.registerGlobalReceiver(StewardScreenSync.Payload.TYPE,
-			(payload, context) -> context.client().gui.setScreen(new StewardScreen(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(StewardScreenSync.Payload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof StewardScreen open && open.info().steward() == payload.steward()) {
+				open.update(payload);
+			} else {
+				context.client().gui.setScreen(new StewardScreen(payload));
+			}
+		});
 		MenuScreens.register(menuScreens(), com.superawesomestuff.craft.village.build.Builders.BENCH_MENU, BenchScreen::new);
 		MenuScreens.register(menuScreens(), com.superawesomestuff.craft.village.build.Builders.BUILDER_MENU, BuilderMenuScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuilderScreenSync.Payload.TYPE, (payload, context) -> {
@@ -45,7 +50,7 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(com.superawesomestuff.craft.village.build.BuildGhosts.Preview.TYPE,
-			(payload, context) -> BuilderUi.receivePreview(payload));
+			(payload, context) -> BuildingPreview.receive(payload));
 		BuildGhostRenderer.init();
 		com.superawesomestuff.craft.client.cart.ClassicCartRenderers.init();
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(

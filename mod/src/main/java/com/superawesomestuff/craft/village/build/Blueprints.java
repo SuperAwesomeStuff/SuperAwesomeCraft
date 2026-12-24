@@ -54,6 +54,9 @@ import org.jspecify.annotations.Nullable;
  * </ul>
  */
 public final class Blueprints {
+	/** The outline of a blueprint, shown in empty slots that take one. */
+	static final Identifier EMPTY_SLOT = SuperAwesomeCraft.id("container/slot/blueprint");
+
 	/** What a blueprint holds. All empty is a blank blueprint. */
 	public record Data(Optional<Identifier> building, String label, Optional<GlobalPos> cornerA, Optional<GlobalPos> cornerB,
 		Optional<GlobalPos> origin, Rotation rotation) {

@@ -1,5 +1,6 @@
 package com.superawesomestuff.craft.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.superawesomestuff.craft.enchanting.Cost;
 import com.superawesomestuff.craft.enchanting.EnchantRules;
 import com.superawesomestuff.craft.enchanting.SlotEnchantingMenu;
@@ -8,92 +9,147 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CyclingSlotBackground;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.object.book.BookModel;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The Season 1 enchanting table, copied from Ascendant Arcana's layout: the item on the left, a scrolling list of
- * enchantment tiles in the middle, the selected enchantment's description top right, and material slots plus the
- * Enchant button bottom right. Fill the material slots from your inventory and the button lights up. Remove needs
- * a second click to confirm. An enchanted book in a material slot pays one level of an enchantment it holds.
+ * The Season 1 enchanting table's screen (docs/season-1/enchanting/README.md#the-table): vanilla's book over the item, and
+ * what the item can have as a scrolling list of vanilla's enchantment buttons.
  */
 public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchantingMenu> {
 	private static final int WIDTH = 256;
 	private static final int HEIGHT = 222;
-	private static final int LIST_X = 56;
-	private static final int LIST_Y = 8;
-	private static final int TILE_W = 98;
-	private static final int TILE_H = 23;
-	private static final int VISIBLE = 5;
-	private static final int LIST_H = TILE_H * VISIBLE;
-	private static final int PANEL_X = 164;
-	private static final int PANEL_W = 86;
-	private static final int INFO_Y = 8;
-	private static final int INFO_H = 52;
-	private static final int MATERIAL_BOX_Y = 64;
-	private static final int MATERIAL_BOX_H = LIST_Y + LIST_H - MATERIAL_BOX_Y;
-	private static final int BUTTON_Y = 106;
-	private static final int BUTTON_H = 14;
-	private static final int ACTION_X = 166;
-	private static final int ACTION_W = 41;
-	private static final int REMOVE_X = 210;
-	private static final int REMOVE_W = 38;
-	private static final int CONFIRM_TICKS = 60;
-	private static final float SMALL = 0.75F;
+	private static final int LEFT_CENTRE = SlotEnchantingMenu.ITEM_X + 8;
+	private static final int LIST_X = 71;
+	private static final int LIST_Y = 9;
+	private static final int ROW_W = 161;
+	private static final int ROW_H = 19;
+	private static final int LIST_H = 6 * ROW_H;
+	private static final int BUTTON_X = 8;
+	private static final int BUTTON_Y = 102;
+	private static final int BUTTON_W = 58;
+	private static final int CROSS = 14;
 
-	private static final int BACKGROUND = 0xFFC6C6C6;
-	private static final int DARK = 0xFF373737;
-	private static final int LIGHT = 0xFFFFFFFF;
-	private static final int SLOT = 0xFF8B8B8B;
-	private static final int BOX = 0xFF6F6655;
-	private static final int TILE = 0xFF8C826D;
-	private static final int TILE_LOCKED = 0xFF5E574A;
-	private static final int TILE_SELECTED = 0xFFC9839B;
-	private static final int TILE_HOVER = 0xFFA3987F;
-	private static final int TEXT = 0xFF404040;
-	private static final int TEXT_LIGHT = 0xFFF0EAD6;
-	private static final int TEXT_DIM = 0xFFB0A890;
-	private static final int TEXT_ON = 0xFFFFF4A0;
-	private static final int RED = 0xFFFF7070;
-	private static final int GREEN = 0xFF90FF90;
+	/** Vanilla's colours for its enchantment buttons: text under the mouse, and the level. */
+	private static final int TEXT_LIT = 0xFFFFFF80;
+	private static final int LEVEL = 0xFF80FF20;
 
-	private int scroll;
-	private @Nullable Object selectedKey;
-	private ItemStack lastItem = ItemStack.EMPTY;
-	private @Nullable Object confirmRemoveKey;
-	private int confirmRemoveUntil;
-	private int ticks;
+	private static final Identifier ROW = Identifier.withDefaultNamespace("container/enchanting_table/enchantment_slot");
+	private static final Identifier ROW_LIT = Identifier.withDefaultNamespace("container/enchanting_table/enchantment_slot_highlighted");
+	private static final Identifier ROW_OFF = Identifier.withDefaultNamespace("container/enchanting_table/enchantment_slot_disabled");
+	private static final int ROW_SPRITE_W = 108;
+	private static final Identifier CROSS_SPRITE = Identifier.withDefaultNamespace("widget/cross_button");
+	private static final Identifier CROSS_LIT = Identifier.withDefaultNamespace("widget/cross_button_highlighted");
+	private static final Identifier DONE = Identifier.withDefaultNamespace("container/beacon/confirm");
+	private static final Identifier BOOK_TEXTURE = Identifier.withDefaultNamespace("textures/entity/enchantment/enchanting_table_book.png");
+	private static final List<Identifier> EMPTY_ITEM_ICONS = List.of(
+		Identifier.withDefaultNamespace("container/slot/sword"), Identifier.withDefaultNamespace("container/slot/pickaxe"),
+		Identifier.withDefaultNamespace("container/slot/chestplate"), Identifier.withDefaultNamespace("container/slot/shield"));
 
-	private enum Kind { ENCHANTMENT, UPGRADE }
-
-	/** One tile. {@code key} identifies it across frames so the selection sticks while the item changes. */
-	private record Entry(Kind kind, Object key, @Nullable Holder<Enchantment> enchantment, int registryId,
-		@Nullable SlotUpgrade upgrade, int level, int maxLevel, EnchantRules.Check add, EnchantRules.@Nullable Check remove) {
+	/** One thing the table can do to the item. {@code key} identifies it while the item changes. */
+	private record Entry(Object key, @Nullable Holder<Enchantment> enchantment, int registryId, @Nullable SlotUpgrade upgrade, int level,
+		EnchantRules.Check add, EnchantRules.@Nullable Check remove) {
+		/** Whether the item has none of it and can't have it now. */
 		boolean locked() {
-			return !this.add.ok() && this.add.status() != EnchantRules.Status.MAX_LEVEL && this.level == 0;
+			return !this.add.ok() && this.level == 0;
+		}
+
+		boolean done() {
+			return this.add.status() == EnchantRules.Status.MAX_LEVEL || this.add.status() == EnchantRules.Status.ALREADY_APPLIED;
+		}
+
+		Component name() {
+			return this.upgrade != null ? Component.translatable("superawesomecraft.enchanting.add_slot", this.upgrade.title())
+				: this.enchantment.value().description();
 		}
 	}
+
+	/** A material a selected entry still needs, shown in an empty material slot. */
+	private record Missing(ItemStack stack, int count) {
+	}
+
+	private final CyclingSlotBackground emptyItemIcon = new CyclingSlotBackground(SlotEnchantingMenu.ITEM_SLOT);
+	private final List<Row> rows = new ArrayList<>();
+	private @Nullable ScrollableLayout list;
+	private @Nullable Button enchantButton;
+	private @Nullable Object selectedKey;
+	private ItemStack lastItem = ItemStack.EMPTY;
+	private final SecondClick removal = new SecondClick();
+	private int ticks;
+	private int readyAt;
+	private final Book book = new Book();
 
 	public SlotEnchantingScreen(SlotEnchantingMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
 		this.inventoryLabelX = SlotEnchantingMenu.INVENTORY_X;
-		this.inventoryLabelY = SlotEnchantingMenu.INVENTORY_Y - 11;
+		this.inventoryLabelY = SlotEnchantingMenu.INVENTORY_Y - 12;
 	}
 
-	// Model
+	@Override
+	protected void init() {
+		super.init();
+		this.book.model = new BookModel(this.minecraft.getEntityModels().bakeLayer(ModelLayers.BOOK));
+		// The table plays its own sound.
+		this.enchantButton = this.addRenderableWidget(new SinglePressButton(this.leftPos + BUTTON_X, this.topPos + BUTTON_Y, BUTTON_W, 20,
+			Component.translatable("superawesomecraft.enchanting.button.enchant"), button -> this.enchant()) {
+			@Override
+			public void playDownSound(SoundManager soundManager) {
+			}
+		});
+		this.enchantButton.setTabOrderGroup(6);
+		this.listEntries(this.entries(), this.list == null ? 0 : this.list.getScrollAmount());
+		this.updateButton();
+	}
+
+	@Override
+	protected void updateSlotWidgets() {
+		List<SlotWidget> widgets = new ArrayList<>();
+		for (Slot slot : this.menu.slots) {
+			widgets.add(new SlotWidget(slot, this.minecraft, WIDTH, this.leftPos, this.topPos,
+				SlotWidget.defaultTooltipWithCustomEmpty(this.minecraft, this::emptySlotTooltip)));
+		}
+		this.setSlotWidgets(widgets);
+	}
+
+	private @Nullable Tooltip emptySlotTooltip(Slot slot) {
+		if (slot.index == SlotEnchantingMenu.ITEM_SLOT) {
+			return Tooltip.create(Component.translatable("superawesomecraft.enchanting.hint"));
+		}
+		if (slot.index > SlotEnchantingMenu.LAST_MATERIAL_SLOT) {
+			return null;
+		}
+		Missing missing = this.missingIn(slot.index);
+		return missing != null ? Tooltip.createForItem(Screen.getTooltipFromItem(this.minecraft, missing.stack), missing.stack)
+			: Tooltip.create(Component.translatable("superawesomecraft.enchanting.material_slot"));
+	}
 
 	private List<Entry> entries() {
 		List<Entry> entries = new ArrayList<>();
@@ -106,135 +162,235 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 		options.sort(Comparator.comparing(h -> h.value().description().getString()));
 		for (Holder<Enchantment> enchantment : options) {
 			int level = EnchantRules.enchantments(item).getLevel(enchantment);
-			entries.add(new Entry(Kind.ENCHANTMENT, Objects.requireNonNull(EnchantRules.id(enchantment)), enchantment,
-				registry.getId(enchantment.value()), null, level, enchantment.value().getMaxLevel(),
+			entries.add(new Entry(Objects.requireNonNull(EnchantRules.id(enchantment)), enchantment, registry.getId(enchantment.value()), null, level,
 				EnchantRules.checkAddLevel(item, enchantment), level > 0 ? EnchantRules.checkRemove(item, enchantment) : null));
 		}
 		for (SlotUpgrade upgrade : SlotUpgrade.values()) {
-			int done = EnchantRules.hasUpgrade(item, upgrade) ? 1 : 0;
-			entries.add(new Entry(Kind.UPGRADE, upgrade, null, -1, upgrade, done, 1, EnchantRules.checkUpgrade(item, upgrade), null));
+			entries.add(new Entry(upgrade, null, -1, upgrade, EnchantRules.hasUpgrade(item, upgrade) ? 1 : 0, EnchantRules.checkUpgrade(item, upgrade), null));
 		}
 		return entries;
 	}
 
-	private List<Cost> payCosts(Entry entry) {
-		return entry.kind == Kind.ENCHANTMENT ? this.menu.addCosts(entry.enchantment, entry.add) : entry.add.costs();
+	private List<Cost> costs(Entry entry) {
+		return entry.enchantment != null && entry.add.ok() ? this.menu.addCosts(entry.enchantment, entry.add) : entry.add.costs();
 	}
 
 	private boolean usesBook(Entry entry) {
-		return entry.kind == Kind.ENCHANTMENT && entry.add.ok() && this.menu.bookSlot(entry.enchantment) >= 0;
+		return entry.enchantment != null && entry.add.ok() && this.menu.bookSlot(entry.enchantment) >= 0;
 	}
 
-	private boolean canAdd(Entry entry) {
-		return entry.add.ok() && this.missingShelves(entry) == 0 && this.menu.canPay(this.minecraft.player, this.payCosts(entry));
+	/** The level buying {@code entry} takes the enchantment to. */
+	private int nextLevel(Entry entry) {
+		return this.usesBook(entry) ? this.menu.bookTarget(entry.enchantment) : entry.level + 1;
 	}
 
-	/** Bookshelves the entry's next level needs that the table doesn't have, or 0. */
+	/** Bookshelves the entry's next level needs, if the table has fewer, or 0. */
 	private int missingShelves(Entry entry) {
-		return entry.kind == Kind.ENCHANTMENT && entry.add.ok() ? this.menu.missingShelves(entry.enchantment) : 0;
+		return entry.enchantment != null && entry.add.ok() ? this.menu.missingShelves(entry.enchantment) : 0;
 	}
 
-	private Component shelvesMessage(int needed) {
-		return Component.translatable("superawesomecraft.enchanting.shelves", needed, this.menu.shelves());
+	/** How many of {@code cost} the player is short of, with the material slots and the inventory together. */
+	private int shortOf(Cost cost) {
+		if (this.minecraft.player.hasInfiniteMaterials()) {
+			return 0;
+		}
+		Inventory inventory = this.minecraft.player.getInventory();
+		int count = this.menu.materialCount(cost);
+		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+			if (cost.matches(inventory.getItem(i))) {
+				count += inventory.getItem(i).getCount();
+			}
+		}
+		return Math.max(0, cost.count() - count);
 	}
 
-	private Component shelvesShort(int needed) {
-		return Component.translatable("superawesomecraft.enchanting.shelves_short", needed, this.menu.shelves());
+	/** Why the material slots can't be filled with {@code costs}, or null. */
+	private @Nullable Component paymentProblem(List<Cost> costs) {
+		if (this.minecraft.player.hasInfiniteMaterials()) {
+			return null;
+		}
+		if (costs.stream().anyMatch(cost -> this.shortOf(cost) > 0)) {
+			return Component.translatable("superawesomecraft.enchanting.add_materials");
+		}
+		int stacks = 0;
+		for (Cost cost : costs) {
+			stacks += Mth.positiveCeilDiv(cost.count(), new ItemStack(cost.display()).getMaxStackSize());
+		}
+		int slots = 0;
+		int books = 0;
+		for (int i = SlotEnchantingMenu.FIRST_MATERIAL_SLOT; i <= SlotEnchantingMenu.LAST_MATERIAL_SLOT; i++) {
+			slots++;
+			books += this.menu.getSlot(i).getItem().is(Items.ENCHANTED_BOOK) ? 1 : 0;
+		}
+		if (stacks > slots) {
+			return Component.translatable("superawesomecraft.enchanting.does_not_fit", slots);
+		}
+		return stacks > slots - books ? Component.translatable("superawesomecraft.enchanting.book_in_the_way") : null;
 	}
 
-	private @Nullable Entry selected(List<Entry> entries) {
-		for (Entry entry : entries) {
-			if (entry.key.equals(this.selectedKey)) {
-				return entry;
+	private @Nullable Entry selected() {
+		for (Row row : this.rows) {
+			if (row.entry.key.equals(this.selectedKey)) {
+				return row.entry;
 			}
 		}
 		return null;
+	}
+
+	/** What to show faded in the empty material slot {@code index}, if the selected entry is short of something. */
+	private @Nullable Missing missingIn(int index) {
+		Entry entry = this.selected();
+		if (entry == null || this.menu.getSlot(index).hasItem()) {
+			return null;
+		}
+		int empty = 0;
+		for (int slot = SlotEnchantingMenu.FIRST_MATERIAL_SLOT; slot < index; slot++) {
+			empty += this.menu.getSlot(slot).hasItem() ? 0 : 1;
+		}
+		List<Cost> short_ = this.costs(entry).stream().filter(cost -> this.shortOf(cost) > 0).toList();
+		if (empty >= short_.size()) {
+			return null;
+		}
+		Cost cost = short_.get(empty);
+		return new Missing(new ItemStack(cost.display()), this.shortOf(cost));
 	}
 
 	@Override
 	protected void containerTick() {
 		super.containerTick();
 		this.ticks++;
+		this.emptyItemIcon.tick(EMPTY_ITEM_ICONS);
+		this.book.tick(this.menu.item());
 		ItemStack item = this.menu.item();
-		if (!ItemStack.isSameItem(item, this.lastItem)) {
+		boolean otherItem = !ItemStack.isSameItem(item, this.lastItem);
+		if (otherItem) {
 			this.lastItem = item.copy();
-			this.scroll = 0;
 			this.selectedKey = null;
 		}
-		if (this.ticks > this.confirmRemoveUntil) {
-			this.confirmRemoveKey = null;
+		List<Entry> entries = this.entries();
+		if (!entries.stream().map(Entry::key).toList().equals(this.rows.stream().map(row -> row.entry.key).toList())) {
+			this.listEntries(entries, otherItem ? 0 : this.list.getScrollAmount());
+		}
+		for (int i = 0; i < entries.size(); i++) {
+			this.rows.get(i).update(entries.get(i));
+		}
+		this.updateButton();
+	}
+
+	private void listEntries(List<Entry> entries, double scrolled) {
+		if (this.list != null) {
+			this.list.visitWidgets(this::removeWidget);
+		}
+		this.rows.clear();
+		LinearLayout layout = LinearLayout.vertical();
+		for (Entry entry : entries) {
+			this.rows.add(layout.addChild(new Row(entry)));
+		}
+		this.list = VanillaUi.wideListArea(this.minecraft, layout, ROW_W, LIST_H, ROW_H, this.leftPos + LIST_X, this.topPos + LIST_Y);
+		this.list.setScrollAmount(scrolled);
+		this.list.visitWidgets(this::addRenderableWidget);
+	}
+
+	private void updateButton() {
+		Entry entry = this.selected();
+		this.enchantButton.setMessage(Component.translatable(entry != null && entry.upgrade != null
+			? "superawesomecraft.enchanting.button.add_slot" : "superawesomecraft.enchanting.button.enchant"));
+		Component problem = this.menu.item().isEmpty() ? Component.translatable("superawesomecraft.enchanting.hint")
+			: entry == null ? Component.translatable("superawesomecraft.enchanting.select") : this.problem(entry);
+		if (problem == null) {
+			problem = this.paymentProblem(this.costs(entry));
+			if (problem == null && !this.menu.canPay(this.minecraft.player, this.costs(entry))) {
+				problem = Component.translatable("superawesomecraft.enchanting.load_materials");
+			}
+		}
+		this.enchantButton.active = problem == null && this.ticks >= this.readyAt;
+		this.enchantButton.setTooltip(problem == null ? null : Tooltip.create(problem));
+	}
+
+	/** Why the entry can't be bought however much you pay, or null. */
+	private @Nullable Component problem(Entry entry) {
+		if (!entry.add.ok()) {
+			return Component.translatable(entry.add.status().translationKey());
+		}
+		int shelves = this.missingShelves(entry);
+		return shelves > 0 ? Component.translatable("superawesomecraft.enchanting.shelves", shelves, this.menu.shelves()) : null;
+	}
+
+	private void send(int action, int argument) {
+		this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, SlotEnchantingMenu.button(action, argument));
+	}
+
+	private void sendFill(Entry entry) {
+		if (entry.upgrade != null) {
+			this.send(SlotEnchantingMenu.ACTION_FILL_UPGRADE, entry.upgrade.ordinal());
+		} else {
+			this.send(SlotEnchantingMenu.ACTION_FILL_ENCHANTMENT, entry.registryId);
 		}
 	}
 
-	// Drawing helpers
-
-	private void bevel(GuiGraphicsExtractor graphics, int x, int y, int w, int h, int topLeft, int bottomRight) {
-		graphics.horizontalLine(x, x + w - 1, y, topLeft);
-		graphics.verticalLine(x, y, y + h - 1, topLeft);
-		graphics.horizontalLine(x, x + w - 1, y + h - 1, bottomRight);
-		graphics.verticalLine(x + w - 1, y, y + h - 1, bottomRight);
+	private void select(Entry entry) {
+		this.selectedKey = entry.key;
+		this.removal.cancel();
+		this.sendFill(entry);
+		this.updateButton();
 	}
 
-	private void box(GuiGraphicsExtractor graphics, int x, int y, int w, int h, int fill) {
-		graphics.fill(x, y, x + w, y + h, fill);
-		this.bevel(graphics, x, y, w, h, DARK, LIGHT);
-	}
-
-	private void small(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y);
-		graphics.pose().scale(SMALL, SMALL);
-		graphics.text(this.font, text, 0, 0, color, false);
-		graphics.pose().popMatrix();
-	}
-
-	/** Word-wrapped small text. Returns the y below the last line. */
-	private int smallWrapped(GuiGraphicsExtractor graphics, FormattedText text, int x, int y, int width, int color, int maxLines) {
-		List<FormattedCharSequence> lines = this.font.split(text, (int) (width / SMALL));
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y);
-		graphics.pose().scale(SMALL, SMALL);
-		int drawn = 0;
-		for (FormattedCharSequence line : lines) {
-			if (drawn >= maxLines) {
-				break;
-			}
-			graphics.text(this.font, line, 0, drawn * 9, color, false);
-			drawn++;
+	/** Buys the selected entry, then loads what its next level costs. */
+	private void enchant() {
+		Entry entry = this.selected();
+		if (entry == null) {
+			return;
 		}
-		graphics.pose().popMatrix();
-		return y + (int) Math.ceil(drawn * 9 * SMALL);
+		if (entry.upgrade != null) {
+			this.send(SlotEnchantingMenu.ACTION_UPGRADE, entry.upgrade.ordinal());
+		} else {
+			this.send(SlotEnchantingMenu.ACTION_ADD, entry.registryId);
+		}
+		this.sendFill(entry);
+		this.readyAt = this.ticks + SinglePressButton.REST_TICKS;
+		this.updateButton();
 	}
 
-	private void icon(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y);
-		graphics.pose().scale(SMALL, SMALL);
-		graphics.fakeItem(stack, 0, 0);
-		graphics.pose().popMatrix();
+	private boolean isConfirming(Entry entry) {
+		return this.removal.isWaiting(entry.key, this.ticks);
 	}
 
-	private Component title(Entry entry) {
-		return switch (entry.kind) {
-			case UPGRADE -> Component.translatable("superawesomecraft.enchanting.add_slot", entry.upgrade.title());
-			case ENCHANTMENT -> entry.enchantment.value().description();
-		};
+	private void remove(Entry entry) {
+		if (this.paymentProblem(entry.remove.costs()) != null || !this.removal.click(entry.key, this.ticks)) {
+			return;
+		}
+		this.send(SlotEnchantingMenu.ACTION_FILL_REMOVE, entry.registryId);
+		this.send(SlotEnchantingMenu.ACTION_REMOVE, entry.registryId);
+		Entry selected = this.selected();
+		if (selected != null) {
+			this.sendFill(selected);
+		}
 	}
 
-	private Component description(Entry entry) {
-		return switch (entry.kind) {
-			case UPGRADE -> Component.translatable(entry.level > 0
-				? "superawesomecraft.enchanting.upgrade_done" : "superawesomecraft.enchanting.upgrade_detail");
-			case ENCHANTMENT -> {
-				Identifier id = EnchantRules.id(entry.enchantment);
-				String key = "superawesomecraft.enchanting.desc." + id.getNamespace() + "." + id.getPath();
-				yield Component.translatableWithFallback(key, "");
+	// For tests.
+
+	/** The middle of the row of the enchantment called {@code name}, scrolled into view. */
+	public int[] rowCenter(String name) {
+		for (Row row : this.rows) {
+			if (row.entry.name().getString().equals(name)) {
+				return VanillaUi.centreInView(this.list, row);
 			}
-		};
+		}
+		throw new IllegalArgumentException("No row called " + name);
 	}
 
-	private static String roman(int level) {
-		return Component.translatable("enchantment.level." + level).getString();
+	/** The middle of the cross on the row of the enchantment called {@code name}. */
+	public int[] crossCenter(String name) {
+		int[] row = this.rowCenter(name);
+		return new int[] {row[0] + ROW_W / 2 - 9, row[1]};
+	}
+
+	public int[] enchantCenter() {
+		return VanillaUi.centre(this.enchantButton);
+	}
+
+	public boolean canEnchant() {
+		return this.enchantButton.active;
 	}
 
 	// Drawing
@@ -242,224 +398,243 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
-		int mouseX = graphics.mouseX();
-		int mouseY = graphics.mouseY();
-		float a = graphics.partialTicks();
 		int x = this.leftPos;
 		int y = this.topPos;
-		graphics.fill(x, y, x + WIDTH, y + HEIGHT, BACKGROUND);
-		this.bevel(graphics, x, y, WIDTH, HEIGHT, LIGHT, DARK);
-		for (Slot slot : this.menu.slots) {
-			graphics.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, SLOT);
-			this.bevel(graphics, x + slot.x - 1, y + slot.y - 1, 18, 18, DARK, LIGHT);
-		}
-
-		List<Entry> entries = this.entries();
-		this.scroll = Math.max(0, Math.min(this.scroll, entries.size() - VISIBLE));
-		this.box(graphics, x + LIST_X - 1, y + LIST_Y - 1, TILE_W + 8, LIST_H + 2, BOX);
-		for (int i = 0; i < VISIBLE && i + this.scroll < entries.size(); i++) {
-			this.extractTile(graphics, entries.get(i + this.scroll), x + LIST_X, y + LIST_Y + i * TILE_H, mouseX, mouseY);
-		}
-		int trackX = x + LIST_X + TILE_W + 1;
-		graphics.fill(trackX, y + LIST_Y, trackX + 5, y + LIST_Y + LIST_H, 0xFF2E2A22);
-		if (entries.size() > VISIBLE) {
-			int barH = Math.max(14, LIST_H * VISIBLE / entries.size());
-			int barY = (LIST_H - barH) * this.scroll / (entries.size() - VISIBLE);
-			graphics.fill(trackX, y + LIST_Y + barY, trackX + 5, y + LIST_Y + barY + barH, 0xFFC0B898);
-		}
-
-		this.box(graphics, x + PANEL_X, y + INFO_Y, PANEL_W, INFO_H, BOX);
-		this.box(graphics, x + PANEL_X, y + MATERIAL_BOX_Y, PANEL_W, MATERIAL_BOX_H, BOX);
-		for (int i = 0; i <= SlotEnchantingMenu.LAST_MATERIAL_SLOT - SlotEnchantingMenu.FIRST_MATERIAL_SLOT; i++) {
-			int sx = x + SlotEnchantingMenu.MATERIAL_X - 1;
-			int sy = y + SlotEnchantingMenu.MATERIAL_Y - 1 + i * SlotEnchantingMenu.MATERIAL_GAP;
-			graphics.fill(sx, sy, sx + 18, sy + 18, SLOT);
-			this.bevel(graphics, sx, sy, 18, 18, DARK, LIGHT);
-		}
-		this.extractPanel(graphics, this.selected(entries), x, y, mouseX, mouseY);
-	}
-
-	private void extractTile(GuiGraphicsExtractor graphics, Entry entry, int x, int y, int mouseX, int mouseY) {
-		boolean selected = entry.key.equals(this.selectedKey);
-		boolean hover = mouseX >= x && mouseX < x + TILE_W && mouseY >= y && mouseY < y + TILE_H;
-		int fill = selected ? TILE_SELECTED : entry.locked() ? TILE_LOCKED : hover ? TILE_HOVER : TILE;
-		graphics.fill(x, y, x + TILE_W, y + TILE_H - 1, fill);
-		this.bevel(graphics, x, y, TILE_W, TILE_H - 1, 0xFFB8AE95, 0xFF4A4438);
-
-		List<Cost> costs = entry.add.ok() ? this.payCosts(entry) : List.of();
-		int iconsW = costs.size() * 13;
-		String name = this.font.plainSubstrByWidth(this.title(entry).getString(), (int) ((TILE_W - 6 - iconsW) / SMALL));
-		int nameColor = entry.locked() ? TEXT_DIM : entry.level > 0 && entry.kind == Kind.ENCHANTMENT ? TEXT_ON : TEXT_LIGHT;
-		this.small(graphics, Component.literal(name), x + 3, y + 3, nameColor);
-
-		Component second = switch (entry.kind) {
-			case ENCHANTMENT -> entry.locked()
-				? Component.translatable(entry.add.status().translationKey())
-				: Component.translatable("superawesomecraft.enchanting.tile_level", entry.level, entry.maxLevel);
-			case UPGRADE -> Component.translatable(entry.level > 0 ? "superawesomecraft.enchanting.tile_done" : "superawesomecraft.enchanting.tile_slot");
-		};
-		this.small(graphics, second, x + 3, y + 12, entry.locked() ? 0xFFE08080 : selected ? 0xFF5A2E3E : TEXT_DIM);
-
-		for (int i = 0; i < costs.size(); i++) {
-			int ix = x + TILE_W - 15 - (costs.size() - 1 - i) * 13;
-			this.icon(graphics, new ItemStack(costs.get(i).display()), ix, y + 3);
-			boolean enough = this.minecraft.player.hasInfiniteMaterials() || this.menu.materialCount(costs.get(i)) >= costs.get(i).count();
-			this.small(graphics, Component.literal(String.valueOf(costs.get(i).count())), ix, y + 14, enough ? GREEN : RED);
-		}
-	}
-
-	private void extractPanel(GuiGraphicsExtractor graphics, @Nullable Entry entry, int x, int y, int mouseX, int mouseY) {
-		int infoX = x + PANEL_X + 3;
-		int infoY = y + INFO_Y + 3;
-		int width = PANEL_W - 6;
-		if (entry == null) {
-			Component title = this.menu.item().isEmpty()
-				? Component.translatable("superawesomecraft.enchanting.no_item_title") : this.menu.item().getHoverName();
-			this.small(graphics, Component.literal(this.font.plainSubstrByWidth(title.getString(), (int) (width / SMALL))).withStyle(s -> s.withUnderlined(true)),
-				infoX, infoY, TEXT_LIGHT);
-			this.smallWrapped(graphics, Component.translatable(this.menu.item().isEmpty()
-				? "superawesomecraft.enchanting.hint" : "superawesomecraft.enchanting.select"), infoX, infoY + 10, width, TEXT_DIM, 5);
-			this.button(graphics, x + ACTION_X, y + BUTTON_Y, ACTION_W, Component.translatable("superawesomecraft.enchanting.button.enchant"),
-				false, false, mouseX, mouseY);
-			return;
-		}
-
-		Component heading = this.title(entry);
-		if (entry.kind == Kind.ENCHANTMENT && entry.level < entry.maxLevel) {
-			heading = Component.empty().append(heading).append(" " + roman(entry.level + 1));
-		}
-		this.small(graphics, Component.literal(this.font.plainSubstrByWidth(heading.getString(), (int) (width / SMALL)))
-			.withStyle(s -> s.withUnderlined(true)), infoX, infoY, TEXT_ON);
-		int missing = this.missingShelves(entry);
-		int below = this.smallWrapped(graphics, this.description(entry), infoX, infoY + 10, width, TEXT_LIGHT, missing > 0 ? 2 : 5);
-		if (missing > 0) {
-			this.smallWrapped(graphics, this.shelvesShort(missing), infoX, below + 2, width, RED, 2);
-		}
-
-		// Materials
-		int labelX = x + SlotEnchantingMenu.MATERIAL_X + 19;
-		int labelW = x + PANEL_X + PANEL_W - 3 - labelX;
-		if (entry.add.ok()) {
-			List<Cost> costs = this.payCosts(entry);
-			int row = 0;
-			if (this.usesBook(entry)) {
-				Component level = Component.translatable("enchantment.level." + this.menu.bookTarget(entry.enchantment));
-				this.smallWrapped(graphics, Component.translatable("superawesomecraft.enchanting.book", level), labelX,
-					y + SlotEnchantingMenu.MATERIAL_Y + 1, labelW, GREEN, 2);
-				row = 1;
+		VanillaUi.panel(graphics, x, y, WIDTH, HEIGHT);
+		VanillaUi.slots(graphics, this.menu.slots, x, y);
+		VanillaUi.darkBox(graphics, x + LIST_X - 1, y + LIST_Y - 1, ROW_W + 2, LIST_H + 2);
+		VanillaUi.scrollGroove(graphics, x + LIST_X + ROW_W + 2, y + LIST_Y - 1, LIST_H + 2);
+		this.book.extract(graphics, x + LEFT_CENTRE - 19, y + 16);
+		this.emptyItemIcon.extractRenderState(this.menu, graphics, x, y);
+		for (int i = SlotEnchantingMenu.FIRST_MATERIAL_SLOT; i <= SlotEnchantingMenu.LAST_MATERIAL_SLOT; i++) {
+			Missing missing = this.missingIn(i);
+			if (missing != null) {
+				Slot slot = this.menu.getSlot(i);
+				VanillaUi.ghostItem(graphics, this.font, missing.stack, missing.count, x + slot.x, y + slot.y);
 			}
-			for (int i = 0; i < costs.size() && row + i < 2; i++) {
-				Cost cost = costs.get(i);
-				boolean enough = this.minecraft.player.hasInfiniteMaterials() || this.menu.materialCount(cost) >= cost.count();
-				Component label = Component.translatable("superawesomecraft.enchanting.cost", cost.count(), new ItemStack(cost.display()).getHoverName());
-				this.smallWrapped(graphics, label, labelX, y + SlotEnchantingMenu.MATERIAL_Y + 1 + (row + i) * SlotEnchantingMenu.MATERIAL_GAP,
-					labelW, enough ? TEXT_LIGHT : RED, 2);
-			}
-			if (costs.isEmpty() && !this.usesBook(entry)) {
-				this.small(graphics, Component.translatable("superawesomecraft.enchanting.free"), labelX, y + SlotEnchantingMenu.MATERIAL_Y + 4, GREEN);
-			}
-		} else {
-			Component reason = Component.translatable(entry.add.status().translationKey());
-			this.smallWrapped(graphics, reason, labelX, y + SlotEnchantingMenu.MATERIAL_Y + 1, labelW, entry.locked() ? RED : TEXT_DIM, 4);
 		}
-
-		// Buttons
-		Component action = Component.translatable(switch (entry.kind) {
-			case ENCHANTMENT -> "superawesomecraft.enchanting.button.enchant";
-			case UPGRADE -> "superawesomecraft.enchanting.button.add_slot";
-		});
-		this.button(graphics, x + ACTION_X, y + BUTTON_Y, ACTION_W, action, this.canAdd(entry), false, mouseX, mouseY);
-		if (missing > 0 && mouseX >= x + ACTION_X && mouseX < x + ACTION_X + ACTION_W && mouseY >= y + BUTTON_Y && mouseY < y + BUTTON_Y + BUTTON_H) {
-			graphics.setTooltipForNextFrame(this.shelvesMessage(missing), mouseX, mouseY);
-		}
-		if (entry.remove != null) {
-			boolean confirming = entry.key.equals(this.confirmRemoveKey);
-			Component remove = Component.translatable(confirming ? "superawesomecraft.enchanting.button.confirm" : "superawesomecraft.enchanting.button.remove");
-			this.button(graphics, x + REMOVE_X, y + BUTTON_Y, REMOVE_W, remove,
-				entry.remove.ok() && this.menu.canPay(this.minecraft.player, entry.remove.costs()), confirming, mouseX, mouseY);
-		}
-	}
-
-	private void button(GuiGraphicsExtractor graphics, int x, int y, int w, Component label, boolean active, boolean warning, int mouseX, int mouseY) {
-		boolean hover = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + BUTTON_H;
-		int fill = !active ? 0xFF5A5446 : warning ? (hover ? 0xFFD05050 : 0xFFB04040) : hover ? 0xFFB9AF96 : 0xFF9C9279;
-		graphics.fill(x, y, x + w, y + BUTTON_H, fill);
-		this.bevel(graphics, x, y, w, BUTTON_H, active ? 0xFFD8CFB4 : 0xFF6E6858, DARK);
-		int textW = (int) (this.font.width(label) * SMALL);
-		this.small(graphics, label, x + (w - textW) / 2, y + 4, active ? 0xFF2A261E : 0xFF8A8270);
 	}
 
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor graphics) {
 		super.extractLabels(graphics);
-		int xm = graphics.mouseX();
-		int ym = graphics.mouseY();
 		ItemStack item = this.menu.item();
-		if (!item.isEmpty()) {
-			Component slots = Component.translatable("superawesomecraft.enchanting.slots", EnchantRules.usedSlots(item), EnchantRules.totalSlots(item));
-			int w = (int) (this.font.width(slots) * SMALL);
-			this.small(graphics, slots, SlotEnchantingMenu.ITEM_X + 8 - w / 2, SlotEnchantingMenu.ITEM_Y + 20, TEXT);
+		if (item.isEmpty()) {
+			int y = LIST_Y + LIST_H / 2 - 9;
+			for (var line : this.font.split(Component.translatable("superawesomecraft.enchanting.hint"), ROW_W - 30)) {
+				graphics.centeredText(this.font, line, LIST_X + ROW_W / 2, y, VanillaUi.DISABLED);
+				y += 9;
+			}
+			return;
 		}
+		VanillaUi.centredLabel(graphics, this.font,
+			Component.translatable("superawesomecraft.enchanting.slots", EnchantRules.usedSlots(item), EnchantRules.totalSlots(item)),
+			LEFT_CENTRE, SlotEnchantingMenu.ITEM_Y + 19, 60, VanillaUi.LABEL);
 	}
 
-	// Input
+	/** An enchantment or slot upgrade, on vanilla's enchantment button. */
+	private final class Row extends Button {
+		private Entry entry;
+		private boolean overCross;
 
-	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		List<Entry> entries = this.entries();
-		double mx = event.x() - this.leftPos;
-		double my = event.y() - this.topPos;
-		if (mx >= LIST_X && mx < LIST_X + TILE_W && my >= LIST_Y && my < LIST_Y + LIST_H) {
-			int index = (int) ((my - LIST_Y) / TILE_H) + this.scroll;
-			if (index < entries.size()) {
-				Entry picked = entries.get(index);
-				this.selectedKey = picked.key;
-				this.confirmRemoveKey = null;
-				// Selecting it pulls what it costs out of the inventory into the material slots (the menu skips it when
-				// they already hold enough).
-				this.press(switch (picked.kind) {
-					case ENCHANTMENT -> SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_ENCHANTMENT, picked.registryId);
-					case UPGRADE -> SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_UPGRADE, picked.upgrade.ordinal());
-				});
-			}
-			return true;
+		Row(Entry entry) {
+			super(0, 0, ROW_W, ROW_H, entry.name(), button -> {}, DEFAULT_NARRATION);
+			this.update(entry);
 		}
-		Entry entry = this.selected(entries);
-		if (entry != null && my >= BUTTON_Y && my < BUTTON_Y + BUTTON_H) {
-			if (mx >= ACTION_X && mx < ACTION_X + ACTION_W) {
-				return this.press(switch (entry.kind) {
-					case ENCHANTMENT -> SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, entry.registryId);
-					case UPGRADE -> SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_UPGRADE, entry.upgrade.ordinal());
-				});
+
+		void update(Entry entry) {
+			this.entry = entry;
+			this.active = !entry.locked();
+			this.overCross &= entry.remove != null;
+			this.setTooltip(this.overCross ? this.removeTooltip() : this.tooltip());
+		}
+
+		private int crossX() {
+			return this.getRight() - CROSS - 3;
+		}
+
+		private boolean isOverCross(double x, double y) {
+			return this.entry.remove != null && x >= this.crossX() && x < this.crossX() + CROSS && y >= this.getY() + 2 && y < this.getY() + 2 + CROSS;
+		}
+
+		private boolean isSelected() {
+			return this.entry.key.equals(SlotEnchantingScreen.this.selectedKey);
+		}
+
+		@Override
+		public void onClick(MouseButtonEvent event, boolean doubleClick) {
+			if (this.isOverCross(event.x(), event.y())) {
+				SlotEnchantingScreen.this.remove(this.entry);
+			} else {
+				SlotEnchantingScreen.this.select(this.entry);
 			}
-			if (entry.remove != null && mx >= REMOVE_X && mx < REMOVE_X + REMOVE_W) {
-				if (entry.key.equals(this.confirmRemoveKey)) {
-					this.confirmRemoveKey = null;
-					return this.press(SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_REMOVE, entry.registryId));
+		}
+
+		@Override
+		public boolean keyPressed(KeyEvent event) {
+			if (!this.isActive()) {
+				return false;
+			}
+			if (this.entry.remove != null && event.key() == InputConstants.KEY_DELETE) {
+				if (event.repeat()) {
+					return true;
 				}
-				this.confirmRemoveKey = entry.key;
-				this.confirmRemoveUntil = this.ticks + CONFIRM_TICKS;
-				return true;
+				SlotEnchantingScreen.this.remove(this.entry);
+			} else if (event.isSelection()) {
+				SlotEnchantingScreen.this.select(this.entry);
+			} else {
+				return false;
 			}
-		}
-		return super.mouseClicked(event, doubleClick);
-	}
-
-	private boolean press(int buttonId) {
-		if (this.menu.clickMenuButton(this.minecraft.player, buttonId)) {
-			this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, buttonId);
-		}
-		return true;
-	}
-
-	@Override
-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		double mx = x - this.leftPos;
-		double my = y - this.topPos;
-		if (scrollY != 0 && mx >= LIST_X && mx < LIST_X + TILE_W + 6 && my >= LIST_Y && my < LIST_Y + LIST_H) {
-			this.scroll -= (int) Math.signum(scrollY);
+			this.playDownSound(SlotEnchantingScreen.this.minecraft.getSoundManager());
 			return true;
 		}
-		return super.mouseScrolled(x, y, scrollX, scrollY);
+
+		@Override
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+			int x = this.getX();
+			int y = this.getY();
+			boolean lit = this.isActive() && (this.isHighlighted() || this.isSelected());
+			boolean off = this.entry.locked() || SlotEnchantingScreen.this.missingShelves(this.entry) > 0;
+			Identifier sprite = lit ? ROW_LIT : off ? ROW_OFF : ROW;
+			// Vanilla's button is 108 wide: its left part, repeated as needed, then its right half.
+			int left = ROW_W - ROW_SPRITE_W / 2;
+			for (int at = 0; at < left; at += ROW_SPRITE_W - 2) {
+				int w = Math.min(ROW_SPRITE_W - 2, left - at);
+				graphics.blitSprite(GuiPipeline.TEXTURED, sprite, ROW_SPRITE_W, ROW_H, at == 0 ? 0 : 1, 0, x + at, y, w, ROW_H);
+			}
+			graphics.blitSprite(GuiPipeline.TEXTURED, sprite, ROW_SPRITE_W, ROW_H, ROW_SPRITE_W / 2, 0, x + left, y, ROW_SPRITE_W / 2, ROW_H);
+			if (this.isSelected()) {
+				graphics.outline(x, y, ROW_W, ROW_H, VanillaUi.WHITE);
+			}
+
+			int textX = x + 21;
+			if (this.entry.done()) {
+				graphics.blitSprite(GuiPipeline.TEXTURED, DONE, x + 1, y + 1, 18, 18);
+			} else {
+				int iconX = x + 3;
+				if (SlotEnchantingScreen.this.usesBook(this.entry)) {
+					graphics.fakeItem(new ItemStack(Items.ENCHANTED_BOOK), iconX, y + 1);
+					iconX += 18;
+				}
+				for (Cost cost : SlotEnchantingScreen.this.costs(this.entry)) {
+					ItemStack stack = new ItemStack(cost.display());
+					graphics.fakeItem(stack, iconX, y + 1);
+					graphics.itemDecorations(SlotEnchantingScreen.this.font, stack, iconX, y + 1,
+						(SlotEnchantingScreen.this.shortOf(cost) == 0 ? "" : ChatFormatting.RED.toString()) + cost.count());
+					iconX += 18;
+				}
+				textX = Math.max(textX, iconX + 2);
+			}
+
+			int right = this.getRight() - 3;
+			if (this.entry.remove != null) {
+				boolean confirming = SlotEnchantingScreen.this.isConfirming(this.entry);
+				boolean payable = SlotEnchantingScreen.this.paymentProblem(this.entry.remove.costs()) == null;
+				this.overCross = this.isHovered() && this.isOverCross(graphics.mouseX(), graphics.mouseY());
+				graphics.blitSprite(GuiPipeline.TEXTURED, payable && (this.overCross || confirming) ? CROSS_LIT : CROSS_SPRITE, this.crossX(), y + 2, CROSS, CROSS,
+					confirming ? 0xFFFF6060 : payable ? VanillaUi.WHITE : 0xFF808080);
+				right = this.crossX() - 3;
+			} else {
+				this.overCross = false;
+			}
+			if (this.entry.enchantment != null && this.entry.level > 0 && this.entry.enchantment.value().getMaxLevel() > 1) {
+				Component level = VanillaUi.numeral(this.entry.level);
+				right -= SlotEnchantingScreen.this.font.width(level);
+				graphics.text(SlotEnchantingScreen.this.font, level, right, y + 6, LEVEL);
+				right -= 4;
+			}
+			int color = lit ? TEXT_LIT : off ? VanillaUi.DISABLED : VanillaUi.WHITE;
+			VanillaUi.slidingText(graphics, this, this.entry.name().copy().withColor(color & 0xFFFFFF), textX, right);
+		}
+
+		private Tooltip tooltip() {
+			List<Component> lines = new ArrayList<>();
+			Entry entry = this.entry;
+			if (entry.enchantment != null) {
+				lines.add(Enchantment.getFullname(entry.enchantment, entry.add.ok() ? SlotEnchantingScreen.this.nextLevel(entry) : Math.max(1, entry.level)));
+				Identifier id = EnchantRules.id(entry.enchantment);
+				Component description = Component.translatableWithFallback("superawesomecraft.enchanting.desc." + id.getNamespace() + "." + id.getPath(), "");
+				if (!description.getString().isEmpty()) {
+					lines.add(description.copy().withStyle(ChatFormatting.GRAY));
+				}
+			} else {
+				lines.add(entry.name());
+				lines.add(Component.translatable("superawesomecraft.enchanting.upgrade_detail").withStyle(ChatFormatting.GRAY));
+			}
+			lines.add(CommonComponents.EMPTY);
+			if (SlotEnchantingScreen.this.usesBook(entry)) {
+				lines.add(Component.translatable("superawesomecraft.enchanting.book").withStyle(ChatFormatting.GRAY));
+			}
+			SlotEnchantingScreen.this.addCostLines(lines, SlotEnchantingScreen.this.costs(entry));
+			Component problem = SlotEnchantingScreen.this.problem(entry);
+			if (problem != null) {
+				lines.add(problem.copy().withStyle(entry.done() ? ChatFormatting.GREEN : ChatFormatting.RED));
+			}
+			if (entry.remove != null && SlotEnchantingScreen.this.minecraft.getLastInputType().isKeyboard()) {
+				lines.add(Component.translatable(SlotEnchantingScreen.this.isConfirming(entry) ? "superawesomecraft.enchanting.remove_key_confirm"
+					: "superawesomecraft.enchanting.remove_key").withStyle(ChatFormatting.GRAY));
+				SlotEnchantingScreen.this.addCostLines(lines, entry.remove.costs());
+				Component removeProblem = SlotEnchantingScreen.this.paymentProblem(entry.remove.costs());
+				if (removeProblem != null) {
+					lines.add(removeProblem.copy().withStyle(ChatFormatting.RED));
+				}
+			}
+			return Tooltip.create(CommonComponents.joinLines(lines));
+		}
+
+		private Tooltip removeTooltip() {
+			List<Component> lines = new ArrayList<>();
+			lines.add(Component.translatable("superawesomecraft.enchanting.remove", this.entry.name()));
+			SlotEnchantingScreen.this.addCostLines(lines, this.entry.remove.costs());
+			Component problem = SlotEnchantingScreen.this.paymentProblem(this.entry.remove.costs());
+			if (problem != null) {
+				lines.add(problem.copy().withStyle(ChatFormatting.RED));
+				return Tooltip.create(CommonComponents.joinLines(lines));
+			}
+			lines.add(SlotEnchantingScreen.this.isConfirming(this.entry) ? Component.translatable("superawesomecraft.enchanting.remove_confirm").withStyle(ChatFormatting.YELLOW)
+				: Component.translatable("superawesomecraft.enchanting.remove_lost").withStyle(ChatFormatting.GRAY));
+			return Tooltip.create(CommonComponents.joinLines(lines));
+		}
+	}
+
+	private void addCostLines(List<Component> lines, List<Cost> costs) {
+		for (Cost cost : costs) {
+			lines.add(Component.translatable("superawesomecraft.enchanting.cost", cost.count(), new ItemStack(cost.display()).getHoverName())
+				.withStyle(this.shortOf(cost) == 0 ? ChatFormatting.GRAY : ChatFormatting.RED));
+		}
+	}
+
+	/** Vanilla's enchanting table book: open while there's an item, and turning its pages when the item changes. */
+	private static final class Book {
+		private final RandomSource random = RandomSource.create();
+		private @Nullable BookModel model;
+		private ItemStack last = ItemStack.EMPTY;
+		private float flip;
+		private float lastFlip;
+		private float flipTarget;
+		private float flipSpeed;
+		private float open;
+		private float lastOpen;
+
+		void tick(ItemStack item) {
+			if (!ItemStack.matches(item, this.last)) {
+				this.last = item.copy();
+				do {
+					this.flipTarget += this.random.nextInt(4) - this.random.nextInt(4);
+				} while (Math.abs(this.flip - this.flipTarget) <= 1.0F);
+			}
+			this.lastFlip = this.flip;
+			this.lastOpen = this.open;
+			this.open = Math.clamp(this.open + (item.isEmpty() ? -0.2F : 0.2F), 0.0F, 1.0F);
+			float step = Math.clamp((this.flipTarget - this.flip) * 0.4F, -0.2F, 0.2F);
+			this.flipSpeed += (step - this.flipSpeed) * 0.9F;
+			this.flip += this.flipSpeed;
+		}
+
+		void extract(GuiGraphicsExtractor graphics, int x, int y) {
+			float partial = graphics.partialTicks();
+			graphics.book(this.model, BOOK_TEXTURE, 40.0F, Mth.lerp(partial, this.lastOpen, this.open), Mth.lerp(partial, this.lastFlip, this.flip),
+				x, y, x + 38, y + 31);
+		}
 	}
 }

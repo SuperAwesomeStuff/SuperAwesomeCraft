@@ -3,6 +3,7 @@ package com.superawesomestuff.craft.client.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.superawesomestuff.craft.beacon.BeaconPower;
 import com.superawesomestuff.craft.beacon.PowerBeacon;
+import com.superawesomestuff.craft.beacon.PowerBeaconMenu;
 import com.superawesomestuff.craft.client.PowerBeaconScreen;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -29,12 +30,6 @@ final class BeaconPlay {
 
 	private static final int Y = 100;
 	private static final BlockPos BEACON = new BlockPos(0, Y, 0);
-	private static final int WIDTH = 146;
-	private static final int HEIGHT = 116;
-	private static final int TILE = 22;
-	private static final int GAP = 5;
-	private static final int GRID_X = (WIDTH - (5 * TILE + 4 * GAP)) / 2;
-	private static final int GRID_Y = 20;
 
 	static void play(ClientGameTestContext context, TestServerContext server, String where) {
 		server.runCommand("time set noon");
@@ -91,7 +86,8 @@ final class BeaconPlay {
 		check(context.computeOnClient(client -> ((PowerBeaconScreen) client.gui.screen()).getMenu().range()) == 33, where,
 			"the screen should show 13 power left over: 33 blocks");
 		hover(context, haste);
-		Pixels.shoot(context, where + "-beacon-set").shows("the beacon's screen", 50_000, Pixels.exactly(0xC6C6C6));
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		Pixels.shoot(context, where + "-beacon-set").shows("the beacon's screen", 30_000, Pixels.exactly(0xC6C6C6));
 
 		// The effects arrive on the next 4-second pulse.
 		server.waitFor(s -> s.getPlayerList().getPlayers().getFirst().hasEffect(MobEffects.SPEED), 100);
@@ -107,6 +103,26 @@ final class BeaconPlay {
 			"right-clicking Speed should take it off");
 		check(context.computeOnClient(client -> ((PowerBeaconScreen) client.gui.screen()).getMenu().range()) == 133, where,
 			"with Speed off, 113 power is left over: 133 blocks");
+		hover(context, nightVision);
+		context.takeScreenshot(where + "-beacon-can-add");
+		// A big beacon that lost blocks, as the server would describe it: levels past X, and too little power for them.
+		context.runOnClient(client -> {
+			PowerBeaconMenu menu = ((PowerBeaconScreen) client.gui.screen()).getMenu();
+			menu.setData(5 + speed, 14);
+			menu.setData(5 + BeaconPower.EFFECTS.size() + speed, 9);
+		});
+		hover(context, speed);
+		context.takeScreenshot(where + "-beacon-short-of-power");
+		VillageInputClientTest.hover(context, new int[] {2, 2});
+		context.takeScreenshot(where + "-beacon-short-line");
+		// Six layers of netherite, the most power there is: the longest line the card has to hold.
+		context.runOnClient(client -> {
+			PowerBeaconMenu menu = ((PowerBeaconScreen) client.gui.screen()).getMenu();
+			menu.setData(0, 14528);
+			menu.setData(5 + BeaconPower.EFFECTS.size() + speed, 14);
+		});
+		context.waitTicks(2);
+		context.takeScreenshot(where + "-beacon-most-power");
 		context.getInput().pressKey(options -> options.keyInventory);
 		context.waitTicks(5);
 	}
@@ -125,12 +141,10 @@ final class BeaconPlay {
 
 	private static double[] tile(ClientGameTestContext context, int effect) {
 		return context.computeOnClient(client -> {
-			var screen = client.gui.screen();
-			double guiX = (screen.width - WIDTH) / 2 + GRID_X + effect % 5 * (TILE + GAP) + TILE / 2.0;
-			double guiY = (screen.height - HEIGHT) / 2 + GRID_Y + effect / 5 * (TILE + GAP) + TILE / 2.0;
+			int[] at = ((PowerBeaconScreen) client.gui.screen()).effectCenter(effect);
 			return new double[] {
-				guiX * client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth(),
-				guiY * client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight()};
+				(double) at[0] * client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth(),
+				(double) at[1] * client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight()};
 		});
 	}
 

@@ -1,41 +1,47 @@
 package com.superawesomestuff.craft.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.superawesomestuff.craft.beacon.BeaconPower;
 import com.superawesomestuff.craft.beacon.PowerBeaconMenu;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.Hud;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import org.jspecify.annotations.Nullable;
 
-/**
- * The power beacon's screen (docs/season-1/beacons/README.md#the-beacon-screen): every effect in two rows, left-click to add a
- * level, right-click to take one off, the level as a Roman numeral in the icon's corner, and the pyramid's power, what's
- * spent and the range along the bottom.
- */
+/** The power beacon's screen (docs/season-1/beacons/README.md#the-beacon-screen), on vanilla's beacon buttons and frame. */
 public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> {
-	private static final int WIDTH = 146;
-	private static final int HEIGHT = 116;
 	private static final int PER_ROW = 5;
 	private static final int TILE = 22;
-	private static final int GAP = 5;
-	private static final int GRID_X = (WIDTH - (PER_ROW * TILE + (PER_ROW - 1) * GAP)) / 2;
-	private static final int GRID_Y = 20;
-	private static final int INFO_Y = GRID_Y + 2 * (TILE + GAP) + 4;
-	private static final float SMALL = 0.75F;
+	private static final int STEP = TILE + 2;
+	/** From the panel's edge to the frame, and from the frame's edge to the buttons. */
+	private static final int MARGIN = 7;
+	private static final int GRID = 2 * MARGIN;
+	private static final int FRAME_W = PER_ROW * STEP - 2 + 2 * MARGIN;
+	private static final int FRAME_H = 2 * STEP - 2 + 2 * MARGIN;
+	private static final int WIDTH = FRAME_W + 2 * MARGIN;
+	/** Room for five-digit power. */
+	private static final int LABEL_W = WIDTH - 6;
+	private static final int POWER_Y = MARGIN + FRAME_H + 6;
+	private static final int BAR_X = (WIDTH - VanillaUi.BAR_W) / 2;
+	private static final int BAR_Y = POWER_Y + 10;
+	private static final int RANGE_Y = BAR_Y + 9;
+	private static final int HEIGHT = RANGE_Y + 8 + MARGIN;
 
-	private static final int BACKGROUND = 0xFFC6C6C6;
-	private static final int DARK = 0xFF373737;
-	private static final int LIGHT = 0xFFFFFFFF;
-	private static final int TEXT = 0xFF404040;
-	private static final int NUMERAL = 0xFFFFFFFF;
 	private static final int NUMERAL_LOW = 0xFFFF7070;
 
 	private static final Identifier BUTTON = Identifier.withDefaultNamespace("container/beacon/button");
@@ -43,128 +49,161 @@ public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> 
 	private static final Identifier BUTTON_HIGHLIGHTED = Identifier.withDefaultNamespace("container/beacon/button_highlighted");
 	private static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("container/beacon/button_disabled");
 
+	private final List<EffectButton> buttons = new ArrayList<>();
+	private @Nullable HoverLabel powerLabel;
+
 	public PowerBeaconScreen(PowerBeaconMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
-		this.inventoryLabelY = -10000;
 	}
 
-	private int tileX(int effect) {
-		return this.leftPos + GRID_X + effect % PER_ROW * (TILE + GAP);
-	}
-
-	private int tileY(int effect) {
-		return this.topPos + GRID_Y + effect / PER_ROW * (TILE + GAP);
-	}
-
-	private int effectAt(double mouseX, double mouseY) {
+	@Override
+	protected void init() {
+		super.init();
+		this.buttons.clear();
 		for (int i = 0; i < BeaconPower.EFFECTS.size(); i++) {
-			int x = this.tileX(i);
-			int y = this.tileY(i);
-			if (mouseX >= x && mouseX < x + TILE && mouseY >= y && mouseY < y + TILE) {
-				return i;
-			}
+			this.buttons.add(this.addRenderableWidget(new EffectButton(i,
+				this.leftPos + GRID + i % PER_ROW * STEP, this.topPos + GRID + i / PER_ROW * STEP)));
 		}
-		return -1;
+		this.powerLabel = this.addRenderableWidget(new HoverLabel(this.leftPos + BAR_X, this.topPos + POWER_Y - 1, VanillaUi.BAR_W,
+			RANGE_Y - POWER_Y, CommonComponents.EMPTY));
+		this.update();
 	}
 
-	private static Component roman(int level) {
-		return Component.translatable("enchantment.level." + level);
+	@Override
+	protected void containerTick() {
+		super.containerTick();
+		this.update();
 	}
 
-	private void small(GuiGraphicsExtractor graphics, Component text, int x, int y, int color, boolean shadow) {
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y);
-		graphics.pose().scale(SMALL, SMALL);
-		graphics.text(this.font, text, 0, 0, color, shadow);
-		graphics.pose().popMatrix();
+	private void update() {
+		this.buttons.forEach(EffectButton::update);
+		this.powerLabel.setMessage(this.powerLine());
+		this.powerLabel.setTooltip(Tooltip.create(CommonComponents.joinLines(
+			Component.translatable("superawesomecraft.beacon.layers", this.menu.layers(), this.menu.power()),
+			Component.translatable("superawesomecraft.beacon.power_how").withStyle(ChatFormatting.GRAY))));
+	}
+
+	private Component powerLine() {
+		return Component.translatable("superawesomecraft.beacon.power", Math.max(0, this.menu.power() - this.menu.spent()), this.menu.power());
+	}
+
+	/** Whether the pyramid lost power that levels were bought with. */
+	private boolean isShort() {
+		return this.menu.activeSteps() < this.menu.steps();
+	}
+
+	/** The middle of the button of effect {@code index}, for tests. */
+	public int[] effectCenter(int index) {
+		return VanillaUi.centre(this.buttons.get(index));
 	}
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
-		int mouseX = graphics.mouseX();
-		int mouseY = graphics.mouseY();
-		float a = graphics.partialTicks();
-		int x = this.leftPos;
-		int y = this.topPos;
-		graphics.fill(x, y, x + WIDTH, y + HEIGHT, BACKGROUND);
-		graphics.horizontalLine(x, x + WIDTH - 1, y, LIGHT);
-		graphics.verticalLine(x, y, y + HEIGHT - 1, LIGHT);
-		graphics.horizontalLine(x, x + WIDTH - 1, y + HEIGHT - 1, DARK);
-		graphics.verticalLine(x + WIDTH - 1, y, y + HEIGHT - 1, DARK);
-
-		int hovered = this.effectAt(mouseX, mouseY);
-		for (int i = 0; i < BeaconPower.EFFECTS.size(); i++) {
-			int tx = this.tileX(i);
-			int ty = this.tileY(i);
-			int level = this.menu.level(i);
-			boolean usable = level > 0 || this.menu.canAdd(i);
-			Identifier sprite = !usable ? BUTTON_DISABLED : i == hovered ? BUTTON_HIGHLIGHTED : level > 0 ? BUTTON_SELECTED : BUTTON;
-			graphics.blitSprite(GuiPipeline.TEXTURED, sprite, tx, ty, TILE, TILE);
-			graphics.blitSprite(GuiPipeline.TEXTURED, Hud.getMobEffectSprite(BeaconPower.EFFECTS.get(i)), tx + 2, ty + 2, 18, 18);
-			if (level > 0) {
-				int active = this.menu.active(i);
-				this.small(graphics, roman(level), tx + 2, ty + TILE - 8, active < level ? NUMERAL_LOW : NUMERAL, true);
-			}
-		}
+		VanillaUi.panel(graphics, this.leftPos, this.topPos, WIDTH, HEIGHT);
+		VanillaUi.beaconFrame(graphics, this.leftPos + MARGIN, this.topPos + MARGIN, FRAME_W, FRAME_H);
+		int power = this.menu.power();
+		VanillaUi.bar(graphics, this.leftPos + BAR_X, this.topPos + BAR_Y, power == 0 ? 0 : (float) (power - this.menu.spent()) / power);
 	}
 
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor graphics) {
-		super.extractLabels(graphics);
-		int xm = graphics.mouseX();
-		int ym = graphics.mouseY();
-		int power = this.menu.power();
-		graphics.text(this.font, Component.translatable("superawesomecraft.beacon.power", power, this.menu.layers()), 8, INFO_Y, TEXT, false);
-		graphics.text(this.font, Component.translatable("superawesomecraft.beacon.spent", this.menu.spent()), 8, INFO_Y + 11, TEXT, false);
-		graphics.text(this.font, Component.translatable("superawesomecraft.beacon.range", this.menu.range()), 8, INFO_Y + 22, TEXT, false);
+		boolean isShort = this.isShort();
+		VanillaUi.centredLabel(graphics, this.font,
+			isShort ? Component.translatable("superawesomecraft.beacon.short", this.menu.spent(), this.menu.power()) : this.powerLine(),
+			WIDTH / 2, POWER_Y, LABEL_W, isShort ? VanillaUi.BAD : VanillaUi.LABEL);
+		VanillaUi.centredLabel(graphics, this.font, Component.translatable("superawesomecraft.beacon.range", this.menu.range()),
+			WIDTH / 2, RANGE_Y, LABEL_W, VanillaUi.LABEL);
 	}
 
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
-		super.extractRenderState(graphics);
-		int mouseX = graphics.mouseX();
-		int mouseY = graphics.mouseY();
-		float a = graphics.partialTicks();
-		int effect = this.effectAt(mouseX, mouseY);
-		if (effect >= 0) {
-			graphics.setTooltipForNextFrame(this.font, this.tooltip(effect), Optional.empty(), mouseX, mouseY);
-		}
-	}
+	/** One effect: left-click (or Enter) adds a level, right-click (or Ctrl+Enter) takes one off. */
+	private final class EffectButton extends AbstractButton {
+		private final int effect;
+		private final Identifier icon;
 
-	private List<Component> tooltip(int effect) {
-		List<Component> lines = new ArrayList<>();
-		int level = this.menu.level(effect);
-		Component name = BeaconPower.EFFECTS.get(effect).value().getDisplayName();
-		lines.add(level > 0 ? Component.translatable("superawesomecraft.beacon.effect_level", name, roman(level)) : name);
-		int active = this.menu.active(effect);
-		if (active < level) {
-			lines.add(Component.translatable(active > 0 ? "superawesomecraft.beacon.running_at" : "superawesomecraft.beacon.not_running",
-				roman(Math.max(active, 1))).withColor(0xFF7070));
+		EffectButton(int effect, int x, int y) {
+			super(x, y, TILE, TILE, BeaconPower.EFFECTS.get(effect).value().getDisplayName());
+			this.effect = effect;
+			this.icon = Hud.getMobEffectSprite(BeaconPower.EFFECTS.get(effect));
 		}
-		if (level >= BeaconPower.maxLevel(effect)) {
-			lines.add(Component.translatable(BeaconPower.maxLevel(effect) == 1 ? "superawesomecraft.beacon.one_level" : "superawesomecraft.beacon.top_level")
-				.withColor(0xA0A0A0));
-		} else {
-			int next = this.menu.steps() == 0 ? 0 : this.menu.stepCost();
-			Component cost = next == 0 ? Component.translatable("superawesomecraft.beacon.free")
-				: Component.translatable("superawesomecraft.beacon.cost", next);
-			lines.add(Component.translatable("superawesomecraft.beacon.next", cost)
-				.withColor(this.menu.canAdd(effect) ? 0x90FF90 : 0xFF7070));
-		}
-		return lines;
-	}
 
-	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		int effect = this.effectAt(event.x(), event.y());
-		if (effect >= 0 && (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT)) {
-			int id = PowerBeaconMenu.button(effect, event.button() == InputConstants.MOUSE_BUTTON_LEFT);
-			if (this.menu.clickMenuButton(this.minecraft.player, id)) {
-				this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
+		void update() {
+			this.active = PowerBeaconScreen.this.menu.level(this.effect) > 0 || PowerBeaconScreen.this.menu.canAdd(this.effect);
+			this.setTooltip(this.tooltip());
+		}
+
+		@Override
+		protected boolean isValidClickButton(MouseButtonInfo buttonInfo) {
+			return buttonInfo.isLeftMouse() || buttonInfo.isRightMouse();
+		}
+
+		@Override
+		public void onClick(MouseButtonEvent event, boolean doubleClick) {
+			this.press(!event.buttonInfo().isRightMouse());
+		}
+
+		@Override
+		public void onPress(InputWithModifiers input) {
+			this.press(!input.hasControlDown());
+		}
+
+		private void press(boolean add) {
+			PowerBeaconScreen screen = PowerBeaconScreen.this;
+			int id = PowerBeaconMenu.button(this.effect, add);
+			if (screen.menu.clickMenuButton(screen.minecraft.player, id)) {
+				AbstractWidget.playButtonClickSound(screen.minecraft.getSoundManager());
+				screen.minecraft.gameMode.handleInventoryButtonClick(screen.menu.containerId, id);
 			}
-			return true;
 		}
-		return super.mouseClicked(event, doubleClick);
+
+		/** Only a click that does something makes a sound: see {@link #press}. */
+		@Override
+		public void playDownSound(SoundManager soundManager) {
+		}
+
+		@Override
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+			int level = PowerBeaconScreen.this.menu.level(this.effect);
+			Identifier sprite = !this.active ? BUTTON_DISABLED : this.isHighlighted() ? BUTTON_HIGHLIGHTED : level > 0 ? BUTTON_SELECTED : BUTTON;
+			graphics.blitSprite(GuiPipeline.TEXTURED, sprite, this.getX(), this.getY(), TILE, TILE);
+			graphics.blitSprite(GuiPipeline.TEXTURED, this.icon, this.getX() + 2, this.getY() + 2, 18, 18);
+			if (level > 0) {
+				Component numeral = VanillaUi.numeral(level);
+				graphics.text(PowerBeaconScreen.this.font, numeral, this.getRight() - 1 - PowerBeaconScreen.this.font.width(numeral), this.getBottom() - 9,
+					PowerBeaconScreen.this.menu.active(this.effect) < level ? NUMERAL_LOW : VanillaUi.WHITE, true);
+			}
+		}
+
+		@Override
+		protected void updateWidgetNarration(NarrationElementOutput output) {
+			this.defaultButtonNarrationText(output);
+		}
+
+		private Tooltip tooltip() {
+			PowerBeaconMenu menu = PowerBeaconScreen.this.menu;
+			List<Component> lines = new ArrayList<>();
+			int level = menu.level(this.effect);
+			int active = menu.active(this.effect);
+			lines.add(level > 0 ? Component.translatable("superawesomecraft.beacon.effect_level", this.getMessage(), VanillaUi.numeral(level)) : this.getMessage());
+			if (active < level) {
+				lines.add((active > 0 ? Component.translatable("superawesomecraft.beacon.running_at", VanillaUi.numeral(active))
+					: Component.translatable("superawesomecraft.beacon.not_running")).withStyle(ChatFormatting.RED));
+			}
+			if (level >= BeaconPower.maxLevel(this.effect)) {
+				lines.add(Component.translatable("superawesomecraft.beacon.top_level").withStyle(ChatFormatting.GRAY));
+			} else {
+				Component cost = menu.steps() == 0 ? Component.translatable("superawesomecraft.beacon.free")
+					: Component.translatable("superawesomecraft.beacon.cost", menu.stepCost());
+				boolean canAdd = menu.canAdd(this.effect);
+				lines.add(Component.translatable("superawesomecraft.beacon.next", cost).withStyle(canAdd ? ChatFormatting.GRAY : ChatFormatting.RED));
+				if (canAdd) {
+					lines.add(Component.translatable("superawesomecraft.beacon.add").withStyle(ChatFormatting.GRAY));
+				}
+			}
+			if (level > 0) {
+				lines.add(Component.translatable("superawesomecraft.beacon.take").withStyle(ChatFormatting.GRAY));
+			}
+			return Tooltip.create(CommonComponents.joinLines(lines));
+		}
 	}
 }

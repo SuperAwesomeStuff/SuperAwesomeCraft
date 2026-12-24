@@ -101,6 +101,10 @@ public class LooksClientTest implements FabricClientGameTest {
 			context.setScreen(() -> new StewardScreen(levelOne));
 			context.waitTicks(2);
 			Pixels.shoot(context, "steward-screen-level-1").shows("the Steward's screen", 30_000, Pixels.exactly(0xC6C6C6));
+			VillageInputClientTest.hover(context, context.computeOnClient(client -> ((StewardScreen) client.gui.screen()).offerCenter(3)));
+			context.takeScreenshot("steward-screen-visit-tooltip");
+			VillageInputClientTest.click(context, context.computeOnClient(client -> ((StewardScreen) client.gui.screen()).offerCenter(0)));
+			context.takeScreenshot("steward-screen-level-up-not-ready");
 
 			context.setScreen(() -> new StewardScreen(new StewardScreenSync.Payload(
 				43, "Hazelmere", 3, 18, 16, 31, 6, 16, 30, 6, "nether", 3, quests, 2, 1500, true, false, 140, 60, 4, 2, 3, 2, 6, 0, 20, 150, 30)));

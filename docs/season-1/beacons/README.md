@@ -47,7 +47,7 @@ Full gold (328) gives Haste III and Speed I with 48 range, or Haste II with 248.
 ## The beacon screen
 
 - **Every effect in two rows.** Left-click adds a level and right-click takes one off. The level shows on the icon, in red while it's switched off.
-- **Along the bottom:** the pyramid's power, the power spent and the range.
+- **Along the bottom:** how much of the pyramid's power is left, and the range. If the levels need more power than the pyramid has, it says so in red.
 - **Changes are free,** any time, for anyone who opens it. There's no payment slot.
 
 The recipe, the beam and overlapping beacons work as in vanilla.

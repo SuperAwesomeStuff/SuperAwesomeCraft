@@ -86,11 +86,16 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		if (at == null) {
 			throw new AssertionError("The button to click isn't on screen (or can't be pressed)");
 		}
-		double[] raw = raw(context, at[0] + 0.5, at[1] + 0.5);
-		context.getInput().setCursorPos(raw[0], raw[1]);
-		context.waitTick();
+		hover(context, at);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(3);
+	}
+
+	/** Moves the real cursor to a point on the screen (in GUI coordinates). */
+	static void hover(ClientGameTestContext context, int[] at) {
+		double[] raw = raw(context, at[0] + 0.5, at[1] + 0.5);
+		context.getInput().setCursorPos(raw[0], raw[1]);
+		context.waitTicks(2);
 	}
 
 	/** Turns the player to look at a point and presses the use key, as a right-click would. */
@@ -178,16 +183,16 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		context.waitFor(client -> stewardScreen(client) != null && stewardScreen(client).info().quests().getFirst().progress() == 16, 40);
 		context.takeScreenshot(where + "-steward-handed-in");
 
-		// Reroll takes two shift-clicks and the fee.
+		// Reroll takes two clicks and the fee.
 		onServer(server, player -> player.getInventory().add(new ItemStack(Items.EMERALD, QuestBoard.rerollFee())));
 		int emeraldsBefore = onServer(server, player -> player.getInventory().countItem(Items.EMERALD));
-		context.getInput().holdShift();
-		click(context, context.computeOnClient(client -> stewardScreen(client).offerCenter(1)));
+		context.waitTicks(3);
+		click(context, context.computeOnClient(client -> stewardScreen(client).rerollCenter()));
 		context.waitTicks(5);
+		context.takeScreenshot(where + "-steward-reroll-confirm");
 		check(onServer(server, player -> villageOf(player).quests.getFirst().template.equals("flint")), where,
-			"one shift-click should only ask to confirm");
-		click(context, context.computeOnClient(client -> stewardScreen(client).offerCenter(1)));
-		context.getInput().releaseShift();
+			"one click should only ask to confirm");
+		click(context, context.computeOnClient(client -> stewardScreen(client).rerollCenter()));
 		waitOnServer(server, player -> !villageOf(player).quests.getFirst().template.equals("flint"));
 		check(onServer(server, player -> player.getInventory().countItem(Items.EMERALD)) == emeraldsBefore - QuestBoard.rerollFee(), where,
 			"Reroll should take the fee");
