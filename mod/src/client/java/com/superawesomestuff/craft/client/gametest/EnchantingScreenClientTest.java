@@ -161,8 +161,10 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			if (level(singleplayer, Enchantments.BANE_OF_ARTHROPODS) != 1) {
 				throw new AssertionError("two quick clicks on Enchant should buy one level");
 			}
+			// The table loads the next level's price from the inventory, so count both.
 			int eyes = singleplayer.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst()
-				.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).getItem().getCount());
+				.containerMenu.slots.stream().map(net.minecraft.world.inventory.Slot::getItem).filter(stack -> stack.is(Items.SPIDER_EYE))
+				.mapToInt(ItemStack::getCount).sum());
 			if (eyes != 48) {
 				throw new AssertionError("Bane of Arthropods I should take 16 of 64 Spider Eyes, and left " + eyes);
 			}

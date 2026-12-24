@@ -86,6 +86,7 @@ final class BeaconPlay {
 		check(context.computeOnClient(client -> ((PowerBeaconScreen) client.gui.screen()).getMenu().range()) == 33, where,
 			"the screen should show 13 power left over: 33 blocks");
 		hover(context, haste);
+		context.runOnClient(client -> client.gui.toastManager().clear());
 		Pixels.shoot(context, where + "-beacon-set").shows("the beacon's screen", 50_000, Pixels.exactly(0xC6C6C6));
 
 		// The effects arrive on the next 4-second pulse.
