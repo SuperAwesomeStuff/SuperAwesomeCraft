@@ -45,12 +45,12 @@ XP, its bar and its orbs are gone, and nothing costs levels. Mobs still carry th
 
   | Material | Slots |
   | --- | --- |
-  | Wood, stone, gold, leather | 1 |
+  | Wood, stone, leather | 1 |
   | Copper, iron, chainmail, bow, crossbow, shield, fishing rod, turtle shell | 2 |
   | Diamond, trident, mace | 3 |
-  | Netherite | 4 |
+  | Gold, Netherite | 4 |
 
-- **Three slot upgrades add one slot each,** once per item, from the Overworld, the Nether and the End. A Netherite item can reach 7.
+- **Three slot upgrades add one slot each,** once per item, from the Overworld, the Nether and the End. A gold or Netherite item can reach 7.
 - **Removing an enchantment** at the table or a grindstone frees its slot and loses the materials.
 - **Smithing to Netherite** keeps the enchantments.
 
@@ -65,7 +65,7 @@ A diamond pickaxe fits Efficiency, Unbreaking and one of Silk Touch, Fortune or 
 - **The last slot upgrade needs Shulker Shells,** so maxed gear needs the End.
 - **Fortune and Looting stop at III,** so they stay Overworld and nobody rushes a blaze spawner for them.
 - **Materials share themes:** redstone is speed, lapis is luck, slime is push, blaze rods are fire. No material repeats on one item's list where that can be avoided.
-- **Instant-mining stone needs Efficiency V on diamond plus Haste II.** That gives a mining speed of about 48 against the 45 stone needs, so it lands on the group's beacon. Deepslate needs 90, which takes Haste IX.
+- **Instant-mining stone needs Efficiency V on diamond plus Haste II.** That gives a mining speed of about 48 against the 45 stone needs, so it lands on the group's beacon. Deepslate needs 90, which takes Haste IX. Gold mines faster, so it needs only Haste I for stone and Haste VII for deepslate.
 - **Villagers may sell the bulk materials,** Amethyst Shards included, but nothing on the [never-sold list](../villages/README.md#trades). Slots and Era materials protect the climb, not every ingredient.
 
 ## Durability
