@@ -280,7 +280,7 @@
   "superawesomecraft.beacon.free": "free",
   "superawesomecraft.beacon.cost": "%s power",
   "superawesomecraft.beacon.next": "Next level: %s",
-  "superawesomecraft.beacon.short": "Needs %s power, has %s",
+  "superawesomecraft.beacon.short": "Needs %s, has %s",
   "superawesomecraft.beacon.layers": "Pyramid layers: %s (%s power)",
   "superawesomecraft.beacon.power_how": "Bigger pyramids and better blocks give more. Power left over adds range.",
   "superawesomecraft.beacon.add": "Left-click: add a level",

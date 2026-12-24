@@ -25,21 +25,23 @@ import org.jspecify.annotations.Nullable;
 
 /** The power beacon's screen (docs/season-1/beacons/README.md#the-beacon-screen), on vanilla's beacon buttons and frame. */
 public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> {
-	private static final int WIDTH = 176;
-	private static final int HEIGHT = 122;
 	private static final int PER_ROW = 5;
 	private static final int TILE = 22;
 	private static final int STEP = TILE + 2;
-	private static final int GRID_X = (WIDTH - (PER_ROW * STEP - 2)) / 2;
-	private static final int GRID_Y = 27;
-	private static final int FRAME_H = GRID_Y + 2 * STEP - 2;
-	private static final int POWER_Y = 87;
+	/** From the panel's edge to the frame, and from the frame's edge to the buttons. */
+	private static final int MARGIN = 7;
+	private static final int GRID = 2 * MARGIN;
+	private static final int FRAME_W = PER_ROW * STEP - 2 + 2 * MARGIN;
+	private static final int FRAME_H = 2 * STEP - 2 + 2 * MARGIN;
+	private static final int WIDTH = FRAME_W + 2 * MARGIN;
+	/** Room for five-digit power. */
+	private static final int LABEL_W = WIDTH - 6;
+	private static final int POWER_Y = MARGIN + FRAME_H + 6;
 	private static final int BAR_X = (WIDTH - VanillaUi.BAR_W) / 2;
 	private static final int BAR_Y = POWER_Y + 10;
 	private static final int RANGE_Y = BAR_Y + 9;
+	private static final int HEIGHT = RANGE_Y + 8 + MARGIN;
 
-	/** Vanilla's colour for the headings in the beacon's frame. */
-	private static final int HEADING = 0xFFE0E0E0;
 	private static final int NUMERAL_LOW = 0xFFFF7070;
 
 	private static final Identifier BUTTON = Identifier.withDefaultNamespace("container/beacon/button");
@@ -60,7 +62,7 @@ public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> 
 		this.buttons.clear();
 		for (int i = 0; i < BeaconPower.EFFECTS.size(); i++) {
 			this.buttons.add(this.addRenderableWidget(new EffectButton(i,
-				this.leftPos + GRID_X + i % PER_ROW * STEP, this.topPos + GRID_Y + i / PER_ROW * STEP)));
+				this.leftPos + GRID + i % PER_ROW * STEP, this.topPos + GRID + i / PER_ROW * STEP)));
 		}
 		this.powerLabel = this.addRenderableWidget(new HoverLabel(this.leftPos + BAR_X, this.topPos + POWER_Y - 1, VanillaUi.BAR_W,
 			RANGE_Y - POWER_Y, CommonComponents.EMPTY));
@@ -99,20 +101,19 @@ public class PowerBeaconScreen extends AbstractContainerScreen<PowerBeaconMenu> 
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
 		VanillaUi.panel(graphics, this.leftPos, this.topPos, WIDTH, HEIGHT);
-		VanillaUi.beaconFrame(graphics, this.leftPos + 7, this.topPos + 7, WIDTH - 14, FRAME_H);
+		VanillaUi.beaconFrame(graphics, this.leftPos + MARGIN, this.topPos + MARGIN, FRAME_W, FRAME_H);
 		int power = this.menu.power();
 		VanillaUi.bar(graphics, this.leftPos + BAR_X, this.topPos + BAR_Y, power == 0 ? 0 : (float) (power - this.menu.spent()) / power);
 	}
 
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor graphics) {
-		graphics.centeredText(this.font, this.title, WIDTH / 2, 14, HEADING);
 		boolean isShort = this.isShort();
 		VanillaUi.centredLabel(graphics, this.font,
 			isShort ? Component.translatable("superawesomecraft.beacon.short", this.menu.spent(), this.menu.power()) : this.powerLine(),
-			WIDTH / 2, POWER_Y, WIDTH - 14, isShort ? VanillaUi.BAD : VanillaUi.LABEL);
+			WIDTH / 2, POWER_Y, LABEL_W, isShort ? VanillaUi.BAD : VanillaUi.LABEL);
 		VanillaUi.centredLabel(graphics, this.font, Component.translatable("superawesomecraft.beacon.range", this.menu.range()),
-			WIDTH / 2, RANGE_Y, WIDTH - 14, VanillaUi.LABEL);
+			WIDTH / 2, RANGE_Y, LABEL_W, VanillaUi.LABEL);
 	}
 
 	/** One effect: left-click (or Enter) adds a level, right-click (or Ctrl+Enter) takes one off. */

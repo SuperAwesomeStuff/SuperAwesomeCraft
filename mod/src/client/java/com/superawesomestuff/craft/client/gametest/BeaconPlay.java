@@ -87,7 +87,7 @@ final class BeaconPlay {
 			"the screen should show 13 power left over: 33 blocks");
 		hover(context, haste);
 		context.runOnClient(client -> client.gui.toastManager().clear());
-		Pixels.shoot(context, where + "-beacon-set").shows("the beacon's screen", 50_000, Pixels.exactly(0xC6C6C6));
+		Pixels.shoot(context, where + "-beacon-set").shows("the beacon's screen", 30_000, Pixels.exactly(0xC6C6C6));
 
 		// The effects arrive on the next 4-second pulse.
 		server.waitFor(s -> s.getPlayerList().getPlayers().getFirst().hasEffect(MobEffects.SPEED), 100);
@@ -113,6 +113,16 @@ final class BeaconPlay {
 		});
 		hover(context, speed);
 		context.takeScreenshot(where + "-beacon-short-of-power");
+		VillageInputClientTest.hover(context, new int[] {2, 2});
+		context.takeScreenshot(where + "-beacon-short-line");
+		// Six layers of netherite, the most power there is: the longest line the card has to hold.
+		context.runOnClient(client -> {
+			PowerBeaconMenu menu = ((PowerBeaconScreen) client.gui.screen()).getMenu();
+			menu.setData(0, 14528);
+			menu.setData(5 + BeaconPower.EFFECTS.size() + speed, 14);
+		});
+		context.waitTicks(2);
+		context.takeScreenshot(where + "-beacon-most-power");
 		context.getInput().pressKey(options -> options.keyInventory);
 		context.waitTicks(5);
 	}
