@@ -1,0 +1,6 @@
+{
+	"type": "superawesomecraft:nether_arena",
+	"biomes": "#minecraft:is_nether",
+	"spawn_overrides": {},
+	"step": "top_layer_modification"
+}

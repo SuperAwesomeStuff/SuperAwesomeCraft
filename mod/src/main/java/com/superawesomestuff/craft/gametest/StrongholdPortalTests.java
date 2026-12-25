@@ -1,0 +1,268 @@
+package com.superawesomestuff.craft.gametest;
+
+import com.superawesomestuff.craft.stronghold.ArenaPiece;
+import com.superawesomestuff.craft.stronghold.ArenaPortal;
+import com.superawesomestuff.craft.stronghold.Arenas;
+import com.superawesomestuff.craft.stronghold.Arenas.Arena;
+import com.superawesomestuff.craft.stronghold.CryingPortalBlock;
+import com.superawesomestuff.craft.stronghold.Ground;
+import com.superawesomestuff.craft.stronghold.HordeFight.Phase;
+import com.superawesomestuff.craft.stronghold.Island;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
+import com.superawesomestuff.craft.stronghold.StrongholdItems;
+import java.util.List;
+import java.util.stream.Stream;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Run with {@code ./gradlew runGametest}. Covers the way into the Nether arena and out of it (docs/season-1/nether-stronghold.md). */
+public class StrongholdPortalTests {
+	/** A world builds it one chunk at a time, in any order. Nothing may be cut off, and he may not take any of it for something players built. */
+	@GameTest(maxTicks = 2400)
+	public void theArenaIsWholeWhenChunksBuildIt(GameTestHelper helper) {
+		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+		BlockPos middle = new BlockPos(-6000, Island.FLOOR, 0);
+		ArenaPiece piece = new ArenaPiece(middle, 9);
+		BoundingBox box = piece.getBoundingBox();
+		List<ChunkPos> chunks = ChunkPos.rangeClosed(ChunkPos.containing(new BlockPos(box.minX(), 0, box.minZ())), ChunkPos.containing(new BlockPos(box.maxX(), 0, box.maxZ()))).toList();
+		ChunkPos start = ChunkPos.containing(middle);
+		helper.assertTrue(chunks.stream().allMatch(chunk -> Math.abs(chunk.x() - start.x()) <= 8 && Math.abs(chunk.z() - start.z()) <= 8), "a structure can only reach 8 chunks");
+		for (ChunkPos chunk : chunks.reversed()) {
+			nether.getChunk(chunk.x(), chunk.z());
+			piece.postProcess(nether, nether.structureManager(), nether.getChunkSource().getGenerator(), RandomSource.create(1),
+				new BoundingBox(chunk.getMinBlockX(), nether.getMinY(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), nether.getMaxY(), chunk.getMaxBlockZ()), chunk, middle);
+		}
+		Ground.Original original = Island.original(9);
+		int[] loot = {0};
+		List<String> differ = BlockPos.betweenClosedStream(box).filter(pos -> {
+			if (nether.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest && chest.getLootTable() != null) {
+				loot[0]++;
+			}
+			Block old = original.at(pos.subtract(middle));
+			return old != null && !nether.getBlockState(pos).is(old);
+		}).map(pos -> pos.subtract(middle) + " is " + nether.getBlockState(pos)).toList();
+		helper.assertTrue(differ.isEmpty(), differ.size() + " blocks differ: " + differ.stream().limit(5).toList());
+		helper.assertTrue(loot[0] >= 11, "only " + loot[0] + " chests with loot");
+		helper.succeed();
+	}
+
+	/** A player who stands in the fort's portal arrives in the arena. Monsters don't. Whatever players left where you arrive is cleared away. */
+	@GameTest(maxTicks = 400)
+	public void theFortsPortalLeadsToTheArena(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel(), nether = level.getServer().getLevel(Level.NETHER);
+		ArenaGallery.build(nether, 0);
+		BlockPos arrival = ArenaPortal.ARENA.offset(Island.ARRIVAL);
+		nether.setBlockAndUpdate(arrival, Blocks.OBSIDIAN.defaultBlockState());
+		nether.setBlockAndUpdate(arrival.above(), Blocks.OBSIDIAN.defaultBlockState());
+		nether.setBlockAndUpdate(arrival.below(), Blocks.AIR.defaultBlockState());
+		nether.setBlockAndUpdate(arrival.offset(-3, 4, -5), Blocks.AIR.defaultBlockState());
+
+		BlockPos portal = helper.absolutePos(new BlockPos(3, 2, 3));
+		level.setBlockAndUpdate(portal.below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(portal, StrongholdItems.PORTAL.defaultBlockState());
+		level.setBlockAndUpdate(portal.above(), StrongholdItems.PORTAL.defaultBlockState());
+		helper.assertTrue(level.getBlockState(portal).is(StrongholdItems.PORTAL), "it stays lit without a frame");
+		helper.assertFalse(level.getBlockState(portal).canBeReplaced(Fluids.WATER), "water doesn't put it out");
+		var piglin = EntityTypes.ZOMBIFIED_PIGLIN.create(level, EntitySpawnReason.COMMAND);
+		piglin.snapTo(Vec3.atBottomCenterOf(portal));
+		piglin.setNoAi(true);
+		level.addFreshEntity(piglin);
+		ServerPlayer player = ArenaFightTests.player(level, Vec3.atBottomCenterOf(portal));
+		helper.onEachTick(() -> {
+			// What a real player's game would make it do.
+			if (player.level() == level) {
+				player.applyEffectsFromBlocks(player.position(), player.position());
+				player.doTick();
+			}
+		});
+		helper.runAfterDelay(200, () -> {
+			helper.assertTrue(player.level() == nether && player.position().closerThan(Vec3.atBottomCenterOf(arrival), 1.5), "arrived in the arena, not at " + player.position() + " in " + player.level().dimension());
+			helper.assertTrue(piglin.level() == level && piglin.isAlive(), "the piglin stayed");
+			helper.assertTrue(Stream.of(arrival, arrival.above()).allMatch(pos -> nether.getBlockState(pos).isAir()), "nothing in the way");
+			helper.assertTrue(!nether.getBlockState(arrival.below()).isAir() && nether.getBlockState(arrival.offset(-3, 4, -5)).is(Blocks.CRYING_OBSIDIAN), "the floor and the frame are whole again");
+			helper.assertFalse(nether.getBlockState(ArenaPortal.ARENA.offset(0, 12, 0)).is(StrongholdItems.PORTAL), "the way home is shut until he's beaten");
+			piglin.discard();
+			ArenaFightTests.leave(player);
+			level.removeBlock(portal, false);
+			level.removeBlock(portal.above(), false);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * One hit from the end, by command: he dies, everyone who fought gets his head and a soul flint and steel once he's gone, and
+	 * the portal lights and leads home. An ordinary portal nearby never links to it. Like the Dragon, he doesn't come back by himself.
+	 */
+	@GameTest(maxTicks = 900)
+	public void winningOpensTheWayHome(GameTestHelper helper) {
+		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+		ArenaGallery.build(nether, 2);
+		BlockPos middle = ArenaGallery.middle(2), inside = middle.offset(0, 12, 0);
+		ChunkPos.rangeClosed(ChunkPos.containing(middle), 3).forEach(chunk -> nether.setChunkForced(chunk.x(), chunk.z(), true));
+		ServerPlayer player = ArenaFightTests.player(nether, Vec3.atBottomCenterOf(middle.offset(Island.ARRIVAL)));
+		Arena arena = Arenas.get(nether).at(Vec3.atCenterOf(middle)).orElseThrow();
+		run(player, "arena finish");
+		PiglinNecromancer boss = arena.fight().boss();
+		helper.assertTrue(arena.fight().phase() == Phase.EXPOSED && boss.getHealth() <= 1 && boss.stance() == PiglinNecromancer.Stance.STUNNED, "stunned with one health left");
+		helper.assertTrue(arena.fight().worshippers().isEmpty() && arena.fight().horde().isEmpty() && arena.fight().watch().isEmpty(), "nobody else is there");
+		helper.onEachTick(() -> player.setHealth(20));
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(boss.stance() == PiglinNecromancer.Stance.STUNNED && arena.fight().horde().isEmpty(), "he waits for it");
+			boss.hurtServer(nether, nether.damageSources().playerAttack(player), 1);
+		});
+		helper.runAfterDelay(110, () -> helper.assertTrue(arena.fight().phase() == Phase.WON && count(player, StrongholdItems.HEAD_ITEM) == 0, "won, but he isn't gone yet: " + arena.fight().phase() + ", he has " + boss.getHealth() + ", " + count(player, StrongholdItems.HEAD_ITEM) + " heads"));
+		helper.runAfterDelay(110 + PiglinNecromancer.DEATH + 60, () -> {
+			helper.assertTrue(count(player, StrongholdItems.HEAD_ITEM) == 1 && count(player, StrongholdItems.SOUL_FLINT_AND_STEEL) == 1 && arena.fight().fought().isEmpty(), "the prizes, once");
+			helper.assertTrue(nether.getBlockState(inside).is(StrongholdItems.PORTAL), "the portal is lit");
+			TeleportTransition home = ((CryingPortalBlock) StrongholdItems.PORTAL).getPortalDestination(nether, player, inside);
+			helper.assertTrue(home.newLevel() != nether, "it leads home");
+			helper.assertTrue(nether.getPortalForcer().findClosestPortalPosition(inside, true, nether.getWorldBorder()).isEmpty(), "ordinary portals don't link to it");
+			// Down in the yard, where the fight would start.
+			Vec3 yard = Vec3.atBottomCenterOf(middle.offset(0, 0, 25));
+			player.teleportTo(yard.x, yard.y, yard.z);
+		});
+		helper.runAfterDelay(110 + PiglinNecromancer.DEATH + 160, () -> {
+			helper.assertTrue(arena.fight().phase() == Phase.WON && arena.fight().boss() == null && ArenaFightTests.around(nether, middle).isEmpty(), "he stays dead, not " + arena.fight().phase() + " with " + ArenaFightTests.around(nether, middle));
+			Arenas loaded = Arenas.CODEC.parse(NbtOps.INSTANCE, Arenas.CODEC.encodeStart(NbtOps.INSTANCE, Arenas.get(nether)).getOrThrow()).getOrThrow();
+			helper.assertTrue(loaded.at(Vec3.atCenterOf(middle)).orElseThrow().fight().isOver(), "he's still dead once the world is loaded again");
+			player.setGameMode(GameType.CREATIVE);
+			run(player, "arena wave 2");
+			helper.assertTrue(arena.fight().isOver(), "a command he refuses doesn't bring him back");
+			player.setGameMode(GameType.SURVIVAL);
+			run(player, "arena reset");
+			helper.assertTrue(nether.getBlockState(inside).isAir() && arena.fight().phase() == Phase.WAITING, "it can be fought again");
+			player.teleportTo(middle.getX() + 80, middle.getY() + 10, middle.getZ());
+		});
+		helper.runAfterDelay(110 + PiglinNecromancer.DEATH + 170, () -> {
+			helper.assertTrue(arena.fight().phase() == Phase.WAITING && arena.fight().boss() != null, "he's there again, but doesn't fight someone out over the lake: " + arena.fight().phase());
+			ArenaFightTests.leave(player);
+			helper.succeed();
+		});
+	}
+
+	/** He can be called anywhere, for a fight in the open. */
+	@GameTest(maxTicks = 100)
+	public void aCommandCallsHimAnywhere(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos middle = ArenaFightTests.floor(level, 8);
+		ServerPlayer player = ArenaFightTests.player(level, Vec3.atBottomCenterOf(middle));
+		run(player, "arena kit iron");
+		helper.assertTrue(player.getMainHandItem().is(Items.IRON_SWORD), "an iron kit");
+		run(player, "arena spawn");
+		helper.runAfterDelay(20, () -> {
+			helper.assertTrue(ArenaFightTests.around(level, middle).stream().filter(mob -> mob instanceof PiglinNecromancer).count() == 1, "he came");
+			run(player, "arena wave 2");
+			helper.assertTrue(ArenaFightTests.around(level, middle).size() == 7, "he and the six worshippers of wave 2, not " + ArenaFightTests.around(level, middle));
+			run(player, "arena reset");
+			helper.assertTrue(ArenaFightTests.around(level, middle).isEmpty(), "all of them left");
+			ArenaFightTests.leave(player);
+			helper.succeed();
+		});
+	}
+
+	/** Only a soul flint and steel opens an obsidian frame. Its fire burns blue on any floor. */
+	@GameTest
+	public void onlyASoulFlameOpensAPortal(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		for (int x = 0; x <= 3; x++) {
+			for (int y = 1; y <= 5; y++) {
+				helper.setBlock(new BlockPos(x, y, 2), x == 0 || x == 3 || y == 1 || y == 5 ? Blocks.OBSIDIAN : Blocks.AIR);
+			}
+		}
+		BlockPos inside = new BlockPos(1, 2, 2);
+		ServerPlayer player = ArenaFightTests.player(level, Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 5))));
+		use(helper, player, Items.FLINT_AND_STEEL, inside.below());
+		helper.assertBlockPresent(Blocks.FIRE, inside);
+		helper.setBlock(inside, Blocks.AIR);
+		use(helper, player, StrongholdItems.SOUL_FLINT_AND_STEEL, inside.below());
+		helper.assertBlockPresent(Blocks.NETHER_PORTAL, inside);
+		helper.assertTrue(player.getMainHandItem().getDamageValue() == 1, "it wears down");
+
+		for (int y = 2; y <= 4; y++) {
+			helper.setBlock(new BlockPos(1, y, 2), Blocks.AIR);
+			helper.setBlock(new BlockPos(2, y, 2), Blocks.AIR);
+		}
+		BlockPos dispenser = new BlockPos(1, 2, 3);
+		helper.setBlock(dispenser, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.NORTH));
+		helper.getBlockEntity(dispenser, DispenserBlockEntity.class).setItem(0, new ItemStack(StrongholdItems.SOUL_FLINT_AND_STEEL));
+		BlockPos at = helper.absolutePos(dispenser);
+		level.getBlockState(at).tick(level, at, level.getRandom());
+		helper.assertBlockPresent(Blocks.NETHER_PORTAL, inside);
+		helper.assertTrue(helper.getBlockEntity(dispenser, DispenserBlockEntity.class).getItem(0).getDamageValue() == 1, "it wears down in a dispenser");
+		helper.setBlock(dispenser, Blocks.AIR);
+
+		BlockPos cake = new BlockPos(5, 1, 5);
+		helper.setBlock(cake.below(), Blocks.STONE);
+		helper.setBlock(cake, Blocks.CANDLE_CAKE);
+		ItemStack lighter = new ItemStack(StrongholdItems.SOUL_FLINT_AND_STEEL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, lighter);
+		player.getFoodData().setFoodLevel(10);
+		player.gameMode.useItemOn(player, level, lighter, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(cake)), Direction.UP, helper.absolutePos(cake), false));
+		helper.assertTrue(helper.getBlockState(cake).is(Blocks.CANDLE_CAKE) && helper.getBlockState(cake).getValue(BlockStateProperties.LIT), "a candle cake is lit, not eaten: " + helper.getBlockState(cake));
+		helper.setBlock(cake, Blocks.AIR);
+
+		BlockPos stone = new BlockPos(6, 1, 6);
+		helper.setBlock(stone, Blocks.STONE);
+		use(helper, player, StrongholdItems.SOUL_FLINT_AND_STEEL, stone);
+		helper.setBlock(stone.above().east(), Blocks.STONE);
+		helper.assertBlockPresent(Blocks.SOUL_FIRE, stone.above());
+		helper.setBlock(stone, Blocks.AIR);
+		helper.assertBlockPresent(Blocks.AIR, stone.above());
+		for (String recipe : List.of("eye_of_nether", "soul_flint_and_steel")) {
+			helper.assertTrue(level.getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, com.superawesomestuff.craft.SuperAwesomeCraft.id(recipe))).isPresent(), "a recipe for " + recipe);
+		}
+		ArenaFightTests.leave(player);
+		for (int x = 1; x <= 2; x++) {
+			for (int y = 2; y <= 4; y++) {
+				helper.setBlock(new BlockPos(x, y, 2), Blocks.AIR);
+			}
+		}
+		helper.succeed();
+	}
+
+	private static void use(GameTestHelper helper, ServerPlayer player, Item item, BlockPos on) {
+		ItemStack stack = new ItemStack(item);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		BlockPos pos = helper.absolutePos(on);
+		stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false)));
+	}
+
+	private static int count(ServerPlayer player, Item item) {
+		return player.getInventory().countItem(item);
+	}
+
+	/** As an operator would type it. */
+	private static void run(ServerPlayer player, String command) {
+		var server = player.level().getServer();
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(player).withLevel(player.level()).withPosition(player.position()), command);
+	}
+}

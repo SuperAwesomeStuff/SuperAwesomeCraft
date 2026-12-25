@@ -30,7 +30,8 @@ CACHE=.cache/sac-clienttest   # relative to the remote home folder
 GROUPS_OF_TESTS=(
 	GraveClientTest,TeleportationClientTest
 	VillageInputClientTest,EnchantingScreenClientTest
-	SingleplayerPlayClientTest
+	SingleplayerPlayClientTest,HordeClientTest
+	ArenaClientTest
 )
 # Checks nothing: it takes the pictures for the wiki. Name it to run it.
 ON_REQUEST=WikiScreenshotsClientTest

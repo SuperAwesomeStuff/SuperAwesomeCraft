@@ -1,6 +1,8 @@
 package com.superawesomestuff.craft.client.gametest;
 
 import com.superawesomestuff.craft.SuperAwesomeCraft;
+import com.superawesomestuff.craft.stronghold.ArenaPortal;
+import com.superawesomestuff.craft.stronghold.Island;
 import com.superawesomestuff.craft.stronghold.NetherStronghold;
 import com.superawesomestuff.craft.stronghold.StrongholdLayout.Kind;
 import com.superawesomestuff.craft.stronghold.StrongholdLayout.Passage;
@@ -27,13 +29,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Nether Stronghold nearest 0, 0 in an ordinary generated world (docs/design-map.md#the-nether-stronghold). {@code
+ * The Nether Stronghold nearest 0, 0 in an ordinary generated world (docs/season-1/nether-stronghold.md). {@code
  * StrongholdTests} covers its shape. This checks that a real world generates one, and takes pictures of every room.
  */
 public class StrongholdClientTest implements FabricClientGameTest {
@@ -114,6 +117,29 @@ public class StrongholdClientTest implements FabricClientGameTest {
 				look(context, game, ends[0].center().above(Math.max(0, ends[0].climb())), ends[1].center().above(1 + ends[1].climb()));
 				context.takeScreenshot(prefix + "corridor-" + (ends[0].wing().name() + "-" + ends[0].style().name()).toLowerCase(Locale.ROOT));
 			}
+			goThrough(context, game, Stream.of(rooms).filter(room -> room.kind() == Kind.PORTAL_ROOM).findFirst().orElseThrow());
+		}
+	}
+
+	/** Stands in the portal, as a player would, until it takes them to the arena. */
+	private static void goThrough(ClientGameTestContext context, TestSingleplayerContext game, Room room) {
+		BlockPos portal = room.center().above(2);
+		game.getServer().runCommand("effect clear @a");
+		game.getServer().runCommand("gamemode survival @a");
+		look(context, game, portal, portal.relative(room.inward(), 4));
+		int waited = 0;
+		while (game.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().dimension() != Level.NETHER)) {
+			if (waited++ > 60) {
+				throw new AssertionError("The fort's portal at " + portal + " doesn't lead anywhere");
+			}
+			context.waitTicks(5);
+		}
+		context.waitTicks(20);
+		game.getConnection().waitForChunksRender();
+		context.takeScreenshot("stronghold-through-the-portal");
+		BlockPos at = game.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().blockPosition());
+		if (at.distManhattan(ArenaPortal.ARENA.offset(Island.ARRIVAL)) > 2) {
+			throw new AssertionError("The fort's portal leads to " + at + ", not to the arena");
 		}
 	}
 

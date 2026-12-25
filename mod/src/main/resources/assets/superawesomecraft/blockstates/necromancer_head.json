@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "facing=north,hanging=false": {
+   "model": "superawesomecraft:block/necromancer_head",
+   "y": 0
+  },
+  "facing=east,hanging=false": {
+   "model": "superawesomecraft:block/necromancer_head",
+   "y": 90
+  },
+  "facing=south,hanging=false": {
+   "model": "superawesomecraft:block/necromancer_head",
+   "y": 180
+  },
+  "facing=west,hanging=false": {
+   "model": "superawesomecraft:block/necromancer_head",
+   "y": 270
+  },
+  "facing=north,hanging=true": {
+   "model": "superawesomecraft:block/necromancer_wall_head",
+   "y": 0
+  },
+  "facing=east,hanging=true": {
+   "model": "superawesomecraft:block/necromancer_wall_head",
+   "y": 90
+  },
+  "facing=south,hanging=true": {
+   "model": "superawesomecraft:block/necromancer_wall_head",
+   "y": 180
+  },
+  "facing=west,hanging=true": {
+   "model": "superawesomecraft:block/necromancer_wall_head",
+   "y": 270
+  }
+ }
+}

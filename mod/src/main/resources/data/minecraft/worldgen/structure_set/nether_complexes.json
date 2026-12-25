@@ -1,0 +1,16 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"exclusion_zone": {
+			"chunk_count": 16,
+			"other_set": "superawesomecraft:nether_arena"
+		},
+		"salt": 30084232,
+		"separation": 4,
+		"spacing": 27
+	},
+	"structures": [
+		{ "structure": "minecraft:fortress", "weight": 2 },
+		{ "structure": "minecraft:bastion_remnant", "weight": 3 }
+	]
+}

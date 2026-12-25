@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * different chunks match up.
  *
  * <p>Nothing here may be something that opens the Nether or starts brewing: no Soul Soil, Soul Sand, Nether Wart, quartz or
- * glowstone (docs/design-map.md#the-nether-stronghold).
+ * glowstone (docs/season-1/nether-stronghold.md).
  */
 final class StrongholdBlocks {
 	/** From root to tip. */

@@ -1,0 +1,339 @@
+{
+	"entity.piglin_necromancer.ambient": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.ambient",
+		"sounds": [
+			{"name": "minecraft:mob/piglin_brute/idle1", "pitch": 0.6, "volume": 1, "attenuation_distance": 40},
+			{"name": "minecraft:mob/piglin_brute/idle2", "pitch": 0.6, "volume": 1, "attenuation_distance": 40},
+			{"name": "minecraft:mob/piglin_brute/idle3", "pitch": 0.6, "volume": 1, "attenuation_distance": 40},
+			{"name": "minecraft:mob/piglin_brute/idle4", "pitch": 0.6, "volume": 1, "attenuation_distance": 40},
+			{"name": "minecraft:mob/piglin_brute/idle5", "pitch": 0.6, "volume": 1, "attenuation_distance": 40},
+			{"name": "minecraft:mob/piglin_brute/idle6", "pitch": 0.6, "volume": 1, "attenuation_distance": 40},
+			{"name": "minecraft:mob/piglin_brute/idle7", "pitch": 0.6, "volume": 1, "attenuation_distance": 40},
+			{"name": "minecraft:mob/piglin_brute/idle8", "pitch": 0.6, "volume": 1, "attenuation_distance": 40},
+			{"name": "minecraft:mob/piglin_brute/idle9", "pitch": 0.6, "volume": 1, "attenuation_distance": 40}
+		]
+	},
+	"entity.piglin_necromancer.hurt": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.hurt",
+		"sounds": [
+			{"name": "minecraft:mob/piglin_brute/hurt1", "pitch": 0.62, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/piglin_brute/hurt2", "pitch": 0.62, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/piglin_brute/hurt3", "pitch": 0.62, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/piglin_brute/hurt4", "pitch": 0.62, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.hurt.2": {
+		"sounds": [
+			{"name": "minecraft:mob/zoglin/hurt1", "pitch": 0.6, "volume": 0.6, "attenuation_distance": 64},
+			{"name": "minecraft:mob/zoglin/hurt2", "pitch": 0.6, "volume": 0.6, "attenuation_distance": 64},
+			{"name": "minecraft:mob/zoglin/hurt3", "pitch": 0.6, "volume": 0.6, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.death": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.death",
+		"sounds": [
+			{"name": "minecraft:mob/piglin_brute/death1", "pitch": 0.5, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/piglin_brute/death2", "pitch": 0.5, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/piglin_brute/death3", "pitch": 0.5, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.death.2": {
+		"sounds": [
+			{"name": "minecraft:mob/zoglin/death1", "pitch": 0.55, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/zoglin/death2", "pitch": 0.55, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/zoglin/death3", "pitch": 0.55, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.step": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.step",
+		"sounds": [
+			{"name": "minecraft:block/bone_block/step1", "pitch": 0.6, "volume": 0.35, "attenuation_distance": 24},
+			{"name": "minecraft:block/bone_block/step2", "pitch": 0.6, "volume": 0.35, "attenuation_distance": 24},
+			{"name": "minecraft:block/bone_block/step3", "pitch": 0.6, "volume": 0.35, "attenuation_distance": 24},
+			{"name": "minecraft:block/bone_block/step4", "pitch": 0.6, "volume": 0.35, "attenuation_distance": 24},
+			{"name": "minecraft:block/bone_block/step5", "pitch": 0.6, "volume": 0.35, "attenuation_distance": 24}
+		]
+	},
+	"entity.piglin_necromancer.roar": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.roar",
+		"sounds": [
+			{"name": "minecraft:mob/zoglin/angry1", "pitch": 0.55, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/zoglin/angry2", "pitch": 0.55, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/zoglin/angry3", "pitch": 0.55, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.roar.2": {
+		"sounds": [
+			{"name": "minecraft:mob/warden/roar_1", "pitch": 0.8, "volume": 0.7, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/roar_2", "pitch": 0.8, "volume": 0.7, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/roar_3", "pitch": 0.8, "volume": 0.7, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/roar_4", "pitch": 0.8, "volume": 0.7, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.horn": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.horn",
+		"sounds": [
+			{"name": "minecraft:event/raid/raidhorn_01", "pitch": 0.7, "volume": 0.9, "attenuation_distance": 64},
+			{"name": "minecraft:event/raid/raidhorn_03", "pitch": 0.7, "volume": 0.9, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.blink": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.blink",
+		"sounds": [
+			{"name": "minecraft:mob/illusion_illager/mirror_move1", "pitch": 0.7, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/illusion_illager/mirror_move2", "pitch": 0.7, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.land": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.land",
+		"sounds": [
+			{"name": "minecraft:item/mace/smash_ground_heavy", "pitch": 0.8, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.hex_cast": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.hex_cast",
+		"sounds": [
+			{"name": "minecraft:mob/evocation_illager/prepare_attack2", "pitch": 0.85, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.hex_cast.2": {
+		"sounds": [
+			{"name": "minecraft:mob/evocation_illager/cast1", "pitch": 0.7, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.hex_fuse": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.hex_fuse",
+		"sounds": [
+			{"name": "minecraft:mob/warden/sonic_charge1", "pitch": 0.62, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge2", "pitch": 0.62, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge3", "pitch": 0.62, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge4", "pitch": 0.62, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.hex_fuse.2": {
+		"sounds": [
+			{"name": "minecraft:block/trial_spawner/about_to_spawn_item", "pitch": 0.75, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.hex_blast": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.hex_blast",
+		"sounds": [
+			{"name": "minecraft:random/explode2", "pitch": 0.75, "volume": 0.9, "attenuation_distance": 64},
+			{"name": "minecraft:random/explode3", "pitch": 0.75, "volume": 0.9, "attenuation_distance": 64},
+			{"name": "minecraft:random/explode4", "pitch": 0.75, "volume": 0.9, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.hex_blast.2": {
+		"sounds": [
+			{"name": "minecraft:item/mace/smash_ground_heavy", "pitch": 0.65, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.hex_blast.3": {
+		"sounds": [
+			{"name": "minecraft:block/respawn_anchor/deplete2", "pitch": 0.7, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_charge": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.beam_charge",
+		"sounds": [
+			{"name": "minecraft:mob/warden/sonic_charge1", "pitch": 0.95, "volume": 0.9, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge2", "pitch": 0.95, "volume": 0.9, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge3", "pitch": 0.95, "volume": 0.9, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge4", "pitch": 0.95, "volume": 0.9, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_charge.2": {
+		"sounds": [
+			{"name": "minecraft:block/conduit/activate", "pitch": 1.3, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_again": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.beam_again",
+		"sounds": [
+			{"name": "minecraft:mob/warden/sonic_charge1", "pitch": 2.0, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge2", "pitch": 2.0, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge3", "pitch": 2.0, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_charge4", "pitch": 2.0, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_again.2": {
+		"sounds": [
+			{"name": "minecraft:mob/breeze/charge2", "pitch": 0.65, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/breeze/charge3", "pitch": 0.65, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_fire": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.beam_fire",
+		"sounds": [
+			{"name": "minecraft:mob/warden/sonic_boom1", "pitch": 0.7, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_boom2", "pitch": 0.7, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_boom3", "pitch": 0.7, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/sonic_boom4", "pitch": 0.7, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_fire.2": {
+		"sounds": [
+			{"name": "minecraft:mob/ghast/fireball4", "pitch": 0.5, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_fire.3": {
+		"sounds": [
+			{"name": "minecraft:ambient/weather/thunder1", "pitch": 1.2, "volume": 0.7, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_fire.4": {
+		"sounds": [
+			{"name": "minecraft:random/explode2", "pitch": 0.5, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:random/explode3", "pitch": 0.5, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_fire.5": {
+		"sounds": [
+			{"name": "minecraft:mob/enderdragon/growl2", "pitch": 0.75, "volume": 0.6, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.beam_hit": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.beam_hit",
+		"sounds": [
+			{"name": "minecraft:random/explode1", "pitch": 0.7, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.raise": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.raise",
+		"sounds": [
+			{"name": "minecraft:mob/evocation_illager/prepare_summon", "pitch": 0.75, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.raise.2": {
+		"sounds": [
+			{"name": "minecraft:mob/warden/dig", "pitch": 1.4, "volume": 0.7, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.shield_hum": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.shield_hum",
+		"sounds": [
+			{"name": "minecraft:block/conduit/ambient", "pitch": 0.75, "volume": 0.5, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.shield_hit": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.shield_hit",
+		"sounds": [
+			{"name": "minecraft:item/shield/block1", "pitch": 0.6, "volume": 0.45, "attenuation_distance": 64},
+			{"name": "minecraft:item/shield/block2", "pitch": 0.6, "volume": 0.45, "attenuation_distance": 64},
+			{"name": "minecraft:item/shield/block3", "pitch": 0.6, "volume": 0.45, "attenuation_distance": 64},
+			{"name": "minecraft:item/shield/block4", "pitch": 0.6, "volume": 0.45, "attenuation_distance": 64},
+			{"name": "minecraft:item/shield/block5", "pitch": 0.6, "volume": 0.45, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.shield_hit.2": {
+		"sounds": [
+			{"name": "minecraft:block/respawn_anchor/deplete1", "pitch": 1.4, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.shield_break": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.shield_break",
+		"sounds": [
+			{"name": "minecraft:block/conduit/deactivate", "pitch": 0.8, "volume": 0.9, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.shield_break.2": {
+		"sounds": [
+			{"name": "minecraft:mob/zombie/woodbreak", "pitch": 0.6, "volume": 0.6, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.shield_break.3": {
+		"sounds": [
+			{"name": "minecraft:random/break", "pitch": 0.5, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.dying": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.dying",
+		"sounds": [
+			{"name": "minecraft:mob/warden/death_1", "pitch": 0.7, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:mob/warden/death_2", "pitch": 0.7, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.dying.2": {
+		"sounds": [
+			{"name": "minecraft:mob/enderdragon/growl1", "pitch": 0.55, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.burst": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.burst",
+		"sounds": [
+			{"name": "minecraft:random/explode1", "pitch": 1.3, "volume": 0.5, "attenuation_distance": 64},
+			{"name": "minecraft:random/explode2", "pitch": 1.5, "volume": 0.5, "attenuation_distance": 64},
+			{"name": "minecraft:random/explode3", "pitch": 1.4, "volume": 0.5, "attenuation_distance": 64},
+			{"name": "minecraft:random/explode4", "pitch": 1.6, "volume": 0.5, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.last_fuse": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.last_fuse",
+		"sounds": [
+			{"name": "minecraft:mob/warden/emerge", "pitch": 1.1, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.last_fuse.2": {
+		"sounds": [
+			{"name": "minecraft:block/conduit/activate", "pitch": 0.5, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.last_fuse.3": {
+		"sounds": [
+			{"name": "minecraft:block/sculk_shrieker/shriek1", "pitch": 1.0, "volume": 0.7, "attenuation_distance": 64},
+			{"name": "minecraft:block/sculk_shrieker/shriek3", "pitch": 1.0, "volume": 0.7, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.sky_beam": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.sky_beam",
+		"sounds": [
+			{"name": "minecraft:mob/ghast/fireball4", "pitch": 0.6, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/ghast/fireball4", "pitch": 0.7, "volume": 0.8, "attenuation_distance": 64},
+			{"name": "minecraft:mob/ghast/fireball4", "pitch": 0.8, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.sky_beam.2": {
+		"sounds": [
+			{"name": "minecraft:random/explode1", "pitch": 0.8, "volume": 0.5, "attenuation_distance": 64},
+			{"name": "minecraft:random/explode1", "pitch": 0.95, "volume": 0.5, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.last_blast": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.last_blast",
+		"sounds": [
+			{"name": "minecraft:random/explode2", "pitch": 0.5, "volume": 1, "attenuation_distance": 64},
+			{"name": "minecraft:random/explode3", "pitch": 0.5, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.last_blast.2": {
+		"sounds": [
+			{"name": "minecraft:item/mace/smash_ground_heavy", "pitch": 0.5, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.last_blast.3": {
+		"sounds": [
+			{"name": "minecraft:ambient/weather/thunder1", "pitch": 0.7, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.last_blast.4": {
+		"sounds": [
+			{"name": "minecraft:block/respawn_anchor/deplete2", "pitch": 0.5, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.last_blast.5": {
+		"sounds": [
+			{"name": "minecraft:random/explode1", "pitch": 0.6, "volume": 1, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.freed": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.freed",
+		"sounds": [
+			{"name": "minecraft:mob/wither/death", "pitch": 0.85, "volume": 0.7, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.freed.2": {
+		"sounds": [
+			{"name": "minecraft:block/beacon/deactivate", "pitch": 0.6, "volume": 1, "attenuation_distance": 64}
+		]
+	}
+}

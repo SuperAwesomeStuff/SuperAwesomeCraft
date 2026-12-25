@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * What each room of a Nether Stronghold is (docs/design-map.md#the-nether-stronghold). {@link StrongholdShell} builds the
+ * What each room of a Nether Stronghold is (docs/season-1/nether-stronghold.md). {@link StrongholdShell} builds the
  * walls. This adds the one thing each room is about, and says how much of it has fallen in.
  *
  * <p>A door can be in the middle of any side, so every room keeps the way from each side to the middle clear.

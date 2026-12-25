@@ -93,6 +93,14 @@ tasks.matching { it.name == "runClientGametest" }.configureEach {
 	}
 }
 
+// A new world every time. In an old one, tests would look at what older code built.
+def gametestWorld = file("build/gametest/world")
+tasks.matching { it.name == "runGametest" }.configureEach {
+	doFirst {
+		gametestWorld.deleteDir()
+	}
+}
+
 // So that `build` notices when it no longer compiles.
 tasks.named("check") {
 	dependsOn "compileFasttestJava"

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:ender_pearl",
+    "minecraft:gold_ingot"
+  ],
+  "result": {
+    "id": "superawesomecraft:eye_of_nether"
+  }
+}
