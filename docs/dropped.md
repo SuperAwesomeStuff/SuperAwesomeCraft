@@ -5,6 +5,12 @@ What we tried or designed and rejected, and why. Check here before you propose s
 ## Progression and platform
 
 - **Personal progression with catch-up easing** (November 2026). Clearing a Stronghold unlocked the next Era only for the player who cleared it. It stopped players from joining friends, and it needed a check on every gated thing. [World progression](design-map.md#eras-and-strongholds) replaced it. (`docs/adr/0002-personal-progression-with-catch-up-easing.md`)
+- **Turning vanilla's Stronghold into the Nether Stronghold** (December 2026), with its portal room as the arena. The user chose to leave vanilla's Stronghold alone, so ours is a new structure.
+- **Fighting for the Nether on the Overworld side** (December 2026), with the win lighting the portal. The [Nether Stronghold's](design-map.md#the-nether-stronghold) portal is already lit and the fight is on the other side, like the Dragon's.
+- **Portal frames made from their destination's material** (December 2026). The lighter comes from the Nether instead, so portals stay ordinary obsidian.
+- **Cheese-proof arenas** (December 2026): unbreakable or tool-gated dungeon walls, sealed doors, and blocking building or teleports. This is still Minecraft, and the Dragon fight has none of them.
+- **An Eye of Nether made from Crying Obsidian** (December 2026), with a Spider Eye. Players would have to find a Ruined Portal first, and nobody should need one random structure to find another.
+- **Piglins rushing the Nether Stronghold's portal** (December 2026), with the ones that got through coming back as zombies. They know the Overworld turns them, so they wouldn't go.
 - **Letting others into a dimension as guests.** They would still meet "you can't do that yet" inside.
 - **A datapack, or a server-only Polymer mod.** See [how we build it](vision.md#how-we-build-it). (`docs/adr/0001-fabric-client-and-server-mod.md`)
 
@@ -55,6 +61,11 @@ Any hook that holds you makes height free, because the hard part of a climb is t
 
 ## Everything else
 
+- **A Nether Stronghold built round one great shaft** (December 2026). You could drop a water bucket at the top and be on the last floor in seconds.
+- **Copper in the Nether Stronghold** (December 2026). It belongs to Trial Chambers.
+- **Nether Strongholds laid out as rings or as one long line of halls** (December 2026). They felt like the Warren's hallways in a different order. Different hallways matter more than a different plan.
+- **The Hollow, a second kind of Nether Stronghold** (December 2026). It was built from cobbled deepslate and spruce, with its portal in a keep on a lava lake and giant ribs on the surface. The Warren's blocks looked better, so it's the only fort now, and it took over the Hollow's hallways.
+- **Dead ground round the Nether Stronghold's entrance** (December 2026). Gravel and tuff looked wrong on a place abandoned this long, so the grass stays.
 - **Shulker boxes before the End** (December 2026). Every Shulker drops two shells instead.
 - **Beacon payment items, and Water Breathing from beacons.**
 - **Half-blocked melee hits and parries** (December 2026). Shields are vanilla again. A hit was blocked in full only just after the shield came up. Vanilla's 0.25-second raise delay and mobs that hit without a wind-up made the timing a guess, and a half-blocked hit played no hurt sound. Bulwark's disarm on every parry went with them, and it has its chance to disarm on a block again.

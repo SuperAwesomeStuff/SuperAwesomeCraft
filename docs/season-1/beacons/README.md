@@ -62,7 +62,7 @@ The recipe, the beam and overlapping beacons work as in vanilla.
 
 ## Watch in the playtest
 
-- **Strong beacons near a Village** make its level-up raids easy. Accepted for now, and later arenas can switch beacon effects off.
+- **Strong beacons near a Village** make its level-up raids easy. Accepted.
 
 ## Code
 

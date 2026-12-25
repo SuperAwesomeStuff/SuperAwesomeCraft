@@ -28,7 +28,7 @@ The **Potion of Teleportation** does in survival what /home, /spawn and /tp did 
 ## Watch in the playtest
 
 - **Never walking anywhere.** A pearl per potion should keep horses and rails better for regular trips.
-- **Skipping the way in** to a friend's fight or dungeon. A later arena can block it.
+- **Skipping the way in** to a friend's fight or dungeon. That's allowed, but if everyone does it, nobody sees the dungeon.
 - **Escaping a fight** by drinking home. It takes a normal drink's time, so it's a gamble.
 
 ## Code

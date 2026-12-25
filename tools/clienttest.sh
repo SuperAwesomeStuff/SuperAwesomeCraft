@@ -2,7 +2,8 @@
 # Run the client game tests on another machine over ssh, so no game window opens on this one.
 #
 #   tools/clienttest.sh                    every test, except the one that only takes the wiki's pictures
-#   tools/clienttest.sh GraveClientTest    only the tests you name
+#   tools/clienttest.sh GraveClientTest    only the tests you name. Each argument gets a game of its own, side by side;
+#                                          join tests with commas to share one
 #
 # Copies mod/ as it is now, uncommitted changes included, runs the client game tests there in a container with a virtual
 # display, and copies screenshots and logs back to mod/build/clientgametest. Fails if any test fails.
@@ -16,7 +17,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="$(git -C "$REPO" config sac.testHost || true)"
 if [ -z "$HOST" ]; then
-	sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 fi
 
@@ -36,8 +37,7 @@ ON_REQUEST=WikiScreenshotsClientTest
 
 # Each game is "only:<tests>" or "except:<tests>".
 if [ "$#" -gt 0 ]; then
-	names="$*"
-	GAMES=("only:${names// /,}")
+	GAMES=("${@/#/only:}")
 else
 	GAMES=("${GROUPS_OF_TESTS[@]/#/only:}" "except:$(IFS=,; echo "${GROUPS_OF_TESTS[*]},$ON_REQUEST")")
 fi

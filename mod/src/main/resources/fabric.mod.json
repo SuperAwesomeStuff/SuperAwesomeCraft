@@ -27,7 +27,8 @@
 			"com.superawesomestuff.craft.client.gametest.GraveClientTest",
 			"com.superawesomestuff.craft.client.gametest.ServerPlayClientTest",
 			"com.superawesomestuff.craft.client.gametest.SingleplayerPlayClientTest",
-			"com.superawesomestuff.craft.client.gametest.TeleportationClientTest"
+			"com.superawesomestuff.craft.client.gametest.TeleportationClientTest",
+			"com.superawesomestuff.craft.client.gametest.StrongholdClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",
@@ -49,7 +50,8 @@
 			"com.superawesomestuff.craft.gametest.ArmoredElytraTests",
 			"com.superawesomestuff.craft.gametest.TweaksTests",
 			"com.superawesomestuff.craft.gametest.TeleportationTests",
-			"com.superawesomestuff.craft.gametest.PersonalLootTests"
+			"com.superawesomestuff.craft.gametest.PersonalLootTests",
+			"com.superawesomestuff.craft.gametest.StrongholdTests"
 		]
 	},
 	"mixins": [

@@ -63,6 +63,8 @@ public class SuperAwesomeCraft implements ModInitializer {
 		com.superawesomestuff.craft.beacon.BeaconConfig.init();
 		com.superawesomestuff.craft.beacon.PowerBeaconMenu.init();
 		com.superawesomestuff.craft.loot.PersonalLoot.init();
+		com.superawesomestuff.craft.stronghold.NetherStronghold.init();
+		com.superawesomestuff.craft.gametest.StrongholdGallery.init();
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			VillageMembers.clearCache();
 			com.superawesomestuff.craft.village.build.BuildingCatalogue.clear();

@@ -57,6 +57,18 @@ The client tests run as fast as the machine allows instead of in real time, and 
 
 For a new version, import the new file as a fresh instance and copy any worlds or settings across.
 
+## Trying a change in the real game
+
+`tools/prism.py` puts the mod as it is now, uncommitted changes included, into a Prism instance called **SuperAwesomeCraft Dev**. It can also make a creative world for it. Needs Python and Prism Launcher.
+
+```sh
+python -I tools/prism.py                       # update the mod in the instance
+python -I tools/prism.py --world               # and add a new creative world
+python -I tools/prism.py --structure superawesomecraft:nether_stronghold --seed 34   # a world that starts beside one
+```
+
+Add `--launch` to start the game too. Set `SAC_PRISM_DATA` or `SAC_PRISM` if Prism's data folder or program is somewhere unusual.
+
 ## Dev server
 
 `tools/devserver.sh` manages the dev server on ServerPC over ssh. It runs in a `screen` session named `sac` on port 25566.

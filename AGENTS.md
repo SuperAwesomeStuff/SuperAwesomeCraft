@@ -37,6 +37,8 @@ The client game tests (`runClientGametest`) open a real game window that takes o
 - `design-lens`: game design work (see Design principles below).
 - `full-send`: takes a change to `master` unattended: PR, reviewer agent, merge, wiki. Only when the user says "full send".
 - `release`: publishes a GitHub release. Only the user can start it, with `/release`.
+- `prism`: puts the current build and a test world into a Prism Launcher instance on this PC, for the user to try.
+- `structure-building`: start here for anything the mod generates. It points to `structure-shape`, `structure-layout`, `structure-surfaces`, `structure-interiors`, `structure-aging`, `structure-generation` and `structure-variants` (several designs to choose from).
 - `pstack:*`: engineering workflows from the pstack plugin, turned on for this repo in `.claude/settings.json`. If they are listed, use them for code. Changes to game design or to design docs alone go through `design-lens`, not `pstack:poteto-mode`. pstack skills may start the subagents they call for; in T3 Code, start them with `run_in_background: false`, several in one message to run them in parallel.
 
 That file also hides user-level skills that don't belong here. Leave them off.

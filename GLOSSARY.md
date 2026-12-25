@@ -12,8 +12,8 @@ Words that mean something specific in this project. Use them in docs, code and i
 ## Progression (not built yet, see the [design map](docs/design-map.md#eras-and-strongholds))
 
 - **Era:** a stage of the game tied to one dimension. Not "tier" or "chapter".
-- **Stronghold:** the dungeon that ends an Era, named for the dimension its portal leads to.
-- **Climax fight:** the last encounter of a Stronghold, which opens its portal. Not "boss fight".
+- **Stronghold:** the dungeon that ends an Era, named for the dimension its portal leads to. The *Nether Stronghold* is ours. Say *vanilla's Stronghold* for the one with the End portal.
+- **Climax fight:** the last encounter of a Stronghold. Winning it opens the next dimension. Not "boss fight".
 - **Catch-up easing:** help that reaches players who are behind because other players carry things back. Never an automatic unlock.
 
 ## Gear ([enchanting](docs/season-1/enchanting/README.md))

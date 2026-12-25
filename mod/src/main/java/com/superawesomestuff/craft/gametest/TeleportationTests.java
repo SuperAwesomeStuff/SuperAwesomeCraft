@@ -62,20 +62,22 @@ public class TeleportationTests {
 	@GameTest
 	public void structureChestsSometimesHaveAStack(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse("minecraft:chests/simple_dungeon")));
-		int found = 0;
-		int rolls = 1000;
-		for (int i = 0; i < rolls; i++) {
-			List<ItemStack> items = new ArrayList<>();
-			table.getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST), items::add);
-			for (ItemStack stack : items) {
-				if (Teleportation.isPotion(stack)) {
-					found++;
-					helper.assertTrue(stack.getCount() >= 3 && stack.getCount() <= 5, "a stack of 3 to 5, got " + stack.getCount());
+		for (String chest : List.of("minecraft:chests/simple_dungeon", "superawesomecraft:chests/nether_stronghold/armoury")) {
+			LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(chest)));
+			int found = 0;
+			int rolls = 1000;
+			for (int i = 0; i < rolls; i++) {
+				List<ItemStack> items = new ArrayList<>();
+				table.getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST), items::add);
+				for (ItemStack stack : items) {
+					if (Teleportation.isPotion(stack)) {
+						found++;
+						helper.assertTrue(stack.getCount() >= 3 && stack.getCount() <= 5, "a stack of 3 to 5, got " + stack.getCount());
+					}
 				}
 			}
+			helper.assertTrue(found > rolls * 0.10 && found < rolls * 0.20, "about 15% of " + chest + ", got " + found + " in " + rolls);
 		}
-		helper.assertTrue(found > rolls * 0.10 && found < rolls * 0.20, "about 15% of chests, got " + found + " in " + rolls);
 		helper.succeed();
 	}
 
