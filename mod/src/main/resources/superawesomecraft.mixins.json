@@ -24,7 +24,7 @@
 		"ArenaSpawnMixin",
 		"PortalFireMixin",
 		"SoulFireMixin",
-		"SoulLitTntMixin",
+		"SoulLighterMixin",
 		"ArmoredElytraGrindstoneMixin",
 		"ArmoredElytraGrindstoneSlotMixin",
 		"ArmoredElytraMixin",

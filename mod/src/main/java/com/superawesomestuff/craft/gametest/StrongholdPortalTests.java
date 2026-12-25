@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -218,6 +219,16 @@ public class StrongholdPortalTests {
 		helper.assertBlockPresent(Blocks.NETHER_PORTAL, inside);
 		helper.assertTrue(helper.getBlockEntity(dispenser, DispenserBlockEntity.class).getItem(0).getDamageValue() == 1, "it wears down in a dispenser");
 		helper.setBlock(dispenser, Blocks.AIR);
+
+		BlockPos cake = new BlockPos(5, 1, 5);
+		helper.setBlock(cake.below(), Blocks.STONE);
+		helper.setBlock(cake, Blocks.CANDLE_CAKE);
+		ItemStack lighter = new ItemStack(StrongholdItems.SOUL_FLINT_AND_STEEL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, lighter);
+		player.getFoodData().setFoodLevel(10);
+		player.gameMode.useItemOn(player, level, lighter, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(cake)), Direction.UP, helper.absolutePos(cake), false));
+		helper.assertTrue(helper.getBlockState(cake).is(Blocks.CANDLE_CAKE) && helper.getBlockState(cake).getValue(BlockStateProperties.LIT), "a candle cake is lit, not eaten: " + helper.getBlockState(cake));
+		helper.setBlock(cake, Blocks.AIR);
 
 		BlockPos stone = new BlockPos(6, 1, 6);
 		helper.setBlock(stone, Blocks.STONE);

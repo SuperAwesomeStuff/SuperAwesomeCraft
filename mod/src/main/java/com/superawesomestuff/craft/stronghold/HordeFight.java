@@ -528,11 +528,13 @@ public final class HordeFight {
 	List<Vec3> graves() {
 		List<Vec3> spots = new ArrayList<>();
 		RandomSource random = this.level.getRandom();
+		List<ServerPlayer> players = this.players();
 		for (int i = 0; i < 1 + (this.wave + this.fighters) / 2; i++) {
 			Vec3 fell = this.graves.pollLast();
 			if (fell == null) {
 				double angle = random.nextDouble() * Math.PI * 2, out = 5 + random.nextDouble() * 4;
-				fell = this.players.get(random.nextInt(this.players.size())).position().add(Math.cos(angle) * out, 0, Math.sin(angle) * out);
+				Vec3 near = players.isEmpty() ? this.landing() : players.get(random.nextInt(players.size())).position();
+				fell = near.add(Math.cos(angle) * out, 0, Math.sin(angle) * out);
 			}
 			spots.add(this.stand(fell));
 		}

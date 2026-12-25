@@ -508,6 +508,14 @@ public class ArenaFightTests {
 					boss.test(Cast.HEX, leaves);
 				}
 				case 15 -> go(leaves, nether, home);
+				case 28 -> go(leaves, level, at(middle, 6, 0));
+				case 29 -> {
+					// This time they leave between the fight's tick and his. The dead get up near someone, but not near them.
+					go(leaves, nether, home);
+					for (int i = 0; i < 20; i++) {
+						boss.test(Cast.RAISE, stays);
+					}
+				}
 				case 30 -> {
 					List<HexCircle> hexes = level.getEntitiesOfClass(HexCircle.class, new AABB(middle).inflate(20));
 					helper.assertTrue(hexes.size() == 1 && hexes.getFirst().position().closerThan(stays.position(), 3), "his hex goes for whoever is still there, not " + hexes);

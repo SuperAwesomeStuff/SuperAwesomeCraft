@@ -9,7 +9,7 @@ Words that mean something specific in this project. Use them in docs, code and i
 - **Power:** combat capability such as damage and protection. Earned through Eras. In lower case, a beacon's or enchanting table's *power* is only a number on its screen.
 - **Technical parity:** the rule that vanilla mechanics behave exactly as in vanilla ([vision](docs/vision.md#rules)).
 
-## Progression (not built yet, see the [design map](docs/design-map.md#eras-and-strongholds))
+## Progression (see the [design map](docs/design-map.md#eras-and-strongholds))
 
 - **Era:** a stage of the game tied to one dimension. Not "tier" or "chapter".
 - **Stronghold:** the dungeon that ends an Era, named for the dimension its portal leads to. The *Nether Stronghold* is ours. Say *vanilla's Stronghold* for the one with the End portal.

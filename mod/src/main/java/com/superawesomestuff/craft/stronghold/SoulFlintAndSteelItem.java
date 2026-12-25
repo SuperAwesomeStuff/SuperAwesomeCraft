@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.monster.cubemob.SulfurCube;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.FlintAndSteelItem;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.portal.PortalShape;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Lights ordinary Nether portals, which nothing else does ({@link com.superawesomestuff.craft.mixin.PortalFireMixin}). Its fire is
@@ -98,7 +100,8 @@ public class SoulFlintAndSteelItem extends FlintAndSteelItem {
 			Direction facing = source.state().getValue(DispenserBlock.FACING);
 			BlockPos pos = source.pos().relative(facing);
 			Direction.Axis axis = facing.getAxis() == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
-			if (!level.getBlockState(pos).isAir() || !light(level, pos, axis)) {
+			boolean explosive = !level.getEntitiesOfClass(SulfurCube.class, new AABB(pos), SulfurCube::canExplode).isEmpty();
+			if (explosive || !level.getBlockState(pos).isAir() || !light(level, pos, axis)) {
 				return DispenseResult.failure();
 			}
 			level.gameEvent(null, GameEvent.BLOCK_PLACE, pos);
