@@ -32,6 +32,9 @@ Designs we learned from or borrowed ideas from. No code was copied from these.
 - **Terraria:** shops that grow with progress, cheap building blocks from NPCs, the day and night lengths (a 15-minute day and a 9-minute night; ours is 15 and 10, see [day and night](docs/season-1/day-and-night.md)), and ideas for later Eras (Life Crystal-style heart upgrades, Hardmode-style power dips).
 - **[Stardew Valley](https://stardewvalleywiki.com/Quests):** the help-wanted board only asks for what the player can already reach, which visit quests follow by only pointing at places near the Village ([research](docs/research/village-quest-ideas.md)).
 - **[Matcha Flavoured](https://github.com/kleiwright/matcha-flavoured)** by Klei Wright: its Asylum Seeker inspired the Wandering Trader's Villager Charters.
+- **[YUNG's Better Strongholds](https://modrinth.com/mod/yungs-better-strongholds)** by YUNGNICKYOUNG: how the Nether Stronghold sprawls (one grid for every room, ribbed passages, and capped special rooms). See [the research](docs/research/structure-mods.md).
+- **Sandia National Laboratories' [1993 report on marking nuclear waste](https://www.osti.gov/biblio/10117359):** the warnings above the Nether Stronghold ([research](docs/research/builders-and-warnings.md)).
+- **[How to Make EASY Spikes in Minecraft!](https://www.youtube.com/watch?v=2H-sI6X0tyQ)** by Horace: the shape of the spikes above the Nether Stronghold.
 - **The Bottom Dweller's** modpack reviews: design rules we hold ourselves to (slower isn't harder, no invisible walls).
 - **Super Awesome Villagers** and the other [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks), this project's predecessors: fixed Villager prices and the price ladder.
 

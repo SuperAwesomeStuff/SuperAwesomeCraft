@@ -5,6 +5,7 @@ import com.superawesomestuff.craft.SuperAwesomeCraft;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
@@ -93,7 +94,7 @@ public final class Teleportation {
 			select(context.player(), payload.home() ? Selection.HOME : payload.player().map(id -> new Selection(false, id)).orElse(null)));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SELECTED.remove(handler.player.getUUID()));
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
-			if (key.identifier().getNamespace().equals("minecraft") && key.identifier().getPath().startsWith("chests/")) {
+			if (Set.of("minecraft", SuperAwesomeCraft.MOD_ID).contains(key.identifier().getNamespace()) && key.identifier().getPath().startsWith("chests/")) {
 				table.withPool(LootPool.lootPool()
 					.setRolls(Holder.direct(new ConstantValue(1)))
 					.when(LootItemRandomChanceCondition.randomChance(CHEST_CHANCE))

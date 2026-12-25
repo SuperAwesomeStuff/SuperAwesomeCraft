@@ -8,6 +8,7 @@ docs/private/
 /mod/build/
 /mod/out/
 /mod/run/
+/mod/logs/
 *.class
 .idea/
 *.iml

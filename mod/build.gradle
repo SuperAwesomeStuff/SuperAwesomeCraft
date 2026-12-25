@@ -35,6 +35,13 @@ loom {
 			runDir "build/gametest"
 		}
 
+		// A headless server that makes a world for tools/prism.py.
+		testWorld {
+			server()
+			name = "Test World"
+			runDir "build/testworld"
+		}
+
 		// Opens the game in a real client, drives the enchanting screen and saves screenshots to
 		// build/clientgametest/screenshots. Needs a display.
 		clientGametest {

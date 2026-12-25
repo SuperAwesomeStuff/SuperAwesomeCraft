@@ -1,0 +1,13 @@
+{
+	"placement": {
+		"type": "superawesomecraft:stronghold_rings",
+		"preferred_biomes": "#superawesomecraft:nether_stronghold_prefers",
+		"rings": [
+			{ "min": 0, "max": 500, "count": 1, "turn": 0.0 },
+			{ "min": 2000, "max": 3500, "count": 3, "turn": 0.1666667 }
+		]
+	},
+	"structures": [
+		{ "structure": "superawesomecraft:nether_stronghold", "weight": 1 }
+	]
+}

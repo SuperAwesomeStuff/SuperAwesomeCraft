@@ -3,6 +3,7 @@
 	"package": "com.superawesomestuff.craft.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"StrongholdRingsMixin",
 		"TeleportationMixin",
 		"TeleportationUseMixin",
 		"TweaksCauldronMixin",
