@@ -53,6 +53,7 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 			(payload, context) -> BuildingPreview.receive(payload));
 		BuildGhostRenderer.init();
 		com.superawesomestuff.craft.client.cart.ClassicCartRenderers.init();
+		com.superawesomestuff.craft.client.stronghold.HordeRenderers.init();
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
 			(net.minecraft.core.WritableRegistry<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
 			com.superawesomestuff.craft.grave.Graves.BLOCK_ENTITY,

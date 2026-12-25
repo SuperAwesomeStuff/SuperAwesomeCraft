@@ -2,7 +2,7 @@
 
 **The question:** when enchanting is a long climb with real choices, do people keep playing past where they quit last time?
 
-Every system below is agreed and built (mod 0.10.0). Numbers are a first pass until the group playtest. Anything not listed is vanilla.
+Every system below is agreed and built. Numbers are a first pass until the group playtest. Anything not listed is vanilla.
 
 | Page | What it covers |
 | --- | --- |
@@ -13,6 +13,7 @@ Every system below is agreed and built (mod 0.10.0). Numbers are a first pass un
 | [Graves](graves/README.md) | What happens to your things when you die |
 | [Beacons](beacons/README.md) | Power from pyramid blocks |
 | [Per-player loot](loot/README.md) | Chests that roll for each player |
+| [The Nether Stronghold](nether-stronghold.md) | The fort, its portal, the arena and the fight against the piglin necromancer |
 | [Day and night](day-and-night.md) | A longer day, and nights you can't sleep through |
 | [Brewing](brewing/README.md) | Stacking potions |
 | [Tweaks](tweaks.md) | The group's usual data packs, built in |

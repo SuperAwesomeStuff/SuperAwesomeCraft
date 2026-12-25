@@ -65,9 +65,21 @@ For a new version, import the new file as a fresh instance and copy any worlds o
 python -I tools/prism.py                       # update the mod in the instance
 python -I tools/prism.py --world               # and add a new creative world
 python -I tools/prism.py --structure superawesomecraft:nether_stronghold --seed 34   # a world that starts beside one
+python -I tools/prism.py --arenas              # a world with the Nether arena, to try the fight
 ```
 
 Add `--launch` to start the game too. Set `SAC_PRISM_DATA` or `SAC_PRISM` if Prism's data folder or program is somewhere unusual.
+
+## The piglin necromancer's model
+
+`tools/necromancer/looks.py` describes his boxes and paints his texture. `build.py` writes both into the mod, so don't edit `NecromancerMesh.java` or his textures by hand. `head.py` makes the trophy of his head from the same model, and `items.py` paints the soul flint and steel and the Eye of Nether. `preview.py` renders him in Blender, and the client test `NecromancerClientTest` takes a picture of every pose. Needs Python with numpy.
+
+```sh
+python tools/necromancer/build.py
+blender -b --factory-startup -P tools/necromancer/preview.py -- shepherd out/   # or hollow
+python tools/necromancer/magic.py               # the textures of his hex and beam
+python tools/necromancer/listen.py out/         # mixes his sounds into files to listen to. Also needs soundfile
+```
 
 ## Dev server
 

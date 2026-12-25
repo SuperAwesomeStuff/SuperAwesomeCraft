@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
  * The Nether Stronghold: a fort built to stop what came through a Nether portal, then sealed by the people who lost it
- * (docs/design-map.md#the-nether-stronghold). It's built in code, as vanilla's Stronghold is, so every one has a portal room
+ * (docs/season-1/nether-stronghold.md). It's built in code, as vanilla's Stronghold is, so every one has a portal room
  * and every wall can depend on how close it is to the portal. Nothing in it is unbreakable.
  */
 public class NetherStronghold extends Structure {
@@ -32,6 +32,8 @@ public class NetherStronghold extends Structure {
 	/** Registers everything before the first world loads. */
 	public static void init() {
 		Registry.register(BuiltInRegistries.STRUCTURE_PLACEMENT, SuperAwesomeCraft.id("stronghold_rings"), StrongholdRings.RINGS_CODEC);
+		StrongholdItems.init();
+		NetherArena.init();
 		SuperAwesomeCraft.LOGGER.debug("Registered {} and {}", TYPE, StrongholdPiece.TYPE);
 	}
 

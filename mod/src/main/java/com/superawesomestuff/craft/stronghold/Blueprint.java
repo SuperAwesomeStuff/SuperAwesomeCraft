@@ -181,6 +181,10 @@ final class Blueprint {
 		chests.add(at(right, up, forward));
 	}
 
+	List<BlockPos> chests() {
+		return chests;
+	}
+
 	void piglin(int right, int up, int forward) {
 		piglins.add(at(right, up, forward));
 	}

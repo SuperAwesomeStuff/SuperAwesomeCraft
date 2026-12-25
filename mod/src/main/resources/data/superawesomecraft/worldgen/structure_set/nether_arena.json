@@ -1,0 +1,8 @@
+{
+	"placement": {
+		"type": "minecraft:dimension_origin"
+	},
+	"structures": [
+		{ "structure": "superawesomecraft:nether_arena", "weight": 1 }
+	]
+}

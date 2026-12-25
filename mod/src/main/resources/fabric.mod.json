@@ -28,7 +28,10 @@
 			"com.superawesomestuff.craft.client.gametest.ServerPlayClientTest",
 			"com.superawesomestuff.craft.client.gametest.SingleplayerPlayClientTest",
 			"com.superawesomestuff.craft.client.gametest.TeleportationClientTest",
-			"com.superawesomestuff.craft.client.gametest.StrongholdClientTest"
+			"com.superawesomestuff.craft.client.gametest.StrongholdClientTest",
+			"com.superawesomestuff.craft.client.gametest.HordeClientTest",
+			"com.superawesomestuff.craft.client.gametest.NecromancerClientTest",
+			"com.superawesomestuff.craft.client.gametest.ArenaClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",
@@ -51,7 +54,10 @@
 			"com.superawesomestuff.craft.gametest.TweaksTests",
 			"com.superawesomestuff.craft.gametest.TeleportationTests",
 			"com.superawesomestuff.craft.gametest.PersonalLootTests",
-			"com.superawesomestuff.craft.gametest.StrongholdTests"
+			"com.superawesomestuff.craft.gametest.StrongholdTests",
+			"com.superawesomestuff.craft.gametest.ArenaFightTests",
+			"com.superawesomestuff.craft.gametest.ArenaTests",
+			"com.superawesomestuff.craft.gametest.StrongholdPortalTests"
 		]
 	},
 	"mixins": [

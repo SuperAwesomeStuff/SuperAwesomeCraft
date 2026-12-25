@@ -1,6 +1,6 @@
 # Research: The Ancient Builders and Marking Dangerous Places
 
-**Status:** open, feeds [the Nether Stronghold](../design-map.md#the-nether-stronghold). Gathered December 2026. *(source)* means read in the document itself. *(unverified)* means seen only in a search summary.
+**Status:** open, feeds [the Nether Stronghold](../season-1/nether-stronghold.md). Gathered December 2026. *(source)* means read in the document itself. *(unverified)* means seen only in a search summary.
 
 ## The ancient builders
 

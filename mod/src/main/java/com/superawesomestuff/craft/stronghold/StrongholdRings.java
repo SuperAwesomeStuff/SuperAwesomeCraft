@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 
 /**
- * Places Nether Strongholds in rings around 0, 0 (docs/design-map.md#the-nether-stronghold). Vanilla's rings all follow one
+ * Places Nether Strongholds in rings around 0, 0 (docs/season-1/nether-stronghold.md). Vanilla's rings all follow one
  * formula, so they can't sit in the gaps between vanilla's own Strongholds. Here each ring has its own distances. Extending
  * vanilla's class is what makes {@code /locate} and everything else that searches for structures find them.
  */

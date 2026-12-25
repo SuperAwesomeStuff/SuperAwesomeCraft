@@ -6,7 +6,7 @@ What we tried or designed and rejected, and why. Check here before you propose s
 
 - **Personal progression with catch-up easing** (November 2026). Clearing a Stronghold unlocked the next Era only for the player who cleared it. It stopped players from joining friends, and it needed a check on every gated thing. [World progression](design-map.md#eras-and-strongholds) replaced it. (`docs/adr/0002-personal-progression-with-catch-up-easing.md`)
 - **Turning vanilla's Stronghold into the Nether Stronghold** (December 2026), with its portal room as the arena. The user chose to leave vanilla's Stronghold alone, so ours is a new structure.
-- **Fighting for the Nether on the Overworld side** (December 2026), with the win lighting the portal. The [Nether Stronghold's](design-map.md#the-nether-stronghold) portal is already lit and the fight is on the other side, like the Dragon's.
+- **Fighting for the Nether on the Overworld side** (December 2026), with the win lighting the portal. The [Nether Stronghold's](season-1/nether-stronghold.md) portal is already lit and the fight is on the other side, like the Dragon's.
 - **Portal frames made from their destination's material** (December 2026). The lighter comes from the Nether instead, so portals stay ordinary obsidian.
 - **Cheese-proof arenas** (December 2026): unbreakable or tool-gated dungeon walls, sealed doors, and blocking building or teleports. This is still Minecraft, and the Dragon fight has none of them.
 - **An Eye of Nether made from Crying Obsidian** (December 2026), with a Spider Eye. Players would have to find a Ruined Portal first, and nobody should need one random structure to find another.
@@ -61,6 +61,9 @@ Any hook that holds you makes height free, because the hard part of a climb is t
 
 ## Everything else
 
+- **Three other arenas for the necromancer** (December 2026): a castle courtyard, terraces round a pit, and a roofless great hall. The user liked the Island best. Its bridges went too, because they made it easy to leave and looked cut off where they met the Nether.
+- **The necromancer's bone spikes and blue skull** (December 2026). They were an Evoker's and a Wither's attacks. The hex and the beam are his own, and the hex does more to keep players moving.
+- **Soul fire that stops the necromancer from raising the dead** (December 2026). Braziers big enough to notice got in the way and blocked stairs. Piglins also keep away from soul fire, so it worked against luring them somewhere and made the fight one mechanic too many.
 - **A Nether Stronghold built round one great shaft** (December 2026). You could drop a water bucket at the top and be on the last floor in seconds.
 - **Copper in the Nether Stronghold** (December 2026). It belongs to Trial Chambers.
 - **Nether Strongholds laid out as rings or as one long line of halls** (December 2026). They felt like the Warren's hallways in a different order. Different hallways matter more than a different plan.

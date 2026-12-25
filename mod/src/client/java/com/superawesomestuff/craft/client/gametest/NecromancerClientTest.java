@@ -1,0 +1,63 @@
+package com.superawesomestuff.craft.client.gametest;
+
+import com.superawesomestuff.craft.stronghold.HordeMobs;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Act;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Cast;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Stance;
+import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.AABB;
+
+/** The piglin necromancer on his own, in front of blackstone: every pose from the front and from the side. */
+public class NecromancerClientTest implements FabricClientGameTest {
+	/** His eye, the lantern and the shield. */
+	private static final Pixels.Colour SOUL = (r, g, b) -> g > 110 && b > 110 && r < g * 0.75;
+	/** The robe where light falls on it. Blackstone is darker, and the sky has more green than red. */
+	private static final Pixels.Colour ROBE = (r, g, b) -> b > 60 && b > g * 1.3 && r > g * 1.1;
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		context.getInput().resizeWindow(720, 720);
+		try (TestSingleplayerContext game = context.worldBuilder().create()) {
+			for (String command : List.of("gamemode spectator @a", "gamerule spawn_monsters false", "time set noon",
+				"fill -8 99 -8 8 99 8 minecraft:polished_blackstone_bricks", "fill -8 100 -8 8 108 -8 minecraft:blackstone", "fill 8 100 -8 8 108 8 minecraft:blackstone")) {
+				game.getServer().runCommand(command);
+			}
+			context.runOnClient(client -> {
+				if (!client.gui.hud.isHidden()) {
+					client.gui.hud.toggle();
+				}
+			});
+			for (Act act : List.of(new Act(Stance.FIGHTING, Cast.NONE), new Act(Stance.FIGHTING, Cast.HEX),
+				new Act(Stance.FIGHTING, Cast.BEAM), new Act(Stance.FIGHTING, Cast.RAISE), new Act(Stance.STUNNED, Cast.NONE),
+				new Act(Stance.WITHDRAWN, Cast.NONE), new Act(Stance.SHIELDED, Cast.NONE))) {
+				String name = "necromancer-" + (act.cast() == Cast.NONE ? act.stance().name() : act.cast().name()).toLowerCase(Locale.ROOT);
+				boolean shielded = act.stance().flies();
+				game.getServer().computeOnServer(server -> {
+					ServerLevel level = server.overworld();
+					level.getEntitiesOfClass(PiglinNecromancer.class, new AABB(-9, 90, -9, 9, 120, 9)).forEach(PiglinNecromancer::discard);
+					PiglinNecromancer boss = new PiglinNecromancer(HordeMobs.NECROMANCER, level);
+					boss.setNoAi(true);
+					boss.setNoGravity(true);
+					boss.snapTo(0.5, 100, 0.5, 0, 0);
+					boss.yHeadRot = boss.yBodyRot = 0;
+					level.addFreshEntity(boss);
+					boss.show(act);
+					return true;
+				});
+				game.getServer().runCommand("tp @a 2 100.6 6.1 facing 0.4 101.6 0.5");
+				context.waitTicks(20);
+				Pixels.shoot(context, name).shows("his eye or the lantern", 60, SOUL).shows("his robe", 4000, ROBE)
+					.shows("the shield", shielded ? 1500 : 0, SOUL);
+				game.getServer().runCommand("tp @a -5.6 100.6 0.9 facing 0.5 101.6 0.7");
+				context.waitTicks(5);
+				context.takeScreenshot(name + "-side");
+			}
+		}
+	}
+}

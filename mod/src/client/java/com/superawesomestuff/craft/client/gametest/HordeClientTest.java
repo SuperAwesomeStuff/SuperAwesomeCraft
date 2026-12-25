@@ -1,0 +1,246 @@
+package com.superawesomestuff.craft.client.gametest;
+
+import com.superawesomestuff.craft.client.stronghold.BeamShake;
+import com.superawesomestuff.craft.gametest.ArenaGallery;
+import com.superawesomestuff.craft.stronghold.Arenas;
+import com.superawesomestuff.craft.stronghold.HexCircle;
+import com.superawesomestuff.craft.stronghold.HordeFight;
+import com.superawesomestuff.craft.stronghold.HordeSounds;
+import com.superawesomestuff.craft.stronghold.Island;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Cast;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.sounds.JOrbisAudioStream;
+import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** The fight in the Nether, seen and heard: the shield, the worshippers, and every attack as it shows and as it lands. */
+public class HordeClientTest implements FabricClientGameTest {
+	/** Soul fire and the shield. Nothing else in the arena is blue or green. */
+	private static final Pixels.Colour SOUL = (r, g, b) -> g > 110 && b > 110 && r < g * 0.75;
+
+	/** The beam. The Nether is red too, but not as bright. */
+	private static final Pixels.Colour RED = (r, g, b) -> r > 200 && g < r * 0.75 && b < r * 0.6;
+
+	/** The hex. */
+	private static final Pixels.Colour PURPLE = (r, g, b) -> b > 120 && b > r * 1.3 && r > g * 1.3;
+
+	/** The same from far off, through the red haze. */
+	private static final Pixels.Colour HAZY_PURPLE = (r, g, b) -> b > 90 && b > g * 1.5 && b > r * 0.8;
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		context.runOnClient(HordeClientTest::everySoundCanBePlayed);
+		context.getInput().resizeWindow(1280, 720);
+		try (TestSingleplayerContext game = context.worldBuilder().setUseConsistentSettings(false)
+			.adjustSettings(settings -> settings.setSeed("3")).create()) {
+			for (String command : List.of("gamemode spectator @a", "gamerule spawn_monsters false")) {
+				game.getServer().runCommand(command);
+			}
+			context.runOnClient(client -> client.options.gamma().set(1.0));
+			game.getServer().computeOnServer(server -> {
+				ArenaGallery.build(server.getLevel(Level.NETHER), 0);
+				return true;
+			});
+			context.runOnClient(client -> {
+				if (!client.gui.hud.isHidden()) {
+					client.gui.hud.toggle();
+				}
+			});
+			Set<Identifier> heard = ConcurrentHashMap.newKeySet();
+			SoundEventListener ears = (sound, event, range, loaded) -> heard.add(sound.getIdentifier());
+			context.runOnClient(client -> client.getSoundManager().addListener(ears));
+			fight(context, game);
+			context.runOnClient(client -> client.getSoundManager().removeListener(ears));
+			for (HordeSounds sound : List.of(HordeSounds.HORN, HordeSounds.SHIELD_HUM, HordeSounds.SHIELD_BREAK, HordeSounds.LAND, HordeSounds.HEX_CAST, HordeSounds.HEX_FUSE, HordeSounds.HEX_BLAST,
+				HordeSounds.BEAM_CHARGE, HordeSounds.BEAM_FIRE, HordeSounds.BEAM_HIT, HordeSounds.RAISE,
+				HordeSounds.DYING, HordeSounds.BURST, HordeSounds.LAST_FUSE, HordeSounds.SKY_BEAM, HordeSounds.LAST_BLAST, HordeSounds.FREED)) {
+				if (!sound.layers().stream().map(SoundEvent::location).allMatch(heard::contains)) {
+					throw new AssertionError("The fight never played all of " + sound + ", only " + heard);
+				}
+			}
+		}
+	}
+
+	/** Each of the necromancer's sounds has a subtitle, unless it's only a layer, and a file in one channel, so that it has a place. */
+	private static void everySoundCanBePlayed(Minecraft client) {
+		List<Identifier> sounds = BuiltInRegistries.SOUND_EVENT.keySet().stream().filter(id -> id.getPath().startsWith("entity.piglin_necromancer.")).toList();
+		if (sounds.isEmpty()) {
+			throw new AssertionError("The necromancer has no sounds");
+		}
+		for (Identifier id : sounds) {
+			WeighedSoundEvents event = client.getSoundManager().getSoundEvent(id);
+			Sound sound = event == null ? null : event.getSound(RandomSource.create());
+			if (sound == null) {
+				throw new AssertionError(id + " has nothing to play");
+			}
+			boolean layer = Character.isDigit(id.getPath().charAt(id.getPath().length() - 1));
+			if (!layer && (event.getSubtitle() == null || !(event.getSubtitle().getContents() instanceof TranslatableContents subtitle) || !Language.getInstance().has(subtitle.getKey()))) {
+				throw new AssertionError(id + " has no subtitle");
+			}
+			try (InputStream file = client.getResourceManager().open(sound.getPath()); JOrbisAudioStream audio = new JOrbisAudioStream(file)) {
+				if (audio.getFormat().getChannels() != 1 || audio.readAll().remaining() == 0) {
+					throw new AssertionError(sound.getPath() + " is empty or not mono");
+				}
+			} catch (IOException e) {
+				throw new AssertionError("Can't read " + sound.getPath(), e);
+			}
+		}
+	}
+
+	/** Every stage of the fight and every attack, seen by a player with far too much health to die. */
+	private static void fight(ClientGameTestContext context, TestSingleplayerContext game) {
+		BlockPos middle = ArenaGallery.middle(0);
+		// Where you arrive. He's there already, but the fight isn't on yet.
+		ArenaClientTest.look(game, middle, Island.ARRIVAL, Island.GROUND.waits());
+		context.waitTicks(10);
+		game.getServer().runCommand("gamemode survival @a");
+		context.waitTicks(60);
+		Pixels.shoot(context, "fight-arrival").shows("him and the souls that stream to him", 150, SOUL);
+		ArenaClientTest.look(game, middle, new BlockPos(10, 8, 0), new BlockPos(21, 1, 0));
+		context.waitTicks(10);
+		context.takeScreenshot("fight-worshippers");
+		onFight(game, middle, (level, fight) -> {
+			if (fight.phase() != HordeFight.Phase.WAITING) {
+				throw new AssertionError("The fight started before anyone went down");
+			}
+		});
+		game.getServer().runCommand("gamemode spectator @a");
+		// Past the first circle, with him behind it over the portal.
+		BlockPos camera = new BlockPos(28, 0, 4), circle = new BlockPos(21, 3, 0);
+		ArenaClientTest.look(game, middle, camera, circle);
+		context.waitTicks(10);
+		for (String command : List.of("gamemode survival @a", "attribute @p minecraft:max_health base set 1000", "effect give @a instant_health 1 10 true", "effect give @a night_vision infinite 0 true")) {
+			game.getServer().runCommand(command);
+		}
+		context.waitTicks(130);
+		BlockPos seat = new BlockPos(31, 1, 3), over = new BlockPos(0, 11, 0);
+		ArenaClientTest.look(game, middle, seat, over);
+		context.waitTicks(5);
+		Pixels.shoot(context, "fight-shield").shows("the shield", 150, SOUL);
+		// He can hit the edge of the yard from up there.
+		game.getServer().runCommand("attribute @p minecraft:gravity base set 0");
+		ArenaClientTest.look(game, middle, new BlockPos(18, 0, 14), over);
+		context.waitTicks(30);
+		onFight(game, middle, (level, fight) -> fight.boss().test(Cast.BEAM, level.players().getFirst()));
+		context.waitTicks(4);
+		ArenaClientTest.look(game, middle, new BlockPos(27, 6, -6), new BlockPos(8, 9, 6));
+		context.waitTicks(Cast.BEAM.windUp + 6);
+		Pixels.shoot(context, "fight-seat-beam").shows("the beam from his seat", 5000, RED);
+		context.waitTicks(Cast.BEAM.lasts);
+		onFight(game, middle, (level, fight) -> {
+			fight.worshippers().forEach(mob -> mob.kill(level));
+			fight.horde().forEach(mob -> mob.kill(level));
+		});
+		ArenaClientTest.look(game, middle, camera, circle.below(2));
+		context.waitTicks(25);
+		context.takeScreenshot("fight-stunned");
+		context.waitTicks(60);
+		Vec3 stage = Vec3.atBottomCenterOf(middle.offset(0, 0, 25));
+		for (Cast cast : List.of(Cast.HEX, Cast.BEAM, Cast.RAISE)) {
+			onFight(game, middle, (level, fight) -> {
+				fight.horde().forEach(mob -> mob.discard());
+				// Always from the same place, with nothing in the way.
+				fight.boss().teleportTo(stage.x - 8, stage.y, stage.z);
+				ServerPlayer player = level.players().getFirst();
+				player.teleportTo(level, stage.x, stage.y, stage.z, Set.of(), 0, 0, true);
+				fight.boss().test(cast, player);
+			});
+			context.waitTicks(2);
+			// Seen from the side. The attack lands where they stood.
+			ArenaClientTest.look(game, middle, cast == Cast.RAISE ? new BlockPos(0, 0, 25) : new BlockPos(0, 2, 31), new BlockPos(cast == Cast.RAISE ? -8 : -3, 1, 25));
+			String name = "fight-" + cast.name().toLowerCase(Locale.ROOT);
+			if (cast == Cast.HEX) {
+				// It has to land under them first.
+				context.waitTicks(4);
+				ArenaClientTest.look(game, middle, new BlockPos(-3, 0, 25), new BlockPos(-8, 1, 25));
+				context.waitTicks(12);
+				ArenaClientTest.look(game, middle, new BlockPos(0, 3, 31), new BlockPos(-3, 0, 25));
+				context.waitTicks(12);
+				Pixels.shoot(context, name + "-shows").shows("the circle", 3000, PURPLE);
+				context.waitTicks(HexCircle.FUSE - 12 - 1);
+				Pixels.shoot(context, name + "-lands").shows("the blast", 3000, PURPLE);
+			} else {
+				context.waitTicks(cast.windUp - 20);
+				Pixels shown = Pixels.shoot(context, name + "-shows");
+				context.waitTicks(17);
+				ArenaClientTest.look(game, middle, cast == Cast.RAISE ? new BlockPos(0, 0, 25) : new BlockPos(0, 2, 31), new BlockPos(cast == Cast.RAISE ? -8 : -3, 1, 25));
+				context.waitTicks(3);
+				Pixels landed = Pixels.shoot(context, name + "-lands");
+				if (cast == Cast.BEAM) {
+					shown.shows("where it's aimed", 300, RED);
+					landed.shows("the beam", 25000, RED);
+					context.runOnClient(client -> {
+						if (BeamShake.strength() <= 0) {
+							throw new AssertionError("The view doesn't shake near the beam");
+						}
+					});
+				}
+			}
+			context.waitTicks(30);
+		}
+		// How he dies, from the yard and then from above. His beams go anywhere in the sky, so they may hit and shove the camera.
+		context.runOnClient(client -> client.options.damageTiltStrength().set(0.0));
+		onFight(game, middle, (level, fight) -> {
+			fight.boss().teleportTo(stage.x - 8, stage.y, stage.z);
+			fight.boss().kill(level);
+		});
+		BlockPos near = new BlockPos(2, 1, 28), far = new BlockPos(8, 17, 13), him = new BlockPos(-8, 3, 25);
+		ArenaClientTest.look(game, middle, near, him);
+		context.waitTicks(PiglinNecromancer.LAST_HEX - 5);
+		context.takeScreenshot("death-cracks");
+		context.waitTicks(40);
+		Pixels.shoot(context, "death-near").shows("beams into the sky", 3000, RED);
+		ArenaClientTest.look(game, middle, far, him);
+		context.waitTicks(23);
+		ArenaClientTest.look(game, middle, far, him);
+		context.waitTicks(2);
+		Pixels grown = Pixels.shoot(context, "death-far");
+		grown.shows("the giant hex", 5000, HAZY_PURPLE);
+		grown.shows("beams into the sky", 3000, RED);
+		context.waitTicks(PiglinNecromancer.DEATH - PiglinNecromancer.LAST_HEX - 40 - 25 - 5 - 2);
+		ArenaClientTest.look(game, middle, far, him);
+		context.waitTicks(2);
+		Pixels.shoot(context, "death-last").shows("the giant hex, full", 8000, HAZY_PURPLE);
+		context.waitTicks(8);
+		ArenaClientTest.look(game, middle, far, him);
+		context.waitTicks(2);
+		Pixels.shoot(context, "death-blast").shows("the last blast", 8000, HAZY_PURPLE);
+		context.waitTicks(30);
+		context.takeScreenshot("death-over");
+		game.getServer().runCommand("gamemode spectator @a");
+	}
+
+	private interface OnFight {
+		void run(ServerLevel level, HordeFight fight);
+	}
+
+	private static void onFight(TestSingleplayerContext game, BlockPos middle, OnFight run) {
+		game.getServer().computeOnServer(server -> {
+			ServerLevel level = server.getLevel(Level.NETHER);
+			run.run(level, Arenas.get(level).at(Vec3.atBottomCenterOf(middle)).orElseThrow().fight());
+			return true;
+		});
+	}
+}

@@ -126,14 +126,15 @@ final class StrongholdPortal {
 	}
 
 	/**
-	 * The frame, held between two pylons whose arch has half fallen. The opening is empty for now: it needs a portal block of
-	 * its own, because vanilla's goes out in a frame that isn't obsidian, and it has nowhere to lead until the arena is built.
+	 * The frame, held between two pylons whose arch has half fallen. The portal in it is lit, and leads to the {@link Island}.
 	 */
 	private static void portal(Blueprint plan) {
 		for (int right = -3; right <= 3; right++) {
 			for (int up = 1; up <= 10; up++) {
 				if (Math.abs(right) == 3 || up == 1 || up == 10) {
 					plan.prop(right, up, 0, Blocks.CRYING_OBSIDIAN);
+				} else {
+					plan.prop(right, up, 0, StrongholdItems.PORTAL.defaultBlockState().setValue(CryingPortalBlock.AXIS, plan.side(1).getAxis()));
 				}
 			}
 		}

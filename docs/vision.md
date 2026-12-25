@@ -52,7 +52,7 @@ The design targets **motivations**, because every real player combines several:
 
 - **Familiar actions, new structure.** Mining, crafting, building, moving and fighting work the way a vanilla player expects. Progression, economy and goals are ours.
 - **Technical parity.** Physics, redstone timing, mob AI, spawning and item movement stay exactly vanilla, so contraptions keep working. New behaviour ships as a separate variant beside the vanilla one, as the classic minecart does. The rule protects how things behave, not whether a resource exists: XP is gone, so XP farms stop mattering.
-- **Nothing destroys what players build.** Encounters and raids never break player blocks.
+- **Nothing destroys what players build.** Encounters and raids never break player blocks. The one exception is the [Nether arena](season-1/nether-stronghold.md), where the necromancer breaks what players put in his way.
 - **Fights follow the Ender Dragon's rules.** The game picks the place, and everything else is ordinary Minecraft. Nothing is unbreakable, no rule stops building, digging or teleporting, and cheesing is allowed. If it's OK in the Dragon fight, it's OK here.
 - **No currency everything converts into.** Each playstyle earns something useful in its own right. Emeralds come mostly from Village quests, and Villagers never buy ores. Trades supplement gathering and are never the only sensible route.
 - **No finite resource the first player can claim.** Generated loot is per player.

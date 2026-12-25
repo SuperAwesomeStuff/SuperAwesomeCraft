@@ -66,9 +66,9 @@ final class StrongholdCanvas {
 		}
 	}
 
-	/** Whether there's nothing here. Also works a little way into the chunks around, but calls anything further away solid. */
+	/** Whether there's nothing here. Also works in the chunks right around this one, but calls anything further away solid. */
 	boolean isAir(BlockPos pos) {
-		return level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4) && level.getBlockState(pos).isAir();
+		return chunk.inflatedBy(16).isInside(pos) && level.getBlockState(pos).isAir();
 	}
 
 	/** Blocks of air, water or lava from here down to the ground. 0 if this is outside the chunk, or there's no ground within {@code most}. */
@@ -86,7 +86,7 @@ final class StrongholdCanvas {
 	}
 
 	/** Every kind of room with a chest has a table of its own. */
-	private static ResourceKey<LootTable> loot(Kind room) {
+	static ResourceKey<LootTable> loot(Kind room) {
 		return ResourceKey.create(Registries.LOOT_TABLE, SuperAwesomeCraft.id("chests/nether_stronghold/" + room.name().toLowerCase(Locale.ROOT)));
 	}
 
