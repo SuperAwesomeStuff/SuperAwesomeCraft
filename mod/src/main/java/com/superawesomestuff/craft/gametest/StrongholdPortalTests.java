@@ -30,11 +30,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -86,6 +90,7 @@ public class StrongholdPortalTests {
 		level.setBlockAndUpdate(portal, StrongholdItems.PORTAL.defaultBlockState());
 		level.setBlockAndUpdate(portal.above(), StrongholdItems.PORTAL.defaultBlockState());
 		helper.assertTrue(level.getBlockState(portal).is(StrongholdItems.PORTAL), "it stays lit without a frame");
+		helper.assertFalse(level.getBlockState(portal).canBeReplaced(Fluids.WATER), "water doesn't put it out");
 		var piglin = EntityTypes.ZOMBIFIED_PIGLIN.create(level, EntitySpawnReason.COMMAND);
 		piglin.snapTo(Vec3.atBottomCenterOf(portal));
 		piglin.setNoAi(true);
@@ -148,8 +153,16 @@ public class StrongholdPortalTests {
 			helper.assertTrue(arena.fight().phase() == Phase.WON && arena.fight().boss() == null && ArenaFightTests.around(nether, middle).isEmpty(), "he stays dead, not " + arena.fight().phase() + " with " + ArenaFightTests.around(nether, middle));
 			Arenas loaded = Arenas.CODEC.parse(NbtOps.INSTANCE, Arenas.CODEC.encodeStart(NbtOps.INSTANCE, Arenas.get(nether)).getOrThrow()).getOrThrow();
 			helper.assertTrue(loaded.at(Vec3.atCenterOf(middle)).orElseThrow().fight().isOver(), "he's still dead once the world is loaded again");
+			player.setGameMode(GameType.CREATIVE);
+			run(player, "arena wave 2");
+			helper.assertTrue(arena.fight().isOver(), "a command he refuses doesn't bring him back");
+			player.setGameMode(GameType.SURVIVAL);
 			run(player, "arena reset");
 			helper.assertTrue(nether.getBlockState(inside).isAir() && arena.fight().phase() == Phase.WAITING, "it can be fought again");
+			player.teleportTo(middle.getX() + 80, middle.getY() + 10, middle.getZ());
+		});
+		helper.runAfterDelay(110 + PiglinNecromancer.DEATH + 170, () -> {
+			helper.assertTrue(arena.fight().phase() == Phase.WAITING && arena.fight().boss() != null, "he's there again, but doesn't fight someone out over the lake: " + arena.fight().phase());
 			ArenaFightTests.leave(player);
 			helper.succeed();
 		});
@@ -192,6 +205,19 @@ public class StrongholdPortalTests {
 		use(helper, player, StrongholdItems.SOUL_FLINT_AND_STEEL, inside.below());
 		helper.assertBlockPresent(Blocks.NETHER_PORTAL, inside);
 		helper.assertTrue(player.getMainHandItem().getDamageValue() == 1, "it wears down");
+
+		for (int y = 2; y <= 4; y++) {
+			helper.setBlock(new BlockPos(1, y, 2), Blocks.AIR);
+			helper.setBlock(new BlockPos(2, y, 2), Blocks.AIR);
+		}
+		BlockPos dispenser = new BlockPos(1, 2, 3);
+		helper.setBlock(dispenser, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.NORTH));
+		helper.getBlockEntity(dispenser, DispenserBlockEntity.class).setItem(0, new ItemStack(StrongholdItems.SOUL_FLINT_AND_STEEL));
+		BlockPos at = helper.absolutePos(dispenser);
+		level.getBlockState(at).tick(level, at, level.getRandom());
+		helper.assertBlockPresent(Blocks.NETHER_PORTAL, inside);
+		helper.assertTrue(helper.getBlockEntity(dispenser, DispenserBlockEntity.class).getItem(0).getDamageValue() == 1, "it wears down in a dispenser");
+		helper.setBlock(dispenser, Blocks.AIR);
 
 		BlockPos stone = new BlockPos(6, 1, 6);
 		helper.setBlock(stone, Blocks.STONE);

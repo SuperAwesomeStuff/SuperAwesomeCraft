@@ -50,12 +50,12 @@ About 29 rooms on four floors, buried, with the portal room at the bottom.
 - **The fort's portal is already lit.** Crying obsidian portals are a kind of their own, and every one leads to the arena at 0, 0. Monsters can't use them.
 - **Each arrival repairs the arena's portal** and clears the space round it, as the End's platform is rebuilt. It works even in a Nether that was explored before it had an arena. There it's only a platform, and its portal is lit from the start.
 - **The arena's portal is dark until the fight is won.** After that it takes you to your spawn point, as the End's does. Until then you leave by dying or [drinking home](teleportation/README.md).
-- **Only a soul flint and steel lights ordinary obsidian portals.** It's an Iron Ingot, Flint and Soul Soil. Soul Soil is only in Soul Sand Valleys, and Villages sell it from level 4. It burns with soul fire on any floor. Any other fire leaves a portal frame dark, and tells whoever lit it why.
+- **Only a soul flint and steel lights ordinary obsidian portals.** It's an Iron Ingot, Flint and Soul Soil. Soul Soil is only in Soul Sand Valleys, and Villages sell it from level 4. It burns with soul fire on any floor, and works in a dispenser. Any other fire leaves a portal frame dark, and tells whoever lit it why.
 - **Ordinary portals keep the rest of vanilla's rules,** and never link to a crying obsidian one. One built near 0, 0 can come out at the arena or over its lake. That's fine, because players can't light one before they've been through a fort.
 
 ## The arena
 
-It's called the Island in the code, and was chosen from [four designs](../dropped.md#everything-else). There's one, at 0, 0 in the Nether. Fortresses and Bastions keep 16 chunks away from it.
+It's called the Island in the code, and was chosen from [four designs](../dropped.md#everything-else). There's one, at 0, 0 in the Nether. Fortresses and Bastions keep 16 chunks away from it, and fossils stay out of the lake.
 
 - **It's a round bastion alone in a wide lava lake,** about 56 blocks from the island to the shore, with the builders' spikes standing all round it. Nothing leads to it. The lake's edges follow the Nether's own terrain, so it doesn't look cut out.
 - **You arrive in the middle,** at the portal, on a platform 8 blocks above the yard with a stair on two sides. An open dome stands over it. Two summoning circles are in the yard, one on each side of the platform.
@@ -68,7 +68,7 @@ It's called the Island in the code, and was chosen from [four designs](../droppe
 
 They're the **piglin horde**, led by the **piglin necromancer**. It follows [the Dragon's rules](../vision.md#rules): nothing is unbreakable, cheesing it is fine, and it pauses when nobody is there and never resets.
 
-- **You see him before you fight him.** You arrive above the yard. He's already there, floating over the stairs in front of you behind his shield, while his worshippers give him their souls below. He only watches. The fight starts when someone goes down into the yard or hurts a worshipper, so a group can gather first. Then he vanishes in smoke and takes his place over the portal.
+- **You see him before you fight him.** You arrive above the yard. He's already there, floating over the stairs in front of you behind his shield, while his worshippers give him their souls below. He only watches. The fight starts when someone goes down into the yard or hurts a worshipper, so a group can gather first. Nobody starts it from the lake or its shore. Then he vanishes in smoke and takes his place over the portal.
 - **The fight has three waves, and he's there for all of them.** He floats in the middle of the arena, inside the dome over the portal, behind a shield. From there he can see most of the yard, and he moves a little to get a clear shot. His piglins walk in below.
 - **Nobody is told about the waves.** The boss bar shows his name and health, and nothing else. It's blue while his shield is up, red while he can be hurt and white while he's out of reach.
 - **Worshippers keep up the shield.** Zombified piglins stand round both circles, shaking, look up at him and give him their souls. They don't fight back. Kill them all and the shield breaks, and he crashes down into the yard. There are 4 in the first wave, 6 in the second and 8 in the third.
@@ -92,7 +92,7 @@ He rules the Nether, loosely after the piglin ruler in *A Minecraft Movie*, but 
 
 ## What you win
 
-- **His head and a finished soul flint and steel,** for everyone who fought. Whoever is dead or offline when he falls gets theirs once they're back.
+- **His head and a finished soul flint and steel,** for everyone who fought: whoever was on the island during the fight, or hurt him from anywhere. Whoever is dead or offline when he falls gets theirs once they're back.
 - **The way home,** which stays open for everyone.
 - **Players who skip the fight can still craft the lighter,** once they have Soul Soil.
 

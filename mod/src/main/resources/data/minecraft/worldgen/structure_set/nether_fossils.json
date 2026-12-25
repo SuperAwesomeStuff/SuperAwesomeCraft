@@ -1,0 +1,15 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"exclusion_zone": {
+			"chunk_count": 7,
+			"other_set": "superawesomecraft:nether_arena"
+		},
+		"salt": 14357921,
+		"separation": 1,
+		"spacing": 2
+	},
+	"structures": [
+		{ "structure": "minecraft:nether_fossil", "weight": 1 }
+	]
+}

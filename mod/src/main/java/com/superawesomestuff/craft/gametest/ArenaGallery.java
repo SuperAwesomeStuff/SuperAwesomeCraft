@@ -64,6 +64,7 @@ public final class ArenaGallery {
 			Arenas.get(level).add(middle, seed);
 		}
 		BlockPos arrival = middle.offset(Island.ARRIVAL);
+		sign(level, arrival.offset(-5, 0, 2), "/arena spawn", "Start the", "fight now");
 		sign(level, arrival.offset(-4, 0, 2), "/arena wave 3", "Skip to", "wave 3");
 		sign(level, arrival.offset(-3, 0, 2), "/arena reset", "Start over", "from wave 1");
 		sign(level, arrival.offset(-2, 0, 2), "/arena next", "Same arena,", "other land");

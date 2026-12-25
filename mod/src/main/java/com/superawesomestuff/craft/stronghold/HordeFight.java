@@ -160,7 +160,12 @@ public final class HordeFight {
 	}
 
 	List<ServerPlayer> players() {
-		return this.players;
+		return this.players.stream().filter(this::isIn).toList();
+	}
+
+	/** Whether they're in it right now. Someone who has just left for another dimension is still in the list until the next tick. */
+	boolean isIn(LivingEntity who) {
+		return who instanceof ServerPlayer player && this.players.contains(player) && player.isAlive() && player.level() == this.level;
 	}
 
 	// ---- The waves
@@ -174,6 +179,11 @@ public final class HordeFight {
 			}
 			return;
 		}
+		// Even if he took the last of them with him.
+		if (this.boss != null && this.boss.isDeadOrDying()) {
+			this.win();
+			return;
+		}
 		if (this.players.isEmpty() || level.getDifficulty() == Difficulty.PEACEFUL) {
 			this.pause();
 			return;
@@ -182,16 +192,12 @@ public final class HordeFight {
 			this.await();
 			return;
 		}
-		if (this.boss.isDeadOrDying()) {
-			this.win();
-			return;
-		}
 		if (this.boss.isRemoved()) {
 			this.pause();
 			return;
 		}
 		this.ticks++;
-		this.players.forEach(player -> this.fought.add(player.getUUID()));
+		this.players.stream().filter(this::isOnIsland).forEach(player -> this.fought.add(player.getUUID()));
 		if (this.players.size() > this.fighters) {
 			this.coming += 2 * (this.players.size() - this.fighters);
 			this.fighters = this.players.size();
@@ -240,11 +246,14 @@ public final class HordeFight {
 		return level.players().stream().filter(p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && this.contains(p.position())).toList();
 	}
 
+	/** Not on the shore, or further out in the lake. Whoever lives there may not have come to fight. */
+	private boolean isOnIsland(ServerPlayer player) {
+		return Math.hypot(player.getX() - this.middle.getX(), player.getZ() - this.middle.getZ()) <= ISLAND;
+	}
+
 	/** The fight starts once someone goes down into the yard, or hurts a worshipper from above. */
 	private void await() {
-		if (this.boss != null && this.boss.isDeadOrDying()) {
-			this.win();
-		} else if (this.players.stream().anyMatch(p -> this.ground.yard().test(p.blockPosition().subtract(this.middle)))
+		if (this.players.stream().anyMatch(p -> this.isOnIsland(p) && this.ground.yard().test(p.blockPosition().subtract(this.middle)))
 			|| this.worshippers.stream().anyMatch(mob -> mob.getHealth() < mob.getMaxHealth())) {
 			this.fighters = Math.max(this.fighters, this.players.size());
 			HordeSounds.SHIELD_HUM.stop(this.level);
@@ -383,14 +392,14 @@ public final class HordeFight {
 		this.fought.clear();
 	}
 
-	/** Goes straight into this wave, wherever everyone stands. False if nobody is there to fight it. */
+	/** Goes straight into this wave, wherever everyone stands. False if nobody is there to fight it, and then nothing changes. */
 	public boolean skipTo(ServerLevel level, int wave) {
-		this.reset(wave);
 		this.level = level;
 		this.players = this.fitToFight(level);
 		if (this.players.isEmpty() || level.getDifficulty() == Difficulty.PEACEFUL) {
 			return false;
 		}
+		this.reset(wave);
 		this.fighters = this.players.size();
 		this.beginWave();
 		return true;
@@ -507,7 +516,7 @@ public final class HordeFight {
 	/** Who gets a hex at once: this one, and in later waves one or two more, but never two in the same place. */
 	List<LivingEntity> targets(LivingEntity first) {
 		List<LivingEntity> targets = new ArrayList<>(List.of(first));
-		for (ServerPlayer player : this.players) {
+		for (ServerPlayer player : this.players()) {
 			if (targets.size() < this.wave && targets.stream().noneMatch(other -> other.closerThan(player, HexCircle.radius(this.wave)))) {
 				targets.add(player);
 			}
@@ -557,6 +566,13 @@ public final class HordeFight {
 				mob.setXRot(-40);
 				trail(this.level, mob.getEyePosition().add(0, 0.5, 0), to, 24);
 			}
+		}
+	}
+
+	/** Whoever hurts him takes part, from however far away. */
+	void hurtBy(ServerPlayer player) {
+		if (this.phase != Phase.WAITING && this.isIn(player)) {
+			this.fought.add(player.getUUID());
 		}
 	}
 

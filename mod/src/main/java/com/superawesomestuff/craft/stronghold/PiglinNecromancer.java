@@ -11,6 +11,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -299,7 +300,7 @@ public class PiglinNecromancer extends Monster {
 			return;
 		}
 		Stance stance = this.stance();
-		if (this.prey == null || !this.prey.isAlive() || this.cast() == Cast.NONE && this.tickCount % 60 == 0) {
+		if (this.prey == null || !this.fight.isIn(this.prey) || this.cast() == Cast.NONE && this.tickCount % 60 == 0) {
 			this.prey = this.pickPrey();
 			this.preyMoves = Vec3.ZERO;
 			this.preyAt = this.prey == null ? Vec3.ZERO : this.prey.position();
@@ -408,7 +409,7 @@ public class PiglinNecromancer extends Monster {
 				this.getNavigation().stop();
 			}
 			LivingEntity by = this.getLastHurtByMob();
-			boolean hurt = by instanceof Player && this.tickCount - this.getLastHurtByMobTimestamp() < 60;
+			boolean hurt = by != null && this.fight.isIn(by) && this.tickCount - this.getLastHurtByMobTimestamp() < 60;
 			if (hurt && this.distanceTo(by) > 3) {
 				Path path = this.getNavigation().createPath(by, 2);
 				this.outOfReach = path == null || !path.canReach() ? this.outOfReach + 10 : 0;
@@ -450,7 +451,7 @@ public class PiglinNecromancer extends Monster {
 		} else {
 			this.land(level, cast, landed);
 		}
-		if (landed >= cast.lasts && cast == Cast.BEAM && this.shot() + 1 < this.fight.wave() && this.prey != null && this.prey.isAlive()) {
+		if (landed >= cast.lasts && cast == Cast.BEAM && this.shot() + 1 < this.fight.wave() && this.prey != null) {
 			this.entityData.set(SHOT, this.shot() + 1);
 			this.casting = 0;
 			this.aim(this.prey.getBoundingBox().getCenter().add(this.preyMoves.scale(LEAD)));
@@ -638,7 +639,22 @@ public class PiglinNecromancer extends Monster {
 			}
 			return false;
 		}
-		return super.hurtServer(level, source, damage);
+		boolean hurt = super.hurtServer(level, source, damage);
+		if (hurt && source.getEntity() instanceof ServerPlayer player && this.fight != null) {
+			this.fight.hurtBy(player);
+		}
+		return hurt;
+	}
+
+	/** As with the Dragon and the Wither, no boat holds him and no portal takes him away. */
+	@Override
+	protected boolean canRide(Entity vehicle) {
+		return false;
+	}
+
+	@Override
+	public boolean canUsePortal(boolean ignorePassenger) {
+		return false;
 	}
 
 	/** One big hit can't skip a wave. */

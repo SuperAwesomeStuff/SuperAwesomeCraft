@@ -29,7 +29,8 @@ public final class StrongholdItems {
 
 	public static final Item HEAD_ITEM = item("necromancer_head", properties -> new BlockItem(HEAD, properties),
 		new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.EPIC).fireResistant().equippableUnswappable(EquipmentSlot.HEAD));
-	public static final Item SOUL_FLINT_AND_STEEL = item("soul_flint_and_steel", SoulFlintAndSteelItem::new, new Item.Properties().durability(64).repairable(Items.IRON_INGOT));
+	public static final Item SOUL_FLINT_AND_STEEL = item("soul_flint_and_steel", SoulFlintAndSteelItem::new, new Item.Properties().durability(64).repairable(Items.IRON_INGOT)
+		.dispensed(SoulFlintAndSteelItem.Dispensed.KEY));
 	public static final Item EYE_OF_NETHER = item("eye_of_nether", EyeOfNetherItem::new, new Item.Properties());
 
 	private StrongholdItems() {
@@ -45,6 +46,7 @@ public final class StrongholdItems {
 	}
 
 	static void init() {
+		SoulFlintAndSteelItem.Dispensed.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
 			output.insertAfter(Items.FLINT_AND_STEEL, SOUL_FLINT_AND_STEEL);
 			output.insertAfter(Items.ENDER_EYE, EYE_OF_NETHER);

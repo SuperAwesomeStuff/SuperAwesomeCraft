@@ -13,6 +13,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.portal.TeleportTransition;
 import org.jspecify.annotations.Nullable;
 
@@ -31,6 +32,12 @@ public class CryingPortalBlock extends NetherPortalBlock {
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour,
 		BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
 		return state;
+	}
+
+	/** Not even a bucket of water puts it out. */
+	@Override
+	protected boolean canBeReplaced(BlockState state, Fluid fluid) {
+		return false;
 	}
 
 	/** Monsters don't follow, or the fort's zombified piglins would wander into the arena. */

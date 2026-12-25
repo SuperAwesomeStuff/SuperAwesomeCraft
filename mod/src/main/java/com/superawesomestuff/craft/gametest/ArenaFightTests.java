@@ -1,21 +1,21 @@
 package com.superawesomestuff.craft.gametest;
 
-import com.superawesomestuff.craft.SuperAwesomeCraft;
-import com.superawesomestuff.craft.stronghold.Arenas;
-import com.superawesomestuff.craft.stronghold.Ground;
-import com.superawesomestuff.craft.stronghold.Ground.Circle;
-import com.superawesomestuff.craft.stronghold.HexCircle;
-import com.superawesomestuff.craft.stronghold.HordeFight;
-import com.superawesomestuff.craft.stronghold.HordeFight.Phase;
-import com.superawesomestuff.craft.stronghold.HordeMobs;
-import com.superawesomestuff.craft.stronghold.HordePiglin;
-import com.superawesomestuff.craft.stronghold.Island;
-import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
-import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Cast;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
+import com.superawesomestuff.craft.SuperAwesomeCraft;
+import com.superawesomestuff.craft.stronghold.Arenas;
+import com.superawesomestuff.craft.stronghold.Ground.Circle;
+import com.superawesomestuff.craft.stronghold.Ground;
+import com.superawesomestuff.craft.stronghold.HexCircle;
+import com.superawesomestuff.craft.stronghold.HordeFight.Phase;
+import com.superawesomestuff.craft.stronghold.HordeFight;
+import com.superawesomestuff.craft.stronghold.HordeMobs;
+import com.superawesomestuff.craft.stronghold.HordePiglin;
+import com.superawesomestuff.craft.stronghold.Island;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Cast;
+import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -31,13 +31,16 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -471,6 +474,58 @@ public class ArenaFightTests {
 					leave(stays);
 					leave(runs);
 					helper.succeed();
+				}
+			}
+		});
+	}
+
+	/**
+	 * Someone who goes home while he casts at them is left alone, and the hex goes for whoever is still there. If he and the last player
+	 * die at once, that still counts as a win. Nothing carries him off.
+	 */
+	@GameTest(maxTicks = 300)
+	public void heLetsGoOfWhoeverLeaves(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel(), nether = level.getServer().getLevel(Level.NETHER);
+		BlockPos middle = floor(level, 6);
+		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true), () -> GLASS);
+		ServerPlayer leaves = player(level, at(middle, 6, 0)), stays = player(level, at(middle, -6, 0));
+		// Far from the fight, and nowhere anyone has been.
+		Vec3 home = at(middle, 500, 3000);
+		int[] now = {0};
+		helper.onEachTick(() -> {
+			stays.setHealth(20);
+			fight.tick(level);
+			PiglinNecromancer boss = fight.boss();
+			fight.horde().forEach(Entity::discard);
+			switch (++now[0]) {
+				case 10 -> {
+					Boat boat = new Boat(EntityTypes.OAK_BOAT, level, () -> Items.OAK_BOAT);
+					boat.snapTo(boss.position());
+					level.addFreshEntity(boat);
+					helper.assertFalse(boss.startRiding(boat), "he doesn't ride in boats");
+					helper.assertFalse(boss.canUsePortal(true), "he doesn't go through portals");
+					boat.discard();
+					boss.test(Cast.HEX, leaves);
+				}
+				case 15 -> go(leaves, nether, home);
+				case 30 -> {
+					List<HexCircle> hexes = level.getEntitiesOfClass(HexCircle.class, new AABB(middle).inflate(20));
+					helper.assertTrue(hexes.size() == 1 && hexes.getFirst().position().closerThan(stays.position(), 3), "his hex goes for whoever is still there, not " + hexes);
+					helper.assertFalse(level.hasChunk(Mth.floor(home.x) >> 4, Mth.floor(home.z) >> 4), "he looked for them at home");
+					helper.assertTrue(fight.skipToLastHit(level), "someone is there");
+				}
+				case 60 -> {
+					boss.hurtServer(level, level.damageSources().playerAttack(stays), 1);
+					stays.setHealth(0);
+				}
+				case 62 -> {
+					helper.assertTrue(fight.phase() == Phase.WON && fight.fought().contains(stays.getUUID()), "he died, so it's won, not " + fight.phase());
+					fight.reset(1);
+					leave(leaves);
+					leave(stays);
+					helper.succeed();
+				}
+				default -> {
 				}
 			}
 		});
