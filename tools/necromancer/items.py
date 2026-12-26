@@ -13,10 +13,9 @@ KEY = {
     "a": "0c0b10", "b": "1b1922", "c": "2e2b38", "d": "4a4657", "e": "77738a",
     # Soul fire.
     "p": "0b5560", "q": "16939b", "r": "3fd6d6", "s": "a8fbf2", "t": "ffffff",
-    # Gold.
-    "u": "4a2a08", "v": "7d4a10", "w": "b87a1a", "x": "e8b338", "y": "fbe07a",
-    # The eye itself: crying obsidian, with a slit of fire.
-    "f": "14081f", "g": "2f1150", "h": "5a1f96", "i": "8b3fe0", "j": "c79bff",
+    # The Eye: its plum shell from dark to light, the pupil, the red iris from dark to light, and a glint.
+    "f": "321229", "g": "441737", "h": "571a44", "i": "752058", "j": "932c65",
+    "u": "2d0d14", "l": "4e1822", "w": "a61d2f", "m": "c4252e", "x": "dc302c", "k": "e74936", "y": "f46e4f", "z": "e9becd",
 }
 SOUL_FLINT_AND_STEEL = [
     "................",
@@ -36,31 +35,25 @@ SOUL_FLINT_AND_STEEL = [
     ".......abcbaa...",
     "........aaa.....",
 ]
-
-
-def eye_of_nether():
-    """A round eye in a gold rim, lit from the upper left, with a slit of soul-dark in the middle."""
-    out = np.zeros((16, 16, 4))
-    for y in range(16):
-        for x in range(16):
-            dx, dy = x - 7.5, y - 7.5
-            far, light = np.hypot(dx, dy), (-dx - dy) / 10
-            if far > 6.9:
-                continue
-            if far > 6.1:
-                key = "v" if light > 0.3 else "u"
-            elif far > 4.6:
-                key = "yxwv"[int(np.clip(1.6 - light * 2.2, 0, 3))]
-            elif abs(dx) < 1 and abs(dy) < 4 or abs(dx) < 2 and abs(dy) < 2:
-                key = "f" if abs(dx) < 1 else "g"
-            elif far > 3.9:
-                key = "h" if light > 0 else "g"
-            else:
-                key = "i" if light > -0.25 else "h"
-            out[y, x] = (*rgb(KEY[key]), 1)
-    for x, y, key in ((5, 5, "t"), (5, 6, "j"), (6, 5, "j"), (10, 9, "j"), (10, 10, "i")):
-        out[y, x] = (*rgb(KEY[key]), 1)
-    return out
+# Vanilla's Eye of Ender, pixel for pixel, in our colours.
+EYE_OF_NETHER = [
+    "................",
+    "................",
+    ".......hgg......",
+    ".....hhiiigg....",
+    "....hijjjjjhg...",
+    "...gijzyxmjjhg..",
+    "...gjzyklwmjjf..",
+    "..ghjyklulwmjhf.",
+    "..ghmmxlulwmjhf.",
+    "..ghjmwlulxmmhf.",
+    "...gijmxlkmijf..",
+    "...ghijmwmimhf..",
+    "....fhiiiijhf...",
+    ".....ffhhhff....",
+    ".......fff......",
+    "................",
+]
 
 
 def draw(rows):
@@ -76,5 +69,5 @@ def draw(rows):
 if __name__ == "__main__":
     folder = MOD / "main/resources/assets/superawesomecraft/textures/item"
     png(folder / "soul_flint_and_steel.png", draw(SOUL_FLINT_AND_STEEL))
-    png(folder / "eye_of_nether.png", eye_of_nether())
+    png(folder / "eye_of_nether.png", draw(EYE_OF_NETHER))
     print("Wrote two item textures")

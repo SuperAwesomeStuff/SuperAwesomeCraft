@@ -3,6 +3,7 @@ package com.superawesomestuff.craft.client.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.superawesomestuff.craft.client.StewardScreen;
 import com.superawesomestuff.craft.elytra.ArmoredElytra;
+import com.superawesomestuff.craft.stronghold.StrongholdItems;
 import com.superawesomestuff.craft.village.StewardScreenSync;
 import com.superawesomestuff.craft.village.VillageComponents;
 import com.superawesomestuff.craft.village.VillageMark;
@@ -13,12 +14,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.EyeOfEnder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,13 +30,51 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * Things of ours that only need looking at, all in one world: villagers' outfits, an Armored Elytra worn and in the
- * inventory, broken gear in the hotbar, the Steward's screen at each stage of a Village, and tooltips. Run with
- * {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
+ * inventory, broken gear in the hotbar, the pieces of a broken Eye of Nether, the Steward's screen at each stage of a
+ * Village, and tooltips. Run with {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
  */
 public class LooksClientTest implements FabricClientGameTest {
 	/** The Steward's blue robe. The sky is lighter. */
 	private static final Pixels.Colour ROBE = (r, g, b) -> b > r * 2 && b > g * 1.5 && b < 200;
 	private static final Pixels.Colour WINGS = (r, g, b) -> r > 45 && r < 140 && b > g + 4 && g > r + 4 && b < r + 45;
+
+	/** The iris of an Eye of Nether, and of an Eye of Ender. The portal particles round a breaking Eye are purple. */
+	private static final Pixels.Colour RED_IRIS = (r, g, b) -> r > 120 && r > g * 2 && r > b * 1.5;
+	private static final Pixels.Colour GREEN_IRIS = (r, g, b) -> g > 100 && g > r * 1.15 && g > b * 1.3;
+
+	/** Eyes of Nether that break against the sky leave red pieces, and Eyes of Ender still leave green ones. */
+	private static void brokenEyes(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
+		// Hearts are red, and the crosshair turns purple to green.
+		context.runOnClient(client -> client.gui.hud.toggle());
+		for (Item item : List.of(StrongholdItems.EYE_OF_NETHER, Items.ENDER_EYE)) {
+			singleplayer.getServer().runOnServer(s -> {
+				ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+				player.connection.teleport(player.getX(), player.getY(), player.getZ(), 0, -40);
+				// One that was never told where to fly always breaks.
+				for (int i = 0; i < 8; i++) {
+					EyeOfEnder eye = new EyeOfEnder(player.level(), player.getX(), player.getEyeY() + 1.9, player.getZ() + 2.3);
+					eye.setItem(new ItemStack(item));
+					player.level().addFreshEntity(eye);
+				}
+			});
+			context.waitFor(client -> eyes(client) == 8);
+			context.waitFor(client -> eyes(client) == 0);
+			// They're gone a moment before their pieces appear.
+			context.waitTicks(2);
+			boolean nether = item == StrongholdItems.EYE_OF_NETHER;
+			Pixels pieces = Pixels.shoot(context, nether ? "broken-eye-of-nether" : "broken-eye-of-ender")
+				.shows("the pieces of its iris", 200, nether ? RED_IRIS : GREEN_IRIS);
+			int wrong = pieces.count(0, 0, pieces.width(), pieces.height(), nether ? GREEN_IRIS : RED_IRIS);
+			if (wrong > 0) {
+				throw new AssertionError(pieces.name() + ".png shows the other Eye's pieces: " + wrong + " pixels");
+			}
+		}
+		context.runOnClient(client -> client.gui.hud.toggle());
+	}
+
+	private static int eyes(Minecraft client) {
+		return client.level.getEntitiesOfClass(EyeOfEnder.class, client.player.getBoundingBox().inflate(8)).size();
+	}
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -44,6 +85,7 @@ public class LooksClientTest implements FabricClientGameTest {
 			server.runCommand("time set noon");
 			server.runCommand("gamerule advance_time false");
 			server.runCommand("gamemode survival @a");
+			brokenEyes(context, singleplayer);
 			server.runOnServer(s -> {
 				ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
 				player.connection.teleport(player.getX(), player.getY(), player.getZ(), 0, 10);
