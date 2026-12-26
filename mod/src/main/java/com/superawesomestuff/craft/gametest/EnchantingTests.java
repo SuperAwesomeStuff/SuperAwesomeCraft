@@ -616,6 +616,24 @@ public class EnchantingTests {
 		helper.succeed();
 	}
 
+	@GameTest
+	public void bulwarkIgnoresThorns(GameTestHelper helper) {
+		net.minecraft.server.level.ServerPlayer wearer = playerFacingTheShield(helper);
+		ItemStack sword = new ItemStack(Items.IRON_SWORD);
+		wearer.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+		var piglin = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIFIED_PIGLIN, new net.minecraft.core.BlockPos(1, 1, 3));
+		var defender = shieldedZombie(helper, 2);
+		for (int i = 0; i < 60; i++) {
+			// Too weak to wear the shield out, so every one of them is blocked.
+			defender.hurtServer(helper.getLevel(), helper.getLevel().damageSources().thorns(wearer), 1.0F);
+			defender.hurtServer(helper.getLevel(), helper.getLevel().damageSources().thorns(piglin), 1.0F);
+		}
+		helper.assertValueEqual(defender.getHealth(), defender.getMaxHealth(), "health after 120 blocked Thorns hits");
+		helper.assertFalse(wearer.getCooldowns().isOnCooldown(sword), "blocked Thorns damage disarmed the player wearing the armour");
+		helper.assertFalse(piglin.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "blocked Thorns damage disarmed the mob wearing the armour");
+		helper.succeed();
+	}
+
 	/** Hits a Bulwark II shield with real attacks until it puts {@code weapon} on cooldown. */
 	private static void disarm(GameTestHelper helper, net.minecraft.server.level.ServerPlayer attacker, ItemStack weapon) {
 		var defender = shieldedZombie(helper, 2);
