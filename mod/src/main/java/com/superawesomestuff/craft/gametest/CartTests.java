@@ -30,7 +30,7 @@ public class CartTests {
 		return cart;
 	}
 
-	private static ItemStack craft(GameTestHelper helper, int width, int height, Item... grid) {
+	static ItemStack craft(GameTestHelper helper, int width, int height, Item... grid) {
 		List<ItemStack> items = new ArrayList<>();
 		for (Item item : grid) {
 			items.add(item == null ? ItemStack.EMPTY : new ItemStack(item));

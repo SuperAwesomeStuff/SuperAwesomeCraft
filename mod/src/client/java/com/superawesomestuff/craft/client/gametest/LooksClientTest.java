@@ -30,8 +30,8 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * Things of ours that only need looking at, all in one world: villagers' outfits, an Armored Elytra worn and in the
- * inventory, broken gear in the hotbar, the pieces of a broken Eye of Nether, the Steward's screen at each stage of a Village, and tooltips. Run with
- * {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
+ * inventory, broken gear in the hotbar, the pieces of a broken Eye of Nether, the Steward's screen at each stage of a
+ * Village, and tooltips. Run with {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
  */
 public class LooksClientTest implements FabricClientGameTest {
 	/** The Steward's blue robe. The sky is lighter. */
@@ -39,7 +39,8 @@ public class LooksClientTest implements FabricClientGameTest {
 	private static final Pixels.Colour WINGS = (r, g, b) -> r > 45 && r < 140 && b > g + 4 && g > r + 4 && b < r + 45;
 
 	/** The iris of an Eye of Nether, and of an Eye of Ender. The portal particles round a breaking Eye are purple. */
-	private static final Pixels.Colour RED_IRIS = (r, g, b) -> r > 120 && r > g * 2 && r > b * 1.5, GREEN_IRIS = (r, g, b) -> g > 100 && g > r * 1.15 && g > b * 1.3;
+	private static final Pixels.Colour RED_IRIS = (r, g, b) -> r > 120 && r > g * 2 && r > b * 1.5;
+	private static final Pixels.Colour GREEN_IRIS = (r, g, b) -> g > 100 && g > r * 1.15 && g > b * 1.3;
 
 	/** Eyes of Nether that break against the sky leave red pieces, and Eyes of Ender still leave green ones. */
 	private static void brokenEyes(ClientGameTestContext context, TestSingleplayerContext singleplayer) {

@@ -15,10 +15,8 @@ import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -237,9 +235,9 @@ public class StrongholdPortalTests {
 		helper.assertBlockPresent(Blocks.SOUL_FIRE, stone.above());
 		helper.setBlock(stone, Blocks.AIR);
 		helper.assertBlockPresent(Blocks.AIR, stone.above());
-		for (String recipe : List.of("eye_of_nether", "soul_flint_and_steel")) {
-			helper.assertTrue(level.getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, com.superawesomestuff.craft.SuperAwesomeCraft.id(recipe))).isPresent(), "a recipe for " + recipe);
-		}
+		helper.assertTrue(CartTests.craft(helper, 3, 1, Items.REDSTONE, Items.ENDER_PEARL, Items.OBSIDIAN).is(StrongholdItems.EYE_OF_NETHER), "an Eye of Nether");
+		helper.assertTrue(CartTests.craft(helper, 2, 1, Items.ENDER_PEARL, Items.GOLD_INGOT).isEmpty(), "gold no longer makes an Eye of Nether");
+		helper.assertTrue(CartTests.craft(helper, 3, 1, Items.IRON_INGOT, Items.FLINT, Items.SOUL_SOIL).is(StrongholdItems.SOUL_FLINT_AND_STEEL), "a soul flint and steel");
 		ArenaFightTests.leave(player);
 		for (int x = 1; x <= 2; x++) {
 			for (int y = 2; y <= 4; y++) {
