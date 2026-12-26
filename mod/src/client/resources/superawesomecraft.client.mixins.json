@@ -9,6 +9,7 @@
 		"ArmoredElytraWingsMixin",
 		"BeamShakeMixin",
 		"BlueprintScrollMixin",
+		"BrokenEyePiecesMixin",
 		"BrokenItemOverlayMixin",
 		"ClassicCartTextureMixin",
 		"EntityRenderDispatcherAccessor",

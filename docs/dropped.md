@@ -10,6 +10,7 @@ What we tried or designed and rejected, and why. Check here before you propose s
 - **Portal frames made from their destination's material** (December 2026). The lighter comes from the Nether instead, so portals stay ordinary obsidian.
 - **Cheese-proof arenas** (December 2026): unbreakable or tool-gated dungeon walls, sealed doors, and blocking building or teleports. This is still Minecraft, and the Dragon fight has none of them.
 - **An Eye of Nether made from Crying Obsidian** (December 2026), with a Spider Eye. Players would have to find a Ruined Portal first, and nobody should need one random structure to find another.
+- **An Eye of Nether made from a Gold Ingot or a Spider Eye** (December 2026), with an Ender Pearl. A playtester didn't like the gold one, and the user didn't want Spider Eyes in it.
 - **Piglins rushing the Nether Stronghold's portal** (December 2026), with the ones that got through coming back as zombies. They know the Overworld turns them, so they wouldn't go.
 - **Letting others into a dimension as guests.** They would still meet "you can't do that yet" inside.
 - **A datapack, or a server-only Polymer mod.** See [how we build it](vision.md#how-we-build-it). (`docs/adr/0001-fabric-client-and-server-mod.md`)

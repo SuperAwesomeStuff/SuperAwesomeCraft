@@ -3,7 +3,8 @@
   "category": "misc",
   "ingredients": [
     "minecraft:ender_pearl",
-    "minecraft:gold_ingot"
+    "minecraft:obsidian",
+    "minecraft:redstone"
   ],
   "result": {
     "id": "superawesomecraft:eye_of_nether"

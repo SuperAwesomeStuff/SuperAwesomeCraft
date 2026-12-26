@@ -15,7 +15,7 @@ Background: [the ancient builders and warning design](../research/builders-and-w
 
 - **They come in rings,** like vanilla's Strongholds. One is 0 to 500 blocks from 0, 0, because players need it first. Three more are 2,000 to 3,500 blocks out, in the directions between vanilla's first three. That ring overlaps vanilla's first (about 1,300 to 2,800) a little, which is fine.
 - **The first one points the way.** It lies in the direction of one of vanilla's Strongholds, unless the land there doesn't suit it.
-- **An Eye of Nether flies towards the nearest one,** and sometimes breaks, as an Eye of Ender does for vanilla's. It's an Ender Pearl and a Gold Ingot, neither of which needs the Nether.
+- **An Eye of Nether flies towards the nearest one,** and sometimes breaks, as an Eye of Ender does for vanilla's. It's an Ender Pearl, Obsidian and Redstone Dust, none of which needs the Nether.
 - **The spikes show on the surface,** so players can find one without an Eye.
 - **Only new chunks have them.**
 
