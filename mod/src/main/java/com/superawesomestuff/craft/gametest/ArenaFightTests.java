@@ -75,12 +75,9 @@ public class ArenaFightTests {
 	/** A floor of glass, which has to survive everything he does. */
 	static BlockPos floor(ServerLevel level, int place) {
 		BlockPos middle = new BlockPos(20000 + place * 1000, 150, 20000);
-		ArenaGallery.preload(level, ChunkPos.rangeClosed(ChunkPos.containing(middle), 3).toList());
-		for (int x = -3; x <= 3; x++) {
-			for (int z = -3; z <= 3; z++) {
-				level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, true);
-			}
-		}
+		List<ChunkPos> chunks = ChunkPos.rangeClosed(ChunkPos.containing(middle), 2).toList();
+		ArenaGallery.preload(level, chunks);
+		chunks.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
 		BlockPos.betweenClosed(middle.offset(-HALF, -1, -HALF), middle.offset(HALF, -1, HALF)).forEach(pos -> level.setBlock(pos, Blocks.GLASS.defaultBlockState(), Block.UPDATE_CLIENTS));
 		return middle;
 	}

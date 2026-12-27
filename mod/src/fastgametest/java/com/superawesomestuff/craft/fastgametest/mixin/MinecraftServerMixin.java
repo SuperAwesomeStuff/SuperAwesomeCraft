@@ -1,9 +1,11 @@
 package com.superawesomestuff.craft.fastgametest.mixin;
 
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import java.util.Map;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,6 +19,13 @@ class MinecraftServerMixin {
 	@Shadow
 	@Final
 	private Map<ResourceKey<Level>, ServerLevel> levels;
+
+	/** The tests leave about 80 players behind, and saving each one's advancements takes a while. */
+	@WrapWithCondition(method = "stopServer", at = {@At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;saveAll()V"),
+		@At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;removeAllForShutdown()V")})
+	private boolean dropThePlayers(PlayerList players) {
+		return false;
+	}
 
 	/**
 	 * The next run starts with a new world, and saving this one as the server stops takes several seconds. Chunks that unload

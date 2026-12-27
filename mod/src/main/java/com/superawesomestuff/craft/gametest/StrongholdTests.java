@@ -13,9 +13,8 @@ import com.superawesomestuff.craft.stronghold.StrongholdLayout.Spread;
 import com.superawesomestuff.craft.stronghold.StrongholdLayout.Wing;
 import com.superawesomestuff.craft.stronghold.StrongholdPiece;
 import com.superawesomestuff.craft.stronghold.StrongholdRings;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +37,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -182,18 +182,23 @@ public class StrongholdTests {
 		chunks.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
 
 		// Solid ground, so that anything a piece forgets to draw or dig out shows up, whatever an earlier run left here.
+		// Straight into the chunks: the game would work out the light for each of a million blocks, and new chunks wait for that.
 		for (BlockPos pos : BlockPos.betweenClosed(all.minX(), all.minY(), all.minZ(), all.maxX(), 100, all.maxZ())) {
-			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			LevelChunk chunk = level.getChunkAt(pos);
+			chunk.getSection(chunk.getSectionIndex(pos.getY())).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, Blocks.STONE.defaultBlockState(), false);
 		}
 
 		// Chunk by chunk, as a world generates it.
 		for (ChunkPos chunk : chunks) {
 			draw(level, pieces, new BoundingBox(chunk.getMinBlockX(), level.getMinY(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), level.getMaxY(), chunk.getMaxBlockZ()));
 		}
-		// By BlockPos.asLong(): the hash codes of a million neighbouring BlockPos collide, which takes seconds.
-		Long2ObjectMap<Block> byChunk = new Long2ObjectOpenHashMap<>();
-		BlockPos.betweenClosed(all.minX(), all.minY(), all.minZ(), all.maxX(), all.maxY(), all.maxZ())
-			.forEach(pos -> byChunk.put(pos.asLong(), level.getBlockState(pos).getBlock()));
+		// In the order that betweenClosed goes through them.
+		Iterable<BlockPos> everywhere = BlockPos.betweenClosed(all.minX(), all.minY(), all.minZ(), all.maxX(), all.maxY(), all.maxZ());
+		Block[] byChunk = new Block[all.getXSpan() * all.getYSpan() * all.getZSpan()];
+		int at = 0;
+		for (BlockPos pos : everywhere) {
+			byChunk[at++] = level.getBlockState(pos).getBlock();
+		}
 		int piglins = level.getEntitiesOfClass(ZombifiedPiglin.class, AABB.of(all)).size();
 		helper.assertTrue(piglins >= 4 && piglins <= 14, "zombified piglins wander the fort, got " + piglins);
 		helper.assertTrue(level.getEntitiesOfClass(ZombifiedPiglin.class, AABB.of(all)).stream().allMatch(p -> p.isPersistenceRequired() && !p.isAngry()),
@@ -201,27 +206,26 @@ public class StrongholdTests {
 
 		// All at once has to give the same blocks, or parts would be cut off at chunk borders.
 		draw(level, pieces, all.inflatedBy(16));
-		byChunk.forEach((at, block) -> {
-			BlockPos pos = BlockPos.of(at);
+		at = 0;
+		long chests = 0;
+		for (BlockPos pos : everywhere) {
+			Block block = byChunk[at++];
 			if (!level.getBlockState(pos).is(block)) {
 				helper.fail("drawn differently at a chunk border: " + block + " or " + level.getBlockState(pos).getBlock() + " at " + pos);
 			}
-		});
-
-		Set<Block> used = Set.copyOf(byChunk.values());
-		for (Block block : List.of(Blocks.SOUL_SOIL, Blocks.SOUL_SAND, Blocks.SOUL_CAMPFIRE, Blocks.NETHER_WART, Blocks.GLOWSTONE, Blocks.QUARTZ_BLOCK, Blocks.NETHER_PORTAL, Blocks.BEDROCK)) {
-			helper.assertFalse(used.contains(block), "the fort gives away " + block);
-		}
-		int barrels = (int) byChunk.values().stream().filter(b -> b == Blocks.BARREL).count();
-		helper.assertTrue(barrels <= 8, "too many barrels: " + barrels);
-		long chests = byChunk.long2ObjectEntrySet().stream().filter(e -> e.getValue() == Blocks.CHEST)
-			.filter(e -> level.getBlockEntity(BlockPos.of(e.getLongKey())) instanceof ChestBlockEntity chest && chest.getLootTable() != null).count();
-		helper.assertTrue(chests >= 2 && chests <= 20, "chests with loot: " + chests);
-		for (var entry : byChunk.long2ObjectEntrySet()) {
-			if (entry.getValue() instanceof EntityBlock && level.getBlockEntity(BlockPos.of(entry.getLongKey())) instanceof ChestBlockEntity chest && chest.getLootTable() != null) {
+			if (block instanceof EntityBlock && level.getBlockEntity(pos) instanceof ChestBlockEntity chest && chest.getLootTable() != null) {
+				chests += block == Blocks.CHEST ? 1 : 0;
 				helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(chest.getLootTable()) != LootTable.EMPTY, "no loot table called " + chest.getLootTable());
 			}
 		}
+		helper.assertTrue(chests >= 2 && chests <= 20, "chests with loot: " + chests);
+
+		Set<Block> used = new HashSet<>(Arrays.asList(byChunk));
+		for (Block block : List.of(Blocks.SOUL_SOIL, Blocks.SOUL_SAND, Blocks.SOUL_CAMPFIRE, Blocks.NETHER_WART, Blocks.GLOWSTONE, Blocks.QUARTZ_BLOCK, Blocks.NETHER_PORTAL, Blocks.BEDROCK)) {
+			helper.assertFalse(used.contains(block), "the fort gives away " + block);
+		}
+		int barrels = (int) Arrays.stream(byChunk).filter(b -> b == Blocks.BARREL).count();
+		helper.assertTrue(barrels <= 8, "too many barrels: " + barrels);
 
 		for (StructurePiece piece : pieces) {
 			((StrongholdPiece) piece).room().ifPresent(room -> {

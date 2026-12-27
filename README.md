@@ -38,7 +38,7 @@ cd mod
 
 ### In-game tests
 
-The tests run in batches of 50, in the order their classes have under `fabric-gametest` in `fabric.mod.json`. One batch waits for the last to finish, so the classes with long fights come first, to share a batch. If those classes ever have more than 50 tests together, the rest go to the second batch and the run gets longer. The code in `mod/src/fastgametest/`, which only `runGametest` loads, makes the test world generate faster and adds `-Ptests`. The world isn't saved at the end.
+The tests run in batches of 50, in the order their classes have under `fabric-gametest` in `fabric.mod.json`. One batch waits for the last to finish, so the classes with long fights come first, to share a batch. If those classes ever have more than 50 tests together, the rest go to the second batch and the run gets longer. The code in `mod/src/fastgametest/`, which only `runGametest` loads, makes the test world generate faster and adds `-Ptests`. It relies on the test world being flat and having no structures. The world and its players aren't saved at the end.
 
 ### Client tests on another machine
 

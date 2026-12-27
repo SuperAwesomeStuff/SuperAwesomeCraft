@@ -13,7 +13,6 @@ import com.mojang.serialization.JsonOps;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.stronghold.ArenaPortal;
 import com.superawesomestuff.craft.stronghold.Arenas;
-import com.superawesomestuff.craft.stronghold.Ground.Circle;
 import com.superawesomestuff.craft.stronghold.Ground;
 import com.superawesomestuff.craft.stronghold.HexCircle;
 import com.superawesomestuff.craft.stronghold.HordeFight.Phase;
@@ -26,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,46 +56,26 @@ import net.minecraft.world.phys.Vec3;
  * (docs/season-1/nether-stronghold.md): bringing him back with soul lanterns, what his hexes may break, and who is owed what.
  */
 public class NecromancerRitualTests {
-	private static final Ground GROUND = new Ground(List.of(circle(14, 0), circle(-14, 0), circle(0, 14), circle(0, -14)), new BlockPos(0, 8, 0), new BlockPos(0, 8, 0),
-		List.of(new BlockPos(0, 0, 20)), List.of(), at -> true);
 	/** From the moment the last lantern stands until the fight is on, with some to spare. */
 	private static final int RITUAL = HexCircle.LAST_FUSE + 30;
 
-	private static Circle circle(int x, int z) {
-		return new Circle(new BlockPos(x, 0, z), 3, new BlockPos(x, 0, z));
-	}
-
-	/** An arena on a floor of glass. It ticks with the game, and he does nothing by himself unless told to. */
-	private static final class Stage {
-		private final GameTestHelper helper;
-		private final ServerLevel level;
-		private final BlockPos middle;
-		private final List<ServerPlayer> players = new ArrayList<>();
-		private boolean idle = true;
-
-		Stage(GameTestHelper helper, int place, HordeFight fight) {
-			this.helper = helper;
-			this.level = helper.getLevel();
-			this.middle = floor(this.level, place);
-			Arenas.get(this.level).add(new Arenas.Arena(this.middle, 1, fight));
+	/** An arena that ticks with the game, whose players can't be hurt for long. */
+	private static final class Stage extends ArenaStage {
+		Stage(GameTestHelper helper, int place, Function<BlockPos, HordeFight> fight) {
+			super(helper, place);
+			Arenas.get(this.level).add(new Arenas.Arena(this.middle, 1, fight.apply(this.middle)));
 			helper.onEachTick(() -> {
-				this.players.forEach(player -> {
-					if (player.isAlive()) {
-						player.setHealth(player.getMaxHealth());
-					}
-				});
-				this.fight().horde().forEach(Entity::discard);
-				PiglinNecromancer boss = this.fight().boss();
-				if (this.idle && boss != null && !boss.isDeadOrDying() && !this.players.isEmpty()) {
-					boss.test(Cast.NONE, this.players.getFirst());
-				}
+				this.players.stream().filter(ServerPlayer::isAlive).forEach(player -> player.setHealth(player.getMaxHealth()));
+				this.calm();
 			});
 		}
 
-		static HordeFight fresh(ServerLevel level, int place) {
-			return new HordeFight(floor(level, place), GROUND);
+		static HordeFight fresh(BlockPos middle) {
+			return new HordeFight(middle, GROUND);
 		}
 
+		/** Looked up each time, because loading a save replaces it. */
+		@Override
 		HordeFight fight() {
 			return Arenas.get(this.level).at(Vec3.atCenterOf(this.middle)).orElseThrow().fight();
 		}
@@ -107,12 +87,7 @@ public class NecromancerRitualTests {
 			return player;
 		}
 
-		Vec3 at(double x, double y, double z) {
-			return Vec3.atBottomCenterOf(this.middle).add(x, y, z);
-		}
-
 		void lanterns() {
-			this.fight();
 			GROUND.circles().forEach(circle -> this.level.setBlock(this.middle.offset(circle.middle()), Blocks.SOUL_LANTERN.defaultBlockState(), Block.UPDATE_ALL));
 		}
 
@@ -123,16 +98,6 @@ public class NecromancerRitualTests {
 		void cast(ServerPlayer at) {
 			this.idle = false;
 			this.fight().boss().test(Cast.HEX, at);
-		}
-
-		void done() {
-			this.players.forEach(player -> {
-				if (!player.hasDisconnected()) {
-					leave(player);
-				}
-			});
-			this.fight().reset(1);
-			this.helper.succeed();
 		}
 	}
 
@@ -150,8 +115,7 @@ public class NecromancerRitualTests {
 	public void onlyWhatWasPlacedWhileHeWasThereBreaks(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		// Won already, so that there's a time before the ritual.
-		HordeFight won = new HordeFight(floor(level, 40), GROUND, 3, 0, true, List.of(), false, true, List.of(), List.of());
-		Stage stage = new Stage(helper, 40, won);
+		Stage stage = new Stage(helper, 40, middle -> new HordeFight(middle, ArenaStage.GROUND, 3, 0, true, List.of(), false, true, List.of(), List.of()));
 		ServerPlayer player = stage.join(3, -2);
 		BlockPos before = new BlockPos(6, 0, 0), during = new BlockPos(6, 0, 1), far = new BlockPos(-8, 0, -8), slab = new BlockPos(5, 0, -1);
 		helper.startSequence()
@@ -194,12 +158,20 @@ public class NecromancerRitualTests {
 		player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
 	}
 
-	/** What was placed in one fight and still stood at its end is safe in the next, where it's in reach of a hex. */
+	/** Nothing counts that's placed before he is there. What was placed in one fight and still stood at its end is safe in the next, where it's in reach of a hex. */
 	@GameTest(maxTicks = 1800)
 	public void whatStoodWhenHeWentStaysSafe(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		Stage stage = new Stage(helper, 41, Stage.fresh(level, 41));
-		ServerPlayer player = stage.join(3, -2);
+		Stage stage = new Stage(helper, 41, Stage::fresh);
+		ServerPlayer player = stage.join(0, -200);
+		BlockPos early = stage.middle.offset(4, 0, 0);
+		place(player, early, Items.COBBLESTONE);
+		JsonElement saved = Arenas.CODEC.encodeStart(JsonOps.INSTANCE, Arenas.get(level)).getOrThrow();
+		boolean noted = saved.getAsJsonArray().asList().stream().map(JsonElement::getAsJsonObject)
+			.anyMatch(one -> one.getAsJsonArray("middle").get(0).getAsInt() == stage.middle.getX() && one.has("placed"));
+		helper.assertFalse(noted, "a block from before he appeared isn't one he can break");
+		level.removeBlock(early, false);
+		go(player, level, stage.at(3, 0, -2));
 		// A ledge too high for the hex under him as he dies, and clear of the way home.
 		BlockPos.betweenClosed(stage.middle.offset(8, 7, 5), stage.middle.offset(10, 7, 7)).forEach(pos -> level.setBlock(pos, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL));
 		BlockPos old = new BlockPos(9, 8, 6), fresh = new BlockPos(8, 8, 6);
@@ -234,10 +206,10 @@ public class NecromancerRitualTests {
 	@GameTest(maxTicks = 1200)
 	public void placedBlocksStayBreakableAfterAWipeAndASave(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		BlockPos middle = floor(level, 42);
+		Stage stage = new Stage(helper, 42, at -> new HordeFight(at, Island.GROUND));
+		BlockPos middle = stage.middle;
 		// A saved arena comes back with the real island's circles, which reach further than the floor.
 		BlockPos.betweenClosed(middle.offset(-30, -1, -30), middle.offset(30, -1, 30)).forEach(pos -> level.setBlock(pos, Blocks.GLASS.defaultBlockState(), Block.UPDATE_CLIENTS));
-		Stage stage = new Stage(helper, 42, new HordeFight(middle, Island.GROUND));
 		ServerPlayer first = stage.join(8, 8);
 		BlockPos one = new BlockPos(6, 0, 0), two = new BlockPos(-6, 0, 0);
 		ServerPlayer[] now = {first};
@@ -293,7 +265,7 @@ public class NecromancerRitualTests {
 	@GameTest(maxTicks = 1800)
 	public void prizesWaitForWhoeverWasAway(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		Stage stage = new Stage(helper, 43, Stage.fresh(level, 43));
+		Stage stage = new Stage(helper, 43, Stage::fresh);
 		ServerPlayer stays = stage.join(3, -2), soon = stage.join(-3, -2), late = stage.join(3, 3);
 		ServerPlayer[] back = new ServerPlayer[2];
 		// Out of the arena, so that they're in no fight from there.
@@ -356,11 +328,11 @@ public class NecromancerRitualTests {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = floor(level, 44);
 		// Behind z = -10 you're not in the yard yet.
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> at.getZ() > -10));
+		HordeFight fight = new HordeFight(middle, new Ground(ArenaStage.GROUND.circles(), ArenaStage.GROUND.seat(), ArenaStage.GROUND.waits(), ArenaStage.GROUND.entrances(), List.of(), at -> at.getZ() > -10));
 		ServerPlayer player = player(level, Vec3.atBottomCenterOf(middle.offset(0, 0, -20)));
 		player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
 		player.setHealth(1000);
-		List<BlockPos> lanterns = GROUND.circles().stream().map(circle -> middle.offset(circle.middle())).toList();
+		List<BlockPos> lanterns = ArenaStage.GROUND.circles().stream().map(circle -> middle.offset(circle.middle())).toList();
 		Consumer<BlockPos> light = at -> level.setBlock(at, Blocks.SOUL_LANTERN.defaultBlockState(), Block.UPDATE_ALL);
 		List<JsonObject> events = new ArrayList<>();
 		Consumer<JsonObject> listener = events::add;
@@ -483,8 +455,8 @@ public class NecromancerRitualTests {
 		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
 		ArenaGallery.build(nether, 0);
 		arrivingLeavesItOpen(helper, nether);
-		ArenaGallery.build(nether, 3);
-		BlockPos middle = ArenaGallery.middle(3), inside = middle.offset(0, 12, 0);
+		ArenaGallery.build(nether, 1);
+		BlockPos middle = ArenaGallery.middle(1), inside = middle.offset(0, 12, 0);
 		ChunkPos.rangeClosed(ChunkPos.containing(middle), 3).forEach(chunk -> nether.setChunkForced(chunk.x(), chunk.z(), true));
 		ServerPlayer player = player(nether, Vec3.atBottomCenterOf(middle.offset(Island.ARRIVAL)));
 		HordeFight fight = Arenas.get(nether).at(Vec3.atCenterOf(middle)).orElseThrow().fight();
@@ -555,7 +527,7 @@ public class NecromancerRitualTests {
 	@GameTest(maxTicks = 1200)
 	public void heStaysForWhoeverIsInCreative(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		Stage stage = new Stage(helper, 49, Stage.fresh(level, 49));
+		Stage stage = new Stage(helper, 49, Stage::fresh);
 		stage.idle = false;
 		ServerPlayer player = stage.join(3, -2);
 		player.setGameMode(GameType.CREATIVE);
@@ -603,34 +575,16 @@ public class NecromancerRitualTests {
 			});
 	}
 
-	/** Only what's placed while he's there counts, and he isn't there yet. */
-	@GameTest(maxTicks = 100)
-	public void whatWasBuiltBeforeHeAppearsIsSafe(GameTestHelper helper) {
-		ServerLevel level = helper.getLevel();
-		BlockPos middle = floor(level, 50);
-		HordeFight fight = new HordeFight(middle, GROUND);
-		Arenas.Arena arena = new Arenas.Arena(middle, 1, fight);
-		Arenas.get(level).add(arena);
-		ServerPlayer player = player(level, Vec3.atBottomCenterOf(middle.offset(0, 0, -200)));
-		place(player, middle.offset(4, 0, 0), Items.COBBLESTONE);
-		JsonElement saved = Arenas.CODEC.encodeStart(JsonOps.INSTANCE, Arenas.get(level)).getOrThrow();
-		boolean noted = saved.getAsJsonArray().asList().stream().map(JsonElement::getAsJsonObject)
-			.anyMatch(one -> one.getAsJsonArray("middle").get(0).getAsInt() == middle.getX() && one.has("placed"));
-		helper.assertFalse(noted, "it isn't one of the blocks he can break");
-		leave(player);
-		helper.succeed();
-	}
-
 	/** An arena where he's been beaten costs nothing while nobody is there. */
 	@GameTest(maxTicks = 100)
 	public void aBeatenArenaStaysUnloaded(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = new BlockPos(60000, 150, 60000);
-		HordeFight won = new HordeFight(middle, GROUND, 3, 0, true, List.of(), false, true, List.of(), List.of());
+		HordeFight won = new HordeFight(middle, ArenaStage.GROUND, 3, 0, true, List.of(), false, true, List.of(), List.of());
 		helper.onEachTick(() -> {
 			won.tick(level);
 			// Right away, because the game drops a chunk again a moment after something looked at it.
-			GROUND.circles().forEach(circle -> helper.assertFalse(level.isLoaded(middle.offset(circle.middle())), "looking for lanterns loaded " + circle));
+			ArenaStage.GROUND.circles().forEach(circle -> helper.assertFalse(level.isLoaded(middle.offset(circle.middle())), "looking for lanterns loaded " + circle));
 		});
 		helper.runAfterDelay(40, helper::succeed);
 	}
