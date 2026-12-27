@@ -66,7 +66,7 @@ def survey(job):
         raise RuntimeError(f"{name} with seed {seed} failed. See {run / 'output.log'}")
     # What the counts were made with, so the page never mixes old and new veins.
     data = json.loads(out.read_text())
-    data["made_with"] = files(name == "vanilla") if name != "home" else None
+    data["made_with"] = files() if name == "veins" else None
     out.write_text(json.dumps(data))
     shutil.rmtree(run / "world", ignore_errors=True)
     print(f"  {name}, seed {seed}", flush=True)
@@ -81,7 +81,7 @@ def load(names, seeds):
             if not out.exists():
                 sys.exit(f"There's no run for {name} with seed {seed}. Run this without --report.")
             data = json.loads(out.read_text())
-            if name != "home" and data["made_with"] != json.loads(json.dumps(files(name == "vanilla"))):
+            if name == "veins" and data["made_with"] != json.loads(json.dumps(files())):
                 sys.exit("The veins have changed since they were measured. Run this without --report.")
             results[name].append(data)
     return results

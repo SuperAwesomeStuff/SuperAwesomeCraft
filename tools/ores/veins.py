@@ -19,17 +19,15 @@ SIZES = {"coal": 17, "iron": 9, "copper": 10, "redstone": 8, "lapis": 7, "diamon
 # rock. About 4 in 10 start in the air and place nothing.
 EVERYWHERE = {"coal": 2, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2, "diamond": 1}
 
-# The ores each biome has extra of. These veins are on a surface that players can get to. Gold is only here, so vanilla's amount stays
+# The ores each biome has extra of, and how many extra veins of each a chunk tries to place. These veins are on a surface that players can get to. Gold is only here, so vanilla's amount stays
 # as it is in the other biomes.
 FAVOURS = {
-    "basalt_deltas": ["diamond"],
-    "crimson_forest": ["iron", "redstone"],
-    "warped_forest": ["copper", "lapis"],
-    "soul_sand_valley": ["coal"],
-    "nether_wastes": ["gold"],
+    "basalt_deltas": {"diamond": 1},
+    "crimson_forest": {"iron": 2, "redstone": 2},
+    "warped_forest": {"copper": 2, "lapis": 2},
+    "soul_sand_valley": {"coal": 2},
+    "nether_wastes": {"gold": 2},
 }
-# How many extra veins of each of them a chunk tries to place.
-SURFACE_TRIES = 2
 
 # What the veins replace. Vanilla's quartz and gold only replace netherrack.
 ROCK = ["#minecraft:base_stone_nether", "minecraft:soul_sand", "minecraft:soul_soil", "minecraft:crimson_nylium", "minecraft:warped_nylium"]
@@ -65,8 +63,8 @@ def files(vanilla=False):
             "targets": [{"state": block, "target": {"predicate_type": "minecraft:tag_match", "tag": f"{MOD}:nether_ore_replaceables"}}]}
     folder = f"{MOD}/worldgen/placed_feature/ore_veins"
     out[f"{folder}/everywhere.json"] = placed(EVERYWHERE, {"type": "minecraft:height_range", "height": HEIGHT}, vanilla)
-    for biome, ores in FAVOURS.items():
-        out[f"{folder}/{biome}.json"] = placed(dict.fromkeys(ores, SURFACE_TRIES), {"type": f"{MOD}:on_reachable_surface", "height": SURFACE_HEIGHT, "ground": GROUND}, vanilla)
+    for biome, tries in FAVOURS.items():
+        out[f"{folder}/{biome}.json"] = placed(tries, {"type": f"{MOD}:on_reachable_surface", "height": SURFACE_HEIGHT, "ground": GROUND}, vanilla)
     return out
 
 
