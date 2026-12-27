@@ -133,7 +133,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 
 - **Decided:** quick-dump and sort buttons. Nether highways stay.
 - **Idea: backpacks** that grow as you progress. There are no plans to build them.
-- **Decided: a crate,** made from warped wood and a chest. It keeps its contents when broken, like a Shulker box, but has 9 slots and can't go inside another crate or a Shulker box. It fills the gap between a Bundle, which holds one stack, and a Shulker box, which holds 27.
 - **On hold: finding or fetching a grave from afar.** Options are a compass on respawn, an item or home-built block that brings your things to you, friends carrying the body home, a Village service that fetches it for Emeralds, or teleporting to it. It costs items. See [graves and corpses](research/graves-and-corpses.md).
 - **Idea: training a horse.** Golden food raises its stats a little, up to a cap that foals don't inherit. It waits to see whether horses get used.
 - **On hold: a glider-like step** between horse and Elytra (December 2026), to see first whether horses and fast minecarts cover the gap. See [gliders and grapples](research/gliders-and-grapples.md).

@@ -71,7 +71,7 @@ Any hook that holds you makes height free, because the hard part of a climb is t
 - **The Hollow, a second kind of Nether Stronghold** (December 2026). It was built from cobbled deepslate and spruce, with its portal in a keep on a lava lake and giant ribs on the surface. The Warren's blocks looked better, so it's the only fort now, and it took over the Hollow's hallways.
 - **Dead ground round the Nether Stronghold's entrance** (December 2026). Gravel and tuff looked wrong on a place abandoned this long, so the grass stays.
 - **Piglin camps, piglin villages and set calm areas in the Nether** (December 2026). The user isn't interested in them.
-- **Shulker boxes before the End** (December 2026). Every Shulker drops two shells instead.
+- **Shulker boxes before the End** (December 2026). Every Shulker drops two shells instead, and [crates](season-1/nether.md#crates) are a smaller box for the Nether.
 - **Beacon payment items, and Water Breathing from beacons.**
 - **Half-blocked melee hits and parries** (December 2026). Shields are vanilla again. A hit was blocked in full only just after the shield came up. Vanilla's 0.25-second raise delay and mobs that hit without a wind-up made the timing a guess, and a half-blocked hit played no hurt sound. Bulwark's disarm on every parry went with them, and it has its chance to disarm on a block again.
 - **Shields that tire** (December 2026). An instant shield that bashed on left-click and ran down a meter, either with time held or with damage blocked. It was tried in a test world and wasn't liked.

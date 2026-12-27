@@ -74,6 +74,7 @@
 		"VillagerTradeMixin",
 		"VillagerTradesMixin",
 		"PersonalLootBlockEntityMixin",
+		"ShulkerBoxNestingMixin",
 		"PersonalLootChestMixin",
 		"PersonalLootMinecartMixin",
 		"PersonalLootContainerEntityMixin",
