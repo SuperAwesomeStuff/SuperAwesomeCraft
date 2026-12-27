@@ -58,7 +58,7 @@ The Nether's mobs hit players 1.5 times as hard, so that Netherite is worth gett
 - **Who:** Blazes, Ghasts, Hoglins, Zoglins, Magma Cubes, Piglins, Piglin Brutes, Wither Skeletons and Zombified Piglins. Mobs that also live elsewhere, such as Skeletons and Endermen, and the Wither hit as in vanilla.
 - **The necromancer's piglins and zombified piglins** count too. His own beam and hexes don't.
 - **It goes by mob, not by place.** The zombified piglins in the [Nether Stronghold](nether-stronghold.md) hit harder in the Overworld too.
-- **Which hits:** melee and projectiles, with the explosion of a Ghast's fireball. Burning, the Wither effect and Thorns stay as they are. A fireball a player hits back is the player's, so it isn't increased.
+- **Which hits:** melee and projectiles, with the explosion of a Ghast's fireball. Burning, the Wither effect, Thorns and TNT they set off stay as they are. A fireball a player hits back is the player's, so it isn't increased.
 - **Only players feel it.** The mobs' health, their behaviour and what they do to other mobs are vanilla, so farms work the same.
 - **It adds to the difficulty.** Hard already multiplies damage to players by 1.5, so a hit there does 2.25 times what it does on Normal in vanilla.
 - **Shields and armour see the bigger hit.** A shield still blocks all of it, but wears out faster: 13 durability for a Piglin's golden sword on Normal instead of 9.

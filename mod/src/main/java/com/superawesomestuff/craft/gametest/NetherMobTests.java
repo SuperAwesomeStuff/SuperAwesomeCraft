@@ -15,7 +15,9 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
@@ -106,6 +108,8 @@ public class NetherMobTests {
 			level.addFreshEntity(fireball);
 			helper.assertValueEqual(lost(player, sources.fireball(fireball, fireball.getOwner()), 4), 6F, "a Ghast's fireball");
 			helper.assertValueEqual(lost(player, sources.explosion(fireball, fireball.getOwner()), 4), 6F, "its explosion");
+			PrimedTnt tnt = new PrimedTnt(level, player.getX(), player.getY(), player.getZ(), (LivingEntity) fireball.getOwner());
+			helper.assertValueEqual(lost(player, sources.explosion(tnt, tnt.getOwner()), 4), 4F, "TNT a Ghast set off");
 			player.attack(fireball);
 			helper.assertTrue(fireball.getOwner() == player, "it's the player's now, not " + fireball.getOwner());
 			helper.assertValueEqual(lost(player, sources.fireball(fireball, fireball.getOwner()), 4), 4F, "a fireball a player hit back");
