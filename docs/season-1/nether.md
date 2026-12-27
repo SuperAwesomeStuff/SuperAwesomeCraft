@@ -88,7 +88,7 @@ What one hit from a Piglin's golden sword takes off a player with 20 health, and
 - **It counts everywhere,** not only in the Nether, and one piece gives its own point.
 - **Toughness, knockback resistance and animal armour are vanilla.**
 - **Points over 20 show in diamond blue on top of the armour bar,** from the left, with half icons for odd numbers. The bar itself stays vanilla's, with no second row.
-- **Netherite made before this has it too,** and so does an [Armored Elytra](getting-around/README.md#armored-elytra) with a Netherite chestplate inside. A piece whose attributes were set by a command keeps them.
+- **Netherite made before this has it too,** and so does an [Armored Elytra](getting-around/README.md#armored-elytra) with a Netherite chestplate inside. A piece whose attributes were set by a command keeps them. An Armored Elytra always takes its armour from the chestplate inside.
 
 **Gold armour is the trade-off:** one piece keeps Piglins calm, for more damage from everything else. That's vanilla's own gold armour, unchanged.
 

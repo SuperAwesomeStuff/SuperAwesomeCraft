@@ -29,9 +29,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Things of ours that only need looking at, all in one world: armour points over 20, villagers' outfits, an Armored Elytra worn and in the
- * inventory, broken gear in the hotbar, the pieces of a broken Eye of Nether, the Steward's screen at each stage of a
- * Village, and tooltips. Run with {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
+ * Things of ours that only need looking at, all in one world: armour points over 20, villagers' outfits, an Armored
+ * Elytra worn and in the inventory, broken gear in the hotbar, the pieces of a broken Eye of Nether, the Steward's screen
+ * at each stage of a Village, and tooltips. Run with {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
  */
 public class LooksClientTest implements FabricClientGameTest {
 	/** The Steward's blue robe. The sky is lighter. */
