@@ -14,7 +14,7 @@ Every system below is agreed and built. Numbers are a first pass until the group
 | [Beacons](beacons/README.md) | Power from pyramid blocks |
 | [Per-player loot](loot/README.md) | Chests that roll for each player |
 | [The Nether Stronghold](nether-stronghold.md) | The fort, its portal, the arena and the fight against the piglin necromancer |
-| [The Nether](nether.md) | Stronger Netherite armour |
+| [The Nether](nether.md) | What the dimension itself offers, besides the Stronghold |
 | [Day and night](day-and-night.md) | A longer day, and nights you can't sleep through |
 | [Brewing](brewing/README.md) | Stacking potions |
 | [Tweaks](tweaks.md) | The group's usual data packs, built in |
