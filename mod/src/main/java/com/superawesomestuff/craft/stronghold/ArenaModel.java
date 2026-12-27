@@ -43,6 +43,8 @@ final class ArenaModel {
 	private final Part[] parts = new Part[states.length];
 	/** Where they are, and the kind of room whose loot they hold. */
 	final Map<BlockPos, Kind> chests = new HashMap<>();
+	/** What was here before something that older versions of the arena don't have was drawn over it. */
+	final Map<BlockPos, Block> before = new HashMap<>();
 
 	ArenaModel(long seed, StrongholdPalette palette) {
 		this.blocks = new StrongholdBlocks(seed);
@@ -334,6 +336,19 @@ final class ArenaModel {
 				stair(x + side * 5, y, fz, in, Part.BAND);
 			}
 		}
+	}
+
+	/** A circle that the arena didn't have at first. */
+	void newCircle(Ground.Circle circle) {
+		int r = circle.radius() + 1;
+		BlockPos at = circle.middle();
+		BlockPos.betweenClosed(at.offset(-r, -1, -r), at.offset(r, 4, r)).forEach(pos -> {
+			BlockState state = get(pos.getX(), pos.getY(), pos.getZ());
+			if (state != null) {
+				before.put(pos.immutable(), state.getBlock());
+			}
+		});
+		circle(circle);
 	}
 
 	/** Where the necromancer's worshippers stand: a pattern in the floor, flat, with nothing on it to trip over. */

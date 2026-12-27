@@ -384,7 +384,8 @@ public class VillageTests {
 	}
 
 	/** A Villager who has only picked out a workstation takes a free bell instead, while its Village has no Steward. */
-	@GameTest
+	// Villagers look 16 blocks round for a bell, so no other test may have one that close.
+	@GameTest(padding = 32)
 	public void aFreeBellComesBeforeAWorkstation(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		helper.setBlock(new BlockPos(1, 1, 1), Blocks.BELL);

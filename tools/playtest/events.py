@@ -5,6 +5,7 @@ The mod writes one JSON line per event to <world>/superawesomecraft/playtest/<da
 
     python -I tools/playtest/events.py docs/private/playtest-<date>/serverdata          # print the measures
     python -I tools/playtest/events.py docs/private/playtest-<date>/serverdata --json   # the same as JSON
+    python -I tools/playtest/events.py docs/private/playtest-<date>/serverdata --tests  # count fights that /arena commands touched too
 
 It covers every Season 1 system's "What counts as fixed" goals:
   - enchanting: the six measures in docs/season-1/enchanting/README.md#playtest-measures
@@ -13,6 +14,8 @@ It covers every Season 1 system's "What counts as fixed" goals:
   - beacons: who placed them, whether they grew, and time spent at someone else's beacon
   - teleportation: home and player trips, who visits whom, and how many players visit someone each week
   - getting around: time riding and horse breeding from the log; riding versus walking and rails placed, from the vanilla stats files
+  - Nether Stronghold: who found one and whether they had used an Eye, tries per win by group size, and where groups got stuck
+  - day and night: mob kills an hour from the vanilla stats files, and Protection by the time players reach the Nether
 """
 import glob
 import json
@@ -57,7 +60,7 @@ def short(i):
     return i.replace('minecraft:', '').replace('superawesomecraft:', '')
 
 
-def summarise(events):
+def summarise(events, tests=False):
     if not events:
         return {}
     names = {e['player']: e['name'] for e in events if 'player' in e}
@@ -148,6 +151,8 @@ def summarise(events):
         'beacons': beacons(events, names),
         'riding': riding(events, names),
         'teleports': teleports(events, names),
+        'nether_stronghold': nether_stronghold(events, names, tests),
+        'protection': protection(events, names),
     }
 
 
@@ -352,28 +357,130 @@ def teleports(events, names):
     }
 
 
+def nether_stronghold(events, names, tests):
+    """Forts found with and without an Eye of Nether, and every try at the necromancer. Fights that a command touched only count with --tests."""
+    forts = {}
+    for e in events:
+        if e['type'] == 'stronghold_found':
+            forts.setdefault((e['x'], e['z']), []).append(e)
+    found = []
+    for (x, z), visits in forts.items():
+        first = visits[0]
+        # Whoever comes along in the next ten minutes is in the same group, and one Eye leads them all.
+        group = [v for v in visits if v['t'] - first['t'] < 600_000]
+        found.append({'where': f'{x} {z}', 'first': names.get(first['player'], first['player']), 'group': len(group), 'with_eye': any(v['used_eye'] for v in group)})
+
+    fights = [e for e in events if e['type'].startswith('necromancer_')]
+    skipped = [e for e in fights if e.get('test')]
+    if not tests:
+        fights = [e for e in fights if not e.get('test')]
+    tries, now = [], None
+    for e in fights:
+        kind = e['type'].removeprefix('necromancer_')
+        if kind == 'beaten':
+            continue
+        if kind == 'fight_started':
+            # If the server stopped during the last one, it has no end.
+            now = {'t': e['t'], 'group': 0, 'wave': e['wave'], 'health': e['health'], 'minutes': None, 'ended': 'cut off'}
+            tries.append(now)
+        if now is None:
+            continue
+        # Never drops during a try, so this ends as the most players who were there at once.
+        now['group'] = max(now['group'], e['scaled_for'])
+        now['wave'], now['health'] = e['wave'], e['health']
+        if kind in ('fight_stopped', 'fight_won'):
+            now['minutes'] = round((e['t'] - now['t']) / 60_000, 1)
+            now['ended'] = 'won' if kind == 'fight_won' else e['how']
+            now['phase'] = e.get('phase')
+            now = None
+    by_group = {}
+    for size in sorted({t['group'] for t in tries}):
+        same = [t for t in tries if t['group'] == size]
+        wins = sum(t['ended'] == 'won' for t in same)
+        by_group[size] = {'tries': len(same), 'wins': wins, 'tries_per_win': round(len(same) / wins, 1) if wins else None,
+                          'ended_in_wave': dict(sorted(Counter(t['wave'] for t in same if t['ended'] != 'won').items()))}
+    first_win = next((i + 1 for i, t in enumerate(tries) if t['ended'] == 'won'), None)
+    return {
+        'forts_found': found,
+        'forts_with_eye': sum(f['with_eye'] for f in found),
+        'forts_without_eye': sum(not f['with_eye'] for f in found),
+        'tries': [{k: v for k, v in t.items() if k != 't'} for t in tries],
+        'by_group_size': by_group,
+        'tries_until_first_win': first_win,
+        'winners': sorted({names.get(e['player'], e['player']) for e in fights if e['type'] == 'necromancer_beaten'}),
+        'test_events': len(skipped),
+        'tests_counted': tests,
+    }
+
+
+ARMOUR = ('_helmet', '_chestplate', '_leggings', '_boots')
+
+
+def protection(events, names):
+    """Whether any armour a player carried had a Protection when they first reached the Nether. Snapshots are five minutes apart, so what they enchanted since the last one counts too."""
+    carried, reached = {}, {}  # player -> pieces with a Protection, or whether one had it when they arrived
+    guards = lambda item: item['id'].endswith(ARMOUR) and any(short(k).endswith('protection') for k in item.get('ench', {}))
+    for e in events:
+        p, kind = e.get('player'), e['type']
+        if p is None or p in reached:
+            continue
+        if kind == 'snapshot':
+            carried[p] = sum(guards(g) for g in e.get('gear', []))
+        elif kind == 'enchant' and guards(e['item']):
+            carried[p] = max(1, carried.get(p, 0))
+        elif kind == 'change_dimension' and e['dim'] == 'minecraft:the_nether':
+            reached[p] = carried.get(p)
+    return {
+        'reached_the_nether': len(reached),
+        'with_protection': sum(1 for n in reached.values() if n),
+        'unknown': sum(1 for n in reached.values() if n is None),
+        'players': {names[p]: n for p, n in reached.items()},
+    }
+
+
+SOLO_KILLS, SOLO_HOURS = 390, 11
+
+
+def mob_kills(root):
+    """Vanilla's count of mob kills for each player, next to the solo run's (docs/season-1/day-and-night.md)."""
+    players, kills, hours = {}, 0, 0
+    for name, stats in vanilla_stats(root):
+        custom = stats.get('minecraft:custom', {})
+        n, h = custom.get('minecraft:mob_kills', 0), custom.get('minecraft:play_time', 0) / 72_000
+        players[name] = {'kills': n, 'hours': round(h, 1), 'kills_an_hour': round(n / h, 1) if h else None}
+        kills, hours = kills + n, hours + h
+    if not players:
+        return None
+    return {'players': players, 'kills': kills, 'hours': round(hours, 1), 'kills_an_hour': round(kills / hours, 1) if hours else None,
+            'solo_kills_an_hour': round(SOLO_KILLS / SOLO_HOURS, 1)}
+
+
+def vanilla_stats(root):
+    """Every player's name and vanilla stats."""
+    cache = os.path.join(root, 'usercache.json')
+    names = {u['uuid']: u['name'] for u in json.load(open(cache, encoding='utf8'))} if os.path.exists(cache) else {}
+    for f in sorted(glob.glob(os.path.join(root, 'world', 'players', 'stats', '*.json'))):
+        u = os.path.basename(f)[:-5]
+        yield names.get(u, u), json.load(open(f, encoding='utf8'))['stats']
+
+
 RAILS = ('rail', 'powered_rail', 'detector_rail', 'activator_rail')
 
 
 def getting_around(root):
     """Getting around, from the vanilla stats files: kilometres by each way of travel, and rails placed."""
-    files = sorted(glob.glob(os.path.join(root, 'world', 'players', 'stats', '*.json')))
-    if not files:
-        return None
-    cache = os.path.join(root, 'usercache.json')
-    names = {u['uuid']: u['name'] for u in json.load(open(cache, encoding='utf8'))} if os.path.exists(cache) else {}
     players, totals = {}, Counter()
-    for f in files:
-        u = os.path.basename(f)[:-5]
-        stats = json.load(open(f, encoding='utf8'))['stats']
+    for name, stats in vanilla_stats(root):
         custom = stats.get('minecraft:custom', {})
         km = lambda k: custom.get('minecraft:' + k, 0) / 100_000
         row = {'walk_and_sprint_km': round(km('walk_one_cm') + km('sprint_one_cm'), 1), 'horse_km': round(km('horse_one_cm'), 1),
                'minecart_km': round(km('minecart_one_cm'), 1), 'boat_km': round(km('boat_one_cm'), 1), 'elytra_km': round(km('aviate_one_cm'), 1),
                'rails_placed': sum(stats.get('minecraft:used', {}).get('minecraft:' + r, 0) for r in RAILS),
                'animals_bred': custom.get('minecraft:animals_bred', 0)}
-        players[names.get(u, u)] = row
+        players[name] = row
         totals.update(row)
+    if not players:
+        return None
     on_foot = totals['walk_and_sprint_km']
     return {
         'players': players,
@@ -467,18 +574,53 @@ def show(s):
     for name, b in rd['breeding_by_player'].items():
         print(f"    {name:<16} {b['foals']} foals, first {b['first_foal_speed']} blocks/s, best {b['best_foal_speed']} blocks/s")
     t = s.get('getting_around')
-    if not t:
+    if t:
+        print(f"  riding is {t['riding_vs_on_foot_percent']}% of distance on foot; horse over 2 km: {t['players_riding_horses_over_2km']}; "
+              f"rails placed: {t['rails_placed']}")
+        for name, row in t['players'].items():
+            print(f"    {name:<16} " + ', '.join(f"{k} {v}" for k, v in row.items()))
+    else:
         print('  no vanilla stats files found')
-        return
-    print(f"  riding is {t['riding_vs_on_foot_percent']}% of distance on foot; horse over 2 km: {t['players_riding_horses_over_2km']}; "
-          f"rails placed: {t['rails_placed']}")
-    for name, row in t['players'].items():
-        print(f"    {name:<16} " + ', '.join(f"{k} {v}" for k, v in row.items()))
+
+    n = s['nether_stronghold']
+    print('\n# Nether Stronghold')
+    print(f"  forts found with an Eye {n['forts_with_eye']}, without {n['forts_without_eye']}")
+    for f in n['forts_found']:
+        print(f"    {f['where']} by {f['first']}, {f['group']} in the first ten minutes, {'with' if f['with_eye'] else 'without'} an Eye")
+    print("  This only sees each player's first fort, and only Eyes that someone in the group used themselves.")
+    for size, g in n['by_group_size'].items():
+        stuck = ', '.join(f"{c} in wave {w}" for w, c in g['ended_in_wave'].items())
+        print(f"  {size} player{'s' if size > 1 else ''}: {g['tries']} tr{'y' if g['tries'] == 1 else 'ies'}, {g['wins']} won" + (f", {g['tries_per_win']} for each win" if g['wins'] else '')
+              + (f"; the others ended {stuck}" if stuck else ''))
+    for i, x in enumerate(n['tries'], 1):
+        print(f"    try {i}: {x['group']} player{'' if x['group'] == 1 else 's'}, {x['ended']} in wave {x['wave']}" + (f" ({x['phase']})" if x.get('phase') else '')
+              + f" with {x['health']:.0%} of his health left" + (f", after {x['minutes']} minutes" if x['minutes'] is not None else ''))
+    if not n['tries']:
+        print('  no tries at the necromancer')
+    print(f"  tries until the first win: {n['tries_until_first_win'] or 'not beaten yet'}  winners: " + (', '.join(n['winners']) or 'nobody'))
+    if n['test_events']:
+        print(f"  {n['test_events']} events are from fights that an /arena command started or changed, and are "
+              + ('counted here' if n['tests_counted'] else 'left out (--tests counts them)'))
+
+    print('\n# Day and night')
+    k = s.get('mob_kills')
+    if k:
+        print(f"  {k['kills']} mob kills in {k['hours']} hours played, {k['kills_an_hour']} an hour. The solo run had {SOLO_KILLS} in {SOLO_HOURS} hours, {k['solo_kills_an_hour']} an hour")
+        for name, row in k['players'].items():
+            print(f"    {name:<16} {row['kills']} in {row['hours']}h, {row['kills_an_hour']} an hour")
+        print("  Vanilla doesn't say where a kill happened. This counts caves, the Nether, the necromancer's horde and farm animals too, so more kills don't prove that players fight on the surface.")
+    else:
+        print('  no vanilla stats files found')
+    a = s['protection']
+    print(f"  reached the Nether with a Protection on armour they carried: {a['with_protection']} of {a['reached_the_nether']}" + (f" ({a['unknown']} unknown)" if a['unknown'] else ''))
+    for name, pieces in a['players'].items():
+        print(f"    {name:<16} " + ('no snapshot before they arrived' if pieces is None else f"{pieces} piece{'' if pieces == 1 else 's'}"))
 
 
 if __name__ == '__main__':
-    summary = summarise(load(sys.argv[1]))
+    summary = summarise(load(sys.argv[1]), '--tests' in sys.argv)
     if summary:
+        summary['mob_kills'] = mob_kills(sys.argv[1])
         summary['getting_around'] = getting_around(sys.argv[1])
     if '--json' in sys.argv:
         print(json.dumps(summary, indent=1))

@@ -2,6 +2,7 @@ package com.superawesomestuff.craft.stronghold;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -16,6 +17,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -63,11 +65,12 @@ public class PiglinNecromancer extends Monster {
 	 */
 	public enum Cast {
 		NONE(0, 0),
-		/** A circle on the floor under them that goes off. It's bigger in every wave, and later ones go for more players at once. */
+		/** A circle on the floor under them that goes off. It's bigger in every wave, and a bigger group gets more of them at once. */
 		HEX(14, 10),
 		/**
 		 * A thick red beam at where they stood when he started, which then drags slowly after whoever is nearest to it. In later
-		 * waves he follows it with one or two quick ones ({@link #QUICK}), aimed ahead of whoever runs.
+		 * waves he follows it with one or two quick ones ({@link #QUICK}), aimed ahead of whoever runs. Against a bigger group he
+		 * fires up to {@link #MOST_BEAMS} together, each at someone else.
 		 */
 		BEAM(34, 28),
 		/** The dead get up. */
@@ -107,6 +110,10 @@ public class PiglinNecromancer extends Monster {
 	/** How far he leans out from his seat, to see whoever he's after past what's round him. */
 	private static final double LEAN = 4;
 	private static final double BEAM_REACH = 60;
+	/** At once. */
+	static final int MOST_BEAMS = 3;
+	/** How far off he still picks someone to attack. */
+	private static final double PREY_REACH = 48;
 	/** From its middle to its edge. */
 	public static final float BEAM_RADIUS = 1.75F;
 	/** Every half second. Armour doesn't help, but standing in it to the end leaves you just alive. */
@@ -121,9 +128,11 @@ public class PiglinNecromancer extends Monster {
 	private static final int BETWEEN_BEAMS = 2;
 	private static final EntityDataAccessor<Integer> STANCE = SynchedEntityData.defineId(PiglinNecromancer.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> CAST = SynchedEntityData.defineId(PiglinNecromancer.class, EntityDataSerializers.INT);
-	/** How many beams he has fired in this cast before this one. */
+	/** How many times he has fired in this cast before this one. */
 	private static final EntityDataAccessor<Integer> SHOT = SynchedEntityData.defineId(PiglinNecromancer.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<Vector3fc> BEAM_END = SynchedEntityData.defineId(PiglinNecromancer.class, EntityDataSerializers.VECTOR3);
+	/** How many he fires at once. */
+	private static final EntityDataAccessor<Integer> BEAMS = SynchedEntityData.defineId(PiglinNecromancer.class, EntityDataSerializers.INT);
+	private static final List<EntityDataAccessor<Vector3fc>> BEAM_ENDS = List.of(beamEndData(), beamEndData(), beamEndData());
 
 	private @Nullable HordeFight fight;
 	private Vec3 perch = Vec3.ZERO, lean = Vec3.ZERO, fallsFrom = Vec3.ZERO, fallsTo = Vec3.ZERO;
@@ -132,15 +141,15 @@ public class PiglinNecromancer extends Monster {
 	private int stunned, casting, rest = 60, outOfReach, sinceBeam;
 	private Cast last = Cast.NONE;
 	private @Nullable LivingEntity prey;
+	/** Who each beam of this shot was aimed at, in the order of {@link #BEAM_ENDS}. */
+	private final List<Quarry> aimedAt = new ArrayList<>();
 	/** Where the dead he's calling get up. */
 	private List<Vec3> graves = List.of();
 	/** For drawing him: what he does now, what he did before that, and the tick it changed. */
 	private Act act = new Act(Stance.FIGHTING, Cast.NONE), actBefore = this.act;
 	private int actSince, shotSince;
-	/** For drawing the beam: where it ends, and where it did a tick ago. */
-	private Vec3 end = Vec3.ZERO, endBefore = Vec3.ZERO;
-	/** Where his prey was a tick ago, and how it has been moving. */
-	private Vec3 preyAt = Vec3.ZERO, preyMoves = Vec3.ZERO;
+	/** For drawing the beams: where each ends, and where it did a tick ago. */
+	private final Vec3[] ends = new Vec3[MOST_BEAMS], endsBefore = new Vec3[MOST_BEAMS];
 
 	public PiglinNecromancer(EntityType<? extends PiglinNecromancer> type, Level level) {
 		super(type, level);
@@ -159,7 +168,12 @@ public class PiglinNecromancer extends Monster {
 		data.define(STANCE, Stance.FIGHTING.ordinal());
 		data.define(CAST, 0);
 		data.define(SHOT, 0);
-		data.define(BEAM_END, new Vector3f());
+		data.define(BEAMS, 1);
+		BEAM_ENDS.forEach(end -> data.define(end, new Vector3f()));
+	}
+
+	private static EntityDataAccessor<Vector3fc> beamEndData() {
+		return SynchedEntityData.defineId(PiglinNecromancer.class, EntityDataSerializers.VECTOR3);
 	}
 
 	public Stance stance() {
@@ -204,17 +218,17 @@ public class PiglinNecromancer extends Monster {
 		return this.getEyePosition().add(0, -0.4, 0);
 	}
 
-	/** Which beam of this cast he's at, from 0. */
+	/** Which shot of this cast he's at, from 0. */
 	public int shot() {
 		return this.entityData.get(SHOT);
 	}
 
-	/** How long this beam shows before it fires. */
+	/** How long this shot shows before it fires. */
 	public int beamWindUp() {
 		return this.shot() > 0 ? QUICK : Cast.BEAM.windUp;
 	}
 
-	/** Since he started on this beam. */
+	/** Since he started on this shot. */
 	public int beamTicks() {
 		return this.tickCount - this.shotSince;
 	}
@@ -223,26 +237,28 @@ public class PiglinNecromancer extends Monster {
 		return this.cast() == Cast.BEAM && this.beamTicks() >= this.beamWindUp();
 	}
 
-	/** Between two ticks, so that it moves smoothly. */
-	public Vec3 beamEnd(float partialTicks) {
-		return this.endBefore.lerp(this.end, partialTicks);
+	/** Where every beam of this shot ends. */
+	public List<Vec3> beamEnds() {
+		return BEAM_ENDS.stream().limit(this.entityData.get(BEAMS)).map(end -> new Vec3(this.entityData.get(end))).toList();
+	}
+
+	/** The same between two ticks, so that they move smoothly. Only for drawing. */
+	public List<Vec3> beamEnds(float partialTicks) {
+		return IntStream.range(0, this.entityData.get(BEAMS)).filter(i -> this.ends[i] != null).mapToObj(i -> this.endsBefore[i].lerp(this.ends[i], partialTicks)).toList();
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
 		if (this.level().isClientSide()) {
-			this.endBefore = this.end;
-			this.end = this.beamEnd();
-			// A new beam, or one that slipped off an edge.
-			if (this.beamTicks() <= 1 || !this.end.closerThan(this.endBefore, 8)) {
-				this.endBefore = this.end;
+			List<Vec3> now = this.beamEnds();
+			for (int i = 0; i < now.size(); i++) {
+				// A new beam, or one that slipped off an edge.
+				boolean jumps = this.ends[i] == null || this.beamTicks() <= 1 || !now.get(i).closerThan(this.ends[i], 8);
+				this.endsBefore[i] = jumps ? now.get(i) : this.ends[i];
+				this.ends[i] = now.get(i);
 			}
 		}
-	}
-
-	public Vec3 beamEnd() {
-		return new Vec3(this.entityData.get(BEAM_END));
 	}
 
 	/** How long he's been at it. */
@@ -301,19 +317,13 @@ public class PiglinNecromancer extends Monster {
 		}
 		Stance stance = this.stance();
 		if (this.prey == null || !this.fight.isIn(this.prey) || this.cast() == Cast.NONE && this.tickCount % 60 == 0) {
-			this.prey = this.pickPrey();
-			this.preyMoves = Vec3.ZERO;
-			this.preyAt = this.prey == null ? Vec3.ZERO : this.prey.position();
+			List<ServerPlayer> from = this.inReach();
+			this.prey = from.isEmpty() ? null : from.get(this.random.nextInt(from.size()));
 		}
-		if (this.prey != null) {
-			Vec3 moved = this.prey.position().subtract(this.preyAt).multiply(1, 0, 1);
-			this.preyAt = this.prey.position();
-			// Nobody runs that fast, so it was a teleport.
-			this.preyMoves = moved.length() > 1.5 ? Vec3.ZERO : this.preyMoves.lerp(moved, 0.3);
-		}
+		this.aimedAt.forEach(Quarry::follow);
 		boolean beams = this.cast() == Cast.BEAM;
 		if (beams) {
-			Vec3 at = this.beamEnd();
+			Vec3 at = this.beamEnds().getFirst();
 			this.getLookControl().setLookAt(at.x, at.y, at.z, 30, 60);
 			this.face(at);
 		} else if (this.prey != null) {
@@ -384,11 +394,24 @@ public class PiglinNecromancer extends Monster {
 		this.yBodyRot = this.getYRot();
 	}
 
-	private @Nullable LivingEntity pickPrey() {
-		List<? extends LivingEntity> players = this.fight.players().stream().filter(p -> p.distanceTo(this) < 48).toList();
-		List<? extends LivingEntity> seen = players.stream().filter(this::hasLineOfSight).toList();
-		List<? extends LivingEntity> from = seen.isEmpty() ? players : seen;
-		return from.isEmpty() ? null : from.get(this.random.nextInt(from.size()));
+	/** The players he can see, or whoever is near if he sees nobody. */
+	private List<ServerPlayer> inReach() {
+		List<ServerPlayer> near = this.fight.players().stream().filter(p -> p.distanceTo(this) < PREY_REACH).toList();
+		List<ServerPlayer> seen = near.stream().filter(this::hasLineOfSight).toList();
+		return seen.isEmpty() ? near : seen;
+	}
+
+	/** Everyone an attack on several players can go for, in a random order. */
+	private List<Quarry> quarries() {
+		List<Quarry> all = new ArrayList<>(this.inReach().stream().map(Quarry::of).toList());
+		this.fight.madeUp().stream().map(Quarry::madeUp).filter(this::sees).forEach(all::add);
+		Util.shuffle(all, this.random);
+		return all;
+	}
+
+	private boolean sees(Quarry quarry) {
+		return quarry.who() != null ? this.hasLineOfSight(quarry.who()) : this.level().clip(
+			new ClipContext(this.getEyePosition(), quarry.middle(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
 	}
 
 	/** Closes in, but keeps enough room to cast. Whoever hurts him from where he can't get to makes him step away. */
@@ -451,10 +474,10 @@ public class PiglinNecromancer extends Monster {
 		} else {
 			this.land(level, cast, landed);
 		}
-		if (landed >= cast.lasts && cast == Cast.BEAM && this.shot() + 1 < this.fight.wave() && this.prey != null) {
+		if (landed >= cast.lasts && cast == Cast.BEAM && this.shot() + 1 < this.fight.wave() && this.retarget()) {
 			this.entityData.set(SHOT, this.shot() + 1);
 			this.casting = 0;
-			this.aim(this.prey.getBoundingBox().getCenter().add(this.preyMoves.scale(LEAD)));
+			this.aimAll(LEAD);
 			HordeSounds.BEAM_AGAIN.play(level, this.position());
 		} else if (landed >= cast.lasts) {
 			this.stopCasting(this.stance() == Stance.SHIELDED ? 70 - this.fight.wave() * 10 : 40 - this.fight.wave() * 5);
@@ -492,7 +515,10 @@ public class PiglinNecromancer extends Monster {
 		this.sinceBeam = cast == Cast.BEAM ? 0 : this.sinceBeam + 1;
 		if (cast == Cast.BEAM) {
 			this.entityData.set(SHOT, 0);
-			this.aim(this.prey.getBoundingBox().getCenter());
+			this.aimedAt.clear();
+			this.aimedAt.add(Quarry.of(this.prey));
+			this.addBeams(this.fight.beams());
+			this.aimAll(0);
 			this.getNavigation().stop();
 		} else if (cast == Cast.RAISE) {
 			this.graves = this.fight.graves();
@@ -505,19 +531,59 @@ public class PiglinNecromancer extends Monster {
 		return cast == Cast.BEAM ? this.beamWindUp() : cast.windUp;
 	}
 
-	/** Points the beam through there, up to whatever is in its way. */
-	private void aim(Vec3 at) {
-		Vec3 from = this.crook(), way = at.subtract(from).normalize();
-		Vec3 end = this.level().clip(new ClipContext(from, from.add(way.scale(BEAM_REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation();
-		this.entityData.set(BEAM_END, end.toVector3f());
-		this.face(end);
+	/** Adds beams at players who don't have one yet, as long as he can see them. */
+	private void addBeams(int most) {
+		for (Quarry quarry : this.quarries()) {
+			if (this.aimedAt.size() < most && this.sees(quarry) && (quarry.who() == null || !this.isAimedAt(quarry.who()))) {
+				this.aimedAt.add(quarry);
+			}
+		}
 	}
 
-	/** Drags the burning beam a little towards whoever is nearest to it. */
-	private void drag() {
-		Vec3 from = this.crook(), way = this.beamEnd().subtract(from).normalize();
+	private boolean isAimedAt(LivingEntity who) {
+		return this.aimedAt.stream().anyMatch(quarry -> quarry.who() == who);
+	}
+
+	/**
+	 * Before he fires again. Each beam stays with who it was aimed at. If they died or left, someone he can see who has none gets it, or
+	 * else it's gone, and so is any beam that's too many for the players who are left. False if that leaves none.
+	 */
+	private boolean retarget() {
+		int most = Math.min(this.aimedAt.size(), this.fight.beams());
+		this.aimedAt.removeIf(quarry -> quarry.who() == null || !this.fight.isIn(quarry.who()));
+		while (this.aimedAt.size() > most) {
+			this.aimedAt.removeLast();
+		}
+		this.addBeams(most);
+		return !this.aimedAt.isEmpty();
+	}
+
+	/** Points every beam at whoever it's for. {@code lead} is how far ahead of them, in ticks. */
+	private void aimAll(int lead) {
+		this.entityData.set(BEAMS, this.aimedAt.size());
+		for (int beam = 0; beam < this.aimedAt.size(); beam++) {
+			this.aim(beam, this.aimedAt.get(beam).ahead(lead));
+		}
+	}
+
+	/** Points a beam through there, up to whatever is in its way. He faces the first. */
+	private void aim(int beam, Vec3 at) {
+		Vec3 from = this.crook(), way = at.subtract(from).normalize();
+		Vec3 end = this.level().clip(new ClipContext(from, from.add(way.scale(BEAM_REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation();
+		this.entityData.set(BEAM_ENDS.get(beam), end.toVector3f());
+		if (beam == 0) {
+			this.face(end);
+		}
+	}
+
+	/** Drags a burning beam a little towards whoever is nearest to it, but not towards someone another beam is aimed at. */
+	private void drag(int beam) {
+		Vec3 from = this.crook(), way = this.beamEnds().get(beam).subtract(from).normalize();
 		Vec3 nearest = null, on = null;
 		for (Player player : this.fight.players()) {
+			if (player != this.aimedAt.get(beam).who() && this.isAimedAt(player)) {
+				continue;
+			}
 			Vec3 at = player.getBoundingBox().getCenter(), level = from.add(way.scale(Math.max(2, at.distanceTo(from))));
 			if (at.closerThan(from, BEAM_REACH) && (nearest == null || at.distanceToSqr(level) < nearest.distanceToSqr(on))) {
 				nearest = at;
@@ -526,7 +592,7 @@ public class PiglinNecromancer extends Monster {
 		}
 		if (nearest != null) {
 			Vec3 off = nearest.subtract(on);
-			this.aim(on.add(off.scale(Math.min(1, DRAG / Math.max(0.01, off.length())))));
+			this.aim(beam, on.add(off.scale(Math.min(1, DRAG / Math.max(0.01, off.length())))));
 		}
 	}
 
@@ -545,7 +611,7 @@ public class PiglinNecromancer extends Monster {
 					particles(level, ParticleTypes.SOUL, at.add(0, 0.2, 0), 2, 0.3, 0.03);
 					HordeFight.trail(level, this.getEyePosition(), at, 14);
 				});
-				case BEAM -> particles(level, RED, this.beamStart(this.beamEnd()), 3, 0.4, 0);
+				case BEAM -> this.beamEnds().forEach(end -> particles(level, RED, this.beamStart(end), 3, 0.4, 0));
 				default -> {
 				}
 			}
@@ -557,20 +623,24 @@ public class PiglinNecromancer extends Monster {
 		switch (cast) {
 			case HEX -> {
 				if (ticks == 0 && this.prey != null) {
-					this.fight.targets(this.prey).forEach(player -> this.hex(player.position()));
+					this.hexes(this.prey.position()).forEach(this::hex);
 					this.fight.defence(this.prey.position()).ifPresent(this::hex);
 				}
 			}
 			case BEAM -> {
 				if (ticks == 0) {
 					HordeSounds.BEAM_FIRE.play(level, this.position());
-					HordeSounds.BEAM_HIT.play(level, this.beamEnd());
-					particles(level, ParticleTypes.EXPLOSION, this.beamStart(this.beamEnd()), 2, 0.3, 0);
-					particles(level, ParticleTypes.EXPLOSION, this.beamEnd(), 6, 1.2, 0);
+					HordeSounds.BEAM_HIT.playNearest(level, this.beamEnds());
+					for (Vec3 end : this.beamEnds()) {
+						particles(level, ParticleTypes.EXPLOSION, this.beamStart(end), 2, 0.3, 0);
+						particles(level, ParticleTypes.EXPLOSION, end, 6, 1.2, 0);
+					}
 				} else {
-					this.drag();
+					for (int beam = 0; beam < this.aimedAt.size(); beam++) {
+						this.drag(beam);
+					}
 				}
-				this.burn(level, ticks);
+				this.beamEnds().forEach(end -> this.burn(level, end, ticks));
 			}
 			case RAISE -> this.graves.forEach(this.fight::raise);
 			case NONE -> {
@@ -578,13 +648,25 @@ public class PiglinNecromancer extends Monster {
 		}
 	}
 
+	/** Where he casts them at once: at the first one's feet and at other players', but never two in the same place. */
+	private List<Vec3> hexes(Vec3 first) {
+		List<Vec3> hexes = new ArrayList<>(List.of(first));
+		for (Quarry quarry : this.quarries()) {
+			Vec3 at = quarry.feet();
+			if (hexes.size() < this.fight.hexes() && hexes.stream().noneMatch(other -> other.closerThan(at, HexCircle.radius(this.fight.wave())))) {
+				hexes.add(at);
+			}
+		}
+		return hexes;
+	}
+
 	private void hex(Vec3 at) {
 		Vec3 floor = HordeFight.floor(this.level(), at, 3, 6);
 		HexCircle.place(this, this.fight, floor == null ? at : floor);
 	}
 
-	private void burn(ServerLevel level, int ticks) {
-		Vec3 to = this.beamEnd(), from = this.beamStart(to), way = to.subtract(from).normalize();
+	private void burn(ServerLevel level, Vec3 to, int ticks) {
+		Vec3 from = this.beamStart(to), way = to.subtract(from).normalize();
 		this.scorch(level, from, to);
 		particles(level, RED, to, 10, 1, 0);
 		particles(level, ParticleTypes.LAVA, to, 3, 0.8, 0);
@@ -598,7 +680,7 @@ public class PiglinNecromancer extends Monster {
 		}
 	}
 
-	/** Hurts whoever is in a beam, and shoves them along it. */
+	/** Hurts whoever is in a beam, and shoves them along it. Two at once are no worse than one, because nothing can hurt anyone twice within half a second. */
 	private void scorch(ServerLevel level, Vec3 from, Vec3 to) {
 		Vec3 way = to.subtract(from).normalize();
 		for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(BEAM_RADIUS), mob -> !HordeMobs.isHorde(mob))) {
@@ -617,6 +699,7 @@ public class PiglinNecromancer extends Monster {
 			(this.casting <= this.windUp(cast) ? this.windUpSound(cast) : HordeSounds.BEAM_FIRE).stop(level);
 		}
 		this.entityData.set(CAST, 0);
+		this.aimedAt.clear();
 		this.casting = 0;
 		this.rest = rest;
 	}

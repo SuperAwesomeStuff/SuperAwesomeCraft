@@ -30,11 +30,12 @@ public final class Arenas extends SavedData {
 			Codec.INT.fieldOf("wave").forGetter(a -> a.fight.wave()),
 			Codec.FLOAT.fieldOf("health").forGetter(a -> a.fight.health()),
 			Codec.BOOL.fieldOf("won").forGetter(a -> a.fight.phase() == HordeFight.Phase.WON),
-			UUIDUtil.CODEC.listOf().optionalFieldOf("fought", List.of()).forGetter(a -> List.copyOf(a.fight.fought()))
+			UUIDUtil.CODEC.listOf().optionalFieldOf("fought", List.of()).forGetter(a -> List.copyOf(a.fight.fought())),
+			Codec.BOOL.optionalFieldOf("tested", false).forGetter(a -> a.fight.isTested())
 		).apply(i, Arena::new));
 
-		private Arena(BlockPos middle, long seed, int wave, float health, boolean won, List<UUID> fought) {
-			this(middle, seed, new HordeFight(middle, Island.GROUND, () -> Island.original(seed), wave, health, won, fought));
+		private Arena(BlockPos middle, long seed, int wave, float health, boolean won, List<UUID> fought, boolean tested) {
+			this(middle, seed, new HordeFight(middle, Island.GROUND, () -> Island.original(seed), wave, health, won, fought, tested));
 		}
 
 		public Vec3 arrival() {
@@ -65,7 +66,7 @@ public final class Arenas extends SavedData {
 	/** Lets the fight start in an arena that has been built here. {@code seed} is the one it was built with. */
 	public void add(BlockPos middle, long seed) {
 		this.all.removeIf(arena -> arena.middle.equals(middle));
-		this.all.add(new Arena(middle, seed, 1, 1, false, List.of()));
+		this.all.add(new Arena(middle, seed, 1, 1, false, List.of(), false));
 		this.setDirty();
 	}
 
@@ -78,7 +79,7 @@ public final class Arenas extends SavedData {
 
 	/** Starts a fight round someone, wherever they are. It has no arena, so he breaks nothing and winning gives nothing. */
 	HordeFight startLoose(BlockPos middle) {
-		HordeFight fight = new HordeFight(middle, Ground.ANYWHERE, () -> at -> null);
+		HordeFight fight = new HordeFight(middle, Ground.ANYWHERE, () -> at -> null, 1, 1, false, List.of(), true);
 		this.loose.add(fight);
 		return fight;
 	}
@@ -88,9 +89,9 @@ public final class Arenas extends SavedData {
 		return this.at(pos).map(Arena::fight).or(() -> this.loose.stream().filter(fight -> fight.contains(pos)).findFirst());
 	}
 
-	/** Sends away everyone in a fight out in the open. False if that's not what it is. */
-	boolean stopLoose(HordeFight fight) {
-		fight.reset(1);
+	/** Starts a fight over, and ends it if it's out in the open. False if it's in an arena. */
+	boolean startOver(HordeFight fight) {
+		fight.startOver();
 		return this.loose.remove(fight);
 	}
 
@@ -138,7 +139,11 @@ public final class Arenas extends SavedData {
 					player.getInventory().placeItemBackInInventory(prize, Prediction.SERVER_ONLY);
 				}
 				player.sendSystemMessage(Component.translatable("superawesomecraft.horde.won"));
-				PlaytestLog.event(player, "necromancer_beaten", new JsonObject());
+				JsonObject data = new JsonObject();
+				if (arena.fight.isTested()) {
+					data.addProperty("test", true);
+				}
+				PlaytestLog.event(player, "necromancer_beaten", data);
 			}
 		}
 	}

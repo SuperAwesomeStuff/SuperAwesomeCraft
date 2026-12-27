@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +34,9 @@ public final class ArenaCommands {
 	private static final SimpleCommandExceptionType NOBODY = new SimpleCommandExceptionType(
 		Component.literal("He ignores players in creative and spectator, and doesn't fight in peaceful"));
 	private static final SimpleCommandExceptionType NO_NETHER = new SimpleCommandExceptionType(Component.literal("This server has no Nether"));
+
+	/** More would only fill the island with piglins. */
+	private static final int MOST_PLAYERS = 20;
 
 	private enum Kit {
 		IRON(List.of(Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.IRON_SWORD, Items.IRON_AXE)),
@@ -63,12 +67,16 @@ public final class ArenaCommands {
 				int wave = i;
 				waves.then(Commands.literal(String.valueOf(wave)).executes(context -> skip(context.getSource(), (fight, level) -> fight.skipTo(level, wave), "Wave " + wave)));
 			}
+			var players = Commands.literal("players")
+				.then(Commands.literal("off").executes(context -> actAs(context.getSource(), 0)))
+				.then(Commands.argument("number", IntegerArgument.integer(1, MOST_PLAYERS)).executes(context -> actAs(context.getSource(), IntegerArgument.getInteger(context, "number"))));
 			dispatcher.register(Commands.literal("arena").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(kits)
 				.then(Commands.literal("go").executes(context -> go(context.getSource())))
 				.then(Commands.literal("next").executes(context -> next(context.getSource())))
 				.then(Commands.literal("spawn").executes(context -> spawn(context.getSource())))
 				.then(waves)
+				.then(players)
 				.then(Commands.literal("finish").executes(context -> skip(context.getSource(), HordeFight::skipToLastHit, "He's alone and stunned, with one hit left")))
 				.then(Commands.literal("reset").executes(context -> reset(context.getSource()))));
 		});
@@ -112,7 +120,7 @@ public final class ArenaCommands {
 			return skip(source, (fight, level) -> fight.skipTo(level, 1), "Here he is. /arena reset sends him away");
 		} catch (CommandSyntaxException e) {
 			if (started) {
-				arenas.fightAt(source.getPosition()).ifPresent(arenas::stopLoose);
+				arenas.fightAt(source.getPosition()).ifPresent(arenas::startOver);
 			}
 			throw e;
 		}
@@ -128,10 +136,19 @@ public final class ArenaCommands {
 		return tell(source, said);
 	}
 
+	/** @param players 0 to count them again */
+	private static int actAs(CommandSourceStack source, int players) throws CommandSyntaxException {
+		Arenas arenas = Arenas.get(source.getLevel());
+		arenas.fightAt(source.getPosition()).orElseThrow(NO_FIGHT::create).actAs(players);
+		arenas.setDirty();
+		return tell(source, players == 0 ? "The fight counts its players again. His health doesn't drop until /arena wave or reset"
+			: "The fight acts as if there were " + players + (players == 1 ? " player" : " players") + ". Hexes and beams for anyone missing go to random spots");
+	}
+
 	private static int reset(CommandSourceStack source) throws CommandSyntaxException {
 		ServerLevel level = source.getLevel();
 		Arenas arenas = Arenas.get(level);
-		if (arenas.stopLoose(arenas.fightAt(source.getPosition()).orElseThrow(NO_FIGHT::create))) {
+		if (arenas.startOver(arenas.fightAt(source.getPosition()).orElseThrow(NO_FIGHT::create))) {
 			return tell(source, "He's gone");
 		}
 		darken(level, source.getPosition());

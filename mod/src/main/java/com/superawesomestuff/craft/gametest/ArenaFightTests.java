@@ -80,7 +80,7 @@ public class ArenaFightTests {
 	}
 
 	/** Like the game's own mock player, but in survival. Theirs is always in creative, and the fight leaves those alone. */
-	static ServerPlayer player(ServerLevel level, Vec3 at) {
+	public static ServerPlayer player(ServerLevel level, Vec3 at) {
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "arena-player"), false);
 		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -243,7 +243,7 @@ public class ArenaFightTests {
 		since[0] = 0;
 	}
 
-	static void leave(ServerPlayer player) {
+	public static void leave(ServerPlayer player) {
 		player.level().getServer().getPlayerList().remove(player);
 	}
 
@@ -333,7 +333,7 @@ public class ArenaFightTests {
 	public void hisBeamsLeadAndFollow(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = floor(level, 3);
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true), () -> GLASS, 3, 1, false, List.of());
+		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true), () -> GLASS, 3, 1, false, List.of(), false);
 		ServerPlayer player = player(level, at(middle, -10, -12));
 		var hit = level.damageSources().playerAttack(player);
 		int[] since = {-1}, shot = {-1};
@@ -368,7 +368,7 @@ public class ArenaFightTests {
 				player.setPos(at(middle, x[0], -12));
 				if (boss.cast() == Cast.BEAM && boss.shot() != shot[0]) {
 					shot[0] = boss.shot();
-					Vec3 from = boss.getEyePosition(), way = boss.beamEnd().subtract(from);
+					Vec3 from = boss.getEyePosition(), way = boss.beamEnds().getFirst().subtract(from);
 					ahead.add(from.x + way.x * (player.getZ() - from.z) / way.z - player.getX());
 				}
 			} else if (now == 200) {

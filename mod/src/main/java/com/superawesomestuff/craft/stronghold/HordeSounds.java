@@ -1,13 +1,16 @@
 package com.superawesomestuff.craft.stronghold;
 
 import com.superawesomestuff.craft.SuperAwesomeCraft;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +46,19 @@ public record HordeSounds(List<SoundEvent> layers) {
 
 	void play(ServerLevel level, Vec3 at) {
 		this.layers.forEach(sound -> level.playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, 1, 1));
+	}
+
+	/** Everyone hears it once, from the nearest of these places, so that several at once are no louder than one. */
+	void playNearest(ServerLevel level, List<Vec3> places) {
+		long seed = level.getRandom().nextLong();
+		for (ServerPlayer player : level.players()) {
+			Vec3 at = places.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow();
+			for (SoundEvent sound : this.layers) {
+				if (player.position().closerThan(at, sound.getRange(1))) {
+					player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.HOSTILE, at.x, at.y, at.z, 1, 1, seed));
+				}
+			}
+		}
 	}
 
 	/** Cuts it off, for an attack that didn't happen after all. */

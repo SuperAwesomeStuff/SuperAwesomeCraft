@@ -80,7 +80,7 @@ final class NecromancerRenderer extends MobRenderer<PiglinNecromancer, Necromanc
 		state.pose = NecromancerModel.Pose.of(before).to(NecromancerModel.Pose.of(now), eased);
 		state.flying = Mth.lerp(eased, before.stance().flies() ? 1 : 0, now.stance().flies() ? 1 : 0);
 		state.shielded = now.stance().flies();
-		Vec3 at = mob.getPosition(partialTicks), move = at.subtract(mob.position()), end = mob.beamEnd(partialTicks);
+		Vec3 at = mob.getPosition(partialTicks), move = at.subtract(mob.position());
 		state.dying = now.stance() == Stance.DYING ? Math.min(1, (mob.deathTime + partialTicks) / PiglinNecromancer.DEATH) : 0;
 		if (state.dying > 0) {
 			// He doesn't fall over and turn red like other mobs.
@@ -89,7 +89,7 @@ final class NecromancerRenderer extends MobRenderer<PiglinNecromancer, Necromanc
 			state.beams = mob.skyBeams(partialTicks).stream().map(beam -> new Beam(beam.from().subtract(at), beam.to().subtract(at), beam.ticks(), SkyBeam.WIND_UP, SkyBeam.LASTS, false)).toList();
 		} else {
 			state.beams = now.cast() != Cast.BEAM ? List.of()
-				: List.of(new Beam(mob.beamStart(end).add(move).subtract(at), end.subtract(at), mob.beamTicks() + partialTicks, mob.beamWindUp(), Cast.BEAM.lasts, true));
+				: mob.beamEnds(partialTicks).stream().map(end -> new Beam(mob.beamStart(end).add(move).subtract(at), end.subtract(at), mob.beamTicks() + partialTicks, mob.beamWindUp(), Cast.BEAM.lasts, true)).toList();
 		}
 	}
 
@@ -133,7 +133,12 @@ final class NecromancerRenderer extends MobRenderer<PiglinNecromancer, Necromanc
 		if (mob.stance() == Stance.DYING) {
 			return box.inflate(60);
 		}
-		return mob.act().cast() == Cast.BEAM ? box.minmax(new AABB(mob.position(), mob.beamEnd()).inflate(PiglinNecromancer.BEAM_RADIUS * 2)) : box;
+		if (mob.act().cast() == Cast.BEAM) {
+			for (Vec3 end : mob.beamEnds()) {
+				box = box.minmax(new AABB(mob.position(), end).inflate(PiglinNecromancer.BEAM_RADIUS * 2));
+			}
+		}
+		return box;
 	}
 
 	@Override
