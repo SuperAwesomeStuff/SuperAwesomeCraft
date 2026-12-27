@@ -681,7 +681,7 @@ public class EnchantingTests {
 	}
 
 	/** Raises a shield in the off hand, past its raise delay. */
-	private static void raiseShield(net.minecraft.world.entity.LivingEntity holder, ItemStack shield) {
+	static void raiseShield(net.minecraft.world.entity.LivingEntity holder, ItemStack shield) {
 		holder.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, shield);
 		holder.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
 		try {

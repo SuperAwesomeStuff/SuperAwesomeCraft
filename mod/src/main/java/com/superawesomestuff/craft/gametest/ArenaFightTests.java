@@ -276,13 +276,15 @@ public class ArenaFightTests {
 		BlockPos middle = floor(level, 1);
 		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true));
 		ServerPlayer player = player(level, at(middle, 0, -8));
+		// Enough to live through a hex that does too much.
+		player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);
 		var hit = level.damageSources().playerAttack(player);
 		record Try(Cast cast, boolean moves) {
 		}
 		List<Try> tries = List.of(new Try(Cast.HEX, false), new Try(Cast.HEX, true), new Try(Cast.BEAM, false), new Try(Cast.BEAM, true));
 		BlockPos wall = middle.offset(-9, 0, 9), barrel = wall.above(2);
 		int[] step = {-1}, since = {0};
-		boolean[] hurt = {false};
+		float[] lost = {0};
 		// In an arena, so that it counts what players place. The arena ticks it.
 		Arenas.get(level).add(new Arenas.Arena(middle, 1, fight));
 		helper.onEachTick(() -> {
@@ -312,12 +314,12 @@ public class ArenaFightTests {
 				if (since[0] == start - 10) {
 					go(player, level, at(middle, 0, -8));
 				}
-				player.setHealth(20);
-				hurt[0] = false;
+				player.setHealth(40);
+				lost[0] = 0;
 				return;
 			}
-			hurt[0] |= player.getHealth() < 20;
-			player.setHealth(20);
+			lost[0] = Math.max(lost[0], 40 - player.getHealth());
+			player.setHealth(40);
 			if (since[0] == start) {
 				boss.test(now.cast, player);
 			}
@@ -329,7 +331,8 @@ public class ArenaFightTests {
 				player.setPos(player.position().add(player.getX() > boss.getX() ? 0.2 : -0.2, 0, 0));
 			}
 			if (since[0] == start + now.cast.windUp + HexCircle.FUSE + 15) {
-				helper.assertTrue(hurt[0] != now.moves, what + (hurt[0] ? " hurt them" : " missed them"));
+				// His piglins hit players harder than vanilla's would, but he doesn't.
+				helper.assertValueEqual(lost[0], now.moves ? 0F : now.cast == Cast.HEX ? 14F : 6F, "damage from " + what);
 				if (step[0] == 0) {
 					helper.assertTrue(level.getBlockState(wall).isAir() && level.getBlockState(wall.above()).isAir(), "the hex goes for what they built");
 					helper.assertTrue(level.getBlockState(barrel).is(Blocks.BARREL), "a barrel stays");

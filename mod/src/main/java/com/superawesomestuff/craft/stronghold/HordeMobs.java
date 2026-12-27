@@ -11,8 +11,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
 /**
- * The piglin horde (docs/season-1/nether-stronghold.md). These are types of their own, so that the Nether's piglins keep
- * all of vanilla's rules. None of them are saved: {@link HordeFight} brings them back when it goes on.
+ * The piglin horde (docs/season-1/nether-stronghold.md). These are types of their own, so that the Nether's piglins still
+ * behave like vanilla's. None of them are saved: {@link HordeFight} brings them back when it goes on.
  */
 public final class HordeMobs {
 	public static final EntityType<PiglinNecromancer> NECROMANCER = entity("piglin_necromancer",

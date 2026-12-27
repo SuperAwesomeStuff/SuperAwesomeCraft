@@ -40,7 +40,9 @@
 			"com.superawesomestuff.craft.gametest.ArenaGroupTests",
 			"com.superawesomestuff.craft.gametest.NecromancerRitualTests",
 			"com.superawesomestuff.craft.gametest.ArenaTests",
+			"com.superawesomestuff.craft.gametest.NetherMobTests",
 			"com.superawesomestuff.craft.gametest.StrongholdPortalTests",
+			"com.superawesomestuff.craft.gametest.NetherrackTests",
 			"com.superawesomestuff.craft.gametest.NoExperienceTests",
 			"com.superawesomestuff.craft.gametest.EnchantingTests",
 			"com.superawesomestuff.craft.gametest.DurabilityTests",
@@ -59,7 +61,9 @@
 			"com.superawesomestuff.craft.gametest.BrewingTests",
 			"com.superawesomestuff.craft.gametest.CrateTests",
 			"com.superawesomestuff.craft.gametest.ArmoredElytraTests",
+			"com.superawesomestuff.craft.gametest.NetheriteArmourTests",
 			"com.superawesomestuff.craft.gametest.TweaksTests",
+			"com.superawesomestuff.craft.gametest.FarmlandTests",
 			"com.superawesomestuff.craft.gametest.TeleportationTests",
 			"com.superawesomestuff.craft.gametest.PersonalLootTests"
 		]
