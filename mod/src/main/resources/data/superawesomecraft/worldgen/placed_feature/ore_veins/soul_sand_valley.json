@@ -1,0 +1,42 @@
+{
+  "feature": {
+    "type": "minecraft:weighted_random_selector",
+    "features": [
+      {
+        "data": {
+          "feature": "superawesomecraft:ore_vein/coal",
+          "placement": []
+        },
+        "weight": 2
+      }
+    ]
+  },
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 2
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "superawesomecraft:on_reachable_surface",
+      "height": {
+        "type": "minecraft:trapezoid",
+        "min_inclusive": {
+          "absolute": 32
+        },
+        "max_inclusive": {
+          "absolute": 96
+        }
+      },
+      "ground": 8
+    },
+    {
+      "type": "minecraft:biome"
+    },
+    {
+      "type": "superawesomecraft:outside_structures"
+    }
+  ]
+}

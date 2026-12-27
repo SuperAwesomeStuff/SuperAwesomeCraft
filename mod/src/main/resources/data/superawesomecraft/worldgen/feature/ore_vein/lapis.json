@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:ore",
+  "size": 7,
+  "discard_chance_on_air_exposure": 0.0,
+  "targets": [
+    {
+      "state": "superawesomecraft:nether_lapis_ore",
+      "target": {
+        "predicate_type": "minecraft:tag_match",
+        "tag": "superawesomecraft:nether_ore_replaceables"
+      }
+    }
+  ]
+}

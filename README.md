@@ -102,6 +102,16 @@ python -I tools/crate/textures.py look.png
 python -I tools/nether/furnace.py
 ```
 
+## The Nether's ores
+
+`tools/ores/build.py` makes the [Nether's ores](docs/season-1/nether.md#overworld-ores) from vanilla's textures and data. `veins.py` has the veins' sizes and which ores each biome favours, and `measure.py` counts the ore in generated chunks and writes the [measurements](tools/ores/measurements.md).
+
+```sh
+uv run --with pillow python tools/ores/build.py  # textures, models, loot tables, recipes and tags
+python -I tools/ores/veins.py                    # write the veins into the mod
+python -I tools/ores/measure.py                  # measure them again
+```
+
 ## Dev server
 
 `tools/devserver.sh` manages the dev server on ServerPC over ssh. It runs in a `screen` session named `sac` on port 25566.

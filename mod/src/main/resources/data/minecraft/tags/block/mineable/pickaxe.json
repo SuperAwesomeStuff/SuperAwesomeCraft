@@ -58,6 +58,12 @@
     "minecraft:yellow_stained_glass",
     "minecraft:zombie_head",
     "minecraft:zombie_wall_head",
-    "superawesomecraft:nether_furnace"
+    "superawesomecraft:nether_furnace",
+    "superawesomecraft:nether_coal_ore",
+    "superawesomecraft:nether_iron_ore",
+    "superawesomecraft:nether_copper_ore",
+    "superawesomecraft:nether_redstone_ore",
+    "superawesomecraft:nether_lapis_ore",
+    "superawesomecraft:nether_diamond_ore"
   ]
 }

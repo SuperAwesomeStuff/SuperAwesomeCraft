@@ -4,6 +4,36 @@ The Nether as a place to explore, work and live in, once [the Nether Stronghold]
 
 Background: [vanilla's reasons to go and Nether mods](../research/nether-overhauls.md).
 
+## Overworld ores
+
+Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the Nether, in veins of vanilla's sizes. The choice is safe mining at home or a bigger payout in danger, and exploring beats strip mining.
+
+- **Every biome has all six,** placed as vanilla's ores are: anywhere in the rock from y 10 to 117, whether or not they show. Each chunk gets 2 tries at each ore and 1 at Diamonds. About 4 in 10 place nothing, because they start in the air.
+- **Each biome has extra of its favourites, on surfaces players can get to.** Each chunk gets 2 more tries at each of them, or 1 at Diamonds in the deltas. These veins start on a wall, floor or ceiling with ground at most 8 blocks below, most often around y 64. They're never over lava, and hardly ever near the roof.
+- **Exploring beats strip mining.** Nearly all the extra veins show, so walking finds them and a tunnel finds much less than at home. This counts on netherrack being [as hard as stone](#netherrack). The [measurements](../../tools/ores/measurements.md) compare both with mining at home.
+- **No ore has a depth of its own.** The whole Nether is deep, so the biome says what to look for and depth doesn't.
+- **The ore is the same as at home.** It drops the same with every enchantment, needs the same pickaxe and smelts the same. How often you find it is the bonus: double drops would reward tunnelling just as much, and Fortune would multiply them.
+
+The favourites:
+
+| Biome | Favours |
+| --- | --- |
+| Basalt deltas | Diamonds, so players in iron have a reason to risk it. Vanilla's quartz and gold are scarcest here, because they only replace netherrack |
+| Crimson forest | Iron and Redstone |
+| Warped forest | Copper and Lapis Lazuli |
+| Soul sand valley | Coal |
+| Nether wastes | Extra gold, in veins of vanilla's Nether Gold Ore |
+
+- **No Emeralds.** They come mostly from Village quests.
+- **Only the nether wastes get more gold.** Vanilla's Ancient Debris, quartz and gold are otherwise as they were, and so is the terrain.
+- **Veins replace netherrack, basalt, blackstone, soul sand, soul soil and nylium,** so they show on the ground of every biome. They keep out of structures, such as a Bastion, a Fortress or the arena.
+- **Only new chunks have them.**
+- **Villagers don't buy ore,** as everywhere, so none of it turns into Emeralds.
+
+**Watch in the playtest:** whether players in iron go to the deltas for Diamonds, whether they still strip mine at home afterwards, and where they die doing it.
+
+**Code:** `ore/`. The placement is data, in `worldgen/feature/ore_vein/`, `worldgen/placed_feature/ore_veins/` and the `nether_ore_replaceables` block tag. `OnReachableSurface` finds the places for the extra veins, and `OutsideStructures` keeps all of them out of structures. `tools/ores/veins.py` writes the data, `measure.py` counts the ore in generated chunks, and `build.py` makes the textures, loot tables, recipes and tags.
+
 ## Blue Ice waters farmland
 
 Water can't be placed in the Nether, so vanilla farmland there stays dry and crops grow slowly.
