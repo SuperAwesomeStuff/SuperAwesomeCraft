@@ -22,6 +22,7 @@
 		"fabric-client-gametest": [
 			"com.superawesomestuff.craft.client.gametest.EnchantingScreenClientTest",
 			"com.superawesomestuff.craft.client.gametest.LooksClientTest",
+			"com.superawesomestuff.craft.client.gametest.CrateClientTest",
 			"com.superawesomestuff.craft.client.gametest.VillageInputClientTest",
 			"com.superawesomestuff.craft.client.gametest.WikiScreenshotsClientTest",
 			"com.superawesomestuff.craft.client.gametest.GraveClientTest",
@@ -58,6 +59,7 @@
 			"com.superawesomestuff.craft.gametest.CartTests",
 			"com.superawesomestuff.craft.gametest.BeaconTests",
 			"com.superawesomestuff.craft.gametest.BrewingTests",
+			"com.superawesomestuff.craft.gametest.CrateTests",
 			"com.superawesomestuff.craft.gametest.ArmoredElytraTests",
 			"com.superawesomestuff.craft.gametest.NetheriteArmourTests",
 			"com.superawesomestuff.craft.gametest.TweaksTests",

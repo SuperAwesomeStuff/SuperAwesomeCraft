@@ -86,6 +86,14 @@ python tools/necromancer/magic.py               # the textures of his hex and be
 python tools/necromancer/listen.py out/         # mixes his sounds into files to listen to. Also needs soundfile
 ```
 
+## The crate's textures
+
+`tools/crate/textures.py` draws them. Name a file to get a big picture of both too.
+
+```sh
+python -I tools/crate/textures.py look.png
+```
+
 ## Dev server
 
 `tools/devserver.sh` manages the dev server on ServerPC over ssh. It runs in a `screen` session named `sac` on port 25566.
