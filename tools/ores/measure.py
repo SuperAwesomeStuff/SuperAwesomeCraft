@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate real chunks with each candidate from candidates.py, count the ore, and compare it with mining at home.
 
-  python -I tools/ores/measure.py                          every candidate, seeds 1 to 8. About 7 minutes
-  python -I tools/ores/measure.py --seeds 2 --only medium  a quick look, about a minute
+  python -I tools/ores/measure.py                          every candidate, seeds 1 to 8. About 8 minutes
+  python -I tools/ores/measure.py --seeds 2 --only even    a quick look, about a minute
   python -I tools/ores/measure.py --report                 only write the page again from the last run
 
 It writes tools/ores/measurements.md. The raw counts are in mod/build/oresurvey, one file a run. Each run is a headless
@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from candidates import BIOMES, BLOCKS, CANDIDATES, REPO, files, pack
+from candidates import BIOMES, BLOCKS, CANDIDATES, CHUNKS_PER_VEIN, REPO, files, pack
 
 MOD = REPO / "mod"
 RUNS = MOD / "build/oresurvey"
@@ -114,6 +114,11 @@ def tunnel(runs, ore, height, part=1):
     return total * 1000, spread
 
 
+def by_height(runs, biome, ore, low, high):
+    """Blocks of an ore in a chunk between two heights."""
+    return across(runs, lambda run: sum(run["heights"].get(biome, {}).get(ore, [])[max(low - run["bottom"], 0):high - run["bottom"]]), lambda run: run["area"].get(biome, 0))[0]
+
+
 def breaking(speed, hardness):
     """Seconds to mine one block and start on the next."""
     share = speed / hardness / 30
@@ -149,23 +154,51 @@ def ours(biome):
     return [ore for ore, weight in weights.items() if weight / sum(weights.values()) >= 0.25]
 
 
+def height_table(runs, columns, bands):
+    rows = [[f"{low} to {low + 15}", *(number(by_height(runs, biome, ore, low, low + 16)) for ore, biome, _ in columns)] for low in bands]
+    return table(["Height", *(name for _, _, name in columns)], rows)
+
+
+def nether_heights(results):
+    best = [(ore, next(biome for biome in BIOMES if ore in ours(biome))) for ore in ORES if ore != "gold"]
+    rows = []
+    for low in range(112, 15, -16):
+        opened = sum(sum(run["heights"][biome]["open"][low:low + 16]) for run in results["even"] for biome in run["heights"])
+        row = [f"{low} to {low + 15}", f"{opened / sum(run['chunks'] for run in results['even']) / 4096:.0%}"]
+        for ore, biome in best:
+            row.append(" / ".join(number(by_height(results[name], biome, ore, low, low + 16)) for name in NAMES))
+        rows.append(row)
+    return table(["Height", "Open", *(f"{ore.capitalize()}, {title(biome).lower()}" for ore, biome in best)], rows) + f"\n\nEach cell is {' / '.join(NAMES)}."
+
+
 def report(results, seeds):
     home = results["home"]
     chunks = {name: sum(run["chunks"] for run in runs) for name, runs in results.items()}
-    area = {biome: sum(run["area"].get(biome, 0) for run in results["medium"]) for biome in BIOMES}
+    area = {biome: sum(run["area"].get(biome, 0) for run in results["even"]) for biome in BIOMES}
     everywhere = sum(area.values())
     deltas = "basalt_deltas"
     out = [f"""# Nether ore vein measurements
 
-Written by `measure.py`, so edit that and not this page. The candidates are in `candidates.py`, and [the Nether's page](../../docs/season-1/nether.md#overworld-ores) says how the veins work. Which size to use is [still open](../../docs/design-map.md#the-nether).
+Written by `measure.py`, so edit that and not this page. The candidates are in `candidates.py`, and [the Nether's page](../../docs/season-1/nether.md#overworld-ores) says how the veins work. Which heights to use is [still open](../../docs/design-map.md#the-nether).
 
-**The sample:** {seeds} seeds. Each candidate has {chunks['medium']:,} Nether chunks, and the Overworld has {chunks['home']:,}. "±" is how much one seed differs from another (standard deviation). It's large because the Nether's biomes are, so a square of one seed can have hardly any of one. The figures here are for all the seeds together, which is about {1 / seeds ** 0.5:.0%} as uncertain. Every number is counted in generated chunks, except those under [Estimates](#estimates).
+**The sample:** {seeds} seeds. Each candidate has {chunks['even']:,} Nether chunks, and the Overworld has {chunks['home']:,}. "±" is how much one seed differs from another (standard deviation). It's large because the Nether's biomes are, so a square of one seed can have hardly any of one. The figures here are for all the seeds together, which is about {1 / seeds ** 0.5:.0%} as uncertain. Every number is counted in generated chunks, except those under [Estimates](#estimates).
 """,
-           "## The candidates\n",
-           table(["Candidate", "One vein in", "Diamonds in one", "Iron", "Copper or Coal", "Gold ore"],
-                 [[name.capitalize(), f"{CANDIDATES[name]['chunks_per_vein']} chunks", *(" to ".join(str(round(n * CANDIDATES[name]["size"])) for n in BLOCKS[ore]) for ore in ("diamond", "iron", "copper", "gold"))] for name in NAMES]),
+           f"""## By height
+
+**The candidates** all have one vein in {CHUNKS_PER_VEIN} chunks and the same sizes: {", ".join(f"{low} to {high} {ore.capitalize()}" for ore, (low, high) in BLOCKS.items())}. They differ in where the ores are.
+
+- **Even:** any ore at any height above the lava sea.
+- **Deep:** Diamonds and Redstone are low, by the lava. The rest are at any height.
+- **Layered:** as at home. Diamonds and Redstone are low, by the lava. Lapis and Iron are in the middle, and Copper and Coal are high.
+- **Reversed:** Diamonds and Redstone are high, on the ceiling. Copper and Coal are low.
+
+**At home,** blocks of ore in a chunk for every 16 blocks of height. This sample has hardly any mountains, where vanilla puts more Iron and Coal higher up:
+""",
+           height_table(home, [(ore, "overworld", ore.capitalize()) for ore in ORES], range(128, -65, -16)),
+           "\n**In the Nether,** blocks of ore in a chunk of a biome that favours it. The first column is how much of the height is open air, over every biome.\n",
+           nether_heights(results),
            "\n## How far you walk between veins\n",
-           f"Counted along {sum(run['walks'][b]['walked'] for run in results['medium'] for b in run['walks']):,} blocks of simulated walks for each candidate. The walker goes straight over whatever is there, bridges lava, turns at walls, looks in every direction and finds a vein once there's a clear view of it within {SIGHT} blocks. These are the ores the biome favours.\n"]
+           f"Counted along {sum(run['walks'][b]['walked'] for run in results['even'] for b in run['walks']):,} blocks of simulated walks for each candidate. The walker goes straight over whatever is there, bridges lava, turns at walls, looks in every direction and finds a vein once there's a clear view of it within {SIGHT} blocks. These are the ores the biome favours.\n"]
     rows = []
     for biome in BIOMES:
         for ore in ours(biome):
@@ -199,12 +232,12 @@ Written by `measure.py`, so edit that and not this page. The candidates are in `
     out.append(table(["Height", *(name.capitalize() for name in NAMES)], rows))
 
     out.append("\n## Ore in a chunk\n")
-    out.append("All of it, and in brackets the part open to the air. The Nether's columns are the medium candidate.\n")
+    out.append("All of it, and in brackets the part open to the air. The Nether's columns are the even candidate.\n")
     biomes = list(BIOMES)
     rows = []
     for ore in [*ORES, "quartz", "debris"]:
         row = [ore.capitalize() if ore != "debris" else "Ancient Debris"]
-        for runs, biome in [(home, "overworld"), *((results["medium"], biome) for biome in biomes)]:
+        for runs, biome in [(home, "overworld"), *((results["even"], biome) for biome in biomes)]:
             total, visible = per_chunk(runs, biome, ore)[0], per_chunk(runs, biome, ore, 1)[0]
             row.append(f"{number(total)} ({number(visible)})" if total else "")
         rows.append(row)

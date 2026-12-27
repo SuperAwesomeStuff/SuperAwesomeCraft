@@ -72,6 +72,7 @@ Any hook that holds you makes height free, because the hard part of a climb is t
 - **Dead ground round the Nether Stronghold's entrance** (December 2026). Gravel and tuff looked wrong on a place abandoned this long, so the grass stays.
 - **Piglin camps, piglin villages and set calm areas in the Nether** (December 2026). The user isn't interested in them.
 - **Ancient Debris in visible veins, with soft netherrack** (December 2026). It would have stopped strip-mining without slower digging, but TNT would no longer be a way to find debris. Netherrack as hard as stone does the job and keeps blasting worthwhile.
+- **Smaller, bigger and rarer ore veins in the Nether** (December 2026). Small Diamond veins were hardly bigger than home's. Veins twice the size beat mining at home for everyone, even with Efficiency V. Rare, huge ones paid the same as today's but came down to luck.
 - **Shulker boxes before the End** (December 2026). Every Shulker drops two shells instead, and [crates](season-1/nether.md#crates) are a smaller box for the Nether.
 - **Beacon payment items, and Water Breathing from beacons.**
 - **Half-blocked melee hits and parries** (December 2026). Shields are vanilla again. A hit was blocked in full only just after the shield came up. Vanilla's 0.25-second raise delay and mobs that hit without a wind-up made the timing a guess, and a half-blocked hit played no hurt sound. Bulwark's disarm on every parry went with them, and it has its chance to disarm on a block again.

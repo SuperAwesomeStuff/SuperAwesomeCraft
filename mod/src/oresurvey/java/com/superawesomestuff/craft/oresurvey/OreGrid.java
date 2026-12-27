@@ -61,8 +61,8 @@ final class OreGrid {
 
 	static OreGrid read(ServerLevel level, int corner, int size) {
 		boolean nether = level.dimension() == ServerLevel.NETHER;
-		// Above 128 the Nether is empty, and above 128 at home there's only coal and iron, in mountains.
-		int height = 128 - level.getMinY();
+		// Above 128 the Nether is empty.
+		int height = nether ? 128 : level.getHeight();
 		OreGrid grid = new OreGrid(corner * 16, level.getMinY(), corner * 16, size * 16, height);
 		byte[] kinds = new byte[Block.BLOCK_STATE_REGISTRY.size()];
 		for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
@@ -141,6 +141,17 @@ final class OreGrid {
 		}
 		JsonObject out = new JsonObject();
 		quarters.forEach((biome, count) -> out.addProperty(biome, count / 16.0));
+		return out;
+	}
+
+	/** For each biome, how many blocks are open at each height, from the bottom up. */
+	Map<String, long[]> openByHeight() {
+		Map<String, long[]> out = new TreeMap<>();
+		for (int index = 0; index < blocks.length; index++) {
+			if (blocks[index] == OPEN) {
+				out.computeIfAbsent(biome(x(index), z(index)), biome -> new long[height])[y(index)]++;
+			}
+		}
 		return out;
 	}
 

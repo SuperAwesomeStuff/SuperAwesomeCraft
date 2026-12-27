@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Draws the Nether ores and writes their data: models, loot tables, recipes and tags. Needs Pillow.
+"""Makes the Nether ores' textures and writes their data: models, loot tables, recipes and tags. Needs Pillow.
 
   uv run --with pillow python tools/ores/build.py
 
-Everything about an ore but its picture comes from vanilla's files for the deepslate one, so it drops, smelts and needs a
-tool just as it does at home. Run it again after a Minecraft update. The blocks themselves are registered in NetherOres.
+Everything about an ore comes from vanilla's files for the deepslate one, so it looks, drops, smelts and needs a tool just as
+it does at home. Run it again after a Minecraft update. The blocks themselves are registered in NetherOres.
 """
 import json, re, zipfile
 from io import BytesIO
@@ -15,112 +15,7 @@ REPO = Path(__file__).resolve().parents[2]
 RESOURCES = REPO / "mod/src/main/resources"
 MOD = "superawesomecraft"
 
-# Each letter is one pixel. Shapes run diagonally, as vanilla's Nether Quartz Ore does. Every blob has a dark edge at its lower
-# right, so it stands out from netherrack, and light pixels at its upper left, so it shows up next to basalt and blackstone.
-ORES = {
-    "coal": ({"a": "0f0c10", "b": "1f1b20", "c": "39353c", "d": "68646d"}, [
-        "................",
-        "..dcb......dcb..",
-        ".dcbba....dcbba.",
-        ".cbbaa....cbbaa.",
-        "..baa......aa...",
-        "......dcb.......",
-        ".....dcbbba.....",
-        ".dc..cbbbaa..dc.",
-        "dcba..baaa..dcba",
-        "cbaa........cbaa",
-        ".aa...........a.",
-        "....dcbb...dcb..",
-        "...dcbbba.dcbba.",
-        "...cbbbaa..baa..",
-        "....baaa........",
-        "................"]),
-    "iron": ({"a": "5e3a28", "b": "a87a5c", "c": "d8ab8b", "d": "f3d3ba"}, [
-        "................",
-        "...........dcb..",
-        "..ddcb....dccba.",
-        ".dcccba....baa..",
-        "..bbaa..........",
-        "........ddcc....",
-        ".dcb...dcccbba..",
-        "dccba...bbaaa...",
-        ".baa..........d.",
-        "............ddcb",
-        "...ddcb.....ccba",
-        "..dcccbba....aa.",
-        "...bbbaa........",
-        ".........dccb...",
-        "........dccbba..",
-        ".........baaa..."]),
-    "copper": ({"a": "1d4a3f", "b": "3a9277", "c": "58c9a0", "d": "9cf0c9", "n": "8f3f22", "o": "e07a4c", "p": "ffb48b"}, [
-        "................",
-        "..dcb......po...",
-        ".dccba....poon..",
-        "..bbaa.....nn...",
-        "................",
-        ".....po.dcb.....",
-        "....poodccba....",
-        ".dc..nnnbbaa....",
-        "dccb.........po.",
-        ".bba........poon",
-        "...........dcnn.",
-        "....dccb..dccb..",
-        "...dccbon..baa..",
-        "....bbonn.......",
-        ".....aann.......",
-        "................"]),
-    "redstone": ({"a": "4a0000", "b": "c00505", "c": "ff2a1c", "d": "ff9a86"}, [
-        "................",
-        "...dcb..........",
-        "..dccba.....dcb.",
-        "...bba.....dccba",
-        "............bba.",
-        ".......dcb......",
-        "..cb..dcccba....",
-        ".dcba.cccbba....",
-        "..aa...bbaa..cb.",
-        "............dcba",
-        "....dcb......ba.",
-        "...dccbba.......",
-        "....bbba...dcb..",
-        "..........dccba.",
-        "...........bba..",
-        "................"]),
-    "lapis": ({"a": "0c1f66", "b": "1f4bc4", "c": "3f78f0", "d": "9dc0ff"}, [
-        "................",
-        ".........dcb....",
-        "..dcb...dcbba...",
-        ".dcbba...baa....",
-        "..baa........d..",
-        "............dcb.",
-        ".....dcb....cba.",
-        "....dccba....a..",
-        ".cb..bba........",
-        "dcba.......dcb..",
-        ".ba.......dccba.",
-        "......dc...bba..",
-        "...dcdcba.......",
-        "..dccbba.....c..",
-        "...bbaa.....dcb.",
-        ".............a.."]),
-    "diamond": ({"a": "0b4f57", "b": "1fb6bd", "c": "4aedd9", "d": "d9fffa"}, [
-        "................",
-        "..d.........dc..",
-        ".dcb.......dcba.",
-        "dccba.......ba..",
-        ".cba....d.......",
-        "..a....dcb......",
-        "......dccba..d..",
-        ".......cba..dcb.",
-        "..dc....a...ccba",
-        ".dcba........ba.",
-        "..ba............",
-        "......dc..d.....",
-        ".....dccbdcb....",
-        "......cbaccba...",
-        ".......a.cba....",
-        "..........a....."]),
-}
+ORES = ["coal", "iron", "copper", "redstone", "lapis", "diamond"]
 NEEDS = {"iron": "stone", "copper": "stone", "lapis": "stone", "redstone": "iron", "diamond": "iron"}
 DENSE = ["copper", "lapis", "redstone"]
 
@@ -142,26 +37,30 @@ def tag(namespace, name, values):
         write(f"data/{namespace}/tags/{kind}/{name}.json", {"values": values})
 
 
-def picture(netherrack, colours, rows):
-    assert len(rows) == 16 and all(len(row) == 16 for row in rows), [len(row) for row in rows]
-    out = netherrack.copy()
-    for y, row in enumerate(rows):
-        for x, key in enumerate(row):
-            if key != ".":
-                out.putpixel((x, y), tuple(bytes.fromhex(colours[key])))
+def picture(client, ore):
+    """Vanilla's own ore on netherrack. Its textures have the rock painted in, so this takes the pixels that are ore: the ones with a
+    strong colour, or that are the same in stone and deepslate. Coal is so dark that it keeps its light edges as well, or it can
+    hardly be seen."""
+    def block(name):
+        return Image.open(BytesIO(client.read(f"assets/minecraft/textures/block/{name}.png"))).convert("RGB")
+    in_stone, in_deepslate, deepslate, out = block(f"{ore}_ore"), block(f"deepslate_{ore}_ore"), block("deepslate"), block("netherrack")
+    for x in range(16):
+        for y in range(16):
+            pixel = in_deepslate.getpixel((x, y))
+            if pixel != deepslate.getpixel((x, y)) if ore == "coal" else pixel == in_stone.getpixel((x, y)) or max(pixel) - min(pixel) >= 40:
+                out.putpixel((x, y), pixel)
     return out
 
 
 def main():
     common, client = vanilla()
-    netherrack = Image.open(BytesIO(client.read("assets/minecraft/textures/block/netherrack.png"))).convert("RGB")
     names = {ore: f"{MOD}:nether_{ore}_ore" for ore in ORES}
-    for ore, (colours, rows) in ORES.items():
+    for ore in ORES:
         name = f"nether_{ore}_ore"
         home = f"minecraft:deepslate_{ore}_ore"
         texture = RESOURCES / f"assets/{MOD}/textures/block/{name}.png"
         texture.parent.mkdir(parents=True, exist_ok=True)
-        picture(netherrack, colours, rows).save(texture)
+        picture(client, ore).save(texture)
         write(f"assets/{MOD}/blockstates/{name}.json", {"variants": {"": {"model": f"{MOD}:block/{name}"}}})
         write(f"assets/{MOD}/models/block/{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{MOD}:block/{name}"}})
         write(f"assets/{MOD}/items/{name}.json", {"model": {"type": "minecraft:model", "model": f"{MOD}:block/{name}"}})

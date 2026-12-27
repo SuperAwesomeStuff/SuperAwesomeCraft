@@ -8,6 +8,7 @@ Background: [vanilla's reasons to go and Nether mods](../research/nether-overhau
 
 Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the Nether, in large veins. The choice is safe mining at home or a bigger payout in danger, and exploring beats strip mining.
 
+- **One chunk in 8 has a vein.** Diamond veins have 8 to 14 blocks, Iron 30 to 50, Copper and Coal 40 to 70, Redstone 24 to 40, Lapis Lazuli 16 to 28 and Nether Gold Ore 70 to 110. The [measurements](../../tools/ores/measurements.md) compare them with mining at home.
 - **Veins show on walls and ceilings.** Each one starts at the surface and grows into the rock, so you find it by looking, and there's usually more behind what you see. There are none from the lava sea down, or buried where only a tunnel would find them.
 - **The ore is the same as at home.** It drops the same with every enchantment, needs the same pickaxe and smelts the same. The vein is the bonus: double drops would reward tunnelling just as much, and Fortune would multiply them.
 - **Every biome can have every ore, but favours some.** About three veins in four are a favoured ore.
@@ -26,11 +27,11 @@ Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the 
 - **Only new chunks have them.**
 - **Villagers don't buy ore,** as everywhere, so none of it turns into Emeralds.
 
-**The size and number of veins aren't settled.** The mod has the *medium* candidate for now. The [measurements](../../tools/ores/measurements.md) compare the candidates with each other and with mining at home.
+**Which heights each ore gets is [open](../design-map.md#the-nether).** For now any ore can be at any height above the lava sea.
 
 **Watch in the playtest:** whether players in iron go to the deltas for Diamonds, whether they still strip mine at home afterwards, and where they die doing it.
 
-**Code:** `ore/`. The placement is data, in `worldgen/feature/ore_vein/` and `worldgen/placed_feature/ore_veins/`. `tools/ores/candidates.py` writes both and can put a candidate in a datapack, `measure.py` counts the ore in generated chunks, and `build.py` makes the textures, loot tables, recipes and tags.
+**Code:** `ore/`. The placement is data, in `worldgen/feature/ore_vein/` and `worldgen/placed_feature/ore_veins/`. `tools/ores/candidates.py` writes both and can put other heights in a datapack, `measure.py` counts the ore in generated chunks, and `build.py` makes the textures, loot tables, recipes and tags.
 
 ## Blue Ice waters farmland
 

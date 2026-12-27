@@ -1,5 +1,6 @@
 package com.superawesomestuff.craft.oresurvey;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -32,6 +33,18 @@ final class OreCounts {
 			out.add(biome, here);
 		});
 		return out;
+	}
+
+	/** For each biome and ore, how many blocks are at each height, from the bottom up. "open" is the air itself. */
+	static JsonObject byHeight(OreGrid grid) {
+		Map<String, Map<String, long[]>> found = new TreeMap<>();
+		grid.openByHeight().forEach((biome, open) -> found.computeIfAbsent(biome, key -> new TreeMap<>()).put("open", open));
+		for (OreGrid.Vein vein : grid.veins()) {
+			long[] heights = found.computeIfAbsent(vein.biome(), biome -> new TreeMap<>())
+				.computeIfAbsent(OreGrid.ORES.get(vein.ore()).name(), ore -> new long[grid.height]);
+			vein.blocks().forEach(at -> heights[grid.y(at)]++);
+		}
+		return new Gson().toJsonTree(found).getAsJsonObject();
 	}
 
 	/**

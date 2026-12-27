@@ -60,6 +60,8 @@ public class OreSurvey implements ModInitializer {
 		out.addProperty("generation_seconds", seconds);
 		out.add("area", grid.area());
 		out.add("ores", OreCounts.count(veins));
+		out.addProperty("bottom", grid.minY);
+		out.add("heights", OreCounts.byHeight(grid));
 		out.addProperty("in_structures", grid.oresInStructures(level));
 		out.add("tunnels", OreCounts.tunnels(grid, nether ? new int[] {15, 45, 70} : new int[] {-59, -16, 0, 16, 45}));
 		if (nether) {

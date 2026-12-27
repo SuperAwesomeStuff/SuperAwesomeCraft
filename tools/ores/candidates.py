@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The sizes of the Nether's ore veins that we're choosing between, and which ores each biome favours.
+"""The Nether's ore veins: how big and how common they are, which ores each biome favours, and the heights we're choosing between.
 
   python -I tools/ores/candidates.py                       list the candidates
-  python -I tools/ores/candidates.py use medium            write one into the mod
-  python -I tools/ores/candidates.py pack large <folder>   or into a datapack, to try it in a world without building the mod
+  python -I tools/ores/candidates.py use even              write one into the mod
+  python -I tools/ores/candidates.py pack layered <folder> or into a datapack, to try it in a world without building the mod
 
 A datapack has to be in the world's datapacks folder before its Nether generates. measure.py uses them to compare candidates.
 """
@@ -13,8 +13,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 MOD = "superawesomecraft"
 
-# Blocks of ore in a vein, from and to, before the candidate's size. Nether Gold Ore only drops nuggets, about 4 to a block, so its veins are twice as big.
+# Blocks of ore in a vein, from and to. Nether Gold Ore only drops nuggets, about 4 to a block, so its veins are twice as big.
 BLOCKS = {"coal": (40, 70), "iron": (30, 50), "copper": (40, 70), "redstone": (24, 40), "lapis": (16, 28), "diamond": (8, 14), "gold": (70, 110)}
+
+CHUNKS_PER_VEIN = 8
 
 # How often each ore is picked when a vein generates. Gold is only in the wastes, so vanilla's amount stays as it is elsewhere.
 BIOMES = {
@@ -25,33 +27,43 @@ BIOMES = {
     "nether_wastes": {"gold": 33, "coal": 2, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2, "diamond": 1},
 }
 
-# size multiplies BLOCKS. small, medium and rare hold the same ore in total, spread differently, and large holds twice as much.
-# vanilla has no veins, to compare with.
+# Where veins may be. The lava sea is at 31, and veins stay clear of the bedrock ceiling as vanilla's gold and quartz do.
+EVEN = {"type": "minecraft:uniform", "min_inclusive": {"absolute": 32}, "max_inclusive": {"below_top": 10}}
+
+
+def around(middle):
+    """Most common at one height, and rarer the further from it, up to 40 blocks away. Vanilla does the same at home."""
+    return {"type": "minecraft:trapezoid", "min_inclusive": {"absolute": middle - 40}, "max_inclusive": {"absolute": middle + 40}}
+
+
+LOW, MIDDLE, HIGH = around(32), around(75), around(117)
+
+# Which heights each ore gets. Ores that aren't listed can be at any. vanilla has no veins, to compare with.
 CANDIDATES = {
-    "small": {"size": 0.5, "chunks_per_vein": 4},
-    "medium": {"size": 1, "chunks_per_vein": 8},
-    "large": {"size": 2, "chunks_per_vein": 8},
-    "rare": {"size": 4, "chunks_per_vein": 32},
-    "vanilla": {"size": 1, "chunks_per_vein": None},
+    "even": {},
+    "deep": {"diamond": LOW, "redstone": LOW},
+    "layered": {"diamond": LOW, "redstone": LOW, "lapis": MIDDLE, "iron": MIDDLE, "copper": HIGH, "coal": HIGH},
+    "reversed": {"diamond": HIGH, "redstone": HIGH, "lapis": MIDDLE, "iron": MIDDLE, "copper": LOW, "coal": LOW},
+    "vanilla": {},
 }
 
 
 def files(candidate):
     """Every file of a candidate, by its path under data/."""
-    size, chunks = CANDIDATES[candidate]["size"], CANDIDATES[candidate]["chunks_per_vein"]
+    heights = CANDIDATES[candidate]
     out = {}
     for ore, (low, high) in BLOCKS.items():
         block = "minecraft:nether_gold_ore" if ore == "gold" else f"{MOD}:nether_{ore}_ore"
         out[f"{MOD}/worldgen/feature/ore_vein/{ore}.json"] = {
             "type": f"{MOD}:ore_vein", "ore": block,
-            "blocks": {"type": "minecraft:uniform", "min_inclusive": round(low * size), "max_inclusive": round(high * size)},
-            "height": {"type": "minecraft:uniform", "min_inclusive": {"absolute": 32}, "max_inclusive": {"below_top": 10}}}
+            "blocks": {"type": "minecraft:uniform", "min_inclusive": low, "max_inclusive": high},
+            "height": heights.get(ore, EVEN)}
     for biome, weights in BIOMES.items():
         out[f"{MOD}/worldgen/placed_feature/ore_veins/{biome}.json"] = {
             "feature": {"type": "minecraft:weighted_random_selector", "features": [
                 {"data": {"feature": f"{MOD}:ore_vein/{ore}", "placement": []}, "weight": weight} for ore, weight in weights.items()]},
             "placement": [
-                {"type": "minecraft:rarity_filter", "chance": chunks} if chunks else {"type": "minecraft:count", "count": 0},
+                {"type": "minecraft:count", "count": 0} if candidate == "vanilla" else {"type": "minecraft:rarity_filter", "chance": CHUNKS_PER_VEIN},
                 {"type": "minecraft:in_square"},
                 {"type": "minecraft:biome"}]}
     return out
@@ -73,8 +85,9 @@ def pack(candidate, folder):
 def main():
     match sys.argv[1:]:
         case []:
-            for name, candidate in CANDIDATES.items():
-                print(f"{name:8} size x{candidate['size']}, one vein in {candidate['chunks_per_vein']} chunks")
+            for name, heights in CANDIDATES.items():
+                levels = {"low": LOW, "middle": MIDDLE, "high": HIGH}
+                print(f"{name:9}", ", ".join(f"{level}: {' '.join(ore for ore in heights if heights[ore] == at)}" for level, at in levels.items() if heights) or "any height")
         case ["use", candidate] if candidate in CANDIDATES:
             write(REPO / "mod/src/main/resources/data", files(candidate))
             print(f"The mod now has the {candidate} veins")

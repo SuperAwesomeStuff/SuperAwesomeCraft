@@ -32,14 +32,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  */
 public class NetherOresClientTest implements FabricClientGameTest {
 	private static final int CHUNKS_AROUND = 4;
-	/** The bright pixels of each texture, at full light. */
+	/** What only each ore has, in the shade of a wall. Netherrack is always much redder than it is green or blue. */
 	private static final Map<Block, Pixels.Colour> COLOURS = Map.of(
-		NetherOres.COAL, (r, g, b) -> Math.abs(r - g) < 12 && Math.abs(b - g) < 14 && b > g && r < 80,
-		NetherOres.IRON, (r, g, b) -> r > 150 && g > r * 0.72 && g < r * 0.92 && b < g * 0.92,
-		NetherOres.COPPER, (r, g, b) -> g > 90 && g > r * 1.5 && b > r && b < g * 0.95,
+		NetherOres.COAL, (r, g, b) -> r > 4 && Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < 14,
+		NetherOres.IRON, (r, g, b) -> r > 110 && g > r * 0.7 && b > r * 0.5 && b < g * 0.95,
+		NetherOres.COPPER, (r, g, b) -> g > 70 && g > r * 1.4 && b > r && b < g * 0.95,
 		NetherOres.REDSTONE, (r, g, b) -> r > 130 && g < r * 0.25 && b < r * 0.25,
-		NetherOres.LAPIS, (r, g, b) -> b > 120 && b > r * 2 && b > g * 1.5,
-		NetherOres.DIAMOND, (r, g, b) -> g > 120 && b > 120 && r < g * 0.6);
+		NetherOres.LAPIS, (r, g, b) -> b > 110 && b > r * 2 && b > g * 1.5,
+		NetherOres.DIAMOND, (r, g, b) -> g > 110 && b > 110 && r < g * 0.6);
 
 	private record View(String name, Vec3 from, Vec3 at) {
 	}
@@ -61,7 +61,12 @@ public class NetherOresClientTest implements FabricClientGameTest {
 			game.getServer().runOnServer(server -> showcase(server.getLevel(Level.NETHER), wall));
 			look(context, game, new View("ores", Vec3.atCenterOf(wall).add(0, -1.6, -8), Vec3.atCenterOf(wall)));
 			Pixels ores = Pixels.shoot(context, "nether-ores");
-			COLOURS.forEach((ore, colour) -> ores.shows(ore.getName().getString(), 500, colour));
+			for (int i = 0; i < NetherOres.ALL.size(); i++) {
+				// The row in netherrack. A block is about 70 pixels wide there, and the ores are 133 apart.
+				int left = 270 + 133 * i;
+				Block ore = NetherOres.ALL.get(i);
+				ores.shows(ore.getName().getString(), 150, left, 620, left + 80, 695, COLOURS.get(ore));
+			}
 
 			for (ResourceKey<Biome> biome : List.of(Biomes.BASALT_DELTAS, Biomes.CRIMSON_FOREST, Biomes.WARPED_FOREST, Biomes.SOUL_SAND_VALLEY, Biomes.NETHER_WASTES)) {
 				for (View view : game.getServer().computeOnServer(server -> bestViews(server.getLevel(Level.NETHER), biome))) {
