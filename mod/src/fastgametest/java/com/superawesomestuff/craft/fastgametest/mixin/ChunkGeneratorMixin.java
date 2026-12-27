@@ -11,11 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChunkGenerator.class)
 class ChunkGeneratorMixin {
-	/** Looks for structures up to 8 chunks away, which {@link ChunkStepBuilderMixin} no longer loads. In a world that has structures, this would crash. */
+	/** Looks for structures up to 8 chunks away, which {@link ChunkStepBuilderMixin} no longer loads. {@link MinecraftServerMixin} makes sure that there are none. */
 	@Inject(method = "createReferences", at = @At("HEAD"), cancellable = true)
 	private void thereAreNone(WorldGenLevel level, StructureManager structures, ChunkAccess chunk, CallbackInfo info) {
-		if (!level.getServer().getWorldGenSettings().options().generateStructures()) {
-			info.cancel();
-		}
+		info.cancel();
 	}
 }

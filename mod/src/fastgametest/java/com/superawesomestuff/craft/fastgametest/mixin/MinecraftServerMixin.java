@@ -20,6 +20,14 @@ class MinecraftServerMixin {
 	@Final
 	private Map<ResourceKey<Level>, ServerLevel> levels;
 
+	/** Without this, a world with structures would wait forever for chunks that {@link ChunkStepBuilderMixin} doesn't load. */
+	@Inject(method = "createLevels", at = @At("HEAD"))
+	private void noStructures(CallbackInfo info) {
+		if (((MinecraftServer) (Object) this).getWorldGenSettings().options().generateStructures()) {
+			throw new IllegalStateException("The test worlds have structures now, so remove ChunkStepBuilderMixin and ChunkGeneratorMixin from src/fastgametest");
+		}
+	}
+
 	/** The tests leave about 80 players behind, and saving each one's advancements takes a while. */
 	@WrapWithCondition(method = "stopServer", at = {@At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;saveAll()V"),
 		@At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;removeAllForShutdown()V")})
