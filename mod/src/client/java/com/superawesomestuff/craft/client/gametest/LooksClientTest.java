@@ -29,7 +29,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Things of ours that only need looking at, all in one world: villagers' outfits, an Armored Elytra worn and in the
+ * Things of ours that only need looking at, all in one world: armour points over 20, villagers' outfits, an Armored Elytra worn and in the
  * inventory, broken gear in the hotbar, the pieces of a broken Eye of Nether, the Steward's screen at each stage of a
  * Village, and tooltips. Run with {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
  */
@@ -76,6 +76,51 @@ public class LooksClientTest implements FabricClientGameTest {
 		return client.level.getEntitiesOfClass(EyeOfEnder.class, client.player.getBoundingBox().inflate(8)).size();
 	}
 
+	/** The armour bar's full icon, vanilla's and ours. Most of an icon is one colour: 28 of its pixels, or 16 in the left half. */
+	private static final Pixels.Colour ARMOUR = Pixels.exactly(0xB8B9C4);
+	private static final Pixels.Colour OVER_TWENTY = (r, g, b) -> Math.abs(r - 127) <= 2 && Math.abs(g - 77) <= 2 && Math.abs(b - 108) <= 2;
+
+	/** Points over 20 colour the armour bar's icons from the left, and nothing else about the bar changes. */
+	private static void armourOverTwenty(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
+		armourBar(context, singleplayer, "armour-bar-20", 20, 0, Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS);
+		armourBar(context, singleplayer, "armour-bar-23", 23, 0, Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.DIAMOND_BOOTS);
+		armourBar(context, singleplayer, "armour-bar-24", 24, 0, Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
+		// A second row of hearts moves the bar up.
+		singleplayer.getServer().runCommand("effect give @a absorption infinite 0 true");
+		context.waitFor(client -> client.player.getAbsorptionAmount() == 4);
+		armourBar(context, singleplayer, "armour-bar-24-absorption", 24, 10, Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
+		singleplayer.getServer().runCommand("effect clear @a");
+		singleplayer.getServer().runCommand("clear @a");
+		context.waitFor(client -> client.player.getArmorValue() == 0 && client.player.getAbsorptionAmount() == 0);
+	}
+
+	private static void armourBar(ClientGameTestContext context, TestSingleplayerContext singleplayer, String name, int points, int raised,
+		Item helmet, Item chestplate, Item leggings, Item boots) {
+		singleplayer.getServer().runOnServer(s -> {
+			ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+			player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmet));
+			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chestplate));
+			player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(leggings));
+			player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+		});
+		context.waitFor(client -> client.player.getArmorValue() == points);
+		context.waitTicks(2);
+		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+		int left = (context.computeOnClient(client -> client.getWindow().getGuiScaledWidth()) / 2 - 91) * scale;
+		int top = (context.computeOnClient(client -> client.getWindow().getGuiScaledHeight()) - 49 - raised) * scale;
+		Pixels bar = Pixels.shoot(context, name);
+		for (int icon = 0; icon < 10; icon++) {
+			int over = Math.clamp(points - 20 - icon * 2, 0, 2);
+			int coloured = over == 2 ? 28 : over * 16;
+			int x = left + icon * 8 * scale;
+			int ours = bar.count(x, top, x + 8 * scale, top + 9 * scale, OVER_TWENTY);
+			int vanillas = bar.count(x, top, x + 8 * scale, top + 9 * scale, ARMOUR);
+			if (ours != coloured * scale * scale || vanillas != (28 - coloured) * scale * scale) {
+				throw new AssertionError(name + ".png, icon " + icon + ": " + ours + " pixels in our colour and " + vanillas + " in vanilla's, at scale " + scale);
+			}
+		}
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		context.getInput().resizeWindow(1280, 720);
@@ -86,6 +131,9 @@ public class LooksClientTest implements FabricClientGameTest {
 			server.runCommand("gamerule advance_time false");
 			server.runCommand("gamemode survival @a");
 			brokenEyes(context, singleplayer);
+			// A message about new armour would cover the armour bar.
+			server.runCommand("gamerule show_advancement_messages false");
+			armourOverTwenty(context, singleplayer);
 			server.runOnServer(s -> {
 				ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
 				player.connection.teleport(player.getX(), player.getY(), player.getZ(), 0, 10);
@@ -172,7 +220,8 @@ public class LooksClientTest implements FabricClientGameTest {
 				bell.set(VillageComponents.VILLAGE, new VillageMark(UUID.randomUUID(), "Hazelmere"));
 				tooltip(client, bell, "Bell of Hazelmere");
 				tooltip(client, client.player.getInventory().getItem(8), "Broken: repair it in a crafting grid", "Repair with: Iron Ingot");
-				tooltip(client, client.player.getInventory().getItem(1), "Armored with Netherite Chestplate");
+				tooltip(client, client.player.getInventory().getItem(1), "Armored with Netherite Chestplate", "+9 Armor");
+				tooltip(client, new ItemStack(Items.NETHERITE_CHESTPLATE), "+9 Armor", "+3 Armor Toughness");
 				tooltip(client, new ItemStack(Blueprints.BLUEPRINT), "Pick a building at a Builder's Bench");
 			});
 		}
