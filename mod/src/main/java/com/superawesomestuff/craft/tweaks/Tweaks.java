@@ -6,10 +6,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -18,11 +21,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.ServerRecipeBook;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ConcretePowderBlock;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -62,9 +68,26 @@ public final class Tweaks {
 		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> mobHead(table, context, drops));
 	}
 
-	/** Every recipe in the recipe book, as the "unlock all recipes" pack did. */
+	/**
+	 * Every recipe in the recipe book, as the "unlock all recipes" pack did. The game compares each recipe it gives with every
+	 * advancement still waiting for one, which stops the server for a tenth of a second, so those advancements are finished first.
+	 */
 	public static void unlockRecipes(ServerPlayer player) {
-		player.awardRecipes(player.level().getServer().getRecipeManager().getRecipes());
+		ServerRecipeBook book = player.getRecipeBook();
+		List<RecipeHolder<?>> locked = player.level().getServer().getRecipeManager().getRecipes().stream()
+			.filter(recipe -> !book.contains(recipe.id()) && !recipe.value().isSpecial()).toList();
+		Set<ResourceKey<Recipe<?>>> ids = locked.stream().map(RecipeHolder::id).collect(Collectors.toSet());
+		// While the book has them, the advancements don't give them again one at a time.
+		ids.forEach(book::add);
+		var waiting = player.getAdvancements().getTriggerMapForType(CriteriaTriggers.RECIPE_UNLOCKED);
+		if (waiting != null) {
+			List.copyOf(waiting.entrySet()).stream()
+				.filter(entry -> entry.getValue().player().isEmpty() && entry.getValue().recipes().stream().anyMatch(recipe -> recipe.unwrapKey().filter(ids::contains).isPresent()))
+				.map(Map.Entry::getKey).toList()
+				.forEach(criterion -> player.getAdvancements().award(criterion.advancement(), criterion.criterion()));
+		}
+		ids.forEach(book::remove);
+		player.awardRecipes(locked);
 	}
 
 	/** The item a water cauldron turns {@code item} into, or null. */

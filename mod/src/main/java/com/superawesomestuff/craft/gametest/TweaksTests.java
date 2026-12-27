@@ -82,6 +82,8 @@ public class TweaksTests {
 		var player = helper.makeMockServerPlayerInLevel();
 		Tweaks.unlockRecipes(player);
 		helper.assertTrue(player.getRecipeBook().contains(ResourceKey.create(Registries.RECIPE, Identifier.parse("minecraft:beacon"))), "the beacon recipe is unlocked");
+		var beacon = helper.getLevel().getServer().getAdvancements().get(Identifier.parse("minecraft:recipes/misc/beacon"));
+		helper.assertTrue(player.getAdvancements().getOrStartProgress(beacon).isDone(), "so nothing waits for its ingredients any more");
 		// The rule is set once per world at start-up (game tests reset rules between batches, so check the record and redo it).
 		var server = helper.getLevel().getServer();
 		var rules = helper.getLevel().getGameRules();
