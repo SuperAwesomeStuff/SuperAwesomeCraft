@@ -16,7 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.IntProviders;
@@ -41,12 +41,14 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  *
  * @param blocks how many blocks of ore it has. It gets fewer only where it runs out of rock.
  * @param height where to look for that spot in the air. The origin only gives the column.
+ * @param ground how far below that spot there has to be something to stand on, so nobody has to bridge a lava lake or build up to the roof
  */
-public record OreVein(BlockState ore, IntProvider blocks, HeightProvider height) implements Feature {
+public record OreVein(BlockState ore, IntProvider blocks, HeightProvider height, int ground) implements Feature {
 	public static final MapCodec<OreVein> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		BlockState.CODEC.fieldOf("ore").forGetter(OreVein::ore),
 		IntProviders.POSITIVE_CODEC.fieldOf("blocks").forGetter(OreVein::blocks),
-		HeightProvider.CODEC.fieldOf("height").forGetter(OreVein::height)).apply(i, OreVein::new));
+		HeightProvider.CODEC.fieldOf("height").forGetter(OreVein::height),
+		ExtraCodecs.POSITIVE_INT.fieldOf("ground").forGetter(OreVein::ground)).apply(i, OreVein::new));
 	/** Most spots are inside rock, or have none in reach. With this many, nearly every column finds one. */
 	private static final int TRIES = 64;
 	/** Features may only write one chunk away, so this leaves 8 blocks for the vein itself. */
@@ -67,10 +69,21 @@ public record OreVein(BlockState ore, IntProvider blocks, HeightProvider height)
 		VerticalAnchor.Context heights = VerticalAnchor.Context.from(generator, level);
 		for (int tries = 0; tries < TRIES; tries++) {
 			BlockPos air = origin.atY(height.sample(random, heights));
-			BlockPos start = level.isEmptyBlock(air) ? findRock(level, random, air) : null;
+			BlockPos start = level.isEmptyBlock(air) && hasGround(level, air) ? findRock(level, random, air) : null;
 			if (start != null && room.allows(start)) {
 				grow(level, random, start, room);
 				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Whether there's something to stand on not far below. Lava isn't. */
+	private boolean hasGround(WorldGenLevel level, BlockPos air) {
+		for (int down = 1; down <= ground; down++) {
+			BlockState state = level.getBlockState(air.below(down));
+			if (!state.isAir()) {
+				return state.getFluidState().isEmpty();
 			}
 		}
 		return false;

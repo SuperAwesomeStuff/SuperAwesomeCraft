@@ -52,6 +52,7 @@ public class NetherOresTests {
 		NetherOres.DIAMOND, Blocks.DEEPSLATE_DIAMOND_ORE);
 	/** Half the width of the block of netherrack that the vein tests hollow out, and of the hollow. */
 	private static final int ROCK = 7, HOLLOW = 3;
+	private static final int GROUND = 8;
 
 	private static ItemStack pick(GameTestHelper helper, Item item, ResourceKey<Enchantment> enchantment, int level) {
 		ItemStack pick = new ItemStack(item);
@@ -145,7 +146,7 @@ public class NetherOresTests {
 	}
 
 	private static boolean place(ServerLevel level, BlockPos at, int blocks, int seed) {
-		return new OreVein(NetherOres.DIAMOND.defaultBlockState(), ConstantInt.of(blocks), ConstantHeight.of(VerticalAnchor.absolute(at.getY())))
+		return new OreVein(NetherOres.DIAMOND.defaultBlockState(), ConstantInt.of(blocks), ConstantHeight.of(VerticalAnchor.absolute(at.getY())), GROUND)
 			.place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed), at);
 	}
 
@@ -182,6 +183,21 @@ public class NetherOresTests {
 			helper.assertValueEqual(joined.size(), 40, "blocks joined together with seed " + seed);
 		}
 		helper.assertFalse(place(level, middleOfRock(helper), 40, 1), "none from inside rock");
+		helper.succeed();
+	}
+
+	/** Nobody should need a bridge or a tower for one vein. */
+	@GameTest(maxTicks = 100)
+	public void veinsNeedGroundNearby(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos middle = hollow(helper);
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-HOLLOW, -HOLLOW, -HOLLOW), middle.offset(HOLLOW, -HOLLOW, HOLLOW))) {
+			level.setBlock(pos, Blocks.LAVA.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		for (int seed = 1; seed <= 10; seed++) {
+			helper.assertFalse(place(level, middle, 40, seed), "a vein over lava with seed " + seed);
+		}
+		helper.assertTrue(place(level, hollow(helper), 40, 1), "a vein over rock");
 		helper.succeed();
 	}
 

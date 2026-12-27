@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from veins import BIOMES, BLOCKS, CHUNKS_PER_VEIN, REPO, files, pack
+from veins import BIOMES, BLOCKS, REPO, files, pack
 
 MOD = REPO / "mod"
 RUNS = MOD / "build/oresurvey"
@@ -194,6 +194,14 @@ Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].val
     deltas = [f"{1000 / seen(nether, 'basalt_deltas', 'diamond', 0, sight)[0]:,.0f} if they notice one from {sight} blocks" for sight in ("24", "48")]
     out.append(f"\nHow far they can see changes it a lot. For Diamonds in the deltas it's {' and '.join(deltas)}.")
 
+    out.append("\n## How hard veins are to reach\n")
+    out.append("The distance from someone's eyes to the nearest showing block of a vein, when they stand on ground they can walk around on. Ledges and islands under 200 blocks don't count, and lava isn't ground. They can mine up to 4.5 blocks away.\n")
+    rows = []
+    for name, ores in (("Any of the six", six), ("Diamond", ["diamond"])):
+        far = [distance for run in nether for ore in ores for distance in run["from_ground"].get(ore, [])]
+        rows.append([name, *(f"{sum(low < distance <= high for distance in far) / len(far):.0%}" for low, high in ((-1, 4.5), (4.5, 12), (12, 99)))])
+    out.append(table(["Veins", "Mined from the ground", "Up to 12 blocks away", "Further"], rows))
+
     out.append("\n## What you find in 1,000 blocks\n")
     out.append("Walking in the Nether, against a tunnel 1 wide and 2 high at home that takes all of every vein it touches. These are blocks of ore. Redstone, Lapis Lazuli, Copper and Coal drop the same number of items from a block in both places.\n")
     rows = []
@@ -234,7 +242,7 @@ Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].val
     out.append("\n## By height\n")
     out.append("Blocks of ore in a chunk for every 16 blocks of height. **At home** each ore has its own depth. This sample has hardly any mountains, where vanilla puts more Iron and Coal higher up:\n")
     out.append(height_table(home, [(ore, "overworld", ore.capitalize()) for ore in ORES], range(128, -65, -16)))
-    out.append("\n**In the Nether** any ore can be at any height above the lava sea. More ends up between 96 and 111, because the Nether's flat ceiling is there and veins grow from walls and ceilings:\n")
+    out.append("\n**In the Nether** every ore is most common in the middle, away from the lava sea and the roof:\n")
     out.append(height_table(nether, [(ore, biome, f"{ore.capitalize()}, {title(biome).lower()}") for biome, ore in best], range(112, 15, -16)))
 
     out.append("\n## Vanilla's ores stay the same\n")

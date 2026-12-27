@@ -65,6 +65,7 @@ public class OreSurvey implements ModInitializer {
 		out.addProperty("in_structures", grid.oresInStructures(level));
 		out.add("tunnels", OreCounts.tunnels(grid, nether ? new int[] {15, 45, 70} : new int[] {-59, -16, 0, 16, 45}));
 		if (nether) {
+			out.add("from_ground", new Ground(grid).distances());
 			out.add("walks", new Explorer(grid, veins, new Random(level.getSeed())).walkEveryBiome());
 		}
 		SuperAwesomeCraft.LOGGER.info("Counted them in {} s", (int) ((System.nanoTime() - start) / 1e9 - seconds));
