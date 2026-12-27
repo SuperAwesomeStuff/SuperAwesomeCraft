@@ -25,6 +25,7 @@ public class SuperAwesomeCraftClient implements ClientModInitializer {
 		MenuScreens.register(menuScreens(), ModMenus.SLOT_ENCHANTING, SlotEnchantingScreen::new);
 		TeleportationClient.init();
 		MenuScreens.register(menuScreens(), com.superawesomestuff.craft.beacon.PowerBeaconMenu.TYPE, PowerBeaconScreen::new);
+		MenuScreens.register(menuScreens(), com.superawesomestuff.craft.crate.Crates.MENU, net.minecraft.client.gui.screens.inventory.ContainerScreen::new);
 		// The server's enchanting costs, so the screen matches what it charges.
 		ClientPlayNetworking.registerGlobalReceiver(EnchantingRecipesSync.Payload.TYPE, (payload, context) -> {
 			try {

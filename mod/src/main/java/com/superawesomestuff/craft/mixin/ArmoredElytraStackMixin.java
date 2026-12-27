@@ -1,7 +1,10 @@
 package com.superawesomestuff.craft.mixin;
 
 import com.superawesomestuff.craft.elytra.ArmoredElytra;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,10 +14,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * An armored Elytra re-works its armour and enchantments whenever the wings' wear changes (so broken wings switch off only
- * the Elytra's own enchantments), and its durability bar shows whichever half is more worn.
+ * the Elytra's own enchantments) and whenever one is loaded, so one from an old world has its chestplate's armour as it
+ * is today. Its durability bar shows whichever half is more worn.
  */
 @Mixin(ItemStack.class)
 public abstract class ArmoredElytraStackMixin {
+	/** The constructor that reads a saved or received stack. */
+	@Inject(method = "<init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPatch;)V", at = @At("TAIL"))
+	private void superawesomecraft$refreshLoaded(Holder<Item> item, int count, DataComponentPatch components, CallbackInfo ci) {
+		ItemStack self = (ItemStack) (Object) this;
+		if (ArmoredElytra.isArmored(self)) {
+			ArmoredElytra.refresh(self);
+		}
+	}
+
 	@Inject(method = "setDamageValue", at = @At("TAIL"))
 	private void superawesomecraft$refresh(int value, CallbackInfo ci) {
 		ItemStack self = (ItemStack) (Object) this;

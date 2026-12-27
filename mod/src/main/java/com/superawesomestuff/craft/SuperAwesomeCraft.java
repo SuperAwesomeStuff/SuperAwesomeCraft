@@ -58,11 +58,13 @@ public class SuperAwesomeCraft implements ModInitializer {
 		com.superawesomestuff.craft.grave.Graves.init();
 		com.superawesomestuff.craft.cart.Carts.init();
 		com.superawesomestuff.craft.brewing.StackingPotions.init();
+		com.superawesomestuff.craft.armour.NetheriteArmour.init();
 		com.superawesomestuff.craft.elytra.ArmoredElytra.init();
 		com.superawesomestuff.craft.teleport.Teleportation.init();
 		com.superawesomestuff.craft.beacon.BeaconConfig.init();
 		com.superawesomestuff.craft.beacon.PowerBeaconMenu.init();
 		com.superawesomestuff.craft.loot.PersonalLoot.init();
+		com.superawesomestuff.craft.crate.Crates.init();
 		com.superawesomestuff.craft.stronghold.NetherStronghold.init();
 		com.superawesomestuff.craft.nether.NetherFurnace.init();
 		com.superawesomestuff.craft.stronghold.HordeMobs.init();

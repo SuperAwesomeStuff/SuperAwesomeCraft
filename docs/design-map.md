@@ -24,7 +24,7 @@ The rest of the Nether Era, bigger raids, the sky dimension and the rebuilt End 
 - **Later portals need something** from the new dimension, so nobody treks back to the Stronghold.
 - **Catch-up comes from players** carrying materials, blocks and crafting stations back. The portal is the only world-level unlock. A Village sells a dimension's building blocks once its players level it up with that dimension's quests.
 - **Several Strongholds of each kind per world.** To fight again, perform a ritual. Finding another isn't enough where they share one arena, as the Nether's do. Loot is per player.
-- **Era-gated blocks.** Each Era's new ores need that Era's tools, which anyone can craft once the dimension is open. Vanilla building blocks and anything players place never get harder. Netherrack is [the one exception](#the-nether).
+- **Era-gated blocks.** Each Era's new ores need that Era's tools, which anyone can craft once the dimension is open. Vanilla building blocks and anything players place never get harder. Netherrack, with its nylium, is [the one exception](season-1/nether.md#netherrack).
 - **The End becomes a real dungeon** with a climax fight.
 - **The Nether Stronghold is a new structure.** Vanilla's Stronghold [isn't replaced](dropped.md#progression-and-platform). It has [its own page](season-1/nether-stronghold.md).
 
@@ -35,7 +35,7 @@ Research: [what vanilla offers](research/vanilla-dungeon-mechanics.md), [dungeon
 - **Placement.** Each Stronghold sits in the dimension before the one it leads to.
 - **First clears** give each player a guaranteed unique reward.
 - **Power dip and regrowth,** after Terraria's Hardmode. Each dimension starts much harder than the last, and players regain strength by exploring it. Cleared dimensions never get harder, so homes stay safe.
-- **The dip comes from how hard a dimension's mobs hit players,** not from their health or behaviour, so farms keep working. [The Nether](#the-nether) has the numbers.
+- **The dip comes from how hard a dimension's mobs hit players,** not from their health or behaviour, so farms keep working. [The Nether](season-1/nether.md#mobs-that-hit-harder) has the numbers.
 - **Reasons to go back.** Some resources in older dimensions need a later Era's tools.
 - **Harder summoned versions** of climax fights that pay in trophies and cosmetics.
 - **An item from the sky dimension in the Eye of Ender's recipe,** once that dimension exists. Until then Blaze Rods lead to the End, as in vanilla.
@@ -83,12 +83,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
   | Soul sand valley | Coal |
   | Nether wastes | Extra gold |
 
-- **The Nether's mobs hit players harder,** about 1.5 times. Their health and what they do to other mobs stay vanilla, so farms work the same. A Piglin's sword then kills in 3 hits instead of 5 in iron, and in 6 instead of 9 in diamond. Hard already multiplies damage by 1.5, so there it's 2 hits instead of 3 in iron, and 3 instead of 6 in diamond.
-- **The necromancer's piglins and zombified piglins hit harder too,** like all the others. His own attacks stay as they are.
-- **Netherite armour gets 1 more armour point a piece,** 24 in all. The target is that Netherite against the harder hits feels like diamond does in vanilla. In vanilla it takes only about 6% less from that sword than diamond. With the bonus it takes 2.4 damage against diamond's 3.8, close to what diamond takes in vanilla. The points over 20 show on top of the armour bar in another colour. The bonus counts everywhere, not only in the Nether.
-- **Gold armour is a trade-off:** calm Piglins, for more damage from everything else.
-- **Netherrack is as hard as stone,** so tunnelling stops being the best way to find Netherite. An Efficiency V diamond pick goes from 20 blocks a second to about 3, and Haste II brings it back to 20. Its blast resistance stays vanilla, so blasting pays: one buried TNT clears about 255 blocks, against 25 of stone.
-- **Blue Ice waters farmland within 2 blocks,** so farms work where water can't be placed. Vanilla water reaches 4.
 
 **On hold:**
 
@@ -131,7 +125,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 
 - **Decided:** quick-dump and sort buttons. Nether highways stay.
 - **Idea: backpacks** that grow as you progress. There are no plans to build them.
-- **Decided: a crate,** made from warped wood and a chest. It keeps its contents when broken, like a Shulker box, but has 9 slots and can't go inside another crate or a Shulker box. It fills the gap between a Bundle, which holds one stack, and a Shulker box, which holds 27.
 - **On hold: finding or fetching a grave from afar.** Options are a compass on respawn, an item or home-built block that brings your things to you, friends carrying the body home, a Village service that fetches it for Emeralds, or teleporting to it. It costs items. See [graves and corpses](research/graves-and-corpses.md).
 - **Idea: training a horse.** Golden food raises its stats a little, up to a cap that foals don't inherit. It waits to see whether horses get used.
 - **On hold: a glider-like step** between horse and Elytra (December 2026), to see first whether horses and fast minecarts cover the gap. See [gliders and grapples](research/gliders-and-grapples.md).
