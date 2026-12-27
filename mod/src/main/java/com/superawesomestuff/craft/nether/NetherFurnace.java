@@ -17,6 +17,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -26,7 +27,7 @@ public final class NetherFurnace {
 	private static final ResourceKey<Item> ITEM_KEY = ResourceKey.create(Registries.ITEM, ID);
 
 	public static final Block BLOCK = Blocks.register(ResourceKey.create(Registries.BLOCK, ID), NetherFurnaceBlock::new,
-		BlockBehaviour.Properties.ofFullCopy(Blocks.FURNACE).mapColor(MapColor.CRIMSON_STEM));
+		BlockBehaviour.Properties.ofFullCopy(Blocks.FURNACE).mapColor(MapColor.CRIMSON_STEM).sound(BlockSoundSets.NETHER_BRICKS));
 	public static final Item ITEM = Registry.register(BuiltInRegistries.ITEM, ITEM_KEY, new BlockItem(BLOCK, new Item.Properties()
 		.setId(ITEM_KEY).useBlockDescriptionPrefix().component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)));
 	public static final BlockEntityType<NetherFurnaceBlockEntity> BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,

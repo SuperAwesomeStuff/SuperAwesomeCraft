@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": "minecraft:crimson_planks",
+    "B": "minecraft:nether_bricks",
+    "P": "minecraft:crimson_planks",
     "X": "minecraft:furnace"
   },
   "pattern": [
-    "###",
-    "#X#",
-    "###"
+    "PPP",
+    "BXB",
+    "BBB"
   ],
   "result": {
     "id": "superawesomecraft:nether_furnace"
