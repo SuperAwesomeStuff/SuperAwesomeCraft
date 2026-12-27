@@ -98,7 +98,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 **Open:**
 
 - Is the necromancer's fight still fair once his horde hits harder?
-- Should Ancient Debris generate in visible veins on walls and lava shores instead? Tunnelling would then find almost none, so netherrack could stay soft, but TNT would stop being a way to find it.
 - How big and how common are the ore veins? This waits for measurements from generated chunks.
 
 ## Gear
