@@ -57,6 +57,7 @@
 			"com.superawesomestuff.craft.gametest.StrongholdTests",
 			"com.superawesomestuff.craft.gametest.ArenaFightTests",
 			"com.superawesomestuff.craft.gametest.ArenaGroupTests",
+			"com.superawesomestuff.craft.gametest.NecromancerRitualTests",
 			"com.superawesomestuff.craft.gametest.ArenaTests",
 			"com.superawesomestuff.craft.gametest.StrongholdPortalTests"
 		]

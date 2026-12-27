@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The necromancer's hex: a circle on the floor that fills up and then goes off, with whatever players built in it. His last one,
- * under him as he dies, keeps growing until it does.
+ * under him as he dies, keeps growing until it does. While he's brought back, one closes in the same way the last one grew, and hurts nobody.
  */
 public class HexCircle extends Entity {
 	public static final int FUSE = 52, LAST_FUSE = 160;
@@ -35,7 +35,13 @@ public class HexCircle extends Entity {
 	/** The bright parts of crying obsidian. */
 	private static final DustParticleOptions PURPLE = new DustParticleOptions(0x8308E4, 2);
 	private static final EntityDataAccessor<Float> RADIUS = SynchedEntityData.defineId(HexCircle.class, EntityDataSerializers.FLOAT);
-	private static final EntityDataAccessor<Boolean> LAST = SynchedEntityData.defineId(HexCircle.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(HexCircle.class, EntityDataSerializers.INT);
+
+	public enum Kind {
+		ORDINARY, LAST,
+		/** His death in reverse. It's teal, as only souls are, and nothing comes of it here: {@link HordeFight} brings him back. */
+		RETURNING
+	}
 
 	private @Nullable PiglinNecromancer owner;
 	private @Nullable HordeFight fight;
@@ -53,15 +59,24 @@ public class HexCircle extends Entity {
 	/** At this point between two ticks. */
 	public float size(float partialTicks) {
 		float full = this.entityData.get(RADIUS);
-		return this.isLast() ? Mth.lerp(Math.min(1, (this.tickCount + partialTicks) / LAST_FUSE), LAST_FROM, full) : full;
+		float done = Math.min(1, (this.tickCount + partialTicks) / LAST_FUSE);
+		return switch (this.kind()) {
+			case ORDINARY -> full;
+			case LAST -> Mth.lerp(done, LAST_FROM, full);
+			case RETURNING -> Mth.lerp(done, full, LAST_FROM);
+		};
+	}
+
+	public Kind kind() {
+		return Kind.values()[this.entityData.get(KIND)];
 	}
 
 	public boolean isLast() {
-		return this.entityData.get(LAST);
+		return this.kind() == Kind.LAST;
 	}
 
 	public int fuse() {
-		return this.isLast() ? LAST_FUSE : FUSE;
+		return this.kind() == Kind.ORDINARY ? FUSE : LAST_FUSE;
 	}
 
 	public int blast() {
@@ -69,30 +84,41 @@ public class HexCircle extends Entity {
 	}
 
 	static void place(PiglinNecromancer owner, HordeFight fight, Vec3 at) {
-		place(owner, fight, at, radius(fight.wave()), false);
+		place((ServerLevel) owner.level(), owner, fight, at, radius(fight.wave()), Kind.ORDINARY);
 		HordeSounds.HEX_FUSE.play((ServerLevel) owner.level(), at);
 	}
 
 	/** The one he dies in. */
 	static void placeLast(PiglinNecromancer owner, HordeFight fight, Vec3 at) {
-		place(owner, fight, at, LAST_RADIUS, true);
+		place((ServerLevel) owner.level(), owner, fight, at, LAST_RADIUS, Kind.LAST);
 		HordeSounds.LAST_FUSE.play((ServerLevel) owner.level(), at);
 	}
 
-	private static void place(PiglinNecromancer owner, HordeFight fight, Vec3 at, float radius, boolean last) {
-		HexCircle hex = new HexCircle(HordeMobs.HEX, owner.level());
+	/** The one that closes in while he's brought back. */
+	static void placeReturning(ServerLevel level, HordeFight fight, Vec3 at) {
+		place(level, null, fight, at, LAST_RADIUS, Kind.RETURNING);
+	}
+
+	private static void place(ServerLevel level, @Nullable PiglinNecromancer owner, HordeFight fight, Vec3 at, float radius, Kind kind) {
+		HexCircle hex = new HexCircle(HordeMobs.HEX, level);
 		hex.owner = owner;
 		hex.fight = fight;
 		hex.entityData.set(RADIUS, radius);
-		hex.entityData.set(LAST, last);
+		hex.entityData.set(KIND, kind.ordinal());
 		hex.snapTo(at);
-		owner.level().addFreshEntity(hex);
+		level.addFreshEntity(hex);
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
 		if (this.level() instanceof ServerLevel level) {
+			if (this.kind() == Kind.RETURNING) {
+				if (this.fight == null || this.fight.phase() != HordeFight.Phase.RETURNING) {
+					this.discard();
+				}
+				return;
+			}
 			int left = this.fuse() - this.tickCount;
 			if (left >= 0 && (this.owner == null || this.owner.isRemoved() || !this.isLast() && this.owner.isDeadOrDying())) {
 				HordeSounds.HEX_FUSE.stop(level);
@@ -149,7 +175,7 @@ public class HexCircle extends Entity {
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder data) {
 		data.define(RADIUS, radius(1));
-		data.define(LAST, false);
+		data.define(KIND, Kind.ORDINARY.ordinal());
 	}
 
 	@Override

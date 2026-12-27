@@ -137,7 +137,7 @@ public class StrongholdPortalTests {
 		});
 		helper.runAfterDelay(110, () -> helper.assertTrue(arena.fight().phase() == Phase.WON && count(player, StrongholdItems.HEAD_ITEM) == 0, "won, but he isn't gone yet: " + arena.fight().phase() + ", he has " + boss.getHealth() + ", " + count(player, StrongholdItems.HEAD_ITEM) + " heads"));
 		helper.runAfterDelay(110 + PiglinNecromancer.DEATH + 60, () -> {
-			helper.assertTrue(count(player, StrongholdItems.HEAD_ITEM) == 1 && count(player, StrongholdItems.SOUL_FLINT_AND_STEEL) == 1 && arena.fight().fought().isEmpty(), "the prizes, once");
+			helper.assertTrue(count(player, StrongholdItems.HEAD_ITEM) == 1 && count(player, StrongholdItems.SOUL_FLINT_AND_STEEL) == 1 && arena.fight().fought().isEmpty() && arena.fight().owed().isEmpty(), "the prizes, once");
 			helper.assertTrue(nether.getBlockState(inside).is(StrongholdItems.PORTAL), "the portal is lit");
 			TeleportTransition home = ((CryingPortalBlock) StrongholdItems.PORTAL).getPortalDestination(nether, player, inside);
 			helper.assertTrue(home.newLevel() != nether, "it leads home");

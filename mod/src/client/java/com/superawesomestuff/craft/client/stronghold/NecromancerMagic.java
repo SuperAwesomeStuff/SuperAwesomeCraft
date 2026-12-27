@@ -24,6 +24,7 @@ import org.joml.Quaternionf;
 /** What the necromancer hurts people with. {@code tools/necromancer/magic.py} draws the textures. */
 final class NecromancerMagic {
 	private static final RenderType HEX = type("hex"), LAST_HEX = type("last_hex"), FILL = type("hex_fill"), LIGHT = type("hex_light"), SIGIL = type("sigil"), BEAM = type("beam"), CORE = type("beam_core");
+	private static final RenderType RETURN_HEX = type("return"), RETURN_FILL = type("return_fill"), RETURN_LIGHT = type("return_light");
 	private static final int WHITE = 0xFFFFFFFF, FULL_BRIGHT = 15728880;
 
 	private NecromancerMagic() {
@@ -37,7 +38,7 @@ final class NecromancerMagic {
 
 	static final class CircleState extends EntityRenderState {
 		private float ticks, radius, fuse, blast;
-		private boolean last;
+		private HexCircle.Kind kind;
 	}
 
 	/** Two circles that turn against each other, a disc that fills them up, and a low wall of light, so that it shows on steps too. */
@@ -58,7 +59,7 @@ final class NecromancerMagic {
 			state.radius = hex.size(partialTicks);
 			state.blast = hex.blast();
 			state.fuse = hex.fuse();
-			state.last = hex.isLast();
+			state.kind = hex.kind();
 		}
 
 		@Override
@@ -71,31 +72,35 @@ final class NecromancerMagic {
 		public void submit(CircleState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 			super.submit(state, poseStack, collector, camera);
 			float full = state.ticks / state.fuse, r = state.radius;
-			// The last one is seen from much further away.
-			float high = state.last ? 4 : 1, up = state.last ? 2 : 1;
-			RenderType circle = state.last ? LAST_HEX : HEX;
+			boolean last = state.kind == HexCircle.Kind.LAST, returning = state.kind == HexCircle.Kind.RETURNING;
+			// The big ones are seen from much further away.
+			float high = last || returning ? 4 : 1, up = last || returning ? 2 : 1;
+			RenderType circle = returning ? RETURN_HEX : last ? LAST_HEX : HEX;
+			RenderType filled = returning ? RETURN_FILL : FILL, light = returning ? RETURN_LIGHT : LIGHT;
 			poseStack.pushPose();
-			if (full >= 1) {
+			// The returning one has no blast. It's gone once it has closed.
+			if (full >= 1 && !returning) {
 				// The blast: a wall of light that shoots up and fades.
 				float t = Math.clamp((state.ticks - state.fuse) / state.blast, 0, 1);
 				disc(poseStack, collector, circle, r * (1 + t * 0.3F), 0.08F * up, 0, fade(1 - t));
-				wall(poseStack, collector, r * (1 - t * 0.2F), (1 + t * 5) * high, fade((1 - t) * 0.9F));
-				wall(poseStack, collector, r * 0.5F, (1 + t * 7) * high, fade((1 - t) * 0.9F));
-				if (state.last) {
+				wall(poseStack, collector, light, r * (1 - t * 0.2F), (1 + t * 5) * high, fade((1 - t) * 0.9F));
+				wall(poseStack, collector, light, r * 0.5F, (1 + t * 7) * high, fade((1 - t) * 0.9F));
+				if (last) {
 					// A pillar where he was, and a ring that races out from it.
 					float out = 1 - (1 - t) * (1 - t);
 					disc(poseStack, collector, FILL, r * 1.2F, 0.05F * up, 0, fade(1 - t));
-					wall(poseStack, collector, r * out * 1.3F, 5 * (1 - t), fade(1 - t));
-					wall(poseStack, collector, 3.5F * (1 - t), 30, fade((1 - t) * 0.9F));
-					wall(poseStack, collector, 2 * (1 - t), 30, fade(1 - t));
+					wall(poseStack, collector, light, r * out * 1.3F, 5 * (1 - t), fade(1 - t));
+					wall(poseStack, collector, light, 3.5F * (1 - t), 30, fade((1 - t) * 0.9F));
+					wall(poseStack, collector, light, 2 * (1 - t), 30, fade(1 - t));
 				}
 			} else {
 				float opens = Math.min(1, state.ticks / 4), blink = full > 0.75F && (int) state.ticks / 2 % 2 == 0 ? 1 : 0.8F;
-				float turn = state.ticks * (state.last ? 1 : 2.5F);
-				disc(poseStack, collector, FILL, r * full, 0.04F * up, 0, WHITE);
+				float turn = state.ticks * (returning ? -1 : last ? 1 : 2.5F);
+				// The fill shrinks as the returning circle does.
+				disc(poseStack, collector, filled, r * (returning ? 1 - full : full), 0.04F * up, 0, WHITE);
 				disc(poseStack, collector, circle, r * opens, 0.07F * up, turn, fade(blink));
 				disc(poseStack, collector, circle, r * opens * 0.55F, 0.1F * up, turn * -2, fade(blink * 0.7F));
-				wall(poseStack, collector, r * opens, (0.35F + full * 0.6F) * high, fade(0.5F + full * 0.4F));
+				wall(poseStack, collector, light, r * opens, (0.35F + full * 0.6F) * high, fade(0.5F + full * 0.4F));
 			}
 			poseStack.popPose();
 		}
@@ -118,9 +123,9 @@ final class NecromancerMagic {
 	}
 
 	/** Round the edge, fading out towards the top. */
-	private static void wall(PoseStack poseStack, SubmitNodeCollector collector, float r, float high, int colour) {
+	private static void wall(PoseStack poseStack, SubmitNodeCollector collector, RenderType light, float r, float high, int colour) {
 		int sides = Math.max(24, (int) (r * 4)), top = ARGB.color(0, colour);
-		collector.submitCustomGeometry(poseStack, LIGHT, (pose, buffer) -> {
+		collector.submitCustomGeometry(poseStack, light, (pose, buffer) -> {
 			for (int i = 0; i < sides; i++) {
 				float a = i * Mth.TWO_PI / sides, b = (i + 1) * Mth.TWO_PI / sides;
 				float ax = Mth.cos(a) * r, az = Mth.sin(a) * r, bx = Mth.cos(b) * r, bz = Mth.sin(b) * r;

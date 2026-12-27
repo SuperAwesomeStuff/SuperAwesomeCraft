@@ -48,7 +48,7 @@ public final class ArenaPortal {
 		nether.getChunk(CHUNK.x(), CHUNK.z());
 		Arenas.Arena arena = Arenas.get(nether).at(Vec3.atCenterOf(ARENA)).orElse(null);
 		// With no fight to win, it has to lead back from the start.
-		restore(nether, ARENA, arena == null ? nether.getSeed() : arena.seed(), arena == null || arena.fight().isOver());
+		restore(nether, ARENA, arena == null ? nether.getSeed() : arena.seed(), arena == null || arena.fight().isBeaten());
 		Vec3 at = HordeFight.stand(nether, Vec3.atBottomCenterOf(ARENA.offset(Island.ARRIVAL)));
 		return new TeleportTransition(nether, at, Vec3.ZERO, 0, 0, TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
 	}
@@ -64,7 +64,7 @@ public final class ArenaPortal {
 		return level.getBlockState(middle.offset(INSIDE)).is(StrongholdItems.PORTAL);
 	}
 
-	/** Once the fight is won. */
+	/** Once he has been beaten. */
 	static void light(ServerLevel level, BlockPos middle, long seed) {
 		restore(level, middle, seed, true);
 		level.playSound(null, middle.offset(INSIDE), SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1, 0.8F);

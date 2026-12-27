@@ -29,14 +29,17 @@ public final class Arenas extends SavedData {
 			Codec.LONG.fieldOf("seed").forGetter(Arena::seed),
 			Codec.INT.fieldOf("wave").forGetter(a -> a.fight.wave()),
 			Codec.FLOAT.fieldOf("health").forGetter(a -> a.fight.health()),
-			Codec.BOOL.fieldOf("won").forGetter(a -> a.fight.phase() == HordeFight.Phase.WON),
+			Codec.BOOL.fieldOf("won").forGetter(a -> a.fight.isWon()),
 			UUIDUtil.CODEC.listOf().optionalFieldOf("fought", List.of()).forGetter(a -> List.copyOf(a.fight.fought())),
 			Codec.BOOL.optionalFieldOf("tested", false).forGetter(a -> a.fight.isTested()),
+			Codec.BOOL.optionalFieldOf("beaten", false).forGetter(a -> a.fight.isBeaten()),
+			HordeFight.Owed.CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(a -> a.fight.owed()),
 			BlockPos.CODEC.listOf().optionalFieldOf("placed", List.of()).forGetter(a -> a.fight.placedBlocks())
 		).apply(i, Arena::new));
 
-		private Arena(BlockPos middle, long seed, int wave, float health, boolean won, List<UUID> fought, boolean tested, List<BlockPos> placed) {
-			this(middle, seed, new HordeFight(middle, Island.GROUND, wave, health, won, fought, tested, placed));
+		private Arena(BlockPos middle, long seed, int wave, float health, boolean won, List<UUID> fought, boolean tested, boolean beaten,
+			List<HordeFight.Owed> owed, List<BlockPos> placed) {
+			this(middle, seed, new HordeFight(middle, Island.GROUND, wave, health, won, fought, tested, beaten, owed, placed));
 		}
 
 		public Vec3 arrival() {
@@ -131,11 +134,12 @@ public final class Arenas extends SavedData {
 	private void tick(ServerLevel level) {
 		for (Arena arena : this.all) {
 			HordeFight.Phase before = arena.fight.phase();
+			boolean there = arena.fight.boss() != null;
 			arena.fight.tick(level);
-			if (before != arena.fight.phase() || arena.fight.boss() != null) {
+			if (before != arena.fight.phase() || there || arena.fight.boss() != null) {
 				this.setDirty();
 			}
-			if (arena.fight.isOver() && level.getGameTime() % 20 == 0) {
+			if (level.getGameTime() % 20 == 0) {
 				this.afterwards(level, arena);
 			}
 		}
@@ -143,23 +147,26 @@ public final class Arenas extends SavedData {
 		this.loose.removeIf(HordeFight::isOver);
 	}
 
-	/** Lights the way home, and gives everyone who fought what they won. Whoever is dead or away gets it once they're back. */
+	/** Keeps the way home lit once he's been beaten, and gives everyone who fought what they won. Whoever is dead or away gets it once they're back. */
 	private void afterwards(ServerLevel level, Arena arena) {
-		if (level.players().stream().anyMatch(player -> arena.fight.contains(player.position())) && !ArenaPortal.isLit(level, arena.middle)) {
+		if (arena.fight.isBeaten() && level.players().stream().anyMatch(player -> arena.fight.contains(player.position())) && !ArenaPortal.isLit(level, arena.middle)) {
 			ArenaPortal.light(level, arena.middle, arena.seed);
 		}
-		for (UUID id : List.copyOf(arena.fight.fought())) {
-			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+		for (HordeFight.Owed owed : arena.fight.owed()) {
+			ServerPlayer player = level.getServer().getPlayerList().getPlayer(owed.player());
 			if (player != null && player.isAlive()) {
-				arena.fight.fought().remove(id);
+				arena.fight.paid(owed.player());
 				this.setDirty();
 				for (ItemStack prize : List.of(new ItemStack(StrongholdItems.HEAD_ITEM), new ItemStack(StrongholdItems.SOUL_FLINT_AND_STEEL))) {
 					player.getInventory().placeItemBackInInventory(prize, Prediction.SERVER_ONLY);
 				}
 				player.sendSystemMessage(Component.translatable("superawesomecraft.horde.won"));
 				JsonObject data = new JsonObject();
-				if (arena.fight.isTested()) {
+				if (owed.test()) {
 					data.addProperty("test", true);
+				}
+				if (owed.again()) {
+					data.addProperty("again", true);
 				}
 				PlaytestLog.event(player, "necromancer_beaten", data);
 			}

@@ -4,7 +4,7 @@
   python tools/necromancer/magic.py
 
 The hex has the purple of crying obsidian's bright parts, and the beam is red. Teal is only for souls: the shield, the
-worshippers and the dead he raises.
+worshippers, the dead he raises and the circle that brings him back.
 """
 import sys
 from pathlib import Path
@@ -16,6 +16,7 @@ from build import TEXTURES, png  # noqa: E402
 # From hot to dark.
 RED = np.array([[255, 206, 104.], [255, 36, 14.], [110, 2, 10.]])
 PURPLE = np.array([[214, 150, 255.], [131, 8, 228.], [43, 1, 120.]])
+TEAL = np.array([[206, 255, 250.], [63, 230, 224.], [3, 84, 92.]])
 RUNES = ["101 010 111 010 101", "111 100 110 100 100", "010 111 010 101 101", "110 011 110 011 110", "101 111 001 111 100", "010 101 010 111 010"]
 
 
@@ -55,12 +56,12 @@ def circle(colours, n, runes, bold=1):
     return paint(heat, colours)
 
 
-def fill(n=64):
+def fill(colours, n=64):
     """What fills the circle up: a disc that's brightest at its rim."""
     c = (n - 1) / 2
     j, i = np.mgrid[0:n, 0:n]
     out = np.hypot(i - c, j - c) / (n / 2)
-    a = paint(np.where(out < 0.98, 0.1 + 0.5 * out ** 5, 0), PURPLE)
+    a = paint(np.where(out < 0.98, 0.1 + 0.5 * out ** 5, 0), colours)
     a[..., 3] *= 0.35 + 0.5 * np.clip(out, 0, 1) ** 4
     return a
 
@@ -79,7 +80,8 @@ def streaks(low, high, seed, w=16, h=64):
 if __name__ == "__main__":
     folder = TEXTURES.parent / "necromancer_magic"
     folder.mkdir(exist_ok=True)
-    for name, art in (("hex", circle(PURPLE, 128, 18)), ("last_hex", circle(PURPLE, 768, 26, 2.4)), ("hex_fill", fill()), ("hex_light", paint(np.full((16, 16), 0.62), PURPLE)), ("sigil", circle(RED, 64, 10)),
+    for name, art in (("hex", circle(PURPLE, 128, 18)), ("last_hex", circle(PURPLE, 768, 26, 2.4)), ("hex_fill", fill(PURPLE)), ("hex_light", paint(np.full((16, 16), 0.62), PURPLE)), ("sigil", circle(RED, 64, 10)),
+                      ("return", circle(TEAL, 768, 26, 2.4)), ("return_fill", fill(TEAL)), ("return_light", paint(np.full((16, 16), 0.62), TEAL)),
                       ("beam", streaks(0.3, 0.62, 5)), ("beam_core", streaks(0.8, 1, 6))):
         png(folder / f"{name}.png", art)
         print(folder / f"{name}.png")

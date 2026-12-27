@@ -1,6 +1,8 @@
 package com.superawesomestuff.craft.stronghold;
 
 import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.stronghold.Ground.Circle;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Stance;
@@ -8,15 +10,18 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.network.chat.Component;
@@ -35,7 +40,10 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -48,6 +56,7 @@ import org.jspecify.annotations.Nullable;
  * the shield of the necromancer, who floats in the middle of it all. Kill them and he can be hurt, until he has lost a third of his health. In the last he can die.
  *
  * <p>It stops when nobody is there. Its mobs go, but the wave and his health stay, so it goes on from there and never resets.
+ * Once he's beaten, a soul lantern on each circle brings him back for another.
  *
  * <p>His hexes break only what players placed while he was there. Whatever still stands once he's gone is safe for good.
  */
@@ -64,7 +73,9 @@ public final class HordeFight {
 		/** He got away, and the rest of the wave has to go before the next one. */
 		WITHDRAWN,
 		/** He has lost. It counts from the moment he starts dying, whatever his last hex does to the players. */
-		WON
+		WON,
+		/** Four lanterns burn and he's on his way back. */
+		RETURNING
 	}
 
 	private static final int RADIUS = ArenaModel.RADIUS, BELOW = 30, ABOVE = 60;
@@ -74,6 +85,8 @@ public final class HordeFight {
 	/** The next wave comes even if someone leaves a piglin stuck in a hole. */
 	private static final int LONGEST_WITHDRAWAL = 1200;
 	private static final int SOUL = 0x3FE6E0;
+	/** How often it looks for lanterns, and for placed blocks that are gone again. */
+	private static final int LOOK = 10;
 	/** The shield's hum takes 120 ticks, and the next one starts while it fades out. */
 	private static final int HUM = 105;
 
@@ -83,6 +96,8 @@ public final class HordeFight {
 	/** Of the necromancer, as a part of all of it. */
 	private float health;
 	private Phase phase;
+	/** Whether he has been beaten at least once and gone. From then on the way home stays open. */
+	private boolean beaten;
 
 	private @Nullable ServerLevel level;
 	private List<ServerPlayer> players = List.of();
@@ -102,25 +117,45 @@ public final class HordeFight {
 	/** How many piglins of this wave still have to walk in. */
 	private int coming;
 	private int ticks, resting;
-	/** Everyone who took part, and still has his head coming to them. */
+	/** Everyone who took part in this fight. */
 	private final Set<UUID> fought = new LinkedHashSet<>();
+	/** Everyone who still has prizes coming from a fight that's over. */
+	private final Map<UUID, Owed> owed = new LinkedHashMap<>();
 	private final Deque<Vec3> graves = new ArrayDeque<>();
 	private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
 
-	public HordeFight(BlockPos middle, Ground ground) {
-		this(middle, ground, 1, 1, false, List.of(), false, List.of());
+	/**
+	 * Prizes that haven't reached a player yet.
+	 *
+	 * @param again whether he had been beaten before that fight
+	 * @param test  whether a command had touched that fight
+	 */
+	public record Owed(UUID player, boolean again, boolean test) {
+		static final Codec<Owed> CODEC = RecordCodecBuilder.create(i -> i.group(
+			UUIDUtil.CODEC.fieldOf("player").forGetter(Owed::player),
+			Codec.BOOL.optionalFieldOf("again", false).forGetter(Owed::again),
+			Codec.BOOL.optionalFieldOf("test", false).forGetter(Owed::test)
+		).apply(i, Owed::new));
 	}
 
-	/** One that was saved. In a won one he's gone, so nothing placed can be broken. */
-	public HordeFight(BlockPos middle, Ground ground, int wave, float health, boolean won, List<UUID> fought, boolean tested, List<BlockPos> placed) {
+	public HordeFight(BlockPos middle, Ground ground) {
+		this(middle, ground, 1, 1, false, List.of(), false, false, List.of(), List.of());
+	}
+
+	/** One that was saved. In a won one he's gone, so whoever fought is owed and nothing placed can be broken. */
+	public HordeFight(BlockPos middle, Ground ground, int wave, float health, boolean won, List<UUID> fought, boolean tested, boolean beaten, List<Owed> owed, List<BlockPos> placed) {
 		this.middle = middle;
 		this.ground = ground;
 		this.wave = wave;
 		this.health = health;
 		this.phase = won ? Phase.WON : Phase.WAITING;
-		this.fought.addAll(fought);
 		this.tested = tested;
-		if (!won) {
+		this.beaten = beaten;
+		owed.forEach(prize -> this.owed.put(prize.player(), prize));
+		this.fought.addAll(fought);
+		if (won) {
+			this.forget();
+		} else {
 			this.placed.addAll(placed);
 		}
 	}
@@ -130,8 +165,26 @@ public final class HordeFight {
 		return this.phase == Phase.WON && this.boss == null;
 	}
 
+	/** Whether it's won, even while he's on his way back. */
+	public boolean isWon() {
+		return this.phase == Phase.WON || this.phase == Phase.RETURNING;
+	}
+
+	public boolean isBeaten() {
+		return this.beaten;
+	}
+
 	public Set<UUID> fought() {
 		return this.fought;
+	}
+
+	public List<Owed> owed() {
+		return List.copyOf(this.owed.values());
+	}
+
+	/** They have their prizes now. */
+	void paid(UUID player) {
+		this.owed.remove(player);
 	}
 
 	List<BlockPos> placedBlocks() {
@@ -140,7 +193,7 @@ public final class HordeFight {
 
 	/** A player put a block here. False if it makes no difference, because he isn't around to break it. */
 	boolean placed(BlockPos pos) {
-		return !this.isOver() && this.placed.add(pos.immutable());
+		return !this.isOver() && this.phase != Phase.RETURNING && this.placed.add(pos.immutable());
 	}
 
 	public Phase phase() {
@@ -225,11 +278,17 @@ public final class HordeFight {
 		this.level = level;
 		List<ServerPlayer> before = this.players;
 		this.players = this.fitToFight(level);
-		if (!this.players.isEmpty() && level.getGameTime() % 10 == 0) {
+		if (!this.players.isEmpty() && level.getGameTime() % LOOK == 0) {
 			this.placed.removeIf(pos -> level.isLoaded(pos) && level.getBlockState(pos).isAir());
 		}
+		if (this.phase == Phase.RETURNING) {
+			this.comeBack();
+			return;
+		}
 		if (this.phase == Phase.WON) {
-			if (this.boss != null && this.boss.isRemoved()) {
+			if (this.boss == null) {
+				this.awaitRitual();
+			} else if (this.boss.isRemoved()) {
 				this.end();
 			}
 			return;
@@ -420,10 +479,92 @@ public final class HordeFight {
 		this.log("fight_won", new JsonObject());
 	}
 
-	/** Once he's gone, after his last hex. What players placed is safe from now on. */
+	/** Once he's gone, after his last hex. He leaves a lantern behind, to show how to get him back. */
 	private void end() {
+		// A fight out in the open can't bring him back.
+		if (this.ground != Ground.ANYWHERE) {
+			Vec3 floor = floor(this.level, this.boss.position(), 1, 30);
+			Vec3 at = floor == null ? this.boss.position() : floor;
+			this.level.addFreshEntity(new ItemEntity(this.level, at.x, at.y, at.z, new ItemStack(Items.SOUL_LANTERN), 0, 0.2, 0));
+		}
 		this.boss = null;
+		this.forget();
+	}
+
+	/** He's gone. What players placed is safe from now on, and whoever fought is owed their prizes. */
+	private void forget() {
+		this.fought.forEach(player -> this.owed.putIfAbsent(player, new Owed(player, this.beaten, this.tested)));
+		this.fought.clear();
 		this.placed.clear();
+		this.graves.clear();
+		this.beaten = true;
+	}
+
+	// ---- Bringing him back
+
+	/** Once he's gone. */
+	private void awaitRitual() {
+		if (this.level.getGameTime() % LOOK != 0) {
+			return;
+		}
+		this.hint();
+		if (this.canReturn()) {
+			this.phase = Phase.RETURNING;
+			this.ticks = 0;
+			HexCircle.placeReturning(this.level, this, this.at(BlockPos.ZERO));
+			HordeSounds.RETURN.play(this.level, this.at(this.ground.seat()));
+		}
+	}
+
+	private boolean canReturn() {
+		return this.level.getDifficulty() != Difficulty.PEACEFUL && this.players.stream().anyMatch(this::isOnIsland)
+			&& this.ground.circles().stream().allMatch(this::hasLantern);
+	}
+
+	private boolean hasLantern(Circle circle) {
+		return this.level.getBlockState(this.middle.offset(circle.middle())).is(Blocks.SOUL_LANTERN);
+	}
+
+	/** Whoever holds a soul lantern sees where one is still missing. */
+	private void hint() {
+		List<Vec3> missing = this.ground.circles().stream().filter(circle -> !this.hasLantern(circle)).map(circle -> this.at(circle.middle())).toList();
+		for (ServerPlayer player : this.level.players()) {
+			if (this.contains(player.position()) && (player.getMainHandItem().is(Items.SOUL_LANTERN) || player.getOffhandItem().is(Items.SOUL_LANTERN))) {
+				missing.forEach(at -> this.level.sendParticles(player, ParticleTypes.SOUL, true, false, at.x, at.y + 0.8, at.z, 10, 0.2, 0.6, 0.2, 0.02));
+			}
+		}
+	}
+
+	private void comeBack() {
+		if (!this.canReturn()) {
+			this.phase = Phase.WON;
+			HordeSounds.RETURN.stop(this.level);
+			return;
+		}
+		if (++this.ticks % 2 == 0) {
+			Vec3 seat = this.at(this.ground.seat()).add(0, 1.4, 0);
+			this.ground.circles().forEach(circle -> trail(this.level, this.at(circle.middle()).add(0, 0.4, 0), seat, 24));
+		}
+		if (this.ticks >= HexCircle.LAST_FUSE) {
+			this.summon();
+		}
+	}
+
+	/** The lanterns burn out, and a new fight starts at once. */
+	private void summon() {
+		for (Circle circle : this.ground.circles()) {
+			Vec3 at = this.at(circle.middle());
+			this.level.removeBlock(this.middle.offset(circle.middle()), false);
+			this.level.sendParticles(ParticleTypes.SOUL, true, false, at.x, at.y + 0.5, at.z, 40, 0.2, 0.3, 0.2, 0.12);
+		}
+		this.phase = Phase.WAITING;
+		this.startAnew(1);
+		this.tested = this.madeUp > 0;
+		this.fighters = this.living();
+		this.log("summoned", new JsonObject());
+		this.log("fight_started", new JsonObject());
+		this.beginWave();
+		HordeSounds.ROAR.play(this.level, this.boss.position());
 	}
 
 	/** Stops it until someone comes back. */
@@ -443,8 +584,17 @@ public final class HordeFight {
 		this.clear();
 	}
 
-	/** Starts it over from this wave, with as much of his health as he has left by then. */
+	/** Starts it over from this wave, with as much of his health as he has left by then. The way home shuts until he's beaten. */
 	public void reset(int wave) {
+		if (this.isWon()) {
+			this.clear();
+			this.forget();
+		}
+		this.startAnew(wave);
+		this.beaten = false;
+	}
+
+	private void startAnew(int wave) {
 		this.clear();
 		this.phase = Phase.WAITING;
 		this.wave = wave;
@@ -495,6 +645,9 @@ public final class HordeFight {
 	}
 
 	private void clear() {
+		if (this.phase == Phase.RETURNING) {
+			HordeSounds.RETURN.stop(this.level);
+		}
 		if (this.boss != null) {
 			this.boss.discard();
 			this.boss = null;
@@ -776,6 +929,9 @@ public final class HordeFight {
 		data.addProperty("health", Math.round(this.health() * 100) / 100.0);
 		if (this.tested) {
 			data.addProperty("test", true);
+		}
+		if (this.beaten) {
+			data.addProperty("again", true);
 		}
 		PlaytestLog.worldEvent("necromancer_" + what, data);
 	}
