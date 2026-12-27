@@ -2,7 +2,7 @@
   "parent": "minecraft:block/orientable",
   "textures": {
     "front": "superawesomecraft:block/nether_furnace_front",
-    "side": "superawesomecraft:block/nether_furnace_side",
-    "top": "superawesomecraft:block/nether_furnace_top"
+    "side": "minecraft:block/furnace_side",
+    "top": "minecraft:block/furnace_top"
   }
 }

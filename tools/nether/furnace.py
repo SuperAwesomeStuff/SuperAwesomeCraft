@@ -1,4 +1,5 @@
-"""Draws the Nether furnace's textures: vanilla's stone furnace framed in crimson planks.
+"""Draws the front of the Nether furnace, cold and lit: vanilla's stone furnace with crimson planks round its openings.
+The other sides are vanilla's.
 
     python -I tools/nether/furnace.py
 """
@@ -9,76 +10,38 @@ FOLDER = pathlib.Path(__file__).parents[2] / "mod/src/main/resources/assets/supe
 KEY = {
     # The furnace's stone, from dark to light. 0 and 1 are the inside of its mouths.
     "0": "111111", "1": "212121", "2": "3c3b3b", "3": "504e4e", "4": "5d5b5b", "5": "686868", "6": "777777", "7": "858585",
-    "8": "919191", "9": "9d9d9d", "a": "a8a8a8", "b": "b0b0b0", "c": "c5c5c5",
     # Crimson planks, from dark to light.
-    "p": "3f1e2d", "q": "4b2737", "r": "5c3042", "s": "6a344b", "t": "7e3a56", "u": "863e5a", "v": "963e62",
+    "q": "4b2737", "r": "5c3042", "s": "6a344b", "t": "7e3a56", "u": "863e5a", "v": "963e62",
     # Fire from dark to light, and its glow on the back of the upper mouth.
     "E": "3a1712", "F": "62261a", "G": "c35d1b", "H": "ff8f00", "I": "ffd800", "J": "ffff97", "K": "ffffff",
 }
 FRONT = [
-    "vuuvuutuuvuuutut",
-    "rqrrsrrqrrqrrsrq",
-    "ur445666666544tq",
-    "ts567211112764tq",
-    "ur680000000086sq",
-    "ur780000000086tq",
-    "ts780122221086tp",
-    "ur69aabbbbaa95tq",
-    "vuutuuvuutuuvuts",
-    "rrqrrrqrrqrsrrqq",
-    "ur456777777654tq",
-    "ts688211112885tq",
-    "ur7810000001 6tq".replace(" ", "8"),
-    "ur7a000000009 tq".replace(" ", "6"),
-    "ts7a001001009 sq".replace(" ", "6"),
-    "qp450111111054pp",
+    "3233233323332332",
+    "3456tuvuuvut6543",
+    "346utssrssstu643",
+    "35ut01111110ts53",
+    "35vs00000000ur43",
+    "36us00000000tr53",
+    "36ts01222210us43",
+    "35uuvuutuuvuut53",
+    "34srrsrrqrrsrq43",
+    "3567tuuvuuvt6543",
+    "346utssrsrstu643",
+    "35ut01111110ts53",
+    "35vs00000000ur43",
+    "36us00000000tr53",
+    "36ut00100100ts43",
+    "32sr01111110rq23",
 ]
 # What changes in the front when it's lit.
 LIT = {
     5: "....0EEFFEE0....",
     6: "....EFFGGFFE....",
-    7: "......cccc......",
     12: "....01H00G10....",
     13: "....GHIHGIHG....",
     14: "....HIJIIJIH....",
     15: "....IJKJJKJI....",
 }
-SIDE = [
-    "uuvuutuuvuuutuut",
-    "rqrrrqrrsrrqrrrq",
-    "ur344544434543tq",
-    "ts587746887645tq",
-    "ur688857998863sq",
-    "ur477645788754tq",
-    "ts543577546644tp",
-    "ur678865357763tq",
-    "uuvuuuvtuuvuuuts",
-    "rqrrrsrrrqrrqrrq",
-    "ur445444544454tq",
-    "ts9abaabbaaba8tq",
-    "ur89a99a99a987tq",
-    "ur789899889887sq",
-    "ts678778778776tq",
-    "qp333433343333pp",
-]
-TOP = [
-    "uuvuutuuuvuuuuts",
-    "ussrsssrsssrsssr",
-    "vs345544543454ts",
-    "ur577864688753tr",
-    "us688875799864ur",
-    "ts588864789865ts",
-    "ur467544577543tr",
-    "us344567544565ur",
-    "ur567787567886ts",
-    "ts688898678887tr",
-    "vr678986568875ur",
-    "us466754347754ts",
-    "ur345446754345tr",
-    "ts567635875665ur",
-    "usssrssssrssssts",
-    "srrsrrqrrsrrrsrq",
-]
 
 
 def png(path, rows):
@@ -95,5 +58,5 @@ def over(row, change):
 
 if __name__ == "__main__":
     lit = [over(row, LIT.get(y, "." * 16)) for y, row in enumerate(FRONT)]
-    for name, rows in {"front": FRONT, "front_on": lit, "side": SIDE, "top": TOP}.items():
+    for name, rows in {"front": FRONT, "front_on": lit}.items():
         png(FOLDER / f"nether_furnace_{name}.png", rows)
