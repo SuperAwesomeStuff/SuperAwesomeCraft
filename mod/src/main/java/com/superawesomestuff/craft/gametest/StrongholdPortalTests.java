@@ -53,8 +53,8 @@ public class StrongholdPortalTests {
 		List<ChunkPos> chunks = ChunkPos.rangeClosed(ChunkPos.containing(new BlockPos(box.minX(), 0, box.minZ())), ChunkPos.containing(new BlockPos(box.maxX(), 0, box.maxZ()))).toList();
 		ChunkPos start = ChunkPos.containing(middle);
 		helper.assertTrue(chunks.stream().allMatch(chunk -> Math.abs(chunk.x() - start.x()) <= 8 && Math.abs(chunk.z() - start.z()) <= 8), "a structure can only reach 8 chunks");
+		ArenaGallery.preload(nether, chunks);
 		for (ChunkPos chunk : chunks.reversed()) {
-			nether.getChunk(chunk.x(), chunk.z());
 			piece.postProcess(nether, nether.structureManager(), nether.getChunkSource().getGenerator(), RandomSource.create(1),
 				new BoundingBox(chunk.getMinBlockX(), nether.getMinY(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), nether.getMaxY(), chunk.getMaxBlockZ()), chunk, middle);
 		}
@@ -91,6 +91,8 @@ public class StrongholdPortalTests {
 		var piglin = EntityTypes.ZOMBIFIED_PIGLIN.create(level, EntitySpawnReason.COMMAND);
 		piglin.snapTo(Vec3.atBottomCenterOf(portal));
 		piglin.setNoAi(true);
+		// Or it's removed for being far from every player, once this one has gone through.
+		piglin.setPersistenceRequired();
 		level.addFreshEntity(piglin);
 		ServerPlayer player = ArenaFightTests.player(level, Vec3.atBottomCenterOf(portal));
 		helper.onEachTick(() -> {

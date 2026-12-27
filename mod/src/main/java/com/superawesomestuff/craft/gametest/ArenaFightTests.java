@@ -47,6 +47,7 @@ import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -74,6 +75,7 @@ public class ArenaFightTests {
 	/** A floor of glass, which has to survive everything he does. */
 	static BlockPos floor(ServerLevel level, int place) {
 		BlockPos middle = new BlockPos(20000 + place * 1000, 150, 20000);
+		ArenaGallery.preload(level, ChunkPos.rangeClosed(ChunkPos.containing(middle), 3).toList());
 		for (int x = -3; x <= 3; x++) {
 			for (int z = -3; z <= 3; z++) {
 				level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, true);
@@ -703,6 +705,7 @@ public class ArenaFightTests {
 		ServerPlayer[] players = new ServerPlayer[2];
 		for (int i = 0; i < 2; i++) {
 			BlockPos at = places.get(i);
+			ArenaGallery.preload(nether, ChunkPos.rangeClosed(ChunkPos.containing(at), 3).toList());
 			for (int x = -3; x <= 3; x++) {
 				for (int z = -3; z <= 3; z++) {
 					nether.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);

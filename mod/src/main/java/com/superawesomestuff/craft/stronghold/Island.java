@@ -103,9 +103,9 @@ public final class Island {
 		return last.model;
 	}
 
-	/** Gives every block of it, counted from the middle, and returns its chests with the kind of room whose loot they hold. */
+	/** For tests: gives every block of it, counted from the middle, and returns its chests with the kind of room whose loot they hold. */
 	public static Map<BlockPos, Kind> place(long seed, BiConsumer<BlockPos, BlockState> place) {
-		ArenaModel model = model(seed);
+		ArenaModel model = draw(seed);
 		model.forEach(place);
 		return Map.copyOf(model.chests);
 	}

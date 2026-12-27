@@ -1,0 +1,8 @@
+{
+	"schemaVersion": 1,
+	"id": "superawesomecraft-fastgametest",
+	"version": "1",
+	"name": "Super Awesome Craft fast in-game tests",
+	"environment": "server",
+	"mixins": ["superawesomecraft.fastgametest.mixins.json"]
+}
