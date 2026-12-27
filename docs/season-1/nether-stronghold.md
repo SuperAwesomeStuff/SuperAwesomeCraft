@@ -145,7 +145,7 @@ For testing. Operators only.
 | `/arena reset` | A new fight that hasn't started, with the portal dark again and only real players counted. Away from the arena, it sends him away |
 | `/arena next` | On to the next arena, in a test world with several |
 
-The [playtest log](../../tools/playtest/README.md) marks a fight as a test from the first of these commands that starts or changes it, and it stays marked after `/arena reset`. `/arena go`, `kit` and `next` don't count.
+The [playtest log](../../tools/playtest/README.md) marks a fight as a test from the first of these commands that starts or changes it, and it stays marked after `/arena reset`. `/arena go`, `kit` and `next` don't count. A fight that starts with only players in creative there is a test too.
 
 `/locate structure superawesomecraft:nether_stronghold` finds a fort. `/locate` can't find the arena, because the game doesn't look for structures that are placed at 0, 0.
 

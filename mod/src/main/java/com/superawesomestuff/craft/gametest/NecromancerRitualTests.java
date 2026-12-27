@@ -28,21 +28,27 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -147,10 +153,11 @@ public class NecromancerRitualTests {
 		HordeFight won = new HordeFight(floor(level, 40), GROUND, 3, 0, true, List.of(), false, true, List.of(), List.of());
 		Stage stage = new Stage(helper, 40, won);
 		ServerPlayer player = stage.join(3, -2);
-		BlockPos before = new BlockPos(6, 0, 0), during = new BlockPos(6, 0, 1), far = new BlockPos(-8, 0, -8);
+		BlockPos before = new BlockPos(6, 0, 0), during = new BlockPos(6, 0, 1), far = new BlockPos(-8, 0, -8), slab = new BlockPos(5, 0, -1);
 		helper.startSequence()
 			.thenExecute(() -> {
 				place(player, stage.middle.offset(before), Items.COBBLESTONE);
+				place(player, stage.middle.offset(slab), Items.STONE_SLAB);
 				stage.lanterns();
 			})
 			.thenWaitUntil(until(stage, Phase.SHIELDED))
@@ -158,6 +165,8 @@ public class NecromancerRitualTests {
 			.thenExecute(() -> {
 				place(player, stage.middle.offset(during), Items.COBBLESTONE);
 				place(player, stage.middle.offset(far), Items.COBBLESTONE);
+				add(player, stage.middle.offset(slab), Items.STONE_SLAB);
+				helper.assertTrue(level.getBlockState(stage.middle.offset(slab)).getValue(SlabBlock.TYPE) == SlabType.DOUBLE, "two slabs in one");
 				go(player, level, stage.at(5, 0, 1));
 				stage.cast(player);
 			})
@@ -167,6 +176,7 @@ public class NecromancerRitualTests {
 			.thenExecute(() -> {
 				helper.assertTrue(stage.is(during, Blocks.AIR), "the hex breaks what was placed during the fight");
 				helper.assertTrue(stage.is(before, Blocks.COBBLESTONE), "but not what was there before");
+				helper.assertTrue(stage.is(slab, Blocks.STONE_SLAB), "nor an old slab that someone added to");
 				helper.assertTrue(stage.is(far, Blocks.COBBLESTONE), "nor what's outside it");
 				stage.fight().boss().kill(level);
 			})
@@ -176,6 +186,12 @@ public class NecromancerRitualTests {
 				helper.assertTrue(stage.is(before, Blocks.COBBLESTONE), "and still not what was there before");
 				stage.done();
 			});
+	}
+
+	/** Clicks the top of a block with an item that adds to it. */
+	private static void add(ServerPlayer player, BlockPos at, Item item) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+		player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
 	}
 
 	/** What was placed in one fight and still stood at its end is safe in the next, where it's in reach of a hex. */
@@ -472,11 +488,13 @@ public class NecromancerRitualTests {
 		ChunkPos.rangeClosed(ChunkPos.containing(middle), 3).forEach(chunk -> nether.setChunkForced(chunk.x(), chunk.z(), true));
 		ServerPlayer player = player(nether, Vec3.atBottomCenterOf(middle.offset(Island.ARRIVAL)));
 		HordeFight fight = Arenas.get(nether).at(Vec3.atCenterOf(middle)).orElseThrow().fight();
-		boolean[] open = {false};
+		boolean[] open = {false}, casts = {false};
+		BlockPos stand = middle.offset(Island.ARRIVAL), floor = stand.offset(1, -1, 0);
+		Block own = nether.getBlockState(floor).getBlock();
 		helper.onEachTick(() -> {
 			player.setHealth(20);
 			fight.horde().forEach(Entity::discard);
-			if (fight.boss() != null && !fight.boss().isDeadOrDying()) {
+			if (!casts[0] && fight.boss() != null && !fight.boss().isDeadOrDying()) {
 				fight.boss().test(Cast.NONE, player);
 			}
 			if (open[0]) {
@@ -496,11 +514,21 @@ public class NecromancerRitualTests {
 			.thenIdle(30)
 			.thenExecute(() -> {
 				open[0] = false;
+				nether.setBlock(floor, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+				place(player, floor, Items.COBBLESTONE);
 				nether.setBlock(inside, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			})
 			.thenIdle(25)
 			.thenExecute(() -> {
 				helper.assertTrue(fight.phase() == Phase.SHIELDED && nether.getBlockState(inside).is(StrongholdItems.PORTAL), "it's mended in the middle of the fight");
+				helper.assertTrue(nether.getBlockState(floor).is(own), "and so is the floor by it");
+				go(player, nether, Vec3.atBottomCenterOf(stand));
+				casts[0] = true;
+				fight.boss().test(Cast.HEX, player);
+			})
+			.thenIdle(HEX)
+			.thenExecute(() -> {
+				helper.assertTrue(nether.getBlockState(floor).is(own), "his hex leaves a mended floor alone");
 				nether.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), "arena wave 2");
 				helper.assertTrue(nether.getBlockState(inside).isAir() && !fight.isBeaten(), "a command shuts it");
 				leave(player);
@@ -523,7 +551,7 @@ public class NecromancerRitualTests {
 		helper.assertFalse(nether.getBlockState(ArenaPortal.ARENA.offset(0, 12, 0)).is(StrongholdItems.PORTAL), "and shut in a fight that was never won");
 	}
 
-	/** He's there for whoever is in creative too, and leaves them alone. The fight only starts and stops for the others. */
+	/** He's there for whoever is in creative too, and leaves them alone. Walking into the yard only starts the fight for the others, and only their deaths end a try. */
 	@GameTest(maxTicks = 1200)
 	public void heStaysForWhoeverIsInCreative(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -565,8 +593,32 @@ public class NecromancerRitualTests {
 			.thenIdle(5)
 			.thenExecute(() -> {
 				helper.assertTrue(stage.fight().phase() == Phase.WAITING && stage.fight().boss() != null && stage.fight().boss() != him[0], "a try still ends when everyone who fights is dead");
+				helper.assertFalse(stage.fight().isTested(), "that was a real one");
+				stage.fight().worshippers().getFirst().hurtServer(level, level.damageSources().generic(), 1);
+			})
+			.thenIdle(3)
+			.thenExecute(() -> {
+				helper.assertTrue(stage.fight().phase() == Phase.SHIELDED && stage.fight().isTested(), "one that starts with only creative there is a test");
 				stage.done();
 			});
+	}
+
+	/** Only what's placed while he's there counts, and he isn't there yet. */
+	@GameTest(maxTicks = 100)
+	public void whatWasBuiltBeforeHeAppearsIsSafe(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos middle = floor(level, 50);
+		HordeFight fight = new HordeFight(middle, GROUND);
+		Arenas.Arena arena = new Arenas.Arena(middle, 1, fight);
+		Arenas.get(level).add(arena);
+		ServerPlayer player = player(level, Vec3.atBottomCenterOf(middle.offset(0, 0, -200)));
+		place(player, middle.offset(4, 0, 0), Items.COBBLESTONE);
+		JsonElement saved = Arenas.CODEC.encodeStart(JsonOps.INSTANCE, Arenas.get(level)).getOrThrow();
+		boolean noted = saved.getAsJsonArray().asList().stream().map(JsonElement::getAsJsonObject)
+			.anyMatch(one -> one.getAsJsonArray("middle").get(0).getAsInt() == middle.getX() && one.has("placed"));
+		helper.assertFalse(noted, "it isn't one of the blocks he can break");
+		leave(player);
+		helper.succeed();
 	}
 
 	/** An arena where he's been beaten costs nothing while nobody is there. */

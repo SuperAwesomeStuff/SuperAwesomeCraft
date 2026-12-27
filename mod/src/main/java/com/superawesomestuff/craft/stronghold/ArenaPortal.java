@@ -73,6 +73,7 @@ public final class ArenaPortal {
 	/** Puts back the portal, the floor round it and where you arrive. What was in the way drops as items, but nothing that stores something is touched. */
 	static void restore(ServerLevel level, BlockPos middle, long seed, boolean lit) {
 		ArenaModel model = Island.model(seed);
+		Arenas.Arena arena = Arenas.get(level).at(Vec3.atCenterOf(middle)).orElse(null);
 		for (BlockPos at : BlockPos.betweenClosed(-5, FLOOR - 1, -3, 5, FLOOR + 11, 7)) {
 			BlockState wanted = model.get(at.getX(), at.getY(), at.getZ());
 			if (wanted == null) {
@@ -88,6 +89,9 @@ public final class ArenaPortal {
 					level.destroyBlock(pos, true);
 				}
 				level.setBlock(pos, wanted, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+				if (arena != null) {
+					arena.fight().mended(pos);
+				}
 				if (!wanted.isAir() && !wanted.is(StrongholdItems.PORTAL) && !wanted.is(Blocks.CRYING_OBSIDIAN)) {
 					level.setBlock(pos, Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 				}

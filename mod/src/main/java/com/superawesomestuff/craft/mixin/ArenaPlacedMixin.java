@@ -5,12 +5,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.superawesomestuff.craft.stronghold.Arenas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,11 +15,15 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(BlockItem.class)
 public abstract class ArenaPlacedMixin {
 	@WrapOperation(method = "place", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/block/Block;setPlacedBy(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V"))
-	private void superawesomecraft$notePlaced(Block block, Level level, BlockPos pos, BlockState state, LivingEntity by, ItemStack stack, Operation<Void> original) {
-		original.call(block, level, pos, state, by, stack);
-		if (level instanceof ServerLevel server && by instanceof Player) {
-			Arenas.placed(server, pos);
+		target = "Lnet/minecraft/world/item/BlockItem;placeBlock(Lnet/minecraft/world/item/context/BlockPlaceContext;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+	private boolean superawesomecraft$notePlaced(BlockItem item, BlockPlaceContext context, BlockState state, Operation<Boolean> original) {
+		BlockPos pos = context.getClickedPos();
+		// A second slab or another candle only adds to a block, and that may have been there before him.
+		boolean adds = context.getLevel().getBlockState(pos).is(state.getBlock());
+		boolean done = original.call(item, context, state);
+		if (done && !adds && context.getLevel() instanceof ServerLevel level && context.getPlayer() != null) {
+			Arenas.placed(level, pos);
 		}
+		return done;
 	}
 }

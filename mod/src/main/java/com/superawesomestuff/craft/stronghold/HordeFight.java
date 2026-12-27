@@ -108,7 +108,7 @@ public final class HordeFight {
 	private int fighters;
 	/** How many players {@code /arena players} says there are, or 0 to count them. */
 	private int madeUp;
-	/** Whether an {@code /arena} command ever started or changed it. The playtest log says so. */
+	/** Whether an {@code /arena} command ever started or changed it, or it started with only players in creative there. The playtest log says so. */
 	private boolean tested;
 	private @Nullable PiglinNecromancer boss;
 	private final List<RaisedPiglin> worshippers = new ArrayList<>();
@@ -196,7 +196,12 @@ public final class HordeFight {
 
 	/** A player put a block here. False if it makes no difference, because he isn't around to break it. */
 	boolean placed(BlockPos pos) {
-		return !this.isOver() && this.phase != Phase.RETURNING && this.placed.add(pos.immutable());
+		return this.boss != null && this.placed.add(pos.immutable());
+	}
+
+	/** The arena has its own block back here. */
+	void mended(BlockPos pos) {
+		this.placed.remove(pos);
 	}
 
 	public Phase phase() {
@@ -379,6 +384,8 @@ public final class HordeFight {
 		if (this.players.stream().anyMatch(p -> this.isOnIsland(p) && this.ground.yard().test(p.blockPosition().subtract(this.middle)))
 			|| this.worshippers.stream().anyMatch(mob -> mob.getHealth() < mob.getMaxHealth())) {
 			this.fighters = Math.max(this.fighters, this.living());
+			// Someone in creative is only trying it out.
+			this.tested |= this.players.isEmpty();
 			HordeSounds.SHIELD_HUM.stop(this.level);
 			this.log("fight_started", new JsonObject());
 			this.beginWave();
@@ -575,7 +582,7 @@ public final class HordeFight {
 		}
 		this.phase = Phase.WAITING;
 		this.startAnew(1);
-		this.tested = this.madeUp > 0;
+		this.tested = this.madeUp > 0 || this.players.isEmpty();
 		this.fighters = Math.max(1, this.living());
 		this.log("summoned", new JsonObject());
 		this.log("fight_started", new JsonObject());
