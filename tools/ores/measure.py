@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from veins import REPO, TRIES as BIOMES, files, pack
+from veins import FAVOURS as BIOMES, REPO, files, pack
 
 MOD = REPO / "mod"
 RUNS = MOD / "build/oresurvey"
@@ -115,9 +115,10 @@ def tunnel(runs, ore, height, part=1):
     return total * 1000, spread
 
 
-def by_height(runs, biome, ore, low, high):
-    """Blocks of an ore in a chunk between two heights."""
-    return across(runs, lambda run: sum(run["heights"].get(biome, {}).get(ore, [])[max(low - run["bottom"], 0):high - run["bottom"]]), lambda run: run["area"].get(biome, 0))[0]
+def by_height(runs, biomes, ore, low, high):
+    """Blocks of an ore in a chunk of these biomes between two heights."""
+    return across(runs, lambda run: sum(sum(run["heights"].get(biome, {}).get(ore, [])[max(low - run["bottom"], 0):high - run["bottom"]]) for biome in biomes),
+                  lambda run: sum(run["area"].get(biome, 0) for biome in biomes))[0]
 
 
 def nether_tunnel(runs, biome, ore, height="45"):
@@ -157,12 +158,6 @@ def title(biome):
     return biome.replace("_", " ").capitalize()
 
 
-def ours(biome):
-    """What a biome favours: the ores it has the most of."""
-    tries = BIOMES[biome]
-    return [ore for ore, count in tries.items() if count == max(tries.values())]
-
-
 def showing(runs, ores):
     """The share of veins that have a block you could see, and the share of all their blocks you could see."""
     found = [vein for run in runs for biome in run["ores"].values() for ore in ores for vein in biome.get(ore, [])]
@@ -170,7 +165,7 @@ def showing(runs, ores):
 
 
 def height_table(runs, columns, bands):
-    rows = [[f"{low} to {low + 15}", *(number(by_height(runs, biome, ore, low, low + 16)) for ore, biome, _ in columns)] for low in bands]
+    rows = [[f"{low} to {low + 15}", *(number(by_height(runs, biomes, ore, low, low + 16)) for ore, biomes, _ in columns)] for low in bands]
     return table(["Height", *(name for _, _, name in columns)], rows)
 
 
@@ -180,7 +175,7 @@ def report(results, seeds):
     chunks = sum(run["chunks"] for run in nether)
     six = [ore for ore in ORES if ore != "gold"]
     # Every favoured ore with its biome. Gold is left out, because a vein that touches vanilla's Nether Gold Ore can't be told apart from it.
-    best = [(biome, ore) for biome in BIOMES for ore in ours(biome) if ore != "gold"]
+    best = [(biome, ore) for biome in BIOMES for ore in BIOMES[biome] if ore != "gold"]
     out = [f"""# Nether ore vein measurements
 
 Written by `measure.py`, so edit that and not this page. The veins are in `veins.py`, and [the Nether's page](../../docs/season-1/nether.md#overworld-ores) says how they work.
@@ -193,7 +188,7 @@ Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].val
 """]
     rows = []
     for biome in BIOMES:
-        for ore in ours(biome):
+        for ore in BIOMES[biome]:
             if ore != "gold":
                 count, spread = seen(nether, biome, ore)
                 rows.append([title(biome), ore.capitalize(), f"{1000 / count:,.0f} ±{spread:.0%}"])
@@ -248,9 +243,14 @@ Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].val
 
     out.append("\n## By height\n")
     out.append("Blocks of ore in a chunk for every 16 blocks of height. **At home** each ore has its own depth. This sample has hardly any mountains, where vanilla puts more Iron and Coal higher up:\n")
-    out.append(height_table(home, [(ore, "overworld", ore.capitalize()) for ore in ORES], range(128, -65, -16)))
-    out.append("\n**In the Nether** ore is spread evenly from y 10 to 117, as vanilla's quartz and gold are. There's more where there's more rock:\n")
-    out.append(height_table(nether, [(ore, biome, f"{ore.capitalize()}, {title(biome).lower()}") for biome, ore in best], range(112, -1, -16)))
+    out.append(height_table(home, [(ore, ["overworld"], ore.capitalize()) for ore in ORES], range(128, -65, -16)))
+    bands = range(112, -1, -16)
+    out.append("\n**In the biomes that favour them,** most ore is at the heights people walk at, because the extra veins are on surfaces near the ground:\n")
+    out.append(height_table(nether, [(ore, [biome], f"{ore.capitalize()}, {title(biome).lower()}") for biome, ores in BIOMES.items() for ore in ores], bands))
+    out.append("\n**In all the other biomes** the same ores are spread evenly from y 10 to 117, as vanilla's quartz and gold are. There's more where there's more rock:\n")
+    out.append(height_table(nether, [(ore, [biome for biome in BIOMES if ore not in BIOMES[biome]], ore.capitalize()) for ore in ORES], bands))
+    out.append("\n**Vanilla's own,** over the whole Nether:\n")
+    out.append(height_table(nether, [("quartz", list(BIOMES), "Quartz"), ("debris", list(BIOMES), "Ancient Debris")], bands))
 
     out.append("\n## Vanilla's ores stay the same\n")
     out.append("Blocks in a chunk over the whole Nether, with and without our veins. The nether wastes get more gold on purpose.\n")
@@ -304,7 +304,7 @@ def main():
     results = load(names, options.seeds)
     if options.quick:
         for biome in BIOMES:
-            print(title(biome), {ore: f"{per_chunk(results["veins"], biome, ore)[0]:.2f} a chunk, {seen(results["veins"], biome, ore)[0]:.1f} veins in 1,000 blocks" for ore in ours(biome)})
+            print(title(biome), {ore: f"{per_chunk(results["veins"], biome, ore)[0]:.2f} a chunk, {seen(results["veins"], biome, ore)[0]:.1f} veins in 1,000 blocks" for ore in BIOMES[biome]})
     else:
         report(results, options.seeds)
 

@@ -3,9 +3,11 @@ package com.superawesomestuff.craft.gametest;
 import com.superawesomestuff.craft.SuperAwesomeCraft;
 import com.superawesomestuff.craft.enchanting.ModEnchantments;
 import com.superawesomestuff.craft.ore.NetherOres;
+import com.superawesomestuff.craft.ore.OnReachableSurface;
 import com.superawesomestuff.craft.ore.OutsideStructures;
 import com.superawesomestuff.craft.stronghold.ArenaPiece;
 import com.superawesomestuff.craft.stronghold.NetherArena;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -37,7 +40,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.heightproviders.ConstantHeight;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -51,6 +56,8 @@ public class NetherOresTests {
 		NetherOres.DIAMOND, Blocks.DEEPSLATE_DIAMOND_ORE);
 	/** Half the width of the cube the vein tests fill. */
 	private static final int ROCK = 7;
+	/** Half the width of the hollow in it. */
+	private static final int HOLLOW = 3;
 
 	private static ItemStack pick(GameTestHelper helper, Item item, ResourceKey<Enchantment> enchantment, int level) {
 		ItemStack pick = new ItemStack(item);
@@ -117,21 +124,26 @@ public class NetherOresTests {
 		return tags.map(TagKey::location).collect(Collectors.toCollection(HashSet::new));
 	}
 
-	/** Every biome has its veins, and only the nether wastes get more gold than vanilla gives them. */
+	/** Every biome has every ore, and extra of its own on surfaces. Only the nether wastes get more gold than vanilla gives them. */
 	@GameTest
 	public void everyBiomeHasItsVeins(GameTestHelper helper) {
 		var biomes = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
-		for (ResourceKey<Biome> biome : List.of(Biomes.BASALT_DELTAS, Biomes.CRIMSON_FOREST, Biomes.WARPED_FOREST, Biomes.SOUL_SAND_VALLEY, Biomes.NETHER_WASTES)) {
+		Map<ResourceKey<Biome>, Set<Block>> favours = Map.of(Biomes.BASALT_DELTAS, Set.of(NetherOres.DIAMOND), Biomes.CRIMSON_FOREST, Set.of(NetherOres.IRON, NetherOres.REDSTONE),
+			Biomes.WARPED_FOREST, Set.of(NetherOres.COPPER, NetherOres.LAPIS), Biomes.SOUL_SAND_VALLEY, Set.of(NetherOres.COAL), Biomes.NETHER_WASTES, Set.of(Blocks.NETHER_GOLD_ORE));
+		favours.forEach((biome, extra) -> {
 			String name = biome.identifier().getPath();
-			var steps = biomes.getOrThrow(biome).value().getGenerationSettings().features();
-			List<Holder<PlacedFeature>> ours = steps.get(GenerationStep.Decoration.FLUID_SPRINGS.ordinal()).stream().toList();
-			helper.assertTrue(ours.size() == 1 && ours.getFirst().is(SuperAwesomeCraft.id("ore_veins/" + name)), name + " has its veins, not " + ours);
-			Set<Block> ores = ours.getFirst().value().getFeatures().map(Holder::value).filter(OreFeature.class::isInstance)
-				.flatMap(vein -> ((OreFeature) vein).targetStates().stream()).map(target -> target.state().getBlock()).collect(Collectors.toSet());
-			helper.assertTrue(ours.getFirst().value().placement().contains(OutsideStructures.INSTANCE), name + "'s veins keep out of structures");
-			helper.assertTrue(ores.containsAll(NetherOres.ALL), name + " can have every ore, not only " + ores);
-			helper.assertValueEqual(ores.contains(Blocks.NETHER_GOLD_ORE), biome == Biomes.NETHER_WASTES, "more gold in " + name);
-		}
+			List<Holder<PlacedFeature>> ours = biomes.getOrThrow(biome).value().getGenerationSettings().features().get(GenerationStep.Decoration.FLUID_SPRINGS.ordinal()).stream().toList();
+			helper.assertValueEqual(ours.size(), 2, "kinds of veins in " + name);
+			for (Holder<PlacedFeature> veins : ours) {
+				boolean everywhere = veins.is(SuperAwesomeCraft.id("ore_veins/everywhere"));
+				helper.assertTrue(everywhere || veins.is(SuperAwesomeCraft.id("ore_veins/" + name)), name + " has its own veins, not " + veins);
+				Set<Block> ores = veins.value().getFeatures().map(Holder::value).filter(OreFeature.class::isInstance).flatMap(vein -> ((OreFeature) vein).targetStates().stream())
+					.map(target -> target.state().getBlock()).collect(Collectors.toSet());
+				helper.assertValueEqual(ores, everywhere ? Set.copyOf(NetherOres.ALL) : extra, "ores of " + veins);
+				helper.assertValueEqual(veins.value().placement().stream().anyMatch(OnReachableSurface.class::isInstance), !everywhere, veins + " is on surfaces");
+				helper.assertTrue(veins.value().placement().contains(OutsideStructures.INSTANCE), veins + " keeps out of structures");
+			}
+		});
 		helper.succeed();
 	}
 
@@ -163,6 +175,48 @@ public class NetherOresTests {
 			BlockPos middle = fill(helper, other);
 			vein(level, "coal").place(level, level.getChunkSource().getGenerator(), RandomSource.create(1), middle);
 			helper.assertTrue(ores(level, middle, NetherOres.COAL).isEmpty(), "no vein in " + other.getName().getString());
+		}
+		fill(helper, Blocks.AIR);
+		helper.succeed();
+	}
+
+	/** Where an extra vein goes from a spot in the middle of a hollow. Empty if it finds nowhere. */
+	private static List<BlockPos> surface(ServerLevel level, BlockPos middle, int seed) {
+		List<BlockPos> found = new ArrayList<>();
+		new OnReachableSurface(ConstantHeight.of(VerticalAnchor.absolute(middle.getY())), 8)
+			.modify(new PlacementContext(level, level.getChunkSource().getGenerator(), Optional.empty()), RandomSource.create(seed), middle, found::add);
+		return found;
+	}
+
+	/** A cube of netherrack with a hollow in it, and a floor of something in the hollow. */
+	private static BlockPos hollow(GameTestHelper helper, Block floor) {
+		BlockPos middle = fill(helper, Blocks.NETHERRACK);
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-HOLLOW, -HOLLOW, -HOLLOW), middle.offset(HOLLOW, HOLLOW, HOLLOW))) {
+			helper.getLevel().setBlock(pos, (pos.getY() == middle.getY() - HOLLOW ? floor : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		return middle;
+	}
+
+	@GameTest(maxTicks = 100)
+	public void extraVeinsShowWherePlayersCanGetToThem(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int shows = 0;
+		for (int seed = 1; seed <= 40; seed++) {
+			BlockPos middle = hollow(helper, Blocks.SOUL_SAND);
+			List<BlockPos> at = surface(level, middle, seed);
+			helper.assertValueEqual(at.size(), 1, "surfaces found with seed " + seed);
+			vein(level, "diamond").place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed), at.getFirst());
+			if (ores(level, middle, NetherOres.DIAMOND).stream().anyMatch(pos -> Direction.stream().anyMatch(side -> level.isEmptyBlock(pos.relative(side))))) {
+				shows++;
+			}
+		}
+		helper.assertTrue(shows >= 38, "only " + shows + " of 40 veins show");
+		for (int seed = 1; seed <= 10; seed++) {
+			helper.assertTrue(surface(level, hollow(helper, Blocks.LAVA), seed).isEmpty(), "no vein over lava");
+			helper.assertTrue(surface(level, fill(helper, Blocks.NETHERRACK), seed).isEmpty(), "no vein inside rock");
+			BlockPos middle = fill(helper, Blocks.AIR);
+			level.setBlock(middle.below(ROCK), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			helper.assertTrue(surface(level, middle.above(12), seed).isEmpty(), "no vein high above the ground");
 		}
 		fill(helper, Blocks.AIR);
 		helper.succeed();

@@ -6,14 +6,15 @@ Background: [vanilla's reasons to go and Nether mods](../research/nether-overhau
 
 ## Overworld ores
 
-Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the Nether, in ordinary veins but plenty of them. The choice is safe mining at home or a bigger payout in danger, and exploring beats strip mining.
+Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the Nether, in veins of vanilla's sizes. The choice is safe mining at home or a bigger payout in danger, and exploring beats strip mining.
 
-- **They generate as vanilla's ores do,** with vanilla's own ore feature and vein sizes, spread evenly from y 10 to 117 like quartz and gold. About one vein in five shows somewhere, the same as quartz, and the rest is hidden in the rock.
-- **Each chunk gets 8 tries at each ore its biome favours,** 2 at each of the others, and 1 at Diamonds outside the deltas. Vanilla gives most biomes 16 at quartz and 10 at gold. About 4 in 10 place nothing, because they start in the air.
-- **Exploring still beats strip mining.** The ore is spread over every height, so a tunnel finds less than at home. This counts on netherrack being [as hard as stone](#netherrack). The [measurements](../../tools/ores/measurements.md) compare both with mining at home.
+- **Every biome has all six,** placed as vanilla's ores are: anywhere in the rock from y 10 to 117, whether or not they show. Each chunk gets 2 tries at each ore and 1 at Diamonds. About 4 in 10 place nothing, because they start in the air.
+- **Each biome has extra of its favourites, on surfaces players can get to.** Each chunk gets 2 more tries at each of them. These veins start on a wall, floor or ceiling with ground at most 8 blocks below, most often around y 64. They're never over lava, and hardly ever near the roof.
+- **Exploring beats strip mining.** The extra veins all show, so walking finds them and a tunnel finds much less than at home. This counts on netherrack being [as hard as stone](#netherrack). The [measurements](../../tools/ores/measurements.md) compare both with mining at home.
 - **No ore has a depth of its own.** The whole Nether is deep, so the biome says what to look for and depth doesn't.
 - **The ore is the same as at home.** It drops the same with every enchantment, needs the same pickaxe and smelts the same. How often you find it is the bonus: double drops would reward tunnelling just as much, and Fortune would multiply them.
-- **Every biome has every ore, but favours some.**
+
+The favourites:
 
 | Biome | Favours |
 | --- | --- |
@@ -31,7 +32,7 @@ Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the 
 
 **Watch in the playtest:** whether players in iron go to the deltas for Diamonds, whether they still strip mine at home afterwards, and where they die doing it.
 
-**Code:** `ore/`. The placement is data, in `worldgen/feature/ore_vein/`, `worldgen/placed_feature/ore_veins/` and the `nether_ore_replaceables` block tag. `OutsideStructures` keeps veins out of structures. `tools/ores/veins.py` writes the data, `measure.py` counts the ore in generated chunks, and `build.py` makes the textures, loot tables, recipes and tags.
+**Code:** `ore/`. The placement is data, in `worldgen/feature/ore_vein/`, `worldgen/placed_feature/ore_veins/` and the `nether_ore_replaceables` block tag. `OnReachableSurface` finds the places for the extra veins, and `OutsideStructures` keeps all of them out of structures. `tools/ores/veins.py` writes the data, `measure.py` counts the ore in generated chunks, and `build.py` makes the textures, loot tables, recipes and tags.
 
 ## Blue Ice waters farmland
 
