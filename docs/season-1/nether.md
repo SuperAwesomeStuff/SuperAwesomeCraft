@@ -71,3 +71,25 @@ Hits a Piglin's golden sword needs to kill, against armour without enchantments:
 | Hard | 3 | 2 | 6 | 3 |
 
 **Code:** the `hits_players_harder` entity type tag lists the mobs, and `NetherMobDamageMixin` has the multiplier.
+
+## Netherite armour
+
+**Each piece gives 1 more armour point than vanilla,** so a full set has 24 instead of 20. The target is that Netherite against [the harder hits](#mobs-that-hit-harder) feels like diamond does in vanilla.
+
+What one hit from a Piglin's golden sword takes off a player with 20 health, and how many it needs to kill, without enchantments:
+
+| | Normal | Hard |
+| --- | --- | --- |
+| Vanilla, Diamond | 2.2, 9 hits | 3.8, 6 hits |
+| Now, Netherite | 2.4, 9 hits | 3.6, 6 hits |
+| Now, if Netherite had vanilla's 20 points | 3.6, 6 hits | 6.2, 4 hits |
+
+- **Points over 20 count against big hits.** Each hit takes some points out of the sum before what's left is capped at 20, and the extra ones absorb that. Against small hits a full set already blocks vanilla's maximum of 80%, so a second extra point a piece would mostly be wasted.
+- **It counts everywhere,** not only in the Nether, and one piece gives its own point.
+- **Toughness, knockback resistance and animal armour are vanilla.**
+- **Points over 20 show in diamond blue on top of the armour bar,** from the left, with half icons for odd numbers. The bar itself stays vanilla's, with no second row.
+- **Netherite made before this has it too,** and so does an [Armored Elytra](getting-around/README.md#armored-elytra) with a Netherite chestplate inside. A piece whose attributes were set by a command keeps them. An Armored Elytra always takes its armour from the chestplate inside.
+
+**Gold armour is the trade-off:** one piece keeps Piglins calm, for more damage from everything else. That's vanilla's own gold armour, unchanged.
+
+**Code:** `armour/NetheriteArmour` changes the items' default attributes, and `ArmourBarMixin` draws the bar. An Armored Elytra saves its armour, so `ArmoredElytraStackMixin` works it out again whenever one is loaded.

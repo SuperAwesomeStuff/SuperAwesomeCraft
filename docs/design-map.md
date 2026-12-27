@@ -83,8 +83,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
   | Soul sand valley | Coal |
   | Nether wastes | Extra gold |
 
-- **Netherite armour gets 1 more armour point a piece,** 24 in all. The target is that Netherite against [the harder hits](season-1/nether.md#mobs-that-hit-harder) feels like diamond does in vanilla. In vanilla it takes only about 6% less from a Piglin's sword than diamond. With the bonus it takes 2.4 damage against diamond's 3.8, close to what diamond takes in vanilla. The points over 20 show on top of the armour bar in another colour. The bonus counts everywhere, not only in the Nether.
-- **Gold armour is a trade-off:** calm Piglins, for more damage from everything else.
 - **A Nether furnace** from crimson wood. It smelts anything 1.5 times as fast as a furnace, and coal does 12 items instead of 8. A smoker or blast furnace is still faster at its own job.
 
 **On hold:**

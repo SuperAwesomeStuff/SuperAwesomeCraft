@@ -36,7 +36,7 @@ public class NetherMobTests {
 	private static final List<EquipmentSlot> SLOTS = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
 
 	/** In survival, facing south, and ready to be hurt. */
-	private static ServerPlayer player(GameTestHelper helper) {
+	static ServerPlayer player(GameTestHelper helper) {
 		ServerPlayer player = ArenaFightTests.player(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1, 1.5)));
 		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
 		player.setNoGravity(true);
@@ -50,7 +50,7 @@ public class NetherMobTests {
 		return mob;
 	}
 
-	private static Mob swordsman(GameTestHelper helper, EntityType<? extends Mob> type) {
+	static Mob swordsman(GameTestHelper helper, EntityType<? extends Mob> type) {
 		Mob mob = mob(helper, type);
 		mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
 		// The sword's damage counts from the mob's next tick.
@@ -59,7 +59,7 @@ public class NetherMobTests {
 	}
 
 	/** Only for this long. Other tests run beside this one. */
-	private static void on(Difficulty difficulty, ServerLevel level, Runnable test) {
+	static void on(Difficulty difficulty, ServerLevel level, Runnable test) {
 		Difficulty before = level.getDifficulty();
 		level.getServer().setDifficulty(difficulty, true);
 		try {
