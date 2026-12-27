@@ -127,7 +127,7 @@ For testing. Operators only.
 | `/arena kit iron`, `/arena kit diamond` | Puts you in survival with that gear, food and arrows. **It replaces everything you carry** |
 | `/arena spawn` | Starts the fight at once. Away from the arena, it starts one round you, with nothing to win |
 | `/arena wave 1`, `2` or `3` | Skips to the start of that wave |
-| `/arena players 7` | The fight acts as if there were that many players, up to 20. Hexes and beams for the missing ones go to random spots in the yard. His health doesn't drop until the next `/arena wave` or `reset` |
+| `/arena players 7` | The fight acts as if there were that many players, up to 20. Hexes and beams for the missing ones go to random spots in the yard. His health doesn't drop until the next try, `/arena wave` or `reset` |
 | `/arena players off` | Counts the real players again |
 | `/arena finish` | Kills everyone but him, and leaves him stunned with one hit left, to see how he dies |
 | `/arena reset` | A new fight that hasn't started, with the portal dark again and only real players counted. Away from the arena, it sends him away |

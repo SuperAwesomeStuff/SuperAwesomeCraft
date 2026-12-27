@@ -141,7 +141,7 @@ public final class ArenaCommands {
 		Arenas arenas = Arenas.get(source.getLevel());
 		arenas.fightAt(source.getPosition()).orElseThrow(NO_FIGHT::create).actAs(players);
 		arenas.setDirty();
-		return tell(source, players == 0 ? "The fight counts its players again. His health doesn't drop until /arena wave or reset"
+		return tell(source, players == 0 ? "The fight counts its players again. His health doesn't drop until the next try, /arena wave or reset"
 			: "The fight acts as if there were " + players + (players == 1 ? " player" : " players") + ". Hexes and beams for anyone missing go to random spots");
 	}
 

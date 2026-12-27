@@ -123,6 +123,13 @@ public class ArenaGroupTests {
 			}
 		}
 
+		/** Whether wave 2 just began, for this many players. */
+		void isFor(int players, int worshippers) {
+			float health = this.boss().getMaxHealth();
+			this.helper.assertTrue(this.fight.phase() == Phase.SHIELDED && this.fight.wave() == 2 && health == 125 + 75 * players && this.fight.worshippers().size() == worshippers,
+				"expected wave 2 for " + players + ", not " + this.fight.phase() + " in wave " + this.fight.wave() + " with " + health + " health and " + this.fight.worshippers().size() + " worshippers");
+		}
+
 		void done() {
 			this.players.forEach(ArenaFightTests::leave);
 			this.fight.reset(1);
@@ -474,6 +481,50 @@ public class ArenaGroupTests {
 			ArenaFightTests.leave(player);
 			fight.reset(1);
 			helper.succeed();
+		});
+	}
+
+	/**
+	 * A try that starts in the yard itself is for whoever is there now, not for the group of the last one. It goes on from the same wave
+	 * and the same part of his health, and {@code /arena players} still counts.
+	 */
+	@GameTest(maxTicks = 300)
+	public void theNextTryIsForWhoeverComesBack(GameTestHelper helper) {
+		Stage stage = new Stage(helper, 32, 3, 2);
+		Runnable everyoneLeaves = () -> {
+			stage.players.forEach(ArenaFightTests::leave);
+			stage.players.clear();
+		};
+		// Wrapped each time it is used, because the helper runs the same Runnable only once.
+		Runnable oneComesBack = () -> stage.players.add(ArenaFightTests.player(stage.level, stage.at(10, 10)));
+		helper.runAfterDelay(5, () -> {
+			stage.isFor(3, 8);
+			stage.boss().setHealth(stage.boss().getMaxHealth() / 2);
+			everyoneLeaves.run();
+		});
+		helper.runAfterDelay(10, () -> {
+			helper.assertTrue(stage.fight.phase() == Phase.WAITING && stage.boss() == null, "the try is over");
+			oneComesBack.run();
+		});
+		helper.runAfterDelay(15, () -> {
+			stage.isFor(1, 6);
+			stage.fight.actAs(4);
+		});
+		helper.runAfterDelay(20, () -> {
+			helper.assertTrue(stage.boss().getMaxHealth() == 425, "it grows for made-up players, but he has " + stage.boss().getMaxHealth() + " health");
+			everyoneLeaves.run();
+		});
+		helper.runAfterDelay(25, () -> oneComesBack.run());
+		helper.runAfterDelay(30, () -> {
+			stage.isFor(4, 10);
+			stage.fight.actAs(0);
+			everyoneLeaves.run();
+		});
+		helper.runAfterDelay(35, () -> oneComesBack.run());
+		helper.runAfterDelay(40, () -> {
+			stage.isFor(1, 6);
+			helper.assertTrue(Math.abs(stage.fight.health() - 0.5) < 0.001, "he has as much of his health left as when the first try ended, not " + stage.fight.health());
+			stage.done();
 		});
 	}
 
