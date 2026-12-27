@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "superawesomecraft-oresurvey",
+	"version": "1",
+	"name": "Super Awesome Craft ore survey",
+	"environment": "server",
+	"entrypoints": {
+		"main": ["com.superawesomestuff.craft.oresurvey.OreSurvey"]
+	}
+}

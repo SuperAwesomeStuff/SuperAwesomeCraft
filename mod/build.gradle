@@ -39,6 +39,11 @@ loom {
 			compileClasspath += main.output + main.compileClasspath
 			runtimeClasspath += main.output + main.runtimeClasspath
 		}
+		// Counts the ore in generated chunks, for tools/ores/measure.py. It isn't in the jar.
+		oresurvey {
+			compileClasspath += main.output + main.compileClasspath
+			runtimeClasspath += main.output + main.runtimeClasspath
+		}
 	}
 
 	runs {
@@ -60,6 +65,14 @@ loom {
 			server()
 			name = "Test World"
 			runDir "build/testworld"
+		}
+
+		// tools/ores/measure.py starts it many times at once, so it runs the command below instead of Gradle.
+		oreSurvey {
+			server()
+			name = "Ore Survey"
+			source sourceSets.oresurvey
+			runDir "build/oresurvey"
 		}
 
 		// Opens the game in a real client, drives the enchanting screen and saves screenshots to
@@ -85,6 +98,9 @@ loom {
 		}
 		"superawesomecraft-fasttest" {
 			sourceSet sourceSets.fasttest
+		}
+		"superawesomecraft-oresurvey" {
+			sourceSet sourceSets.oresurvey
 		}
 	}
 }
@@ -126,23 +142,27 @@ tasks.matching { it.name == "runGametest" }.configureEach {
 
 // So that `build` notices when it no longer compiles.
 tasks.named("check") {
-	dependsOn "compileFasttestJava", "compileFastgametestJava"
+	dependsOn "compileFasttestJava", "compileFastgametestJava", "compileOresurveyJava"
 }
 
-// Builds everything and writes the command that starts the client tests, for tools/clienttest.sh.
+// Builds everything and writes the command that a run would start Java with, for tools/clienttest.sh and tools/ores/measure.py.
 // Leaves out Loom's "@" argument: it names a classpath file that Loom only writes when it runs the game itself.
-tasks.register("writeClientGametestCommand") {
-	def run = tasks.named("runClientGametest").get()
-	dependsOn run.taskDependencies
-	def classpath = run.classpath
-	def jvmArgs = provider { run.allJvmArgs.findAll { !it.startsWith("@") } }
-	def main = run.mainClass
-	def programArgs = provider { run.argumentProviders.collectMany { it.asArguments().toList() } }
-	def out = file("build/clientgametest.args")
-	doLast {
-		out.text = (["-classpath", classpath.asPath] + jvmArgs.get() + [main.get()] + programArgs.get()).join("\n") + "\n"
+def writeCommand = { String task, String runTask, String file ->
+	tasks.register(task) {
+		def run = tasks.named(runTask).get()
+		dependsOn run.taskDependencies
+		def classpath = run.classpath
+		def jvmArgs = provider { run.allJvmArgs.findAll { !it.startsWith("@") } }
+		def main = run.mainClass
+		def programArgs = provider { run.argumentProviders.collectMany { it.asArguments().toList() } }
+		def out = project.file(file)
+		doLast {
+			out.text = (["-classpath", classpath.asPath] + jvmArgs.get() + [main.get()] + programArgs.get()).join("\n") + "\n"
+		}
 	}
 }
+writeCommand("writeClientGametestCommand", "runClientGametest", "build/clientgametest.args")
+writeCommand("writeOreSurveyCommand", "runOreSurvey", "build/oresurvey.args")
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25

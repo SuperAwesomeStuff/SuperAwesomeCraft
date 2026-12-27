@@ -1,0 +1,18 @@
+{
+  "type": "superawesomecraft:ore_vein",
+  "ore": "superawesomecraft:nether_lapis_ore",
+  "blocks": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 16,
+    "max_inclusive": 28
+  },
+  "height": {
+    "type": "minecraft:uniform",
+    "min_inclusive": {
+      "absolute": 32
+    },
+    "max_inclusive": {
+      "below_top": 10
+    }
+  }
+}

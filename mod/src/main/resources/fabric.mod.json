@@ -32,7 +32,8 @@
 			"com.superawesomestuff.craft.client.gametest.StrongholdClientTest",
 			"com.superawesomestuff.craft.client.gametest.HordeClientTest",
 			"com.superawesomestuff.craft.client.gametest.NecromancerClientTest",
-			"com.superawesomestuff.craft.client.gametest.ArenaClientTest"
+			"com.superawesomestuff.craft.client.gametest.ArenaClientTest",
+			"com.superawesomestuff.craft.client.gametest.NetherOresClientTest"
 		],
 		"fabric-gametest": [
 			"com.superawesomestuff.craft.gametest.StrongholdTests",
@@ -66,7 +67,8 @@
 			"com.superawesomestuff.craft.gametest.FarmlandTests",
 			"com.superawesomestuff.craft.gametest.NetherFurnaceTests",
 			"com.superawesomestuff.craft.gametest.TeleportationTests",
-			"com.superawesomestuff.craft.gametest.PersonalLootTests"
+			"com.superawesomestuff.craft.gametest.PersonalLootTests",
+			"com.superawesomestuff.craft.gametest.NetherOresTests"
 		]
 	},
 	"mixins": [

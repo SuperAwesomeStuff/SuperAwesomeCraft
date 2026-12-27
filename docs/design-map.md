@@ -72,16 +72,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 **Decided** (December 2026; numbers are a first pass, calculated from the 26.4.1 code for Normal difficulty):
 
 - **Terrain generation stays vanilla.** Only the [arena](season-1/nether-stronghold.md#the-arena) at 0, 0 changes it.
-- **Overworld ores in large veins.** The choice is safe mining at home or a bigger payout in danger. Each ore drops what it does at home, and the vein is the bonus. Double drops would reward tunnelling just as much, and Fortune would multiply them. Veins show on walls and ceilings, so exploring finds them.
-- **Each biome favours different ores.** No Emeralds, which come mostly from Village quests.
-
-  | Biome | Favours |
-  | --- | --- |
-  | Basalt deltas | Diamonds, so players in iron have a reason to risk it. Vanilla already gives the deltas twice the quartz and gold of the other biomes |
-  | Crimson forest | Iron and Redstone |
-  | Warped forest | Copper and Lapis |
-  | Soul sand valley | Coal |
-  | Nether wastes | Extra gold |
 
 **On hold:**
 
@@ -90,7 +80,7 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 **Open:**
 
 - Is the necromancer's fight still fair once his horde hits harder?
-- How big and how common are the ore veins? This waits for measurements from generated chunks.
+- How big and how common are the [ore veins](season-1/nether.md#overworld-ores)? They're built with sizes that can be swapped. The [measurements](../tools/ores/measurements.md) compare four candidates.
 
 ## Gear
 

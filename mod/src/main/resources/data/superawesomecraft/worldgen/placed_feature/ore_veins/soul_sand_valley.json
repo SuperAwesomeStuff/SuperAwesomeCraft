@@ -1,0 +1,61 @@
+{
+  "feature": {
+    "type": "minecraft:weighted_random_selector",
+    "features": [
+      {
+        "data": {
+          "feature": "superawesomecraft:ore_vein/coal",
+          "placement": []
+        },
+        "weight": 27
+      },
+      {
+        "data": {
+          "feature": "superawesomecraft:ore_vein/iron",
+          "placement": []
+        },
+        "weight": 2
+      },
+      {
+        "data": {
+          "feature": "superawesomecraft:ore_vein/copper",
+          "placement": []
+        },
+        "weight": 2
+      },
+      {
+        "data": {
+          "feature": "superawesomecraft:ore_vein/redstone",
+          "placement": []
+        },
+        "weight": 2
+      },
+      {
+        "data": {
+          "feature": "superawesomecraft:ore_vein/lapis",
+          "placement": []
+        },
+        "weight": 2
+      },
+      {
+        "data": {
+          "feature": "superawesomecraft:ore_vein/diamond",
+          "placement": []
+        },
+        "weight": 1
+      }
+    ]
+  },
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 8
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}
