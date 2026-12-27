@@ -62,7 +62,7 @@ Stardust Labs' licence bans using its work in AI projects, so for its two packs 
 **BetterNether.** Over twenty biomes stacked from lava floor to ceiling, farmable plants and black apples, and its own farmland that needs no water *(source)*. Redstone and Lapis ores generate too *(source)*. Gear is Cincinnasite, then Ruby. Abandoned Nether Cities are the big find.
 
 - Cincinnasite-Diamond tools [beat Netherite](https://github.com/paulevsGitch/BetterNether/issues/253) for far less work.
-- City chests gave [10 Netherite Blocks in minutes](https://github.com/quiqueck/BetterNether/issues/318), and players built over the guards to reach them. The developers cut that to about 1 in 10,000 of the ordinary city chests, and about 2% of the bonus chests in the Wither Skeleton towers.
+- City chests gave [10 Netherite Blocks in minutes](https://github.com/quiqueck/BetterNether/issues/318), and players built over the guards to reach them. The developers cut that to about 1 in 10,000 of the city's "surprise" chests, and about 2% of the bonus chests in the Wither Skeleton towers.
 - City spawners made [Wither Skeleton farms pointless](https://github.com/quiqueck/BetterNether/issues/185).
 - One player loved the look but [couldn't walk the streets](https://github.com/quiqueck/BetterNether/issues/268) for Wither Skeletons.
 
