@@ -49,6 +49,7 @@
 		"FarmlandMixin",
 		"FixedPriceOfferMixin",
 		"GraveDeathMixin",
+		"HardNetherrackMixin",
 		"HorseBreedingMixin",
 		"HorseStatsMixin",
 		"ItemCooldownsMixin",

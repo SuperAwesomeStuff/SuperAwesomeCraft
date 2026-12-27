@@ -24,7 +24,7 @@ The rest of the Nether Era, bigger raids, the sky dimension and the rebuilt End 
 - **Later portals need something** from the new dimension, so nobody treks back to the Stronghold.
 - **Catch-up comes from players** carrying materials, blocks and crafting stations back. The portal is the only world-level unlock. A Village sells a dimension's building blocks once its players level it up with that dimension's quests.
 - **Several Strongholds of each kind per world.** To fight again, perform a ritual. Finding another isn't enough where they share one arena, as the Nether's do. Loot is per player.
-- **Era-gated blocks.** Each Era's new ores need that Era's tools, which anyone can craft once the dimension is open. Vanilla building blocks and anything players place never get harder. Netherrack is [the one exception](#the-nether).
+- **Era-gated blocks.** Each Era's new ores need that Era's tools, which anyone can craft once the dimension is open. Vanilla building blocks and anything players place never get harder. Netherrack, with its nylium, is [the one exception](season-1/nether.md#netherrack).
 - **The End becomes a real dungeon** with a climax fight.
 - **The Nether Stronghold is a new structure.** Vanilla's Stronghold [isn't replaced](dropped.md#progression-and-platform). It has [its own page](season-1/nether-stronghold.md).
 
@@ -87,7 +87,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 - **The necromancer's piglins and zombified piglins hit harder too,** like all the others. His own attacks stay as they are.
 - **Netherite armour gets 1 more armour point a piece,** 24 in all. The target is that Netherite against the harder hits feels like diamond does in vanilla. In vanilla it takes only about 6% less from that sword than diamond. With the bonus it takes 2.4 damage against diamond's 3.8, close to what diamond takes in vanilla. The points over 20 show on top of the armour bar in another colour. The bonus counts everywhere, not only in the Nether.
 - **Gold armour is a trade-off:** calm Piglins, for more damage from everything else.
-- **Netherrack is as hard as stone,** so tunnelling stops being the best way to find Netherite. An Efficiency V diamond pick goes from 20 blocks a second to about 3, and Haste II brings it back to 20. Its blast resistance stays vanilla, so blasting pays: one buried TNT clears about 255 blocks, against 25 of stone.
 - **A Nether furnace** from crimson wood. It smelts anything 1.5 times as fast as a furnace, and coal does 12 items instead of 8. A smoker or blast furnace is still faster at its own job.
 
 **On hold:**
