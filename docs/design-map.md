@@ -24,7 +24,7 @@ The rest of the Nether Era, bigger raids, the sky dimension and the rebuilt End 
 - **Later portals need something** from the new dimension, so nobody treks back to the Stronghold.
 - **Catch-up comes from players** carrying materials, blocks and crafting stations back. The portal is the only world-level unlock. A Village sells a dimension's building blocks once its players level it up with that dimension's quests.
 - **Several Strongholds of each kind per world.** To fight again, perform a ritual. Finding another isn't enough where they share one arena, as the Nether's do. Loot is per player.
-- **Era-gated blocks.** Each Era's new ores need that Era's tools, which anyone can craft once the dimension is open. Vanilla building blocks and anything players place never get harder. Netherrack is [the one exception](season-1/nether.md#netherrack).
+- **Era-gated blocks.** Each Era's new ores need that Era's tools, which anyone can craft once the dimension is open. Vanilla building blocks and anything players place never get harder. Netherrack, with its nylium, is [the one exception](season-1/nether.md#netherrack).
 - **The End becomes a real dungeon** with a climax fight.
 - **The Nether Stronghold is a new structure.** Vanilla's Stronghold [isn't replaced](dropped.md#progression-and-platform). It has [its own page](season-1/nether-stronghold.md).
 

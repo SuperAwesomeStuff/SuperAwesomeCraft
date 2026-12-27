@@ -4,7 +4,7 @@ What the mod changes in the Nether itself. The fort and the fight that open it h
 
 ## Netherrack
 
-**Netherrack takes as long to mine as stone, and blows up as easily as in vanilla.** Strip-mining it was the way to get Netherite. Slower digging makes TNT worth carrying.
+**Netherrack, Crimson Nylium and Warped Nylium take as long to mine as stone, and blow up as easily as in vanilla.** Strip-mining netherrack was the way to get Netherite. Slower digging makes TNT worth carrying.
 
 | Blocks a second with a diamond pickaxe | At vanilla's hardness | Now |
 | --- | ---: | ---: |
@@ -15,9 +15,9 @@ What the mod changes in the Nether itself. The fort and the fight that open it h
 
 - **Haste II brings the old speed back,** at the same point as [for stone](enchanting/README.md#why-the-prices-look-like-this). It comes from a [beacon](beacons/README.md).
 - **One buried TNT clears about 255 netherrack,** as in vanilla, against 25 stone. Ancient Debris survives the blast.
-- **Everything else is vanilla,** such as what it drops and that it needs a pickaxe.
-- **Netherrack that players place is as hard,** the one exception to [building blocks never getting harder](../design-map.md#eras-and-strongholds).
-- **Crimson and Warped Nylium stay soft.** Excavating only takes blocks about as hard as the one you mine, so mining nylium leaves the netherrack next to it. Mining netherrack now takes the blackstone, basalt and nether bricks next to it as well.
+- **Everything else is vanilla,** such as what they drop and that they need a pickaxe.
+- **The ones players place are as hard,** the one exception to [building blocks never getting harder](../design-map.md#eras-and-strongholds).
+- **Excavating takes more with them.** It only digs blocks about as hard as the one you mine, so the blackstone, basalt and nether bricks next to them now come along.
 
 **An estimate of what each way uncovers,** which is what finds Ancient Debris. It counts blocks mined, blasted or left showing, from the speeds above, walking pace (4.3 blocks a second) and rows of TNT measured in the game. The 1.5 seconds to place and light each TNT, and 0.25 a block to walk back through, are guesses.
 
