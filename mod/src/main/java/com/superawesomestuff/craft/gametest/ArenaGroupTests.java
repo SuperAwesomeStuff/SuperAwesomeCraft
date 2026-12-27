@@ -314,6 +314,37 @@ public class ArenaGroupTests {
 		});
 	}
 
+	/** He keeps an eye on everyone, so a beam that moves on to someone who runs is aimed ahead of them too. */
+	@GameTest(maxTicks = 300)
+	public void aBeamThatMovesOnLeadsARunner(GameTestHelper helper) {
+		Stage stage = new Stage(helper, 31, 5, 2);
+		stage.hide(3, 4);
+		stage.put(0, 0, 14);
+		stage.put(1, 12, -8);
+		stage.put(2, -12, -8);
+		int[] runner = {-1};
+		double[] z = {-8};
+		helper.runAfterDelay(5, () -> stage.cast(Cast.BEAM));
+		helper.runAfterDelay(10, () -> {
+			Set<Integer> aimed = stage.aimedAt();
+			helper.assertTrue(aimed.size() == 2 && aimed.contains(0), "two beams, not at " + aimed);
+			runner[0] = aimed.contains(1) ? 2 : 1;
+			stage.kill(3 - runner[0]);
+		});
+		helper.onEachTick(() -> {
+			if (runner[0] > 0) {
+				stage.put(runner[0], runner[0] == 1 ? 12 : -12, z[0] += 0.15);
+			}
+		});
+		helper.runAfterDelay(5 + Cast.BEAM.windUp + Cast.BEAM.lasts + 5, () -> {
+			helper.assertTrue(stage.boss().shot() == 1 && stage.boss().beamEnds().size() == 2, "the second shot has two beams");
+			Vec3 from = stage.boss().getEyePosition(), way = stage.boss().beamEnds().getLast().subtract(from), at = stage.players.get(runner[0]).position();
+			double ahead = from.z + way.z * (at.x - from.x) / way.x - at.z;
+			helper.assertTrue(ahead > 1.2 && ahead < 4, "it's aimed ahead of the runner, not by " + ahead);
+			stage.done();
+		});
+	}
+
 	/** A beam drags towards the closest player, but leaves whoever has a beam of their own to that one. */
 	@GameTest(maxTicks = 300)
 	public void beamsDoNotGangUp(GameTestHelper helper) {

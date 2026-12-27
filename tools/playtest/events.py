@@ -372,10 +372,14 @@ def nether_stronghold(events, names, tests):
 
     fights = [e for e in events if e['type'].startswith('necromancer_')]
     skipped = [e for e in fights if e.get('test')]
-    if not tests:
-        fights = [e for e in fights if not e.get('test')]
     tries, now = [], None
     for e in fights:
+        if e.get('test') and not tests:
+            # A command touched it, maybe halfway through a real try.
+            if now in tries:
+                tries.remove(now)
+            now = None
+            continue
         kind = e['type'].removeprefix('necromancer_')
         if kind == 'beaten':
             continue
@@ -407,7 +411,7 @@ def nether_stronghold(events, names, tests):
         'tries': [{k: v for k, v in t.items() if k != 't'} for t in tries],
         'by_group_size': by_group,
         'tries_until_first_win': first_win,
-        'winners': sorted({names.get(e['player'], e['player']) for e in fights if e['type'] == 'necromancer_beaten'}),
+        'winners': sorted({names.get(e['player'], e['player']) for e in fights if e['type'] == 'necromancer_beaten' and (tests or not e.get('test'))}),
         'test_events': len(skipped),
         'tests_counted': tests,
     }

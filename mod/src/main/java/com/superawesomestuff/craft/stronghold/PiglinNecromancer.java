@@ -1,7 +1,9 @@
 package com.superawesomestuff.craft.stronghold;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -143,6 +145,8 @@ public class PiglinNecromancer extends Monster {
 	private @Nullable LivingEntity prey;
 	/** Who each beam of this shot was aimed at, in the order of {@link #BEAM_ENDS}. */
 	private final List<Quarry> aimedAt = new ArrayList<>();
+	/** Everyone he might aim the next shot at, so that he knows how they've been moving. Only during a beam. */
+	private final Map<LivingEntity, Quarry> watched = new HashMap<>();
 	/** Where the dead he's calling get up. */
 	private List<Vec3> graves = List.of();
 	/** For drawing him: what he does now, what he did before that, and the tick it changed. */
@@ -320,9 +324,10 @@ public class PiglinNecromancer extends Monster {
 			List<ServerPlayer> from = this.inReach();
 			this.prey = from.isEmpty() ? null : from.get(this.random.nextInt(from.size()));
 		}
-		this.aimedAt.forEach(Quarry::follow);
 		boolean beams = this.cast() == Cast.BEAM;
 		if (beams) {
+			this.fight.players().forEach(this::watch);
+			this.watched.values().forEach(Quarry::follow);
 			Vec3 at = this.beamEnds().getFirst();
 			this.getLookControl().setLookAt(at.x, at.y, at.z, 30, 60);
 			this.face(at);
@@ -403,10 +408,14 @@ public class PiglinNecromancer extends Monster {
 
 	/** Everyone an attack on several players can go for, in a random order. */
 	private List<Quarry> quarries() {
-		List<Quarry> all = new ArrayList<>(this.inReach().stream().map(Quarry::of).toList());
+		List<Quarry> all = new ArrayList<>(this.inReach().stream().map(this::watch).toList());
 		this.fight.madeUp().stream().map(Quarry::madeUp).filter(this::sees).forEach(all::add);
 		Util.shuffle(all, this.random);
 		return all;
+	}
+
+	private Quarry watch(LivingEntity who) {
+		return this.watched.computeIfAbsent(who, Quarry::of);
 	}
 
 	private boolean sees(Quarry quarry) {
@@ -516,7 +525,8 @@ public class PiglinNecromancer extends Monster {
 		if (cast == Cast.BEAM) {
 			this.entityData.set(SHOT, 0);
 			this.aimedAt.clear();
-			this.aimedAt.add(Quarry.of(this.prey));
+			this.watched.clear();
+			this.aimedAt.add(this.watch(this.prey));
 			this.addBeams(this.fight.beams());
 			this.aimAll(0);
 			this.getNavigation().stop();
@@ -700,6 +710,7 @@ public class PiglinNecromancer extends Monster {
 		}
 		this.entityData.set(CAST, 0);
 		this.aimedAt.clear();
+		this.watched.clear();
 		this.casting = 0;
 		this.rest = rest;
 	}

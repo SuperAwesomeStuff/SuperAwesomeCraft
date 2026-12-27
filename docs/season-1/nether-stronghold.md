@@ -102,7 +102,7 @@ Piglins themselves never get tougher. These numbers are a first guess.
 | Beams at once | 1 | 2 for 4 to 6 players, 3 for 7 or more |
 
 - **Hexes and beams go by who is alive in the arena at that moment,** so they ease off as people die. Everything else goes by the most players who were there at once, and doesn't drop during a try.
-- **Players who stand close together share a hex.** Anyone nearer than its radius to someone who gets one doesn't get their own. After the first, he picks players at random, and only ones he can see.
+- **Players who stand close together share a hex.** Anyone nearer than its radius to someone who gets one doesn't get their own. After the first, he picks players at random out of those he can see, or out of everyone near him if he sees nobody.
 - **Each beam goes for a different player he can see,** so there are never more beams than that. A beam drags after whoever is closest, but leaves anyone another beam is aimed at to that one.
 - **If a beam's target dies or leaves, it finishes that shot.** The next shot goes for someone he can see who has no beam yet. If there's nobody, or too few players are left for that many beams, that beam is gone.
 - **Being in two beams hurts no more than being in one,** and several at once are no louder and shake the view no harder.
