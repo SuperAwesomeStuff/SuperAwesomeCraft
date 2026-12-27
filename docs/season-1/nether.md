@@ -96,7 +96,7 @@ What one hit from a Piglin's golden sword takes off a player with 20 health, and
 
 ## Crates
 
-A small Shulker box you can make as soon as you reach the Nether. It fills the gap between a Bundle, which holds one stack, and a Shulker box, which holds 27.
+A small Shulker box you can make once you've found a warped forest. It fills the gap between a Bundle, which holds one stack, and a Shulker box, which holds 27.
 
 - **Recipe:** a chest with 8 Warped Planks round it.
 - **It has 9 slots and keeps its contents when broken,** by hand, by an explosion or by a piston. In Creative it drops only if there's something in it. If the item itself burns or is destroyed, the contents spill out.
