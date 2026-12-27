@@ -35,7 +35,7 @@ Research: [what vanilla offers](research/vanilla-dungeon-mechanics.md), [dungeon
 - **Placement.** Each Stronghold sits in the dimension before the one it leads to.
 - **First clears** give each player a guaranteed unique reward.
 - **Power dip and regrowth,** after Terraria's Hardmode. Each dimension starts much harder than the last, and players regain strength by exploring it. Cleared dimensions never get harder, so homes stay safe.
-- **The dip comes from how hard a dimension's mobs hit players,** not from their health or behaviour, so farms keep working. [The Nether](#the-nether) has the numbers.
+- **The dip comes from how hard a dimension's mobs hit players,** not from their health or behaviour, so farms keep working. [The Nether](season-1/nether.md#mobs-that-hit-harder) has the numbers.
 - **Reasons to go back.** Some resources in older dimensions need a later Era's tools.
 - **Harder summoned versions** of climax fights that pay in trophies and cosmetics.
 - **An item from the sky dimension in the Eye of Ender's recipe,** once that dimension exists. Until then Blaze Rods lead to the End, as in vanilla.
@@ -83,9 +83,7 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
   | Soul sand valley | Coal |
   | Nether wastes | Extra gold |
 
-- **The Nether's mobs hit players harder,** about 1.5 times. Their health and what they do to other mobs stay vanilla, so farms work the same. A Piglin's sword then kills in 3 hits instead of 5 in iron, and in 6 instead of 9 in diamond. Hard already multiplies damage by 1.5, so there it's 2 hits instead of 3 in iron, and 3 instead of 6 in diamond.
-- **The necromancer's piglins and zombified piglins hit harder too,** like all the others. His own attacks stay as they are.
-- **Netherite armour gets 1 more armour point a piece,** 24 in all. The target is that Netherite against the harder hits feels like diamond does in vanilla. In vanilla it takes only about 6% less from that sword than diamond. With the bonus it takes 2.4 damage against diamond's 3.8, close to what diamond takes in vanilla. The points over 20 show on top of the armour bar in another colour. The bonus counts everywhere, not only in the Nether.
+- **Netherite armour gets 1 more armour point a piece,** 24 in all. The target is that Netherite against [the harder hits](season-1/nether.md#mobs-that-hit-harder) feels like diamond does in vanilla. In vanilla it takes only about 6% less from a Piglin's sword than diamond. With the bonus it takes 2.4 damage against diamond's 3.8, close to what diamond takes in vanilla. The points over 20 show on top of the armour bar in another colour. The bonus counts everywhere, not only in the Nether.
 - **Gold armour is a trade-off:** calm Piglins, for more damage from everything else.
 - **A Nether furnace** from crimson wood. It smelts anything 1.5 times as fast as a furnace, and coal does 12 items instead of 8. A smoker or blast furnace is still faster at its own job.
 
