@@ -38,6 +38,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -520,6 +521,52 @@ public class NecromancerRitualTests {
 		ArenaPortal.arrive(nether);
 		helper.assertTrue(open, "arriving during a repeat fight keeps the way home open");
 		helper.assertFalse(nether.getBlockState(ArenaPortal.ARENA.offset(0, 12, 0)).is(StrongholdItems.PORTAL), "and shut in a fight that was never won");
+	}
+
+	/** He's there for whoever is in creative too, and leaves them alone. The fight only starts and stops for the others. */
+	@GameTest(maxTicks = 1200)
+	public void heStaysForWhoeverIsInCreative(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Stage stage = new Stage(helper, 49, Stage.fresh(level, 49));
+		stage.idle = false;
+		ServerPlayer player = stage.join(3, -2);
+		player.setGameMode(GameType.CREATIVE);
+		PiglinNecromancer[] him = {null};
+		boolean[] attacked = {false}, watching = {false};
+		helper.onEachTick(() -> attacked[0] |= watching[0] && stage.fight().boss() != null && stage.fight().boss().cast() != Cast.NONE);
+		helper.startSequence()
+			.thenIdle(30)
+			.thenExecute(() -> {
+				helper.assertTrue(stage.fight().phase() == Phase.WAITING && stage.fight().boss() != null, "he waits for them, but the fight doesn't start");
+				helper.assertTrue(stage.fight().worshippers().size() == 4 && stage.fight().boss().getMaxHealth() == 200, "as for one player");
+				player.setGameMode(GameType.SURVIVAL);
+			})
+			.thenWaitUntil(until(stage, Phase.SHIELDED))
+			.thenExecute(() -> {
+				him[0] = stage.fight().boss();
+				player.setGameMode(GameType.CREATIVE);
+			})
+			// Whatever he had begun may still land.
+			.thenIdle(120)
+			.thenExecute(() -> watching[0] = true)
+			.thenIdle(200)
+			.thenExecute(() -> {
+				helper.assertTrue(stage.fight().boss() == him[0] && !him[0].isRemoved() && stage.fight().phase() == Phase.SHIELDED, "he's still there, in " + stage.fight().phase());
+				helper.assertFalse(attacked[0], "he attacks nobody");
+				watching[0] = false;
+				player.setGameMode(GameType.SURVIVAL);
+			})
+			.thenIdle(5)
+			.thenExecute(() -> {
+				helper.assertTrue(stage.fight().boss() == him[0] && stage.fight().phase() == Phase.SHIELDED, "and it goes on where it was");
+				stage.join(4, 4).setGameMode(GameType.CREATIVE);
+				player.kill(level);
+			})
+			.thenIdle(5)
+			.thenExecute(() -> {
+				helper.assertTrue(stage.fight().phase() == Phase.WAITING && stage.fight().boss() != null && stage.fight().boss() != him[0], "a try still ends when everyone who fights is dead");
+				stage.done();
+			});
 	}
 
 	/** An arena where he's been beaten costs nothing while nobody is there. */

@@ -16,6 +16,7 @@ import com.superawesomestuff.craft.stronghold.HordePiglin;
 import com.superawesomestuff.craft.stronghold.Island;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Cast;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
+import com.superawesomestuff.craft.stronghold.RaisedPiglin;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -722,7 +723,8 @@ public class ArenaFightTests {
 					BlockPos at = from.offset(nether.getRandom().nextInt(50) - 25, 0, nether.getRandom().nextInt(50) - 25);
 					NaturalSpawner.spawnCategoryForPosition(MobCategory.MONSTER, nether, at);
 				}
-				List<Mob> mobs = nether.getEntitiesOfClass(Mob.class, new AABB(from).inflate(60), mob -> mob.getType().getCategory() == MobCategory.MONSTER);
+				List<Mob> mobs = nether.getEntitiesOfClass(Mob.class, new AABB(from).inflate(60), mob -> mob.getType().getCategory() == MobCategory.MONSTER
+					&& !(mob instanceof PiglinNecromancer) && !(mob instanceof RaisedPiglin));
 				appeared[i] = mobs.size();
 				mobs.forEach(Entity::discard);
 				leave(players[i]);

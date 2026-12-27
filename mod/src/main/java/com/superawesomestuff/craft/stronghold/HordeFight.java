@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
@@ -101,6 +102,8 @@ public final class HordeFight {
 
 	private @Nullable ServerLevel level;
 	private List<ServerPlayer> players = List.of();
+	/** Players in creative. He stays while they're there, but nothing goes for them and they don't count. */
+	private List<ServerPlayer> onlookers = List.of();
 	/** The most players there at once since it last went on. */
 	private int fighters;
 	/** How many players {@code /arena players} says there are, or 0 to count them. */
@@ -278,7 +281,8 @@ public final class HordeFight {
 		this.level = level;
 		List<ServerPlayer> before = this.players;
 		this.players = this.fitToFight(level);
-		if (!this.players.isEmpty() && level.getGameTime() % LOOK == 0) {
+		this.onlookers = level.players().stream().filter(p -> p.isAlive() && p.isCreative() && this.contains(p.position())).toList();
+		if (!this.everyone().isEmpty() && level.getGameTime() % LOOK == 0) {
 			this.placed.removeIf(pos -> level.isLoaded(pos) && level.getBlockState(pos).isAir());
 		}
 		if (this.phase == Phase.RETURNING) {
@@ -298,8 +302,10 @@ public final class HordeFight {
 			this.win();
 			return;
 		}
-		if (this.players.isEmpty() || level.getDifficulty() == Difficulty.PEACEFUL) {
-			this.pause(before.stream().anyMatch(LivingEntity::isDeadOrDying));
+		boolean died = before.stream().anyMatch(LivingEntity::isDeadOrDying);
+		// Once everyone who fights has died, the try is over, whoever else looks on.
+		if (this.everyone().isEmpty() || this.players.isEmpty() && died || level.getDifficulty() == Difficulty.PEACEFUL) {
+			this.pause(died);
 			return;
 		}
 		if (this.phase == Phase.WAITING) {
@@ -355,6 +361,10 @@ public final class HordeFight {
 		this.showBar();
 	}
 
+	private List<ServerPlayer> everyone() {
+		return Stream.concat(this.players.stream(), this.onlookers.stream()).toList();
+	}
+
 	private List<ServerPlayer> fitToFight(ServerLevel level) {
 		return level.players().stream().filter(p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && this.contains(p.position())).toList();
 	}
@@ -374,7 +384,7 @@ public final class HordeFight {
 			this.beginWave();
 		} else {
 			if (this.boss == null || this.living() > this.fighters) {
-				this.fighters = this.living();
+				this.fighters = Math.max(1, this.living());
 				this.ticks = 0;
 				Vec3 spot = this.at(this.ground.waits());
 				this.summonBoss(spot);
@@ -517,7 +527,7 @@ public final class HordeFight {
 	}
 
 	private boolean canReturn() {
-		return this.level.getDifficulty() != Difficulty.PEACEFUL && this.players.stream().anyMatch(this::isOnIsland)
+		return this.level.getDifficulty() != Difficulty.PEACEFUL && this.everyone().stream().anyMatch(this::isOnIsland)
 			&& this.ground.circles().stream().allMatch(this::hasLantern);
 	}
 
@@ -566,7 +576,7 @@ public final class HordeFight {
 		this.phase = Phase.WAITING;
 		this.startAnew(1);
 		this.tested = this.madeUp > 0;
-		this.fighters = this.living();
+		this.fighters = Math.max(1, this.living());
 		this.log("summoned", new JsonObject());
 		this.log("fight_started", new JsonObject());
 		this.beginWave();
@@ -730,11 +740,11 @@ public final class HordeFight {
 			return;
 		}
 		for (Mob mob : this.horde) {
-			ServerPlayer nearest = this.players.stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElseThrow();
-			if (mob instanceof HordePiglin piglin) {
-				piglin.hunt(nearest);
-			} else {
+			ServerPlayer nearest = this.players.stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+			if (!(mob instanceof HordePiglin piglin)) {
 				mob.setTarget(nearest);
+			} else if (nearest != null) {
+				piglin.hunt(nearest);
 			}
 		}
 	}
@@ -818,11 +828,11 @@ public final class HordeFight {
 			default -> BossEvent.BossBarColor.BLUE;
 		});
 		for (ServerPlayer player : List.copyOf(this.bar.getPlayers())) {
-			if (!this.players.contains(player)) {
+			if (!this.everyone().contains(player)) {
 				this.bar.removePlayer(player);
 			}
 		}
-		this.players.forEach(this.bar::addPlayer);
+		this.everyone().forEach(this.bar::addPlayer);
 	}
 
 	// ---- What players put in the way

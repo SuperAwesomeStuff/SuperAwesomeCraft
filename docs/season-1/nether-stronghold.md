@@ -85,7 +85,7 @@ They're the **piglin horde**, led by the **piglin necromancer**. It follows [the
 - **The dead he raises are new mobs,** not the piglins you killed. They get up where piglins fell, so it looks the same.
 - **He goes out with one last hex.** Killing him wins the fight at once and his horde falls, but he isn't gone yet. Like the Dragon, he rises and cracks apart with light. Two seconds later he casts a giant hex under himself, which grows from 6 to 72 blocks across in eight seconds, over most of the island, while beams burst out of him and sweep the sky. Then it goes off and takes him with it. In the middle it hurts twice as much as any other hex, and less towards the edge. The nearest way out is never more than about 24 blocks: up to the portal, down to the rooms or round to the far end of the yard. It breaks what players placed during the fight, as his other hexes do. The beams only go up, but they hurt whoever is in the way.
 - **He doesn't come back by himself.** Like the Dragon, he's there the first time anyone arrives, and once he's dead he stays dead, whichever fort you come through, until someone [brings him back](#bringing-him-back).
-- **He ignores players in creative,** and doesn't fight in peaceful.
+- **He ignores players in creative,** but stays while they're there, so switching to it in the middle of a fight doesn't end the try. They don't count towards the group. In peaceful he's gone.
 
 ### How it grows with the group
 
@@ -119,7 +119,7 @@ People fight him again for the fight itself, as they do the Dragon. So it's chea
 - **He shows you how himself.** He drops a Soul Lantern as he dies. Whoever holds one in the arena after that sees souls rise from each circle that still needs one.
 - **The way home stays lit,** unlike the Dragon's, so nobody can shut it for the others by bringing him back and leaving.
 - **Everyone who fights wins the same again,** so whoever missed the first fight gets what they missed.
-- **It only works once he's been beaten,** and not in peaceful.
+- **It only works once he's been beaten,** and not in peaceful. It works in creative too, but the fight ignores you.
 
 ## What you win
 
