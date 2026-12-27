@@ -6,23 +6,23 @@ Written by `measure.py`, so edit that and not this page. The veins are in `veins
 
 ## How far you walk between veins
 
-Counted along 1,478,374 blocks of simulated walks. The walker goes straight over whatever is there, bridges lava, turns at walls, looks in every direction and finds a vein once there's a clear view of it within 32 blocks. These are the ores the biome favours, except gold, because a vein that touches vanilla's Nether Gold Ore can't be told apart from it.
+Counted along 1,478,640 blocks of simulated walks. The walker goes straight over whatever is there, bridges lava, turns at walls, looks in every direction and finds a vein once there's a clear view of it within 32 blocks. These are the ores the biome favours, except gold, because a vein that touches vanilla's Nether Gold Ore can't be told apart from it.
 
 | Biome | Ore | Blocks between veins |
 | --- | --- | --- |
-| Basalt deltas | Diamond | 108 ±43% |
+| Basalt deltas | Diamond | 117 ±23% |
 | Basalt deltas | Any of the six | 33 |
-| Crimson forest | Iron | 42 ±19% |
-| Crimson forest | Redstone | 43 ±23% |
-| Crimson forest | Any of the six | 15 |
-| Warped forest | Copper | 41 ±89% |
-| Warped forest | Lapis | 49 ±97% |
+| Crimson forest | Iron | 43 ±18% |
+| Crimson forest | Redstone | 43 ±25% |
+| Crimson forest | Any of the six | 16 |
+| Warped forest | Copper | 42 ±87% |
+| Warped forest | Lapis | 48 ±89% |
 | Warped forest | Any of the six | 15 |
-| Soul sand valley | Coal | 25 ±15% |
+| Soul sand valley | Coal | 25 ±17% |
 | Soul sand valley | Any of the six | 17 |
-| Nether wastes | Any of the six | 34 |
+| Nether wastes | Any of the six | 35 |
 
-How far they can see changes it a lot. For Diamonds in the deltas it's 147 if they notice one from 24 blocks and 68 if they notice one from 48 blocks.
+How far they can see changes it a lot. For Diamonds in the deltas it's 159 if they notice one from 24 blocks and 73 if they notice one from 48 blocks.
 
 ## How hard veins are to reach
 
@@ -30,8 +30,8 @@ The distance from someone's eyes to the nearest showing block of a vein, when th
 
 | Veins | Mined from the ground | Up to 12 blocks away | Further |
 | --- | --- | --- | --- |
-| Any of the six | 56% | 23% | 22% |
-| Diamond | 39% | 29% | 33% |
+| Any of the six | 57% | 22% | 22% |
+| Diamond | 40% | 28% | 33% |
 
 ## What you find in 1,000 blocks
 
@@ -39,12 +39,12 @@ Walking takes all of every vein you see. A tunnel is 1 wide and 2 high, and take
 
 | Ore | Tunnel at home | Walk in the Nether | Tunnel in the Nether (y 45) |
 | --- | --- | --- | --- |
-| Diamond, basalt deltas | 33 ±10% (y -59) | 35 ±39% | 4.8 ±91% |
-| Iron, crimson forest | 108 ±9% (y 16) | 114 ±19% | 16 ±49% |
-| Redstone, crimson forest | 79 ±6% (y -59) | 96 ±18% | 15 ±39% |
-| Copper, warped forest | 147 ±56% (y 45) | 153 ±75% | 20 ±56% |
-| Lapis, warped forest | 23 ±14% (y 0) | 73 ±97% | 12 ±70% |
-| Coal, soul sand valley | 198 ±38% (y 45) | 608 ±20% | 96 ±58% |
+| Diamond, basalt deltas | 33 ±10% (y -59) | 32 ±24% | 5.4 ±147% |
+| Iron, crimson forest | 108 ±9% (y 16) | 115 ±18% | 16 ±51% |
+| Redstone, crimson forest | 79 ±6% (y -59) | 96 ±22% | 15 ±36% |
+| Copper, warped forest | 147 ±56% (y 45) | 151 ±71% | 18 ±68% |
+| Lapis, warped forest | 23 ±14% (y 0) | 74 ±87% | 12 ±58% |
+| Coal, soul sand valley | 198 ±38% (y 45) | 616 ±21% | 98 ±56% |
 
 ## Ore in a chunk
 
@@ -53,25 +53,25 @@ All of it, and in brackets the part open to the air.
 | Ore | Overworld | Basalt deltas | Crimson forest | Warped forest | Soul sand valley | Nether wastes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Diamond | 24 (0.26) | 5.3 (1.4) | 3.1 (0.22) | 3.4 (0.25) | 3.2 (0.22) | 3.0 (0.22) |
-| Iron | 78 (2.5) | 7.9 (0.56) | 14 (4.0) | 8.3 (0.63) | 7.3 (0.55) | 7.2 (0.51) |
-| Redstone | 36 (0.94) | 6.6 (0.45) | 12 (3.5) | 6.9 (0.45) | 6.3 (0.42) | 6.1 (0.45) |
-| Copper | 82 (2.0) | 9.5 (0.69) | 8.9 (0.65) | 18 (4.3) | 8.9 (0.63) | 8.9 (0.64) |
-| Lapis | 23 (0.31) | 5.7 (0.43) | 5.5 (0.39) | 10 (2.7) | 5.3 (0.39) | 5.3 (0.37) |
+| Iron | 78 (2.5) | 7.8 (0.55) | 14 (4.0) | 8.3 (0.63) | 7.3 (0.55) | 7.2 (0.51) |
+| Redstone | 36 (0.94) | 6.6 (0.46) | 12 (3.4) | 7.0 (0.45) | 6.3 (0.42) | 6.1 (0.45) |
+| Copper | 82 (2.0) | 9.5 (0.70) | 8.9 (0.65) | 18 (4.2) | 8.9 (0.63) | 8.9 (0.64) |
+| Lapis | 23 (0.31) | 5.7 (0.43) | 5.5 (0.39) | 11 (2.8) | 5.3 (0.39) | 5.3 (0.37) |
 | Coal | 77 (0.86) | 26 (1.8) | 24 (1.8) | 27 (1.8) | 43 (10) | 24 (1.7) |
-| Gold | 25 (0.46) | 16 (0.65) | 46 (2.6) | 50 (2.7) | 38 (1.1) | 53 (7.1) |
-| Quartz |  | 46 (1.8) | 131 (7.7) | 144 (7.9) | 110 (3.0) | 130 (9.2) |
+| Gold | 25 (0.46) | 16 (0.63) | 46 (2.6) | 50 (2.7) | 38 (1.1) | 53 (7.1) |
+| Quartz |  | 46 (1.8) | 131 (7.7) | 144 (8.0) | 110 (3.0) | 130 (9.2) |
 | Ancient Debris |  | 1.6 (0.00) | 1.6 (0.00) | 1.6 (0.00) | 1.4 (0.00) | 1.5 (0.00) |
 
 **Veins.** How many a chunk has, and the average blocks in one:
 
 | Ore | Overworld | Nether |
 | --- | --- | --- |
-| Diamond, basalt deltas | 5.75 of 4 | 1.14 of 5 |
-| Iron, crimson forest | 15.30 of 5 | 2.49 of 6 |
+| Diamond, basalt deltas | 5.75 of 4 | 1.13 of 5 |
+| Iron, crimson forest | 15.30 of 5 | 2.48 of 6 |
 | Redstone, crimson forest | 6.80 of 5 | 2.50 of 5 |
-| Copper, warped forest | 9.67 of 8 | 2.50 of 7 |
+| Copper, warped forest | 9.67 of 8 | 2.47 of 7 |
 | Lapis, warped forest | 5.02 of 5 | 2.44 of 4 |
-| Coal, soul sand valley | 3.85 of 20 | 2.40 of 18 |
+| Coal, soul sand valley | 3.85 of 20 | 2.38 of 18 |
 
 **Showing or hidden.** How many veins have a block open to the air, and how much of all their ore is:
 
@@ -109,12 +109,12 @@ Blocks of ore in a chunk for every 16 blocks of height. **At home** each ore has
 | Height | Diamond, basalt deltas | Iron, crimson forest | Redstone, crimson forest | Copper, warped forest | Lapis, warped forest | Coal, soul sand valley | Gold, nether wastes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 112 to 127 | 0.20 | 0.57 | 0.44 | 0.57 | 0.38 | 1.7 | 3.2 |
-| 96 to 111 | 0.50 | 1.2 | 0.98 | 1.7 | 0.95 | 3.9 | 7.2 |
-| 80 to 95 | 0.85 | 2.1 | 1.8 | 2.9 | 1.7 | 5.9 | 7.1 |
-| 64 to 79 | 1.0 | 3.2 | 2.8 | 3.8 | 2.3 | 9.0 | 7.8 |
-| 48 to 63 | 1.0 | 3.1 | 2.6 | 3.7 | 2.1 | 8.7 | 8.3 |
-| 32 to 47 | 0.74 | 2.1 | 1.8 | 2.5 | 1.5 | 6.7 | 6.8 |
-| 16 to 31 | 0.62 | 1.2 | 1.2 | 1.6 | 0.96 | 4.1 | 7.4 |
+| 96 to 111 | 0.49 | 1.2 | 0.98 | 1.7 | 0.95 | 3.9 | 7.1 |
+| 80 to 95 | 0.81 | 2.0 | 1.8 | 3.0 | 1.7 | 5.8 | 7.0 |
+| 64 to 79 | 1.0 | 3.2 | 2.8 | 3.7 | 2.4 | 9.1 | 7.8 |
+| 48 to 63 | 1.0 | 3.2 | 2.6 | 3.7 | 2.2 | 8.8 | 8.4 |
+| 32 to 47 | 0.74 | 2.1 | 1.8 | 2.5 | 1.5 | 6.8 | 6.9 |
+| 16 to 31 | 0.61 | 1.2 | 1.2 | 1.6 | 0.96 | 4.1 | 7.4 |
 | 0 to 15 | 0.36 | 0.88 | 0.68 | 0.99 | 0.52 | 2.9 | 5.2 |
 
 **In all the other biomes** the same ores are spread evenly from y 10 to 117, as vanilla's quartz and gold are. There's more where there's more rock:
@@ -122,7 +122,7 @@ Blocks of ore in a chunk for every 16 blocks of height. **At home** each ore has
 | Height | Diamond | Iron | Redstone | Copper | Lapis | Coal | Gold |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 112 to 127 | 0.22 | 0.51 | 0.43 | 0.60 | 0.37 | 1.7 | 2.9 |
-| 96 to 111 | 0.51 | 1.2 | 1.00 | 1.4 | 0.85 | 3.9 | 6.3 |
+| 96 to 111 | 0.51 | 1.2 | 1.00 | 1.4 | 0.85 | 3.9 | 6.2 |
 | 80 to 95 | 0.40 | 0.91 | 0.79 | 1.1 | 0.65 | 3.1 | 4.6 |
 | 64 to 79 | 0.37 | 0.91 | 0.80 | 1.1 | 0.68 | 2.9 | 4.6 |
 | 48 to 63 | 0.36 | 0.89 | 0.78 | 1.1 | 0.66 | 3.0 | 4.4 |
@@ -150,9 +150,9 @@ Blocks in a chunk over the whole Nether, with and without our veins. The nether 
 | Ore | Vanilla | With our veins |
 | --- | --- | --- |
 | Ancient Debris | 1.55 ±2% | 1.55 ±2% |
-| Quartz | 116.38 ±12% | 116.33 ±12% |
-| Gold outside the wastes | 36.67 ±18% | 36.73 ±17% |
-| Gold in the wastes | 45.15 ±10% | 52.94 ±9% |
+| Quartz | 116.38 ±12% | 116.34 ±12% |
+| Gold outside the wastes | 36.67 ±18% | 36.70 ±17% |
+| Gold in the wastes | 45.15 ±10% | 53.00 ±9% |
 
 **Blocks of our ore inside structures:** 0, over all 20,808 chunks.
 
@@ -167,9 +167,9 @@ These are guesses about people, built on the counts above.
 
 | Ore blocks an hour | At home | Exploring the Nether | Tunnelling the Nether |
 | --- | --- | --- | --- |
-| Diamond, with an iron pickaxe | 46 | 156 (97 to 196) | 11 |
-| Diamond, with a diamond pickaxe with Efficiency V | 120 | 160 (98 to 203) | 20 |
-| Iron, with an iron pickaxe | 230 | 310 (225 to 355) | 36 |
-| Iron, with a diamond pickaxe with Efficiency V | 437 | 329 (235 to 379) | 67 |
+| Diamond, with an iron pickaxe | 46 | 148 (90 to 187) | 12 |
+| Diamond, with a diamond pickaxe with Efficiency V | 120 | 152 (92 to 194) | 23 |
+| Iron, with an iron pickaxe | 230 | 315 (228 to 361) | 36 |
+| Iron, with a diamond pickaxe with Efficiency V | 437 | 334 (238 to 386) | 66 |
 
 The basalt deltas are 15% of the Nether in this sample, and finding them takes time that isn't counted here.

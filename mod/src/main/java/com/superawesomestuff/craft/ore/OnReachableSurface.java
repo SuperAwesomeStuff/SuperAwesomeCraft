@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifier;
  * looks in a random direction for rock. Without such a spot there's no vein.
  *
  * @param height where to look for the spot in the air
- * @param ground how far below that spot there has to be something to stand on, so nobody has to bridge a lava lake or build up to the roof
+ * @param ground how far below that spot, and below the face it finds, there has to be something to stand on, so nobody has to bridge a lava lake or build up to the roof
  */
 public record OnReachableSurface(HeightProvider height, int ground) implements PlacementModifier {
 	public static final MapCodec<OnReachableSurface> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -69,18 +69,20 @@ public record OnReachableSurface(HeightProvider height, int ground) implements P
 		return false;
 	}
 
-	/** The first block in a random direction. Null if it isn't rock, or is too far. */
-	private static BlockPos findRock(WorldGenLevel level, RandomSource random, BlockPos air) {
+	/** The first block in a random direction. Null if it isn't rock, is too far, or has no ground below the side it's seen from. */
+	private BlockPos findRock(WorldGenLevel level, RandomSource random, BlockPos air) {
 		double up = random.nextDouble() * 2 - 1;
 		double turn = random.nextDouble() * Math.TAU;
 		double sideways = Math.sqrt(1 - up * up);
+		BlockPos before = air;
 		for (double along = 1; along <= REACH; along += 0.5) {
 			BlockPos pos = air.offset(Mth.floor(0.5 + Math.cos(turn) * sideways * along), Mth.floor(0.5 + up * along), Mth.floor(0.5 + Math.sin(turn) * sideways * along));
 			BlockState state = level.getBlockState(pos);
 			if (!state.isAir()) {
 				// Vanilla's ore ends up a block lower than where it's placed, on average.
-				return state.is(ROCK) ? pos.above() : null;
+				return state.is(ROCK) && hasGround(level, before) ? pos.above() : null;
 			}
+			before = pos;
 		}
 		return null;
 	}

@@ -222,6 +222,36 @@ public class NetherOresTests {
 		helper.succeed();
 	}
 
+	/** The spot in the air can have ground below it when the face it finds doesn't. */
+	@GameTest(maxTicks = 100)
+	public void theFaceItselfHasGroundBelowIt(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int besideLava = 0, inTallRoom = 0;
+		for (int seed = 1; seed <= 60; seed++) {
+			// Soul sand below the spot, and lava on one side of it.
+			BlockPos middle = hollow(helper, Blocks.SOUL_SAND);
+			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(1, -HOLLOW, -HOLLOW), middle.offset(HOLLOW, -HOLLOW, HOLLOW))) {
+				level.setBlock(pos, Blocks.LAVA.defaultBlockState(), Block.UPDATE_CLIENTS);
+			}
+			for (BlockPos rock : surface(level, middle, seed)) {
+				helper.assertTrue(rock.getX() <= middle.getX() + 1, "a vein over lava with seed " + seed);
+				besideLava++;
+			}
+			// The spot is 6 blocks above the floor, and the ceiling 13.
+			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-HOLLOW, 1 - ROCK, -HOLLOW), middle.offset(HOLLOW, ROCK - 1, HOLLOW))) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			}
+			for (BlockPos rock : surface(level, middle, seed)) {
+				// A block above the floor's 8, one more for a ceiling, and the one the vein is moved up by.
+				helper.assertTrue(rock.getY() <= middle.getY() - ROCK + 8 + 2, "a vein high above the ground with seed " + seed);
+				inTallRoom++;
+			}
+		}
+		helper.assertTrue(besideLava > 50 && inTallRoom > 50, "most still find a face: " + besideLava + " and " + inTallRoom + " of 60");
+		fill(helper, Blocks.AIR);
+		helper.succeed();
+	}
+
 	/** {@link OutsideStructures} only checks that far, so a bigger vein could get into a structure. */
 	@GameTest(maxTicks = 100)
 	public void noVeinReachesFurtherThanTheStructureCheck(GameTestHelper helper) {

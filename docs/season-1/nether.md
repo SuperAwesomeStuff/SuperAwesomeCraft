@@ -26,7 +26,7 @@ The favourites:
 
 - **No Emeralds.** They come mostly from Village quests.
 - **Only the nether wastes get more gold.** Vanilla's Ancient Debris, quartz and gold are otherwise as they were, and so is the terrain.
-- **Veins replace netherrack, basalt, blackstone, soul sand, soul soil and nylium,** so they show on the ground of every biome. They keep at least 5 blocks away from structures, such as a Bastion, a Fortress or the arena.
+- **Veins replace netherrack, basalt, blackstone, soul sand, soul soil and nylium,** so they show on the ground of every biome. They keep out of structures, such as a Bastion, a Fortress or the arena.
 - **Only new chunks have them.**
 - **Villagers don't buy ore,** as everywhere, so none of it turns into Emeralds.
 
