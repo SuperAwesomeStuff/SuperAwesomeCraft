@@ -3,8 +3,6 @@ package com.superawesomestuff.craft.stronghold;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Block;
-import org.jspecify.annotations.Nullable;
 
 /**
  * What {@link HordeFight} needs to know about the place it's in. Every position is counted from the middle of the floor.
@@ -49,15 +47,4 @@ public record Ground(List<Circle> circles, BlockPos seat, BlockPos waits, List<B
 		}
 	}
 
-	/** What the arena is made of, to tell it from what players put there. */
-	@FunctionalInterface
-	public interface Original {
-		/** Null where the world is as it always was. */
-		@Nullable Block at(BlockPos fromMiddle);
-
-		/** What an older version of the arena had here, if that's something else. A world keeps the arena it was made with. */
-		default @Nullable Block before(BlockPos fromMiddle) {
-			return null;
-		}
-	}
 }

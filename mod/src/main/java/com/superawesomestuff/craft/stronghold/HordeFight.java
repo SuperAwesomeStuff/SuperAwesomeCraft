@@ -8,15 +8,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +28,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Util;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -41,7 +37,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -53,6 +48,8 @@ import org.jspecify.annotations.Nullable;
  * the shield of the necromancer, who floats in the middle of it all. Kill them and he can be hurt, until he has lost a third of his health. In the last he can die.
  *
  * <p>It stops when nobody is there. Its mobs go, but the wave and his health stay, so it goes on from there and never resets.
+ *
+ * <p>His hexes break only what players placed while he was there. Whatever still stands once he's gone is safe for good.
  */
 public final class HordeFight {
 	public static final int WAVES = 3;
@@ -82,7 +79,6 @@ public final class HordeFight {
 
 	private final BlockPos middle;
 	private final Ground ground;
-	private final Supplier<Ground.Original> draw;
 	private int wave;
 	/** Of the necromancer, as a part of all of it. */
 	private float health;
@@ -101,10 +97,8 @@ public final class HordeFight {
 	private final List<Mob> horde = new ArrayList<>();
 	/** The ones on the towers. They stay there, so the next wave doesn't wait for them. */
 	private final List<HordePiglin> watch = new ArrayList<>();
-	/** Null until the fight first goes on. */
-	private @Nullable CompletableFuture<Ground.Original> original;
-	/** What players put in the arena, as far as he has looked. */
-	private final Set<BlockPos> defences = new HashSet<>();
+	/** Where players put blocks while he was there. */
+	private final Set<BlockPos> placed = new LinkedHashSet<>();
 	/** How many piglins of this wave still have to walk in. */
 	private int coming;
 	private int ticks, resting;
@@ -113,21 +107,22 @@ public final class HordeFight {
 	private final Deque<Vec3> graves = new ArrayDeque<>();
 	private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
 
-	/** @param original draws the arena as it was when it was new. That can take a second, so it runs on another thread */
-	public HordeFight(BlockPos middle, Ground ground, Supplier<Ground.Original> original) {
-		this(middle, ground, original, 1, 1, false, List.of(), false);
+	public HordeFight(BlockPos middle, Ground ground) {
+		this(middle, ground, 1, 1, false, List.of(), false, List.of());
 	}
 
-	/** One that was saved. */
-	public HordeFight(BlockPos middle, Ground ground, Supplier<Ground.Original> original, int wave, float health, boolean won, List<UUID> fought, boolean tested) {
+	/** One that was saved. In a won one he's gone, so nothing placed can be broken. */
+	public HordeFight(BlockPos middle, Ground ground, int wave, float health, boolean won, List<UUID> fought, boolean tested, List<BlockPos> placed) {
 		this.middle = middle;
 		this.ground = ground;
-		this.draw = original;
 		this.wave = wave;
 		this.health = health;
 		this.phase = won ? Phase.WON : Phase.WAITING;
 		this.fought.addAll(fought);
 		this.tested = tested;
+		if (!won) {
+			this.placed.addAll(placed);
+		}
 	}
 
 	/** Whether it's won and he's gone. */
@@ -137,6 +132,15 @@ public final class HordeFight {
 
 	public Set<UUID> fought() {
 		return this.fought;
+	}
+
+	List<BlockPos> placedBlocks() {
+		return List.copyOf(this.placed);
+	}
+
+	/** A player put a block here. False if it makes no difference, because he isn't around to break it. */
+	boolean placed(BlockPos pos) {
+		return !this.isOver() && this.placed.add(pos.immutable());
 	}
 
 	public Phase phase() {
@@ -221,6 +225,9 @@ public final class HordeFight {
 		this.level = level;
 		List<ServerPlayer> before = this.players;
 		this.players = this.fitToFight(level);
+		if (!this.players.isEmpty() && level.getGameTime() % 10 == 0) {
+			this.placed.removeIf(pos -> level.isLoaded(pos) && level.getBlockState(pos).isAir());
+		}
 		if (this.phase == Phase.WON) {
 			if (this.boss != null && this.boss.isRemoved()) {
 				this.end();
@@ -268,7 +275,6 @@ public final class HordeFight {
 			return !piglin.isAlive() || !piglin.keepsWatch();
 		});
 		this.command();
-		this.lookForDefences();
 		switch (this.phase) {
 			case SHIELDED -> {
 				this.walkIn();
@@ -357,9 +363,6 @@ public final class HordeFight {
 		this.phase = Phase.SHIELDED;
 		this.ticks = 0;
 		this.resting = 0;
-		if (this.original == null) {
-			this.original = CompletableFuture.supplyAsync(this.draw, Util.backgroundExecutor());
-		}
 		this.coming = 4 + this.wave + 2 * (this.fighters - 1);
 		Vec3 seat = this.at(this.ground.seat());
 		if (this.boss == null) {
@@ -417,11 +420,10 @@ public final class HordeFight {
 		this.log("fight_won", new JsonObject());
 	}
 
-	/** Once he's gone. His last hex still has to know what players built. */
+	/** Once he's gone, after his last hex. What players placed is safe from now on. */
 	private void end() {
 		this.boss = null;
-		this.original = null;
-		this.defences.clear();
+		this.placed.clear();
 	}
 
 	/** Stops it until someone comes back. */
@@ -454,6 +456,7 @@ public final class HordeFight {
 	/** For {@code /arena reset}: all of it from the start, for as many players as there are. */
 	void startOver() {
 		this.reset(1);
+		this.placed.clear();
 		this.madeUp = 0;
 		this.tested = true;
 	}
@@ -502,8 +505,6 @@ public final class HordeFight {
 		this.worshippers.clear();
 		this.horde.clear();
 		this.watch.clear();
-		this.original = null;
-		this.defences.clear();
 		this.graves.clear();
 		this.bar.removeAllPlayers();
 	}
@@ -665,50 +666,32 @@ public final class HordeFight {
 
 	// ---- What players put in the way
 
-	/**
-	 * Whether players put this here. It compares the block with the one the arena was built with, so nothing has to keep track of
-	 * what they do, and it never means a block of the arena itself or of the world round it. Whatever stores something is left alone.
-	 */
-	private boolean isAdded(BlockPos pos, BlockState state) {
-		if (state.isAir() || state.hasBlockEntity() || state.getBlock() instanceof LiquidBlock || this.original == null || !this.original.isDone()) {
-			return false;
-		}
-		BlockPos at = pos.subtract(this.middle);
-		Block old = this.original.join().at(at);
-		return old != null && !isStill(state, old) && !isStill(state, this.original.join().before(at));
+	/** Whatever stores something is left alone, and so are liquids. */
+	private static boolean canBreak(BlockState state) {
+		return !state.isAir() && !state.hasBlockEntity() && !(state.getBlock() instanceof LiquidBlock);
 	}
 
-	private static boolean isStill(BlockState state, @Nullable Block old) {
-		// Nylium dies under anything that covers it.
-		return old != null && (state.is(old) || state.is(Blocks.NETHERRACK) && old == Blocks.CRIMSON_NYLIUM);
-	}
-
-	/** One slice of the arena each tick, so that he knows about all of it within a few seconds. */
-	private void lookForDefences() {
-		int x = this.middle.getX() - ISLAND + (int) (this.level.getGameTime() % (ISLAND * 2 + 1));
-		this.defences.removeIf(pos -> pos.getX() == x);
-		for (BlockPos pos : BlockPos.betweenClosed(x, this.middle.getY() - 9, this.middle.getZ() - ISLAND, x, this.middle.getY() + 16, this.middle.getZ() + ISLAND)) {
-			BlockState state = this.level.getBlockState(pos);
-			if (this.isAdded(pos, state) && !state.getCollisionShape(this.level, pos).isEmpty()) {
-				this.defences.add(pos.immutable());
-			}
-		}
-	}
-
-	/** The nearest thing players built, if there's any within reach. */
+	/** The nearest thing players built on the island, if there's any within reach. */
 	Optional<Vec3> defence(Vec3 near) {
-		return this.defences.stream().map(Vec3::atBottomCenterOf).filter(at -> at.closerThan(near, 32)).min(Comparator.comparingDouble(near::distanceToSqr));
+		return this.placed.stream().filter(pos -> {
+			BlockPos from = pos.subtract(this.middle);
+			return Math.abs(from.getX()) <= ISLAND && Math.abs(from.getZ()) <= ISLAND && from.getY() >= -9 && from.getY() <= 16;
+		}).filter(pos -> {
+			BlockState state = this.level.getBlockState(pos);
+			return canBreak(state) && !state.getCollisionShape(this.level, pos).isEmpty();
+		}).map(Vec3::atBottomCenterOf).filter(at -> at.closerThan(near, 32)).min(Comparator.comparingDouble(near::distanceToSqr));
 	}
 
 	/** Breaks everything players put in this circle, and nothing else. */
 	void shatter(Vec3 at, double radius, double down, double up) {
-		BlockPos.betweenClosed(BlockPos.containing(at.add(-radius, -down, -radius)), BlockPos.containing(at.add(radius, up, radius))).forEach(pos -> {
+		for (BlockPos pos : List.copyOf(this.placed)) {
 			Vec3 way = Vec3.atBottomCenterOf(pos).subtract(at);
-			if (way.horizontalDistance() <= radius + 0.5 && this.isAdded(pos, this.level.getBlockState(pos))) {
+			if (way.horizontalDistance() <= radius + 0.5 && pos.getY() >= Mth.floor(at.y - down) && pos.getY() <= Mth.floor(at.y + up)
+				&& canBreak(this.level.getBlockState(pos))) {
 				this.level.destroyBlock(pos, true);
-				this.defences.remove(pos);
+				this.placed.remove(pos);
 			}
-		});
+		}
 	}
 
 	// ---- Where things are

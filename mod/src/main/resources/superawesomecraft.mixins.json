@@ -21,6 +21,7 @@
 		"AbstractVillagerInvoker",
 		"AnvilMenuMixin",
 		"ArenaFeaturesMixin",
+		"ArenaPlacedMixin",
 		"ArenaSpawnMixin",
 		"PortalFireMixin",
 		"SoulFireMixin",

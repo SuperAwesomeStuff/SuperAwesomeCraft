@@ -31,11 +31,12 @@ public final class Arenas extends SavedData {
 			Codec.FLOAT.fieldOf("health").forGetter(a -> a.fight.health()),
 			Codec.BOOL.fieldOf("won").forGetter(a -> a.fight.phase() == HordeFight.Phase.WON),
 			UUIDUtil.CODEC.listOf().optionalFieldOf("fought", List.of()).forGetter(a -> List.copyOf(a.fight.fought())),
-			Codec.BOOL.optionalFieldOf("tested", false).forGetter(a -> a.fight.isTested())
+			Codec.BOOL.optionalFieldOf("tested", false).forGetter(a -> a.fight.isTested()),
+			BlockPos.CODEC.listOf().optionalFieldOf("placed", List.of()).forGetter(a -> a.fight.placedBlocks())
 		).apply(i, Arena::new));
 
-		private Arena(BlockPos middle, long seed, int wave, float health, boolean won, List<UUID> fought, boolean tested) {
-			this(middle, seed, new HordeFight(middle, Island.GROUND, () -> Island.original(seed), wave, health, won, fought, tested));
+		private Arena(BlockPos middle, long seed, int wave, float health, boolean won, List<UUID> fought, boolean tested, List<BlockPos> placed) {
+			this(middle, seed, new HordeFight(middle, Island.GROUND, wave, health, won, fought, tested, placed));
 		}
 
 		public Vec3 arrival() {
@@ -65,8 +66,13 @@ public final class Arenas extends SavedData {
 
 	/** Lets the fight start in an arena that has been built here. {@code seed} is the one it was built with. */
 	public void add(BlockPos middle, long seed) {
-		this.all.removeIf(arena -> arena.middle.equals(middle));
-		this.all.add(new Arena(middle, seed, 1, 1, false, List.of(), false));
+		this.add(new Arena(middle, seed, new HordeFight(middle, Island.GROUND)));
+	}
+
+	/** In place of whatever was at its middle. */
+	public void add(Arena arena) {
+		this.all.removeIf(old -> old.middle.equals(arena.middle));
+		this.all.add(arena);
 		this.setDirty();
 	}
 
@@ -79,7 +85,7 @@ public final class Arenas extends SavedData {
 
 	/** Starts a fight round someone, wherever they are. It has no arena, so he breaks nothing and winning gives nothing. */
 	HordeFight startLoose(BlockPos middle) {
-		HordeFight fight = new HordeFight(middle, Ground.ANYWHERE, () -> at -> null, 1, 1, false, List.of(), true);
+		HordeFight fight = new HordeFight(middle, Ground.ANYWHERE);
 		this.loose.add(fight);
 		return fight;
 	}
@@ -108,6 +114,18 @@ public final class Arenas extends SavedData {
 	public static boolean isQuiet(ServerLevel level, BlockPos pos) {
 		Arenas arenas = level.getDataStorage().get(TYPE);
 		return arenas != null && arenas.at(Vec3.atCenterOf(pos)).isPresent();
+	}
+
+	/** A player put a block here. If it's in an arena while he's around, he can break it. */
+	public static void placed(ServerLevel level, BlockPos pos) {
+		Arenas arenas = level.getDataStorage().get(TYPE);
+		if (arenas != null) {
+			arenas.at(Vec3.atCenterOf(pos)).ifPresent(arena -> {
+				if (arena.fight.placed(pos)) {
+					arenas.setDirty();
+				}
+			});
+		}
 	}
 
 	private void tick(ServerLevel level) {

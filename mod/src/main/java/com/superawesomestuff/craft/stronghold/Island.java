@@ -8,7 +8,6 @@ import java.lang.ref.SoftReference;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
-import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
@@ -38,20 +37,18 @@ public final class Island {
 		new Tower(29, -12, Direction.WEST, false), new Tower(-29, 12, Direction.EAST, false), new Tower(29, 12, Direction.WEST, true),
 		new Tower(-29, -12, Direction.EAST, true));
 
-	/** East and west. The arena had only these at first. */
-	private static final List<Circle> FIRST_CIRCLES = List.of(Circle.at(21, 0, 0), Circle.at(-21, 0, 0));
-	/** At the foot of the stairs, south and north. */
-	private static final List<Circle> STAIR_CIRCLES = List.of(Circle.at(0, 0, 23), Circle.at(0, 0, -23));
+	/** East and west, then south and north at the foot of the stairs. The first two fill up first. */
+	private static final List<Circle> CIRCLES = List.of(Circle.at(21, 0, 0), Circle.at(-21, 0, 0), Circle.at(0, 0, 23), Circle.at(0, 0, -23));
 
-	public static final Ground GROUND = new Ground(Stream.concat(FIRST_CIRCLES.stream(), STAIR_CIRCLES.stream()).toList(), new BlockPos(0, 20, 0), new BlockPos(0, 14, 20), IslandRooms.WAYS_UP,
+	public static final Ground GROUND = new Ground(CIRCLES, new BlockPos(0, 20, 0), new BlockPos(0, 14, 20), IslandRooms.WAYS_UP,
 		TOWERS.stream().filter(tower -> !tower.broken).map(tower -> new BlockPos(tower.x, TOWER_TOP, tower.z).relative(tower.front)).toList(),
 		at -> at.getY() < DRUM_HEIGHT - 1 || Math.hypot(at.getX(), at.getZ()) > DRUM + 2);
 
 	private Island() {
 	}
 
-	/** Everything in it, still to be placed. The same seed always gives the same island. {@code stairCircles} is false for the arena as it was at first. */
-	private static ArenaModel draw(long seed, boolean stairCircles) {
+	/** Everything in it, still to be placed. The same seed always gives the same island. */
+	private static ArenaModel draw(long seed) {
 		ArenaModel m = new ArenaModel(seed, StrongholdPalette.of(Wing.BREACH));
 		m.lake((x, z) -> {
 			double out = Math.hypot(x, z);
@@ -81,10 +78,7 @@ public final class Island {
 			double fromBreach = 1.05 - Math.sqrt(Math.pow(x - 25, 2) + Math.pow(z - 25, 2) + y * y * 0.3) / 24;
 			return (float) Math.max(y >= -2 ? Math.hypot(x, z) / 56 - 0.1 : Math.hypot(x, z) < 12 ? 0.66 : 0, fromBreach);
 		});
-		FIRST_CIRCLES.forEach(m::circle);
-		if (stairCircles) {
-			STAIR_CIRCLES.forEach(m::newCircle);
-		}
+		GROUND.circles().forEach(m::circle);
 		m.settle();
 		return m;
 	}
@@ -101,7 +95,7 @@ public final class Island {
 			synchronized (Island.class) {
 				last = drawn.get();
 				if (last == null || last.seed != seed) {
-					last = new Drawn(seed, draw(seed, true));
+					last = new Drawn(seed, draw(seed));
 					drawn = new SoftReference<>(last);
 				}
 			}
@@ -116,26 +110,10 @@ public final class Island {
 		return Map.copyOf(model.chests);
 	}
 
-	/** For tests: the arena as it was before it had circles at the foot of the stairs. */
-	public static void placeFirst(long seed, BiConsumer<BlockPos, BlockState> place) {
-		draw(seed, false).forEach(place);
-	}
-
-	/** What it was made of when it was new. */
-	public static Ground.Original original(long seed) {
-		ArenaModel model = model(seed);
-		return new Ground.Original() {
-			@Override
-			public @Nullable Block at(BlockPos at) {
-				BlockState state = model.get(at.getX(), at.getY(), at.getZ());
-				return state == null ? null : state.getBlock();
-			}
-
-			@Override
-			public @Nullable Block before(BlockPos at) {
-				return model.before.get(at);
-			}
-		};
+	/** For tests: what it was made of when it was new, or null where the world is as it always was. */
+	public static @Nullable Block blockAt(long seed, BlockPos fromMiddle) {
+		BlockState state = model(seed).get(fromMiddle.getX(), fromMiddle.getY(), fromMiddle.getZ());
+		return state == null ? null : state.getBlock();
 	}
 
 	// ---- Parts of it

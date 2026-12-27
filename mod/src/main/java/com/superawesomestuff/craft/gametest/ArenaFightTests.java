@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -32,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -41,6 +43,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.vehicle.boat.Boat;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -54,6 +57,7 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -65,7 +69,6 @@ public class ArenaFightTests {
 	private static final int HALF = 24;
 	private static final Ground GROUND = new Ground(List.of(new Circle(new BlockPos(0, 0, 0), 3, new BlockPos(0, 0, 0)),
 		new Circle(new BlockPos(14, 0, 0), 3, new BlockPos(14, 0, 0))), new BlockPos(0, 8, 0), new BlockPos(0, 6, -10), List.of(new BlockPos(0, 0, 20)), List.of(new BlockPos(20, 0, 15)), at -> at.getZ() > -10);
-	private static final Ground.Original GLASS = at -> at.getY() == -1 ? Blocks.GLASS : Blocks.AIR;
 
 	/** A floor of glass, which has to survive everything he does. */
 	static BlockPos floor(ServerLevel level, int place) {
@@ -81,7 +84,12 @@ public class ArenaFightTests {
 
 	/** Like the game's own mock player, but in survival. Theirs is always in creative, and the fight leaves those alone. */
 	public static ServerPlayer player(ServerLevel level, Vec3 at) {
-		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "arena-player"), false);
+		return player(level, at, UUID.randomUUID());
+	}
+
+	/** Someone in particular, to have them come back. */
+	static ServerPlayer player(ServerLevel level, Vec3 at, UUID id) {
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "arena-player"), false);
 		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);
 		new EmbeddedChannel(connection);
@@ -103,7 +111,7 @@ public class ArenaFightTests {
 	public void theWholeFight(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = floor(level, 0);
-		HordeFight fight = new HordeFight(middle, GROUND, () -> GLASS);
+		HordeFight fight = new HordeFight(middle, GROUND);
 		ServerPlayer player = player(level, at(middle, 0, -15));
 		var golden = new ItemStack(Items.GOLDEN_HELMET);
 		var hit = level.damageSources().playerAttack(player);
@@ -203,7 +211,7 @@ public class ArenaFightTests {
 	public void aShotFromAboveStartsIt(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = floor(level, 5);
-		HordeFight fight = new HordeFight(middle, GROUND, () -> GLASS);
+		HordeFight fight = new HordeFight(middle, GROUND);
 		ServerPlayer player = player(level, at(middle, 0, -15));
 		int[] since = {0};
 		helper.onEachTick(() -> {
@@ -234,7 +242,18 @@ public class ArenaFightTests {
 		return BlockPos.betweenClosedStream(middle.offset(-HALF, -1, -HALF), middle.offset(HALF, -1, HALF)).allMatch(pos -> level.getBlockState(pos).is(Blocks.GLASS));
 	}
 
-	private static void go(ServerPlayer player, ServerLevel level, Vec3 at) {
+	/** Places a block the way a player does: with the item, on top of what's under it. */
+	static void place(ServerPlayer player, BlockPos at, Item item) {
+		ServerLevel level = player.level();
+		BlockPos under = at.below();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+		player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(under).add(0, 0.5, 0), Direction.UP, under, false));
+		if (!level.getBlockState(at).is(Block.byItem(item))) {
+			throw new AssertionError("Couldn't place " + item + " at " + at);
+		}
+	}
+
+	static void go(ServerPlayer player, ServerLevel level, Vec3 at) {
 		player.teleportTo(level, at.x, at.y, at.z, Set.of(), 0, 0, true);
 	}
 
@@ -255,7 +274,7 @@ public class ArenaFightTests {
 	public void hisAttacksLand(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = floor(level, 1);
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true), () -> GLASS);
+		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true));
 		ServerPlayer player = player(level, at(middle, 0, -8));
 		var hit = level.damageSources().playerAttack(player);
 		record Try(Cast cast, boolean moves) {
@@ -264,8 +283,9 @@ public class ArenaFightTests {
 		BlockPos wall = middle.offset(-9, 0, 9), barrel = wall.above(2);
 		int[] step = {-1}, since = {0};
 		boolean[] hurt = {false};
+		// In an arena, so that it counts what players place. The arena ticks it.
+		Arenas.get(level).add(new Arenas.Arena(middle, 1, fight));
 		helper.onEachTick(() -> {
-			fight.tick(level);
 			since[0]++;
 			PiglinNecromancer boss = fight.boss();
 			fight.horde().forEach(Entity::discard);
@@ -275,9 +295,9 @@ public class ArenaFightTests {
 			if (step[0] == -1) {
 				fight.worshippers().forEach(mob -> mob.hurtServer(level, hit, 100));
 				if (fight.phase() == Phase.EXPOSED && boss.stance() == PiglinNecromancer.Stance.FIGHTING) {
-					level.setBlock(wall, Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_ALL);
-					level.setBlock(wall.above(), Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL);
-					level.setBlock(barrel, Blocks.BARREL.defaultBlockState(), Block.UPDATE_ALL);
+					place(player, wall, Items.COBBLESTONE);
+					place(player, wall.above(), Items.OBSIDIAN);
+					place(player, barrel, Items.BARREL);
 					step[0] = 0;
 					since[0] = 0;
 				}
@@ -333,7 +353,8 @@ public class ArenaFightTests {
 	public void hisBeamsLeadAndFollow(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = floor(level, 3);
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true), () -> GLASS, 3, 1, false, List.of(), false);
+		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true));
+		fight.reset(3);
 		ServerPlayer player = player(level, at(middle, -10, -12));
 		var hit = level.damageSources().playerAttack(player);
 		int[] since = {-1}, shot = {-1};
@@ -402,7 +423,7 @@ public class ArenaFightTests {
 	public void hisDeathIsOneLastHex(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = floor(level, 4);
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true), () -> GLASS);
+		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true));
 		fight.reset(3);
 		// Somewhere to run to.
 		BlockPos.betweenClosed(middle.offset(-44, -1, -1), middle.offset(-HALF - 1, -1, 1)).forEach(pos -> level.setBlock(pos, Blocks.GLASS.defaultBlockState(), Block.UPDATE_CLIENTS));
@@ -414,8 +435,8 @@ public class ArenaFightTests {
 		BlockPos wall = middle.offset(0, 0, 12);
 		int[] since = {-1};
 		Set<Double> beams = new HashSet<>();
+		Arenas.get(level).add(new Arenas.Arena(middle, 1, fight));
 		helper.onEachTick(() -> {
-			fight.tick(level);
 			PiglinNecromancer boss = fight.boss();
 			fight.horde().forEach(Entity::discard);
 			if (since[0] < 0) {
@@ -428,7 +449,7 @@ public class ArenaFightTests {
 				fight.worshippers().forEach(mob -> mob.hurtServer(level, hit, 100));
 				// He comes down in the middle, and has looked round for what they built by then.
 				if (fight.phase() == Phase.EXPOSED && boss.stance() == PiglinNecromancer.Stance.FIGHTING) {
-					level.setBlock(wall, Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_ALL);
+					place(stays, wall, Items.COBBLESTONE);
 					go(stays, level, at(middle, 3, 0));
 					go(runs, level, at(middle, -3, 0));
 					boss.hurtServer(level, hit, 1000);
@@ -464,6 +485,8 @@ public class ArenaFightTests {
 				} else if (now == blast + 30) {
 					helper.assertTrue(fight.boss() == null && level.getEntitiesOfClass(HexCircle.class, new AABB(middle).inflate(10)).isEmpty(), "all gone");
 					fight.reset(3);
+					// Winning built a way home here, which would be in the way of his beams.
+					BlockPos.betweenClosed(middle.offset(-5, 1, -3), middle.offset(5, 24, 7)).forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
 				} else if (now == blast + 60) {
 					boss.kill(level);
 				} else if (now == blast + 60 + PiglinNecromancer.LAST_HEX + 10) {
@@ -487,7 +510,7 @@ public class ArenaFightTests {
 	public void heLetsGoOfWhoeverLeaves(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel(), nether = level.getServer().getLevel(Level.NETHER);
 		BlockPos middle = floor(level, 6);
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true), () -> GLASS);
+		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> true));
 		ServerPlayer leaves = player(level, at(middle, 6, 0)), stays = player(level, at(middle, -6, 0));
 		// Far from the fight, and nowhere anyone has been.
 		Vec3 home = at(middle, 500, 3000);
@@ -546,7 +569,7 @@ public class ArenaFightTests {
 		BlockPos middle = floor(level, 2);
 		BlockPos post = new BlockPos(20, 6, 15);
 		level.setBlock(middle.offset(post).below(), Blocks.GLASS.defaultBlockState(), Block.UPDATE_CLIENTS);
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(post), at -> true), () -> GLASS);
+		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(post), at -> true));
 		ServerPlayer player = player(level, at(middle, -8, -8));
 		boolean[] shot = {false};
 		int[] since = {0};
@@ -650,13 +673,13 @@ public class ArenaFightTests {
 		}
 		helper.assertTrue(stuck.isEmpty(), "piglins can't get" + stuck);
 
-		// He tells what players built by comparing with this, so nothing of the arena itself may differ. He leaves signs and chests alone.
-		Ground.Original original = Island.original(Arenas.get(nether).at(Vec3.atCenterOf(middle)).orElseThrow().seed());
+		// Nothing of the arena may be lost or changed on the way into the world. Signs stand where it has nothing.
+		long seed = Arenas.get(nether).at(Vec3.atCenterOf(middle)).orElseThrow().seed();
 		List<String> differ = BlockPos.betweenClosedStream(middle.offset(-60, -12, -60), middle.offset(60, 40, 60)).filter(pos -> {
-			Block old = original.at(pos.subtract(middle));
+			Block old = Island.blockAt(seed, pos.subtract(middle));
 			return old != null && !nether.getBlockState(pos).is(old) && !nether.getBlockState(pos).hasBlockEntity();
 		}).map(pos -> pos.subtract(middle) + " is " + nether.getBlockState(pos)).toList();
-		helper.assertTrue(differ.isEmpty(), differ.size() + " blocks look like players put them there: " + differ.stream().limit(5).toList());
+		helper.assertTrue(differ.isEmpty(), differ.size() + " blocks differ: " + differ.stream().limit(5).toList());
 
 		long loot = BlockPos.betweenClosedStream(middle.offset(-34, -10, -34), middle.offset(34, 2, 34))
 			.filter(pos -> nether.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest && chest.getLootTable() != null).count();
