@@ -27,7 +27,7 @@ public final class NetherFurnace {
 	private static final ResourceKey<Item> ITEM_KEY = ResourceKey.create(Registries.ITEM, ID);
 
 	public static final Block BLOCK = Blocks.register(ResourceKey.create(Registries.BLOCK, ID), NetherFurnaceBlock::new,
-		BlockBehaviour.Properties.ofFullCopy(Blocks.FURNACE).mapColor(MapColor.CRIMSON_STEM).sound(BlockSoundSets.NETHER_BRICKS));
+		BlockBehaviour.Properties.ofFullCopy(Blocks.FURNACE).mapColor(MapColor.NETHER).sound(BlockSoundSets.NETHER_BRICKS));
 	public static final Item ITEM = Registry.register(BuiltInRegistries.ITEM, ITEM_KEY, new BlockItem(BLOCK, new Item.Properties()
 		.setId(ITEM_KEY).useBlockDescriptionPrefix().component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)));
 	public static final BlockEntityType<NetherFurnaceBlockEntity> BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,

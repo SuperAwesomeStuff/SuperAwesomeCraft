@@ -8,7 +8,7 @@ Background: [vanilla's reasons to go and Nether mods](../research/nether-overhau
 
 An ordinary furnace, levelled up with crimson wood and nether bricks. It's one of the things that make the Nether worth living in, and it works in every dimension.
 
-- **Recipe:** 3 crimson planks across the top, a furnace in the middle and 5 nether bricks (the block) round the rest, laid out the way the block looks.
+- **Recipe:** a furnace in the middle, crimson planks in the 4 corners and nether bricks (the block) on the 4 sides. The block has crimson corners too.
 - **It smelts everything a furnace does, 1.5 times as fast:** 133 ticks (about 6.7 seconds) an item instead of 200.
 - **Fuel burns as long as in a furnace, so it does 1.5 times as many items.** Coal does 12 instead of 8.
 - **A smoker or blast furnace is still faster at its own job,** at 2 times. Coal does 8 items there, so the Nether furnace is the one that saves fuel.

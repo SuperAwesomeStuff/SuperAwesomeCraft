@@ -82,7 +82,8 @@ public class LooksClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.gui.hud.toggle());
 	}
 
-	private static final Pixels.Colour CRIMSON_PLANKS = (r, g, b) -> r > 50 && r > g * 1.7 && b > g * 1.2 && b < r * 0.9;
+	private static final Pixels.Colour NETHER_BRICKS = (r, g, b) -> r > 20 && r < 75 && r > g * 1.5 && b >= g && b < r * 0.8;
+	private static final Pixels.Colour CRIMSON_WOOD = (r, g, b) -> r > 50 && r > g * 1.7 && b > g * 1.2 && b < r * 0.9;
 	private static final Pixels.Colour FIRE = (r, g, b) -> r > 180 && g > 90 && g < r && b < 60;
 
 	/** A cold and a lit Nether furnace, then a lit furnace of vanilla's to compare, and what's inside while it smelts. */
@@ -105,7 +106,8 @@ public class LooksClientTest implements FabricClientGameTest {
 		// Two and a half items in, so the arrow is half way.
 		context.waitTicks(330);
 		Pixels.shoot(context, "nether-furnace")
-			.shows("the crimson planks", 10_000, CRIMSON_PLANKS)
+			.shows("the nether bricks", 10_000, NETHER_BRICKS)
+			.shows("the crimson corners", 1000, CRIMSON_WOOD)
 			.shows("the fire", 1000, FIRE);
 		server.runOnServer(s -> {
 			ServerPlayer player = s.getPlayerList().getPlayers().getFirst();

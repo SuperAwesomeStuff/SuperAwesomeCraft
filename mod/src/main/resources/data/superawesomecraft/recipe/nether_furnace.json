@@ -7,9 +7,9 @@
     "X": "minecraft:furnace"
   },
   "pattern": [
-    "PPP",
+    "PBP",
     "BXB",
-    "BBB"
+    "PBP"
   ],
   "result": {
     "id": "superawesomecraft:nether_furnace"

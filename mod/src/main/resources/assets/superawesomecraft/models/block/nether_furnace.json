@@ -3,7 +3,7 @@
   "textures": {
     "front": "superawesomecraft:block/nether_furnace_front",
     "side": "superawesomecraft:block/nether_furnace_side",
-    "top": "minecraft:block/crimson_planks",
-    "bottom": "minecraft:block/nether_bricks"
+    "top": "superawesomecraft:block/nether_furnace_top",
+    "bottom": "minecraft:block/smooth_stone"
   }
 }

@@ -157,8 +157,8 @@ public class NetherFurnaceTests {
 	@GameTest
 	public void craftedFromAFurnaceNetherBricksAndCrimsonPlanks(GameTestHelper helper) {
 		Item p = Items.CRIMSON_PLANKS, w = Items.WARPED_PLANKS, b = Items.NETHER_BRICKS;
-		helper.assertTrue(CartTests.craft(helper, 3, 3, p, p, p, b, Items.FURNACE, b, b, b, b).is(NetherFurnace.ITEM), "crimson planks over a furnace in nether bricks");
-		helper.assertTrue(CartTests.craft(helper, 3, 3, w, w, w, b, Items.FURNACE, b, b, b, b).isEmpty(), "warped planks make nothing");
+		helper.assertTrue(CartTests.craft(helper, 3, 3, p, b, p, b, Items.FURNACE, b, p, b, p).is(NetherFurnace.ITEM), "crimson planks in the corners, nether bricks on the sides");
+		helper.assertTrue(CartTests.craft(helper, 3, 3, w, b, w, b, Items.FURNACE, b, w, b, w).isEmpty(), "warped planks make nothing");
 		helper.succeed();
 	}
 
