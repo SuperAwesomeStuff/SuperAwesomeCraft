@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate real chunks with each candidate from candidates.py, count the ore, and compare it with mining at home.
+"""Generate real chunks with the Nether's ore veins and without, count the ore, and compare it with mining at home.
 
-  python -I tools/ores/measure.py                          every candidate, seeds 1 to 8. About 8 minutes
-  python -I tools/ores/measure.py --seeds 2 --only even    a quick look, about a minute
+  python -I tools/ores/measure.py                          seeds 1 to 8. About 4 minutes
+  python -I tools/ores/measure.py --seeds 2 --quick        only print the main counts, about a minute
   python -I tools/ores/measure.py --report                 only write the page again from the last run
 
 It writes tools/ores/measurements.md. The raw counts are in mod/build/oresurvey, one file a run. Each run is a headless
@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from candidates import BIOMES, BLOCKS, CANDIDATES, CHUNKS_PER_VEIN, REPO, files, pack
+from veins import BIOMES, BLOCKS, CHUNKS_PER_VEIN, REPO, files, pack
 
 MOD = REPO / "mod"
 RUNS = MOD / "build/oresurvey"
@@ -24,7 +24,8 @@ PAGE = REPO / "tools/ores/measurements.md"
 JOBS, CORES = 3, 3
 # The side of each square of chunks, and its corner. The corner keeps it clear of the arena at 0, 0 and of world spawn.
 NETHER_CHUNKS, HOME_CHUNKS, CORNER = 51, 34, 60
-NAMES = [name for name in CANDIDATES if name != "vanilla"]
+# The Nether with our veins, the Nether without them, and the Overworld.
+WORLDS = ["veins", "vanilla", "home"]
 ORES = ["diamond", "iron", "redstone", "copper", "lapis", "coal", "gold"]
 # How deep people mine for each ore.
 HOME_HEIGHT = {"diamond": "-59", "redstone": "-59", "gold": "-16", "lapis": "0", "iron": "16", "copper": "45", "coal": "45"}
@@ -50,10 +51,10 @@ def survey(job):
     shutil.rmtree(run, ignore_errors=True)
     run.mkdir(parents=True)
     (run / "eula.txt").write_text("eula=true\n")
-    port = 25610 + list(CANDIDATES).index(name) * 100 + seed if name != "home" else 25600 + seed
+    port = 25600 + WORLDS.index(name) * 100 + seed
     (run / "server.properties").write_text(f"level-seed={seed}\nserver-ip=127.0.0.1\nserver-port={port}\nmax-tick-time=-1\n")
     if name != "home":
-        pack(name, run / "world/datapacks/veins")
+        pack(run / "world/datapacks/veins", vanilla=name == "vanilla")
     out = run / "out.json"
     command = [java(), "-Xmx3g", f"-XX:ActiveProcessorCount={CORES}", f"-Dsac.survey.out={out}", f"-Dsac.survey.at={CORNER}",
                f"-Dsac.survey.dimension={'overworld' if name == 'home' else 'nether'}",
@@ -63,9 +64,9 @@ def survey(job):
         subprocess.run(command, cwd=run, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=600, **low)
     if not out.exists():
         raise RuntimeError(f"{name} with seed {seed} failed. See {run / 'output.log'}")
-    # What the counts were made with, so the page never mixes old and new candidates.
+    # What the counts were made with, so the page never mixes old and new veins.
     data = json.loads(out.read_text())
-    data["made_with"] = files(name) if name != "home" else None
+    data["made_with"] = files(name == "vanilla") if name != "home" else None
     out.write_text(json.dumps(data))
     shutil.rmtree(run / "world", ignore_errors=True)
     print(f"  {name}, seed {seed}", flush=True)
@@ -80,8 +81,8 @@ def load(names, seeds):
             if not out.exists():
                 sys.exit(f"There's no run for {name} with seed {seed}. Run this without --report.")
             data = json.loads(out.read_text())
-            if name != "home" and data["made_with"] != json.loads(json.dumps(files(name))):
-                sys.exit(f"{name} has changed since it was measured. Run this without --report.")
+            if name != "home" and data["made_with"] != json.loads(json.dumps(files(name == "vanilla"))):
+                sys.exit("The veins have changed since they were measured. Run this without --report.")
             results[name].append(data)
     return results
 
@@ -154,143 +155,114 @@ def ours(biome):
     return [ore for ore, weight in weights.items() if weight / sum(weights.values()) >= 0.25]
 
 
+def showing(runs, ores):
+    """The share of veins that have a block you could see, and the share of all their blocks you could see."""
+    found = [vein for run in runs for biome in run["ores"].values() for ore in ores for vein in biome.get(ore, [])]
+    return f"{sum(vein[1] > 0 for vein in found) / len(found):.0%}", f"{sum(vein[1] for vein in found) / sum(vein[0] for vein in found):.0%}"
+
+
 def height_table(runs, columns, bands):
     rows = [[f"{low} to {low + 15}", *(number(by_height(runs, biome, ore, low, low + 16)) for ore, biome, _ in columns)] for low in bands]
     return table(["Height", *(name for _, _, name in columns)], rows)
 
 
-def nether_heights(results):
-    best = [(ore, next(biome for biome in BIOMES if ore in ours(biome))) for ore in ORES if ore != "gold"]
-    rows = []
-    for low in range(112, 15, -16):
-        opened = sum(sum(run["heights"][biome]["open"][low:low + 16]) for run in results["even"] for biome in run["heights"])
-        row = [f"{low} to {low + 15}", f"{opened / sum(run['chunks'] for run in results['even']) / 4096:.0%}"]
-        for ore, biome in best:
-            row.append(" / ".join(number(by_height(results[name], biome, ore, low, low + 16)) for name in NAMES))
-        rows.append(row)
-    return table(["Height", "Open", *(f"{ore.capitalize()}, {title(biome).lower()}" for ore, biome in best)], rows) + f"\n\nEach cell is {' / '.join(NAMES)}."
-
-
 def report(results, seeds):
-    home = results["home"]
-    chunks = {name: sum(run["chunks"] for run in runs) for name, runs in results.items()}
-    area = {biome: sum(run["area"].get(biome, 0) for run in results["even"]) for biome in BIOMES}
-    everywhere = sum(area.values())
-    deltas = "basalt_deltas"
+    home, nether, vanilla = results["home"], results["veins"], results["vanilla"]
+    area = {biome: sum(run["area"].get(biome, 0) for run in nether) for biome in BIOMES}
+    chunks = sum(run["chunks"] for run in nether)
+    six = [ore for ore in ORES if ore != "gold"]
+    # Every favoured ore with its biome. Gold is left out, because a vein that touches vanilla's Nether Gold Ore can't be told apart from it.
+    best = [(biome, ore) for biome in BIOMES for ore in ours(biome) if ore != "gold"]
     out = [f"""# Nether ore vein measurements
 
-Written by `measure.py`, so edit that and not this page. The candidates are in `candidates.py`, and [the Nether's page](../../docs/season-1/nether.md#overworld-ores) says how the veins work. Which heights to use is [still open](../../docs/design-map.md#the-nether).
+Written by `measure.py`, so edit that and not this page. The veins are in `veins.py`, and [the Nether's page](../../docs/season-1/nether.md#overworld-ores) says how they work.
 
-**The sample:** {seeds} seeds. Each candidate has {chunks['even']:,} Nether chunks, and the Overworld has {chunks['home']:,}. "±" is how much one seed differs from another (standard deviation). It's large because the Nether's biomes are, so a square of one seed can have hardly any of one. The figures here are for all the seeds together, which is about {1 / seeds ** 0.5:.0%} as uncertain. Every number is counted in generated chunks, except those under [Estimates](#estimates).
-""",
-           f"""## By height
+**The sample:** {seeds} seeds, with {chunks:,} Nether chunks and {sum(run['chunks'] for run in home):,} in the Overworld. "±" is how much one seed differs from another (standard deviation). It's large because the Nether's biomes are, so a square of one seed can have hardly any of one. The figures here are for all the seeds together, which is about {1 / seeds ** 0.5:.0%} as uncertain. Every number is counted in generated chunks, except those under [Estimates](#estimates).
 
-**The candidates** all have one vein in {CHUNKS_PER_VEIN} chunks and the same sizes: {", ".join(f"{low} to {high} {ore.capitalize()}" for ore, (low, high) in BLOCKS.items())}. They differ in where the ores are.
+## How far you walk between veins
 
-- **Even:** any ore at any height above the lava sea.
-- **Deep:** Diamonds and Redstone are low, by the lava. The rest are at any height.
-- **Layered:** as at home. Diamonds and Redstone are low, by the lava. Lapis and Iron are in the middle, and Copper and Coal are high.
-- **Reversed:** Diamonds and Redstone are high, on the ceiling. Copper and Coal are low.
-
-**At home,** blocks of ore in a chunk for every 16 blocks of height. This sample has hardly any mountains, where vanilla puts more Iron and Coal higher up:
-""",
-           height_table(home, [(ore, "overworld", ore.capitalize()) for ore in ORES], range(128, -65, -16)),
-           "\n**In the Nether,** blocks of ore in a chunk of a biome that favours it. The first column is how much of the height is open air, over every biome.\n",
-           nether_heights(results),
-           "\n## How far you walk between veins\n",
-           f"Counted along {sum(run['walks'][b]['walked'] for run in results['even'] for b in run['walks']):,} blocks of simulated walks for each candidate. The walker goes straight over whatever is there, bridges lava, turns at walls, looks in every direction and finds a vein once there's a clear view of it within {SIGHT} blocks. These are the ores the biome favours.\n"]
+Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].values()):,} blocks of simulated walks. The walker goes straight over whatever is there, bridges lava, turns at walls, looks in every direction and finds a vein once there's a clear view of it within {SIGHT} blocks. These are the ores the biome favours, except gold, because a vein that touches vanilla's Nether Gold Ore can't be told apart from it.
+"""]
     rows = []
     for biome in BIOMES:
         for ore in ours(biome):
-            if ore == "gold":
-                continue
-            row = [title(biome), ore.capitalize()]
-            for name in NAMES:
-                count, spread = seen(results[name], biome, ore)
-                row.append(f"{1000 / count:,.0f} blocks ±{spread:.0%}" if count else "none seen")
-            rows.append(row)
-        rows.append([title(biome), "Any of the six", *(f"{1000 / sum(seen(results[name], biome, ore)[0] for ore in ORES if ore != 'gold'):,.0f} blocks" for name in NAMES)])
-    out.append(table(["Biome", "Ore", *(name.capitalize() for name in NAMES)], rows))
-    out.append("\nGold isn't in this table, because a vein that touches vanilla's Nether Gold Ore can't be told apart from it.")
+            if ore != "gold":
+                count, spread = seen(nether, biome, ore)
+                rows.append([title(biome), ore.capitalize(), f"{1000 / count:,.0f} ±{spread:.0%}"])
+        rows.append([title(biome), "Any of the six", f"{1000 / sum(seen(nether, biome, ore)[0] for ore in six):,.0f}"])
+    out.append(table(["Biome", "Ore", "Blocks between veins"], rows))
+    deltas = [f"{1000 / seen(nether, 'basalt_deltas', 'diamond', 0, sight)[0]:,.0f} if they notice one from {sight} blocks" for sight in ("24", "48")]
+    out.append(f"\nHow far they can see changes it a lot. For Diamonds in the deltas it's {' and '.join(deltas)}.")
 
     out.append("\n## What you find in 1,000 blocks\n")
     out.append("Walking in the Nether, against a tunnel 1 wide and 2 high at home that takes all of every vein it touches. These are blocks of ore. Redstone, Lapis Lazuli, Copper and Coal drop the same number of items from a block in both places.\n")
     rows = []
-    for biome in BIOMES:
-        for ore in ours(biome):
-            if ore == "gold":
-                continue
-            there, spread = tunnel(home, ore, HOME_HEIGHT[ore])
-            rows.append([f"{ore.capitalize()}, {title(biome).lower()}", f"{number(there)} ±{spread:.0%} (y {HOME_HEIGHT[ore]})",
-                         *("{} ±{:.0%}".format(number(value), spread) for value, spread in (seen(results[name], biome, ore, 1) for name in NAMES))])
-    out.append(table(["Ore", "Tunnel at home", *(name.capitalize() for name in NAMES)], rows))
-
-    out.append("\n**Tunnelling in the Nether finds far less.** Blocks of ore of all six kinds in 1,000 blocks of tunnel, over every biome:\n")
-    rows = []
-    for height in ("15", "45", "70"):
-        rows.append([f"y {height}", *(number(sum(tunnel(results[name], ore, height)[0] for ore in ORES if ore != "gold")) for name in NAMES)])
-    out.append(table(["Height", *(name.capitalize() for name in NAMES)], rows))
+    for biome, ore in best:
+        there, there_spread = tunnel(home, ore, HOME_HEIGHT[ore])
+        here, here_spread = seen(nether, biome, ore, 1)
+        rows.append([f"{ore.capitalize()}, {title(biome).lower()}", f"{number(there)} ±{there_spread:.0%} (y {HOME_HEIGHT[ore]})", f"{number(here)} ±{here_spread:.0%}"])
+    out.append(table(["Ore", "Tunnel at home", "Walk in the Nether"], rows))
+    tunnels = [f"{number(sum(tunnel(nether, ore, height)[0] for ore in six))} at y {height}" for height in ("15", "45", "70")]
+    out.append(f"\n**Tunnelling in the Nether finds far less.** Blocks of ore of all six kinds in 1,000 blocks of tunnel, over every biome: {', '.join(tunnels)}.")
 
     out.append("\n## Ore in a chunk\n")
-    out.append("All of it, and in brackets the part open to the air. The Nether's columns are the even candidate.\n")
-    biomes = list(BIOMES)
+    out.append("All of it, and in brackets the part open to the air.\n")
     rows = []
     for ore in [*ORES, "quartz", "debris"]:
         row = [ore.capitalize() if ore != "debris" else "Ancient Debris"]
-        for runs, biome in [(home, "overworld"), *((results["even"], biome) for biome in biomes)]:
+        for runs, biome in [(home, "overworld"), *((nether, biome) for biome in BIOMES)]:
             total, visible = per_chunk(runs, biome, ore)[0], per_chunk(runs, biome, ore, 1)[0]
             row.append(f"{number(total)} ({number(visible)})" if total else "")
         rows.append(row)
-    out.append(table(["Ore", "Overworld", *map(title, biomes)], rows))
+    out.append(table(["Ore", "Overworld", *map(title, BIOMES)], rows))
 
     out.append("\n**Veins.** How many a chunk has, and the average blocks in one:\n")
     rows = []
-    for ore in ORES:
-        if ore == "gold":
-            continue
-        best = next(biome for biome in BIOMES if ore in ours(biome))
-        row = [f"{ore.capitalize()}, {title(best).lower()}"]
-        for runs, biome in [(home, "overworld"), *((results[name], best) for name in NAMES)]:
-            count = across(runs, lambda run: len(veins(run, biome, ore)), lambda run: run["area"].get(biome, 0))[0]
-            sizes = [vein[0] for run in runs for vein in veins(run, biome, ore)]
-            row.append(f"{count:.2f} of {statistics.mean(sizes):.0f}" if sizes else "none")
+    for biome, ore in best:
+        row = [f"{ore.capitalize()}, {title(biome).lower()}"]
+        for runs, where in ((home, "overworld"), (nether, biome)):
+            count = across(runs, lambda run: len(veins(run, where, ore)), lambda run: run["area"].get(where, 0))[0]
+            row.append(f"{count:.2f} of {statistics.mean(vein[0] for run in runs for vein in veins(run, where, ore)):.0f}")
         rows.append(row)
-    out.append(table(["Ore", "Overworld", *(name.capitalize() for name in NAMES)], rows))
+    out.append(table(["Ore", "Overworld", "Nether"], rows))
 
-    if "vanilla" in results:
-        out.append("\n## Vanilla's ores stay the same\n")
-        out.append("Blocks in a chunk over the whole Nether, with and without our veins. Gold leaves out the nether wastes, which get more on purpose.\n")
-        rows = []
-        for ore in ("debris", "quartz", "gold"):
-            row = ["Ancient Debris" if ore == "debris" else ore.capitalize()]
-            for name in ["vanilla", *NAMES]:
-                where = [biome for biome in BIOMES if ore != "gold" or biome != "nether_wastes"]
-                total, spread = across(results[name], lambda run: sum(vein[0] for biome in where for vein in veins(run, biome, ore)), lambda run: sum(run["area"].get(biome, 0) for biome in where))
-                row.append(f"{total:.2f} ±{spread:.0%}")
-            rows.append(row)
-        wastes = ["Gold in the wastes", *(f"{per_chunk(results[name], 'nether_wastes', 'gold')[0]:.1f}" for name in ["vanilla", *NAMES])]
-        out.append(table(["Ore", "Vanilla", *(name.capitalize() for name in NAMES)], [*rows, wastes]))
+    out.append("\n**Showing or hidden.** How many veins have a block open to the air, and how much of all their ore is:\n")
+    out.append(table(["", "Veins that show", "Ore that shows"], [
+        ["Our six in the Nether", *showing(nether, six)], ["The same six at home", *showing(home, six)], ["Diamonds at home", *showing(home, ["diamond"])],
+        ["Nether Quartz Ore", *showing(vanilla, ["quartz"])], ["Vanilla's Nether Gold Ore", *showing(vanilla, ["gold"])], ["Ancient Debris", *showing(vanilla, ["debris"])]]))
 
-    inside = sum(run["in_structures"] for name in NAMES for run in results[name])
-    out.append(f"\n**Blocks of our ore inside structures:** {inside}, over all {sum(chunks[name] for name in NAMES):,} chunks.")
+    out.append("\n## By height\n")
+    out.append("Blocks of ore in a chunk for every 16 blocks of height. **At home** each ore has its own depth. This sample has hardly any mountains, where vanilla puts more Iron and Coal higher up:\n")
+    out.append(height_table(home, [(ore, "overworld", ore.capitalize()) for ore in ORES], range(128, -65, -16)))
+    out.append("\n**In the Nether** any ore can be at any height above the lava sea. More ends up between 96 and 111, because the Nether's flat ceiling is there and veins grow from walls and ceilings:\n")
+    out.append(height_table(nether, [(ore, biome, f"{ore.capitalize()}, {title(biome).lower()}") for biome, ore in best], range(112, 15, -16)))
+
+    out.append("\n## Vanilla's ores stay the same\n")
+    out.append("Blocks in a chunk over the whole Nether, with and without our veins. The nether wastes get more gold on purpose.\n")
+    rows = []
+    for name, ore, where in (("Ancient Debris", "debris", list(BIOMES)), ("Quartz", "quartz", list(BIOMES)), ("Gold outside the wastes", "gold", [b for b in BIOMES if b != "nether_wastes"]), ("Gold in the wastes", "gold", ["nether_wastes"])):
+        row = [name]
+        for runs in (vanilla, nether):
+            total, spread = across(runs, lambda run: sum(vein[0] for biome in where for vein in veins(run, biome, ore)), lambda run: sum(run["area"].get(biome, 0) for biome in where))
+            row.append(f"{total:.2f} ±{spread:.0%}")
+        rows.append(row)
+    out.append(table(["Ore", "Vanilla", "With our veins"], rows))
+    out.append(f"\n**Blocks of our ore inside structures:** {sum(run['in_structures'] for run in nether)}, over all {chunks:,} chunks.")
 
     out.append("\n## Estimates\n")
-    out.append(f"""These are guesses about people built on the counts above, so trust the comparison between candidates more than the numbers.
+    out.append(f"""These are guesses about people, built on the counts above.
 
 - **At home** you strip mine at y -59 for Diamonds and y 16 for Iron, and torches, lava and gravel add {TROUBLE_AT_HOME - 1:.0%} to the digging.
 - **In the Nether** you're already in the basalt deltas for Diamonds, or a crimson forest for Iron. You cover {NETHER_SPEED} blocks a second with every bridge, climb and fight included, and each vein takes {TO_A_VEIN} seconds to get to. The range is for 1 to 3 blocks a second.
 - **Nobody dies,** and nobody uses Fortune, which multiplies both sides the same.
 """)
     rows = []
-    for ore, biome, rock in (("diamond", deltas, 3), ("iron", "crimson_forest", 1.5)):
+    for ore, biome, rock in (("diamond", "basalt_deltas", 3), ("iron", "crimson_forest", 1.5)):
         there = tunnel(home, ore, HOME_HEIGHT[ore])[0]
         for pick, speed in PICKS.items():
-            rows.append([f"{ore.capitalize()}, with {pick}", number(home_hour(there, speed, rock)), *("{} ({} to {})".format(*(number(nether_hour(results[name], biome, ore, speed, walk)) for walk in (NETHER_SPEED, 1, 3))) for name in NAMES)])
-    out.append(table(["Ore blocks an hour", "At home", *(name.capitalize() for name in NAMES)], rows))
-    out.append(f"\nThe basalt deltas are {area[deltas] / everywhere:.0%} of the Nether in this sample, and finding them takes time that isn't counted here.")
-    out.append("\n**How the range of sight changes it.** Blocks between Diamond veins in the deltas, if you notice a vein from further away or only from close by:\n")
-    out.append(table(["Sight", *(name.capitalize() for name in NAMES)],
-                     [[f"{sight} blocks", *(f"{1000 / count:,.0f}" if count else "none" for count in (seen(results[name], deltas, "diamond", 0, sight)[0] for name in NAMES))] for sight in ("24", "32", "48")]))
+            rows.append([f"{ore.capitalize()}, with {pick}", number(home_hour(there, speed, rock)), "{} ({} to {})".format(*(number(nether_hour(nether, biome, ore, speed, walk)) for walk in (NETHER_SPEED, 1, 3)))])
+    out.append(table(["Ore blocks an hour", "At home", "In the Nether"], rows))
+    out.append(f"\nThe basalt deltas are {area['basalt_deltas'] / sum(area.values()):.0%} of the Nether in this sample, and finding them takes time that isn't counted here.")
     PAGE.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote {PAGE.relative_to(REPO)}")
 
@@ -298,10 +270,10 @@ Written by `measure.py`, so edit that and not this page. The candidates are in `
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument("--seeds", type=int, default=8)
-    options.add_argument("--only", choices=list(CANDIDATES), help="measure one candidate and print its counts, without writing the page")
+    options.add_argument("--quick", action="store_true", help="measure only the veins and print the main counts, without writing the page")
     options.add_argument("--report", action="store_true")
     options = options.parse_args()
-    names = [options.only, "home"] if options.only else [*CANDIDATES, "home"]
+    names = ["veins"] if options.quick else WORLDS
     if not options.report:
         eula = MOD / "run/eula.txt"
         if not eula.exists() or "eula=true" not in eula.read_text():
@@ -314,9 +286,9 @@ def main():
             list(pool.map(survey, jobs))
         print(f"Done in {time.time() - start:.0f} s")
     results = load(names, options.seeds)
-    if options.only:
+    if options.quick:
         for biome in BIOMES:
-            print(title(biome), {ore: f"{per_chunk(results[options.only], biome, ore)[0]:.2f} a chunk, {seen(results[options.only], biome, ore)[0]:.1f} veins in 1,000 blocks" for ore in ours(biome)})
+            print(title(biome), {ore: f"{per_chunk(results["veins"], biome, ore)[0]:.2f} a chunk, {seen(results["veins"], biome, ore)[0]:.1f} veins in 1,000 blocks" for ore in ours(biome)})
     else:
         report(results, options.seeds)
 

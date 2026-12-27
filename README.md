@@ -104,13 +104,12 @@ python -I tools/nether/furnace.py
 
 ## The Nether's ores
 
-`tools/ores/build.py` makes the [Nether's ores](docs/season-1/nether.md#overworld-ores) from vanilla's textures and data. `candidates.py` has the veins' sizes and the heights we're choosing between, and `measure.py` counts the ore in generated chunks and writes the [comparison](tools/ores/measurements.md).
+`tools/ores/build.py` makes the [Nether's ores](docs/season-1/nether.md#overworld-ores) from vanilla's textures and data. `veins.py` has the veins' sizes and which ores each biome favours, and `measure.py` counts the ore in generated chunks and writes the [measurements](tools/ores/measurements.md).
 
 ```sh
-uv run --with pillow python tools/ores/build.py       # textures, models, loot tables, recipes and tags
-python -I tools/ores/candidates.py use even           # put a candidate in the mod
-python -I tools/ores/candidates.py pack layered out/  # or in a datapack, for a new world
-python -I tools/ores/measure.py                       # measure them all again
+uv run --with pillow python tools/ores/build.py  # textures, models, loot tables, recipes and tags
+python -I tools/ores/veins.py                    # write the veins into the mod
+python -I tools/ores/measure.py                  # measure them again
 ```
 
 ## Dev server

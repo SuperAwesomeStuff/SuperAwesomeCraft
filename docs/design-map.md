@@ -80,7 +80,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 **Open:**
 
 - Is the necromancer's fight still fair once his horde hits harder?
-- Should [ore veins](season-1/nether.md#overworld-ores) favour a height as well as a biome? At home each ore has its own depth. The [measurements](../tools/ores/measurements.md#by-height) compare any height with three layouts.
 
 ## Gear
 
