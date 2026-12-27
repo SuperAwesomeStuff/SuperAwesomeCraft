@@ -580,6 +580,8 @@ public final class HordeFight {
 		}
 		this.health = this.health();
 		this.phase = Phase.WAITING;
+		// The next try is for whoever comes back.
+		this.fighters = 0;
 		HordeSounds.SHIELD_HUM.stop(this.level);
 		this.clear();
 	}
