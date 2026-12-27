@@ -1,6 +1,6 @@
 # Season 1: the Nether
 
-The Nether as a place to explore, work and live in, once [the Nether Stronghold](nether-stronghold.md) has opened the way. Terrain generation is vanilla, and so is anything not listed here. [The design map](../design-map.md#the-nether) has what's agreed but not built.
+The Nether as a place to explore, work and live in, once [the Nether Stronghold](nether-stronghold.md) has opened the way. Apart from the Stronghold's arena and portals, anything not listed here is vanilla, terrain generation included. [The design map](../design-map.md#the-nether) has what's agreed but not built.
 
 Background: [vanilla's reasons to go and Nether mods](../research/nether-overhauls.md).
 
