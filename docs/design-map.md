@@ -89,7 +89,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 - **Gold armour is a trade-off:** calm Piglins, for more damage from everything else.
 - **Netherrack is as hard as stone,** so tunnelling stops being the best way to find Netherite. An Efficiency V diamond pick goes from 20 blocks a second to about 3, and Haste II brings it back to 20. Its blast resistance stays vanilla, so blasting pays: one buried TNT clears about 255 blocks, against 25 of stone.
 - **A Nether furnace** from crimson wood. It smelts anything 1.5 times as fast as a furnace, and coal does 12 items instead of 8. A smoker or blast furnace is still faster at its own job.
-- **Blue Ice waters farmland within 2 blocks,** so farms work where water can't be placed. Vanilla water reaches 4.
 
 **On hold:**
 
