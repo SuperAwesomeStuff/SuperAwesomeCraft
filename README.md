@@ -94,6 +94,14 @@ python tools/necromancer/listen.py out/         # mixes his sounds into files to
 python -I tools/crate/textures.py look.png
 ```
 
+## The Nether furnace's textures
+
+`tools/nether/furnace.py` draws them.
+
+```sh
+python -I tools/nether/furnace.py
+```
+
 ## Dev server
 
 `tools/devserver.sh` manages the dev server on ServerPC over ssh. It runs in a `screen` session named `sac` on port 25566.

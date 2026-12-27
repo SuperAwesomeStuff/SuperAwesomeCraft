@@ -37,6 +37,7 @@
 		"BreedQuestMixin",
 		"BrokenEyeMixin",
 		"BulwarkMixin",
+		"CatOnNetherFurnaceMixin",
 		"DisarmedAttackMixin",
 		"DisarmedJabMixin",
 		"GrindstoneAccessor",

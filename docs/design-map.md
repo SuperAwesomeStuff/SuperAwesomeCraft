@@ -83,8 +83,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
   | Soul sand valley | Coal |
   | Nether wastes | Extra gold |
 
-- **A Nether furnace** from crimson wood. It smelts anything 1.5 times as fast as a furnace, and coal does 12 items instead of 8. A smoker or blast furnace is still faster at its own job.
-
 **On hold:**
 
 - **A frozen biome,** like 26.4's Ice Caves but grander. It waits until we decide to change terrain generation.

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "front": "superawesomecraft:block/nether_furnace_front",
+    "side": "superawesomecraft:block/nether_furnace_side",
+    "top": "superawesomecraft:block/nether_furnace_top",
+    "bottom": "minecraft:block/smooth_stone"
+  }
+}

@@ -121,3 +121,17 @@ It differs from one in these:
 **Watch in the playtest:** whether players carry several, and whether that makes Shulker boxes less of a reason to go to the End. The *Crates Opened* statistic counts how often each player opens one.
 
 **Code:** `crate/`, and `ShulkerBoxNestingMixin` for what goes into a Shulker box by machine. `tools/crate/textures.py` draws its textures.
+
+## The Nether furnace
+
+An ordinary furnace, levelled up with crimson wood and nether bricks. It's one of the things that make the Nether worth living in, and it works in every dimension.
+
+- **Recipe:** a furnace in the middle, crimson planks in the 4 corners and nether bricks (the block) on the 4 sides. The block has crimson corners too.
+- **It smelts everything a furnace does, 1.5 times as fast:** 133 ticks (about 6.7 seconds) an item instead of 200.
+- **Fuel burns as long as in a furnace, so it does 1.5 times as many items.** Coal does 12 instead of 8.
+- **A smoker or blast furnace is still faster at its own job,** at 2 times. Coal does 8 items there, so the Nether furnace is the one that saves fuel.
+- **It uses vanilla's furnace recipes,** including any a data pack adds, and behaves like a furnace in every other way: hoppers, comparators, light, the recipe book, statistics, and cats, which sit on it while it's lit.
+- **It doesn't replace a furnace in recipes.** Smokers, blast furnaces and minecarts with furnaces still need an ordinary one, so nobody uses it up by mistake.
+- **Vanilla's furnace is unchanged.**
+
+**Code:** `nether/NetherFurnace`, and `CatOnNetherFurnaceMixin` for the cats. `tools/nether/furnace.py` draws its textures.
