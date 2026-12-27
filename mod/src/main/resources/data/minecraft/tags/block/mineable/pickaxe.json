@@ -57,6 +57,7 @@
     "minecraft:yellow_stained_glass_pane",
     "minecraft:yellow_stained_glass",
     "minecraft:zombie_head",
-    "minecraft:zombie_wall_head"
+    "minecraft:zombie_wall_head",
+    "superawesomecraft:nether_furnace"
   ]
 }

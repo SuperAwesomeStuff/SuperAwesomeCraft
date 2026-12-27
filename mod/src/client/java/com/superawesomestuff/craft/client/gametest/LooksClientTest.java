@@ -3,6 +3,7 @@ package com.superawesomestuff.craft.client.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.superawesomestuff.craft.client.StewardScreen;
 import com.superawesomestuff.craft.elytra.ArmoredElytra;
+import com.superawesomestuff.craft.nether.NetherFurnace;
 import com.superawesomestuff.craft.stronghold.StrongholdItems;
 import com.superawesomestuff.craft.village.StewardScreenSync;
 import com.superawesomestuff.craft.village.VillageComponents;
@@ -15,9 +16,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -26,12 +30,18 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FurnaceBlock;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Things of ours that only need looking at, all in one world: villagers' outfits, an Armored Elytra worn and in the
- * inventory, broken gear in the hotbar, the pieces of a broken Eye of Nether, the Steward's screen at each stage of a
- * Village, and tooltips. Run with {@code ./gradlew runClientGametest}; screenshots land in build/clientgametest/screenshots.
+ * inventory, broken gear in the hotbar, the pieces of a broken Eye of Nether, the Nether furnace and its
+ * screen, the Steward's screen at each stage of a Village, and tooltips. Run with {@code ./gradlew runClientGametest};
+ * screenshots land in build/clientgametest/screenshots.
  */
 public class LooksClientTest implements FabricClientGameTest {
 	/** The Steward's blue robe. The sky is lighter. */
@@ -72,6 +82,56 @@ public class LooksClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.gui.hud.toggle());
 	}
 
+	private static final Pixels.Colour CRIMSON_PLANKS = (r, g, b) -> r > 50 && r > g * 1.7 && b > g * 1.2 && b < r * 0.9;
+	private static final Pixels.Colour FIRE = (r, g, b) -> r > 180 && g > 90 && g < r && b < 60;
+
+	/** A cold and a lit Nether furnace, then a lit furnace of vanilla's to compare, and what's inside while it smelts. */
+	private static void netherFurnace(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
+		var server = singleplayer.getServer();
+		server.runOnServer(s -> {
+			ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+			player.connection.teleport(player.getX(), player.getY(), player.getZ(), 0, 25);
+			BlockPos front = player.blockPosition().south(3);
+			player.level().setBlockAndUpdate(front.east(), NetherFurnace.BLOCK.defaultBlockState());
+			for (BlockPos at : List.of(front, front.west())) {
+				Block block = at.equals(front) ? NetherFurnace.BLOCK : Blocks.FURNACE;
+				player.level().setBlockAndUpdate(at, block.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.NORTH));
+				AbstractFurnaceBlockEntity furnace = (AbstractFurnaceBlockEntity) player.level().getBlockEntity(at);
+				furnace.setItem(0, new ItemStack(Items.RAW_IRON, 32));
+				furnace.setItem(1, new ItemStack(Items.COAL, 8));
+			}
+			player.getInventory().setItem(0, new ItemStack(NetherFurnace.ITEM));
+		});
+		// Two and a half items in, so the arrow is half way.
+		context.waitTicks(330);
+		Pixels.shoot(context, "nether-furnace")
+			.shows("the crimson planks", 10_000, CRIMSON_PLANKS)
+			.shows("the fire", 1000, FIRE);
+		server.runOnServer(s -> {
+			ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+			BlockPos front = player.blockPosition().south(3);
+			player.level().getBlockState(front).useWithoutItem(player.level(), player, new BlockHitResult(Vec3.atCenterOf(front), Direction.NORTH, front, false));
+		});
+		context.waitForScreen(FurnaceScreen.class);
+		context.waitTicks(3);
+		String title = context.computeOnClient(client -> client.gui.screen().getTitle().getString());
+		if (!title.equals("Nether Furnace")) {
+			throw new AssertionError("The screen should be called Nether Furnace, not " + title);
+		}
+		Pixels.shoot(context, "nether-furnace-screen").shows("the furnace screen", 30_000, Pixels.exactly(0xC6C6C6));
+		server.runOnServer(s -> {
+			ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+			player.closeContainer();
+			player.getInventory().clearContent();
+			BlockPos front = player.blockPosition().south(3);
+			for (BlockPos at : List.of(front.east(), front, front.west())) {
+				((net.minecraft.world.Container) player.level().getBlockEntity(at)).clearContent();
+				player.level().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+			}
+		});
+		context.waitFor(client -> client.gui.screen() == null);
+	}
+
 	private static int eyes(Minecraft client) {
 		return client.level.getEntitiesOfClass(EyeOfEnder.class, client.player.getBoundingBox().inflate(8)).size();
 	}
@@ -86,6 +146,7 @@ public class LooksClientTest implements FabricClientGameTest {
 			server.runCommand("gamerule advance_time false");
 			server.runCommand("gamemode survival @a");
 			brokenEyes(context, singleplayer);
+			netherFurnace(context, singleplayer);
 			server.runOnServer(s -> {
 				ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
 				player.connection.teleport(player.getX(), player.getY(), player.getZ(), 0, 10);

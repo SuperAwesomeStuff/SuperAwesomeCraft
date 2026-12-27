@@ -64,6 +64,7 @@ public class SuperAwesomeCraft implements ModInitializer {
 		com.superawesomestuff.craft.beacon.PowerBeaconMenu.init();
 		com.superawesomestuff.craft.loot.PersonalLoot.init();
 		com.superawesomestuff.craft.stronghold.NetherStronghold.init();
+		com.superawesomestuff.craft.nether.NetherFurnace.init();
 		com.superawesomestuff.craft.stronghold.HordeMobs.init();
 		com.superawesomestuff.craft.stronghold.Arenas.init();
 		com.superawesomestuff.craft.gametest.StrongholdGallery.init();
