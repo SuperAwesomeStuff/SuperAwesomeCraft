@@ -78,7 +78,7 @@ public class LooksClientTest implements FabricClientGameTest {
 
 	/** The armour bar's full icon, vanilla's and ours. Most of an icon is one colour: 28 of its pixels, or 16 in the left half. */
 	private static final Pixels.Colour ARMOUR = Pixels.exactly(0xB8B9C4);
-	private static final Pixels.Colour OVER_TWENTY = (r, g, b) -> Math.abs(r - 127) <= 2 && Math.abs(g - 77) <= 2 && Math.abs(b - 108) <= 2;
+	private static final Pixels.Colour OVER_TWENTY = (r, g, b) -> Math.abs(r - 58) <= 2 && Math.abs(g - 185) <= 2 && Math.abs(b - 184) <= 2;
 
 	/** Points over 20 colour the armour bar's icons from the left, and nothing else about the bar changes. */
 	private static void armourOverTwenty(ClientGameTestContext context, TestSingleplayerContext singleplayer) {

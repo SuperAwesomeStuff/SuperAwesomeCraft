@@ -13,14 +13,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Armour points over 20 are drawn on top of vanilla's full armour bar, from the left, in Netherite's plum
+ * Armour points over 20 are drawn on top of vanilla's full armour bar, from the left, in diamond blue
  * (docs/season-1/nether.md#netherite-armour). They tint vanilla's own icon, so resource packs still apply.
  */
 @Mixin(Hud.class)
 public class ArmourBarMixin {
 	private static final int VANILLA_POINTS = 20;
-	/** Netherite armour's own dark plum, lightened so it can't be mistaken for vanilla's dark empty icon. */
-	private static final int COLOUR = 0xFFB06A8C;
+	/** Diamond blue. Netherite's own dark grey would look like vanilla's empty icon. */
+	private static final int COLOUR = 0xFF50FFF0;
 
 	@Shadow
 	@Final
