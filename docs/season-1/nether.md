@@ -1,6 +1,8 @@
 # Season 1: the Nether
 
-What the dimension itself offers, besides [the Nether Stronghold](nether-stronghold.md). Anything not listed is vanilla. What's agreed but not built is in [the design map](../design-map.md#the-nether).
+The Nether as a place to explore, work and live in, once [the Nether Stronghold](nether-stronghold.md) has opened the way. Terrain generation is vanilla, and so is anything not listed here. [The design map](../design-map.md#the-nether) has what's agreed but not built.
+
+Background: [vanilla's reasons to go and Nether mods](../research/nether-overhauls.md).
 
 ## Blue Ice waters farmland
 
