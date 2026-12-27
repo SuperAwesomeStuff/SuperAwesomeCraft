@@ -82,13 +82,12 @@ public class NetherrackTests {
 	}
 
 	/** Blows up a real TNT in the middle of a solid cube of this block, and counts what it cleared. */
-	private static int blast(GameTestHelper helper, Block block, long seed) {
+	private static int blast(GameTestHelper helper, Block block) {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = helper.absolutePos(MIDDLE);
 		List<BlockPos> cube = BlockPos.betweenClosedStream(middle.offset(-REACH, -REACH, -REACH), middle.offset(REACH, REACH, REACH)).map(BlockPos::immutable).toList();
 		cube.forEach(pos -> level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS));
 		level.removeBlock(middle, false);
-		level.getRandom().setSeed(seed);
 		PrimedTnt tnt = new PrimedTnt(level, middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5, null);
 		tnt.setFuse(1);
 		tnt.tick();
@@ -102,10 +101,10 @@ public class NetherrackTests {
 	public void itBlowsUpAsEasilyAsInVanilla(GameTestHelper helper) {
 		for (Block block : HARDENED) {
 			helper.assertValueEqual(block.getExplosionResistance(), 0.4F, "vanilla's blast resistance for " + block);
-			int cleared = blast(helper, block, 1);
+			int cleared = blast(helper, block);
 			helper.assertTrue(cleared > 200, "one TNT clears over 200 " + block + ", cleared " + cleared);
 		}
-		int stone = blast(helper, Blocks.STONE, 1);
+		int stone = blast(helper, Blocks.STONE);
 		helper.assertTrue(stone < 50, "and under 50 stone, cleared " + stone);
 		helper.succeed();
 	}

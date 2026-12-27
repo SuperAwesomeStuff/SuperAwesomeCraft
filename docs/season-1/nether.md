@@ -25,13 +25,14 @@ Water can't be placed in the Nether, so vanilla farmland there stays dry and cro
 | No enchantments | 2.5 | 1.7 |
 | Efficiency V | 20 | 2.5 |
 | Efficiency V and Excavating | 180 (3×3) | 16 (3×3) |
-| Efficiency V and Haste II, with or without Excavating | As fast as above | As fast as above |
+| Efficiency V and Haste II | 20 | 20 |
+| Efficiency V, Excavating and Haste II | 180 (3×3) | 180 (3×3) |
 
 - **Haste II brings the old speed back,** at the same point as [for stone](enchanting/README.md#why-the-prices-look-like-this). It comes from a [beacon](beacons/README.md).
 - **One buried TNT clears about 255 netherrack,** as in vanilla, against 25 stone. Ancient Debris survives the blast.
 - **Everything else is vanilla,** such as what they drop and that they need a pickaxe.
 - **The ones players place are as hard,** the one exception to [building blocks never getting harder](../design-map.md#eras-and-strongholds).
-- **Excavating takes more with them.** It only digs blocks about as hard as the one you mine, so the blackstone, basalt and nether bricks next to them now come along.
+- **Excavating takes different neighbours,** because it leaves blocks clearly harder than the one you mine. Mining netherrack or nylium now takes the blackstone, basalt and nether bricks next to it. Mining something soft, such as a magma block, now leaves the netherrack.
 
 **An estimate of what each way uncovers,** which is what finds Ancient Debris. It counts blocks mined, blasted or left showing, from the speeds above, walking pace (4.3 blocks a second) and rows of TNT measured in the game. The 1.5 seconds to place and light each TNT, and 0.25 a block to walk back through, are guesses.
 
