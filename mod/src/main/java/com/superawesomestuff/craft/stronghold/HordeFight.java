@@ -527,10 +527,16 @@ public final class HordeFight {
 
 	/** Whoever holds a soul lantern sees where one is still missing. */
 	private void hint() {
-		List<Vec3> missing = this.ground.circles().stream().filter(circle -> !this.hasLantern(circle)).map(circle -> this.at(circle.middle())).toList();
-		for (ServerPlayer player : this.level.players()) {
-			if (this.contains(player.position()) && (player.getMainHandItem().is(Items.SOUL_LANTERN) || player.getOffhandItem().is(Items.SOUL_LANTERN))) {
-				missing.forEach(at -> this.level.sendParticles(player, ParticleTypes.SOUL, true, false, at.x, at.y + 0.8, at.z, 10, 0.2, 0.6, 0.2, 0.02));
+		List<ServerPlayer> holders = this.level.players().stream().filter(player -> this.contains(player.position())
+			&& (player.getMainHandItem().is(Items.SOUL_LANTERN) || player.getOffhandItem().is(Items.SOUL_LANTERN))).toList();
+		// Looking at the circles loads them, so not while nobody needs it.
+		if (holders.isEmpty()) {
+			return;
+		}
+		for (Circle circle : this.ground.circles()) {
+			if (!this.hasLantern(circle)) {
+				Vec3 at = this.at(circle.middle());
+				holders.forEach(player -> this.level.sendParticles(player, ParticleTypes.SOUL, true, false, at.x, at.y + 0.8, at.z, 10, 0.2, 0.6, 0.2, 0.02));
 			}
 		}
 	}

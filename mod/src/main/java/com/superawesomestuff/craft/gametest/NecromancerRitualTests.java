@@ -522,6 +522,20 @@ public class NecromancerRitualTests {
 		helper.assertFalse(nether.getBlockState(ArenaPortal.ARENA.offset(0, 12, 0)).is(StrongholdItems.PORTAL), "and shut in a fight that was never won");
 	}
 
+	/** An arena where he's been beaten costs nothing while nobody is there. */
+	@GameTest(maxTicks = 100)
+	public void aBeatenArenaStaysUnloaded(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos middle = new BlockPos(60000, 150, 60000);
+		HordeFight won = new HordeFight(middle, GROUND, 3, 0, true, List.of(), false, true, List.of(), List.of());
+		helper.onEachTick(() -> {
+			won.tick(level);
+			// Right away, because the game drops a chunk again a moment after something looked at it.
+			GROUND.circles().forEach(circle -> helper.assertFalse(level.isLoaded(middle.offset(circle.middle())), "looking for lanterns loaded " + circle));
+		});
+		helper.runAfterDelay(40, helper::succeed);
+	}
+
 	/** A save from before he could be fought again: a won fight is a beaten one, and whoever it lists is still owed their prizes. */
 	@GameTest(maxTicks = 100)
 	public void anOldWonSaveOwesItsPrizes(GameTestHelper helper) {

@@ -37,7 +37,7 @@ final class NecromancerMagic {
 	// ---- The hex
 
 	static final class CircleState extends EntityRenderState {
-		private float ticks, radius, fuse, blast;
+		private float ticks, radius, height, fuse, blast;
 		private HexCircle.Kind kind;
 	}
 
@@ -57,6 +57,7 @@ final class NecromancerMagic {
 			super.extractRenderState(hex, state, partialTicks);
 			state.ticks = hex.tickCount + partialTicks;
 			state.radius = hex.size(partialTicks);
+			state.height = hex.height(partialTicks);
 			state.blast = hex.blast();
 			state.fuse = hex.fuse();
 			state.kind = hex.kind();
@@ -65,7 +66,7 @@ final class NecromancerMagic {
 		@Override
 		protected AABB getBoundingBoxForCulling(HexCircle hex, float partialTicks) {
 			float r = hex.size(partialTicks) * 1.3F;
-			return super.getBoundingBoxForCulling(hex, partialTicks).inflate(r, hex.isLast() ? 32 : 7, r);
+			return super.getBoundingBoxForCulling(hex, partialTicks).inflate(r, hex.kind() == HexCircle.Kind.ORDINARY ? 7 : 32, r);
 		}
 
 		@Override
@@ -78,6 +79,7 @@ final class NecromancerMagic {
 			RenderType circle = returning ? RETURN_HEX : last ? LAST_HEX : HEX;
 			RenderType filled = returning ? RETURN_FILL : FILL, light = returning ? RETURN_LIGHT : LIGHT;
 			poseStack.pushPose();
+			poseStack.translate(0, state.height, 0);
 			// The returning one has no blast. It's gone once it has closed.
 			if (full >= 1 && !returning) {
 				// The blast: a wall of light that shoots up and fades.

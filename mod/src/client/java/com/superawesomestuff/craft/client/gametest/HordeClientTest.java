@@ -361,6 +361,9 @@ public class HordeClientTest implements FabricClientGameTest {
 		ArenaClientTest.look(game, middle, new BlockPos(0, 52, 1), BlockPos.ZERO);
 		context.waitTicks(50);
 		context.takeScreenshot("ritual-above");
+		ArenaClientTest.look(game, middle, camera, new BlockPos(0, 8, 0));
+		context.waitTicks(45);
+		Pixels.shoot(context, "ritual-climbs").shows("the circle climbing to his seat", before.count(0, 0, before.width(), before.height(), SOUL) + 3000, SOUL);
 		context.waitTicks(HexCircle.LAST_FUSE);
 		onFight(game, middle, (level, fight) -> {
 			if (fight.phase() != HordeFight.Phase.SHIELDED || fight.wave() != 1) {

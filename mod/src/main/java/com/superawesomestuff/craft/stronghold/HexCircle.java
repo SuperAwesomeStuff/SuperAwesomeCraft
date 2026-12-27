@@ -32,6 +32,8 @@ public class HexCircle extends Entity {
 	public static final float LAST_FROM = 3, LAST_RADIUS = 36;
 	/** In its middle, and at its edge. */
 	private static final float LAST_DAMAGE = 28, LAST_LEAST_DAMAGE = 10;
+	/** The returning one closes in to just outside the platform for this part of its time. Then it climbs up round it to his seat. */
+	private static final float CLOSES = 0.6F, ROUND = Island.DRUM + 3;
 	/** The bright parts of crying obsidian. */
 	private static final DustParticleOptions PURPLE = new DustParticleOptions(0x8308E4, 2);
 	private static final EntityDataAccessor<Float> RADIUS = SynchedEntityData.defineId(HexCircle.class, EntityDataSerializers.FLOAT);
@@ -63,8 +65,17 @@ public class HexCircle extends Entity {
 		return switch (this.kind()) {
 			case ORDINARY -> full;
 			case LAST -> Mth.lerp(done, LAST_FROM, full);
-			case RETURNING -> Mth.lerp(done, full, LAST_FROM);
+			case RETURNING -> done < CLOSES ? Mth.lerp(done / CLOSES, full, ROUND) : Mth.lerp(Mth.square(climbed(done)), ROUND, LAST_FROM);
 		};
+	}
+
+	/** How far above the floor it is. Only the returning one ever leaves it. */
+	public float height(float partialTicks) {
+		return this.kind() == Kind.RETURNING ? climbed(Math.min(1, (this.tickCount + partialTicks) / LAST_FUSE)) * Island.GROUND.seat().getY() : 0;
+	}
+
+	private static float climbed(float done) {
+		return Math.max(0, (done - CLOSES) / (1 - CLOSES));
 	}
 
 	public Kind kind() {
