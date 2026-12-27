@@ -35,12 +35,20 @@ public class ArenaTests {
 
 	@GameTest(maxTicks = 1200)
 	public void theIslandHoldsTogether(GameTestHelper helper) {
+		Aside.run(helper, () -> theIslandHoldsTogetherAside(helper));
+	}
+
+	private static void theIslandHoldsTogetherAside(GameTestHelper helper) {
 		for (int seed = 1; seed <= 4; seed++) {
 			Map<BlockPos, BlockState> blocks = new HashMap<>();
 			Map<BlockPos, Kind> chests = Island.place(seed, blocks::put);
 			String where = "seed " + seed + ": ";
 			helper.assertTrue(blocks.values().stream().filter(state -> state.is(Blocks.CRYING_OBSIDIAN)).count() == 30, where + "a whole portal frame");
-			blocks.forEach((pos, state) -> helper.assertFalse(BANNED.contains(state.getBlock()), where + state + " at " + pos));
+			blocks.forEach((pos, state) -> {
+				if (BANNED.contains(state.getBlock())) {
+					helper.fail(where + state + " at " + pos);
+				}
+			});
 			Set<BlockPos> walked = walk(blocks, Island.ARRIVAL);
 			long yard = walked.stream().filter(pos -> pos.getY() >= 0 && pos.getY() < 3).count(), under = walked.stream().filter(pos -> pos.getY() < -5).count();
 			SuperAwesomeCraft.LOGGER.info("Arena with seed {}: {} blocks of yard, {} under it, {} chests", seed, yard, under, chests.size());
@@ -64,7 +72,6 @@ public class ArenaTests {
 			// No way off it on foot. A drop of three doesn't reach the lake.
 			helper.assertTrue(walked.stream().noneMatch(pos -> Math.hypot(pos.getX(), pos.getZ()) > 46), where + "nothing leads off the island");
 		}
-		helper.succeed();
 	}
 
 	/**
@@ -73,6 +80,10 @@ public class ArenaTests {
 	 */
 	@GameTest(maxTicks = 1200)
 	public void hisLastHexCanBeOutrun(GameTestHelper helper) {
+		Aside.run(helper, () -> hisLastHexCanBeOutrunAside(helper));
+	}
+
+	private static void hisLastHexCanBeOutrunAside(GameTestHelper helper) {
 		// Sprinting on the flat, in blocks a tick.
 		double sprint = 0.28, reach = sprint * (HexCircle.LAST_FUSE - 20);
 		Map<BlockPos, BlockState> blocks = new HashMap<>();
@@ -84,7 +95,6 @@ public class ArenaTests {
 		BlockPos worst = Collections.max(runs.entrySet(), Map.Entry.comparingByValue()).getKey();
 		SuperAwesomeCraft.LOGGER.info("Way out of his last hex from {} spots: {} blocks at most, from {}, {} in the middle, and {} can be sprinted", yard.size(), runs.get(worst), worst, sorted.get(sorted.size() / 2), reach);
 		helper.assertTrue(yard.size() > 80 && runs.get(worst) <= reach, "from " + worst + " it's " + runs.get(worst) + " blocks, and only " + reach + " can be run in time");
-		helper.succeed();
 	}
 
 	private record Step(BlockPos to, double far) {

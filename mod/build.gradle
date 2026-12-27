@@ -14,6 +14,17 @@ repositories {
 	}
 }
 
+// The test classes to run, from -Ptests=GraveTests,ArenaTests, as a filter for test ids like superawesomecraft:grave_tests_*.
+def gametestFilter = providers.gradleProperty("tests").map { names ->
+	def known = new groovy.json.JsonSlurper().parse(file("src/main/resources/fabric.mod.json")).entrypoints["fabric-gametest"].collect { it.tokenize(".").last() }
+	names.split(",")*.trim().unique().collect { name ->
+		if (!known.contains(name)) {
+			throw new GradleException("There's no test class called '$name'. There are: ${known.sort().join(", ")}")
+		}
+		"superawesomecraft:" + name.replaceAll("([a-z])([A-Z])", '$1_$2').toLowerCase(Locale.ROOT) + "_*"
+	}.join(",")
+}.orNull
+
 loom {
 	splitEnvironmentSourceSets()
 
@@ -23,15 +34,24 @@ loom {
 			compileClasspath += main.output + client.output + client.compileClasspath
 			runtimeClasspath += main.output + client.output + client.runtimeClasspath
 		}
+		// Speeds up the in-game tests and lets them run by class. Only runGametest loads it, and it isn't in the jar.
+		fastgametest {
+			compileClasspath += main.output + main.compileClasspath
+			runtimeClasspath += main.output + main.runtimeClasspath
+		}
 	}
 
 	runs {
-		// Runs every @GameTest headlessly, then exits. Fails the build if any test fails.
+		// Runs every @GameTest headlessly, or only the classes in -Ptests, then exits. Fails the build if any test fails.
 		gametest {
 			server()
 			name = "Game Test"
 			vmArg "-Dfabric-api.gametest"
 			vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get()}/gametest/junit.xml"
+			if (gametestFilter != null) {
+				vmArg "-Dfabric-api.gametest.filter=$gametestFilter"
+			}
+			source sourceSets.fastgametest
 			runDir "build/gametest"
 		}
 
@@ -59,6 +79,9 @@ loom {
 		"superawesomecraft" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
+		}
+		"superawesomecraft-fastgametest" {
+			sourceSet sourceSets.fastgametest
 		}
 		"superawesomecraft-fasttest" {
 			sourceSet sourceSets.fasttest
@@ -103,7 +126,7 @@ tasks.matching { it.name == "runGametest" }.configureEach {
 
 // So that `build` notices when it no longer compiles.
 tasks.named("check") {
-	dependsOn "compileFasttestJava"
+	dependsOn "compileFasttestJava", "compileFastgametestJava"
 }
 
 // Builds everything and writes the command that starts the client tests, for tools/clienttest.sh.

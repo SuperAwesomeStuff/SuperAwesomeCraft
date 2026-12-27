@@ -149,6 +149,7 @@ public class ArenaClientTest implements FabricClientGameTest {
 		});
 		look(game, middle, new BlockPos(0, 9, 13), new BlockPos(0, 13, 0));
 		context.waitTicks(20);
+		game.getConnection().waitForChunksRender();
 		Pixels.shoot(context, "arena-lit").shows("the lit portal", 20000, (r, g, b) -> b > 90 && b > g * 1.6 && r > g);
 
 		game.getServer().runCommand("effect give @a minecraft:night_vision infinite 0 true");
@@ -166,6 +167,7 @@ public class ArenaClientTest implements FabricClientGameTest {
 		game.getServer().runCommand((set + "superawesomecraft:necromancer_head[facing=south,hanging=true]").formatted(-1, stand.getY() + 2, -2));
 		game.getServer().runCommand((set + "minecraft:piglin_wall_head[facing=south]").formatted(1, stand.getY() + 2, -2));
 		context.waitTicks(20);
+		game.getConnection().waitForChunksRender();
 		Pixels.shoot(context, "head-blocks").shows("his hoods", 4000, HOOD);
 
 		game.getServer().runCommand("execute in minecraft:overworld run tp @a 0.5 200 2.5 0 0");

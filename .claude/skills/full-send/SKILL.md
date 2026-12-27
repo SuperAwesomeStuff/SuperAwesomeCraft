@@ -17,7 +17,7 @@ Write code the way the repo asks, pstack included. From step 3 on, follow this s
    - Done when `git diff origin/master` plus your uncommitted files is exactly this change.
 
 2. **Prove it.** The repo has no CI, so these runs are the only checks. Run the ones that apply at the same time:
-   - `mod/` changed: `cd mod && ./gradlew runGametest` prints "All N required tests passed".
+   - `mod/` changed: `cd mod && ./gradlew runGametest` prints "All N required tests passed". Run this full suite once, when the change is finished. Until then, and for break checks, run only the classes that matter: `./gradlew runGametest "-Ptests=GraveTests,ArenaTests"`.
    - Something the client draws or handles changed: `tools/clienttest.sh` passes. If `git config sac.testHost` prints nothing, ask before running client tests locally.
    - Docs or code comments changed: `python -I tools/docs/check_links.py` finds 0 broken links.
    - Anything else, such as a script: run it and check its output.
@@ -26,7 +26,7 @@ Write code the way the repo asks, pstack included. From step 3 on, follow this s
 
 4. **Review loop.** Start one reviewer agent with the [brief below](#reviewer-brief) and wait for it (`run_in_background: false`). Then:
    - **Judge each finding yourself.** Fix the ones that are right and worth it. Decline the rest with a one-line reason. Don't grow the PR: a real problem outside this change becomes a GitHub issue labelled `needs-triage`.
-   - **After fixes,** rerun step 2, push, and reply on the PR with what you fixed and what you declined.
+   - **After fixes,** check each one with the test classes it touches, then rerun step 2 once, full suite included, push, and reply on the PR with what you fixed and what you declined.
    - **Start a fresh reviewer** with the same brief plus every earlier finding and your answers.
    - Done when the verdict is `APPROVE` for the PR's current head commit. A new commit needs a new review.
 

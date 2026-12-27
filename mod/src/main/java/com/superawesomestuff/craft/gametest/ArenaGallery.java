@@ -12,8 +12,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -54,12 +56,19 @@ public final class ArenaGallery {
 		return new BlockPos(place * APART, Island.FLOOR, 0);
 	}
 
+	/** Loads all of these at once. Asked for one by one, each would keep the server waiting in turn. */
+	static void preload(ServerLevel level, List<ChunkPos> chunks) {
+		chunks.forEach(chunk -> level.getChunkSource().addTicketWithRadius(TicketType.UNKNOWN, chunk, 0));
+		chunks.forEach(chunk -> level.getChunk(chunk.x(), chunk.z()));
+	}
+
 	/** Ready to play. The first is the world's own, if it generates structures. */
 	public static void build(ServerLevel level, int place) {
 		BlockPos middle = middle(place);
 		level.getChunk(middle);
 		if (Arenas.get(level).at(Vec3.atCenterOf(middle)).isEmpty()) {
 			long seed = level.getSeed() + place;
+			preload(level, ChunkPos.rangeClosed(ChunkPos.containing(middle), 8).toList());
 			ArenaPiece.build(level, middle, seed);
 			Arenas.get(level).add(middle, seed);
 		}

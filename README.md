@@ -29,11 +29,16 @@ The mod lives in [`mod/`](mod/). It targets Minecraft 26.4.1 with Fabric and nee
 cd mod
 ./gradlew build         # mod jar in mod/build/libs/
 ./gradlew runGametest   # automated in-game tests, headless
+./gradlew runGametest "-Ptests=GraveTests,ArenaTests"  # only the test classes you name
 ./gradlew runClientGametest  # client tests: opens the game and drives it
 ./gradlew runClient     # play it in a dev client
 ./gradlew runServer     # dev server in mod/run/
 ./gradlew modpack       # mod/build/modpack/SuperAwesomeCraft-<version>.mrpack
 ```
+
+### In-game tests
+
+The tests run in batches of 50, in the order their classes have under `fabric-gametest` in `fabric.mod.json`. One batch waits for the last to finish, so the classes with long fights come first, to share a batch. If those classes ever have more than 50 tests together, the rest go to the second batch and the run gets longer. The code in `mod/src/fastgametest/`, which only `runGametest` loads, makes the test world generate faster and adds `-Ptests`. The world isn't saved at the end.
 
 ### Client tests on another machine
 
