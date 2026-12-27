@@ -63,8 +63,11 @@ public class OreSurvey implements ModInitializer {
 		out.addProperty("bottom", grid.minY);
 		out.add("heights", OreCounts.byHeight(grid));
 		out.addProperty("in_structures", grid.oresInStructures(level));
-		out.add("tunnels", OreCounts.tunnels(grid, nether ? new int[] {15, 45, 70} : new int[] {-59, -16, 0, 16, 45}));
+		out.add("tunnels", OreCounts.tunnels(grid, nether ? new int[] {15, 45, 70} : new int[] {-59, -16, 0, 16, 45}, null));
 		if (nether) {
+			JsonObject inBiomes = new JsonObject();
+			grid.area().keySet().forEach(biome -> inBiomes.add(biome, OreCounts.tunnels(grid, new int[] {15, 45, 70}, biome)));
+			out.add("biome_tunnels", inBiomes);
 			out.add("from_ground", new Ground(grid).distances());
 			out.add("walks", new Explorer(grid, veins, new Random(level.getSeed())).walkEveryBiome());
 		}

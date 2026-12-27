@@ -52,7 +52,6 @@ public class NetherOresTests {
 		NetherOres.DIAMOND, Blocks.DEEPSLATE_DIAMOND_ORE);
 	/** Half the width of the block of netherrack that the vein tests hollow out, and of the hollow. */
 	private static final int ROCK = 7, HOLLOW = 3;
-	private static final int GROUND = 8;
 
 	private static ItemStack pick(GameTestHelper helper, Item item, ResourceKey<Enchantment> enchantment, int level) {
 		ItemStack pick = new ItemStack(item);
@@ -146,8 +145,13 @@ public class NetherOresTests {
 	}
 
 	private static boolean place(ServerLevel level, BlockPos at, int blocks, int seed) {
-		return new OreVein(NetherOres.DIAMOND.defaultBlockState(), ConstantInt.of(blocks), ConstantHeight.of(VerticalAnchor.absolute(at.getY())), GROUND)
+		return new OreVein(NetherOres.DIAMOND.defaultBlockState(), ConstantInt.of(blocks), ConstantHeight.of(VerticalAnchor.absolute(at.getY())))
 			.place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed), at);
+	}
+
+	/** Just behind the hollow's wall. */
+	private static BlockPos inRock(BlockPos middle) {
+		return middle.offset(HOLLOW + 2, 0, 0);
 	}
 
 	private static Set<BlockPos> ores(ServerLevel level, BlockPos middle) {
@@ -155,8 +159,9 @@ public class NetherOresTests {
 			.map(BlockPos::immutable).collect(Collectors.toSet());
 	}
 
+	/** Placed like vanilla's ore: from a spot inside the rock, whether or not it shows. */
 	@GameTest(maxTicks = 100)
-	public void aVeinShowsOnTheWallInOnePiece(GameTestHelper helper) {
+	public void aVeinGrowsThroughTheRockInOnePiece(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		for (int seed = 1; seed <= 10; seed++) {
 			BlockPos middle = hollow(helper);
@@ -166,11 +171,9 @@ public class NetherOresTests {
 			BlockPos planks = middle.offset(0, 0, HOLLOW + 1);
 			level.setBlockAndUpdate(planks, Blocks.OAK_PLANKS.defaultBlockState());
 
-			helper.assertTrue(place(level, middle, 40, seed), "a vein with seed " + seed);
+			helper.assertTrue(place(level, inRock(middle), 40, seed), "a vein with seed " + seed);
 			Set<BlockPos> ores = ores(level, middle);
 			helper.assertValueEqual(ores.size(), 40, "blocks in the vein with seed " + seed);
-			long open = ores.stream().filter(pos -> Direction.stream().anyMatch(side -> level.isEmptyBlock(pos.relative(side)))).count();
-			helper.assertTrue(open >= 10, "only " + open + " blocks show with seed " + seed);
 			helper.assertTrue(ores.stream().noneMatch(pos -> pos.distChessboard(middle) <= HOLLOW), "nothing hangs in the air");
 			helper.assertTrue(kept.stream().allMatch(pos -> level.getBlockState(pos).is(Blocks.NETHER_QUARTZ_ORE)) && level.getBlockState(planks).is(Blocks.OAK_PLANKS), "it only replaces rock");
 
@@ -182,28 +185,8 @@ public class NetherOresTests {
 			}
 			helper.assertValueEqual(joined.size(), 40, "blocks joined together with seed " + seed);
 		}
-		helper.assertFalse(place(level, middleOfRock(helper), 40, 1), "none from inside rock");
+		helper.assertFalse(place(level, hollow(helper), 40, 1), "none from a spot in the air");
 		helper.succeed();
-	}
-
-	/** Nobody should need a bridge or a tower for one vein. */
-	@GameTest(maxTicks = 100)
-	public void veinsNeedGroundNearby(GameTestHelper helper) {
-		ServerLevel level = helper.getLevel();
-		BlockPos middle = hollow(helper);
-		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-HOLLOW, -HOLLOW, -HOLLOW), middle.offset(HOLLOW, -HOLLOW, HOLLOW))) {
-			level.setBlock(pos, Blocks.LAVA.defaultBlockState(), Block.UPDATE_CLIENTS);
-		}
-		for (int seed = 1; seed <= 10; seed++) {
-			helper.assertFalse(place(level, middle, 40, seed), "a vein over lava with seed " + seed);
-		}
-		helper.assertTrue(place(level, hollow(helper), 40, 1), "a vein over rock");
-		helper.succeed();
-	}
-
-	private static BlockPos middleOfRock(GameTestHelper helper) {
-		BlockPos middle = hollow(helper);
-		return middle.offset(HOLLOW + 2, 0, HOLLOW + 2);
 	}
 
 	/** A Bastion's blackstone and the arena's basalt look like rock to a vein. */
@@ -215,11 +198,11 @@ public class NetherOresTests {
 		var arena = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).stream().filter(NetherArena.class::isInstance).findFirst().orElseThrow();
 		ChunkPos.rangeClosed(chunk.getPos(), 1).forEach(near -> level.getChunk(near.x(), near.z()).addReferenceForStructure(arena, chunk.getPos().pack()));
 		chunk.setStartForStructure(arena, new StructureStart(arena, chunk.getPos(), 0, new PiecesContainer(List.of(new ArenaPiece(middle, 1)))));
-		boolean placed = place(level, middle, 40, 1);
+		boolean placed = place(level, inRock(middle), 40, 1);
 		ChunkPos.rangeClosed(chunk.getPos(), 1).forEach(near -> level.getChunk(near.x(), near.z()).getReferencesForStructure(arena).clear());
 		chunk.setAllStarts(Map.of());
 		helper.assertTrue(!placed && ores(level, middle).isEmpty(), "no vein inside a structure");
-		helper.assertTrue(place(level, middle, 40, 1), "and one in the same place without it");
+		helper.assertTrue(place(level, inRock(middle), 40, 1), "and one in the same place without it");
 		helper.succeed();
 	}
 }

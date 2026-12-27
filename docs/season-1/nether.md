@@ -8,9 +8,9 @@ Background: [vanilla's reasons to go and Nether mods](../research/nether-overhau
 
 Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the Nether, in large veins. The choice is safe mining at home or a bigger payout in danger, and exploring beats strip mining.
 
-- **About one chunk in 8 has a vein.** Diamond veins have 8 to 14 blocks, Iron 30 to 50, Copper and Coal 40 to 70, Redstone 24 to 40, Lapis Lazuli 16 to 28 and Nether Gold Ore 70 to 110. The [measurements](../../tools/ores/measurements.md) compare them with mining at home.
-- **Veins show on walls and ceilings.** Each one starts at the surface and grows into the rock, so you find it by looking. About half its ore is behind what you see. None are buried where only a tunnel would find them.
-- **Veins are easy to get to.** They're most common around y 64, and each one has ground at most 8 blocks below where it starts. Players shouldn't have to dig along the roof or bridge a lava lake for one vein.
+- **They generate as vanilla's ores do.** Each chunk gets 2 tries, spread evenly from y 10 to 117 like quartz and gold. A try that starts in the air places nothing. About one vein in five shows somewhere, the same as quartz, and the rest is hidden in the rock.
+- **The veins are bigger than vanilla's.** Diamond veins have 8 to 14 blocks, Iron 30 to 50, Copper and Coal 40 to 70, Redstone 24 to 40, Lapis Lazuli 16 to 28 and Nether Gold Ore 70 to 110. So one that shows a little is worth digging out.
+- **Exploring still beats strip mining.** The ore is spread over every height, so a tunnel finds much less than at home. This counts on netherrack [as hard as stone](../design-map.md#the-nether), which isn't built yet. The [measurements](../../tools/ores/measurements.md) compare both with mining at home.
 - **No ore has a depth of its own.** The whole Nether is deep, so the biome says what to look for and depth doesn't.
 - **The ore is the same as at home.** It drops the same with every enchantment, needs the same pickaxe and smelts the same. The vein is the bonus: double drops would reward tunnelling just as much, and Fortune would multiply them.
 - **Every biome can have every ore, but favours some.** About three veins in four are a favoured ore.

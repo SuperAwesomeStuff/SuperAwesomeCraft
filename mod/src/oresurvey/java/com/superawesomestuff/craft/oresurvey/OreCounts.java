@@ -50,8 +50,10 @@ final class OreCounts {
 	/**
 	 * Strip mining: tunnels one wide and two high across the whole square, taking all of every vein that shows in the tunnel's
 	 * walls, floor and ceiling. Gives the blocks dug through rock, and the veins and ore of each kind.
+	 *
+	 * @param biome only count the parts of the tunnels in this one, or null for all of them
 	 */
-	static JsonObject tunnels(OreGrid grid, int[] heights) {
+	static JsonObject tunnels(OreGrid grid, int[] heights, String biome) {
 		JsonObject out = new JsonObject();
 		List<OreGrid.Vein> veins = grid.veins();
 		for (int height : heights) {
@@ -62,7 +64,7 @@ final class OreCounts {
 			for (int z = TUNNEL_SPACING / 2; z < grid.width; z += TUNNEL_SPACING) {
 				IntOpenHashSet seen = new IntOpenHashSet();
 				for (int x = 0; x < grid.width; x++) {
-					if (grid.at(x, feet, z) == OreGrid.OPEN) {
+					if (grid.at(x, feet, z) == OreGrid.OPEN || biome != null && !grid.biome(x, z).equals(biome)) {
 						continue;
 					}
 					length++;

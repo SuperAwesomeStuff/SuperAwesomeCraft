@@ -7,13 +7,12 @@
     "max_inclusive": 14
   },
   "height": {
-    "type": "minecraft:trapezoid",
+    "type": "minecraft:uniform",
     "min_inclusive": {
-      "absolute": 32
+      "above_bottom": 10
     },
     "max_inclusive": {
-      "absolute": 96
+      "below_top": 10
     }
-  },
-  "ground": 8
+  }
 }

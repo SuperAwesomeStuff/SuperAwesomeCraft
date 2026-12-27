@@ -16,7 +16,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.IntProviders;
@@ -36,25 +35,17 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
- * A vein that shows on a wall or ceiling. From a spot in the air above or below its origin it looks sideways or up for rock, and
- * grows from there.
+ * A big vein, placed as vanilla places ore: anywhere in the rock, whether or not it shows. If the spot it picks is in the air, there's
+ * no vein. Unlike vanilla's ore it has an exact size, and it keeps out of structures.
  *
  * @param blocks how many blocks of ore it has. It gets fewer only where it runs out of rock.
- * @param height where to look for that spot in the air. The origin only gives the column.
- * @param ground how far below that spot there has to be something to stand on, so nobody has to bridge a lava lake or build up to the roof
+ * @param height where it starts. The origin only gives the column.
  */
-public record OreVein(BlockState ore, IntProvider blocks, HeightProvider height, int ground) implements Feature {
+public record OreVein(BlockState ore, IntProvider blocks, HeightProvider height) implements Feature {
 	public static final MapCodec<OreVein> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		BlockState.CODEC.fieldOf("ore").forGetter(OreVein::ore),
 		IntProviders.POSITIVE_CODEC.fieldOf("blocks").forGetter(OreVein::blocks),
-		HeightProvider.CODEC.fieldOf("height").forGetter(OreVein::height),
-		ExtraCodecs.POSITIVE_INT.fieldOf("ground").forGetter(OreVein::ground)).apply(i, OreVein::new));
-	/** Most spots are inside rock, or have none in reach. With this many, nearly every column finds one. */
-	private static final int TRIES = 64;
-	/** Features may only write one chunk away, so this leaves 8 blocks for the vein itself. */
-	private static final int REACH = 8;
-	/** How much further away a block with no open side counts, so the vein spreads over the wall a little more than into it. */
-	private static final double BURIED = 1.2;
+		HeightProvider.CODEC.fieldOf("height").forGetter(OreVein::height)).apply(i, OreVein::new));
 	/** Up to this many blocks are added to each distance, for a ragged edge. */
 	private static final double RAGGED = 1.5;
 
@@ -66,43 +57,12 @@ public record OreVein(BlockState ore, IntProvider blocks, HeightProvider height,
 	@Override
 	public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
 		Room room = new Room(level, ChunkPos.containing(origin), new HashMap<>());
-		VerticalAnchor.Context heights = VerticalAnchor.Context.from(generator, level);
-		for (int tries = 0; tries < TRIES; tries++) {
-			BlockPos air = origin.atY(height.sample(random, heights));
-			BlockPos start = level.isEmptyBlock(air) && hasGround(level, air) ? findRock(level, random, air) : null;
-			if (start != null && room.allows(start)) {
-				grow(level, random, start, room);
-				return true;
-			}
+		BlockPos start = origin.atY(height.sample(random, VerticalAnchor.Context.from(generator, level)));
+		if (!room.allows(start) || !level.getBlockState(start).is(BlockTags.BASE_STONE_NETHER)) {
+			return false;
 		}
-		return false;
-	}
-
-	/** Whether there's something to stand on not far below. Lava isn't. */
-	private boolean hasGround(WorldGenLevel level, BlockPos air) {
-		for (int down = 1; down <= ground; down++) {
-			BlockState state = level.getBlockState(air.below(down));
-			if (!state.isAir()) {
-				return state.getFluidState().isEmpty();
-			}
-		}
-		return false;
-	}
-
-	/** The first block in a random direction, from level to straight up. Null if it isn't rock, or is too far. */
-	private static BlockPos findRock(WorldGenLevel level, RandomSource random, BlockPos air) {
-		double up = random.nextDouble();
-		double turn = random.nextDouble() * Math.TAU;
-		double sideways = Math.sqrt(1 - up * up);
-		for (double along = 1; along <= REACH; along += 0.5) {
-			BlockPos pos = BlockPos.containing(air.getX() + 0.5 + Math.cos(turn) * sideways * along, air.getY() + 0.5 + up * along,
-				air.getZ() + 0.5 + Math.sin(turn) * sideways * along);
-			BlockState state = level.getBlockState(pos);
-			if (!state.isAir()) {
-				return state.is(BlockTags.BASE_STONE_NETHER) ? pos : null;
-			}
-		}
-		return null;
+		grow(level, random, start, room);
+		return true;
 	}
 
 	/** Takes the nearest rock first, always joined to what it already has. */
@@ -122,21 +82,10 @@ public record OreVein(BlockState ore, IntProvider blocks, HeightProvider height,
 			for (Direction side : Direction.values()) {
 				BlockPos next = pos.relative(side);
 				if (seen.add(next) && room.allows(next) && level.getBlockState(next).is(BlockTags.BASE_STONE_NETHER)) {
-					double distance = Math.sqrt(next.distSqr(start)) * (isOpen(level, next, room) ? 1 : BURIED);
-					queue.add(new Next(next, distance + random.nextDouble() * RAGGED));
+					queue.add(new Next(next, Math.sqrt(next.distSqr(start)) + random.nextDouble() * RAGGED));
 				}
 			}
 		}
-	}
-
-	private static boolean isOpen(WorldGenLevel level, BlockPos pos, Room room) {
-		for (Direction side : Direction.values()) {
-			BlockPos beside = pos.relative(side);
-			if (room.inReach(beside) && level.isEmptyBlock(beside)) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/** Where the vein may go: at most one chunk from its own, and never in a structure, whose blackstone and basalt look like rock. */

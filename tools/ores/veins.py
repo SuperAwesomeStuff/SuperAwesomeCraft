@@ -14,8 +14,8 @@ MOD = "superawesomecraft"
 # Blocks of ore in a vein, from and to. Nether Gold Ore only drops nuggets, about 4 to a block, so its veins are twice as big.
 BLOCKS = {"coal": (40, 70), "iron": (30, 50), "copper": (40, 70), "redstone": (24, 40), "lapis": (16, 28), "diamond": (8, 14), "gold": (70, 110)}
 
-# One chunk in this many tries for a vein. About half find no good spot, so one chunk in 8 gets one.
-CHUNKS_PER_VEIN = 4
+# About half the tries start in the air and place nothing.
+TRIES_PER_CHUNK = 2
 
 # How often each ore is picked when a vein generates. Gold is only in the wastes, so vanilla's amount stays as it is elsewhere.
 BIOMES = {
@@ -26,10 +26,8 @@ BIOMES = {
     "nether_wastes": {"gold": 33, "coal": 2, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2, "diamond": 1},
 }
 
-# Where a vein looks for a wall or ceiling: most often at y 64, and never by the roof at y 104 to 111, or below the lava sea at 31.
-HEIGHT = {"type": "minecraft:trapezoid", "min_inclusive": {"absolute": 32}, "max_inclusive": {"absolute": 96}}
-# There has to be ground at most this many blocks below that spot. Lava doesn't count.
-GROUND = 8
+# The same heights as vanilla's quartz and gold in the Nether.
+HEIGHT = {"type": "minecraft:uniform", "min_inclusive": {"above_bottom": 10}, "max_inclusive": {"below_top": 10}}
 
 
 def files(vanilla=False):
@@ -40,13 +38,13 @@ def files(vanilla=False):
         out[f"{MOD}/worldgen/feature/ore_vein/{ore}.json"] = {
             "type": f"{MOD}:ore_vein", "ore": block,
             "blocks": {"type": "minecraft:uniform", "min_inclusive": low, "max_inclusive": high},
-            "height": HEIGHT, "ground": GROUND}
+            "height": HEIGHT}
     for biome, weights in BIOMES.items():
         out[f"{MOD}/worldgen/placed_feature/ore_veins/{biome}.json"] = {
             "feature": {"type": "minecraft:weighted_random_selector", "features": [
                 {"data": {"feature": f"{MOD}:ore_vein/{ore}", "placement": []}, "weight": weight} for ore, weight in weights.items()]},
             "placement": [
-                {"type": "minecraft:count", "count": 0} if vanilla else {"type": "minecraft:rarity_filter", "chance": CHUNKS_PER_VEIN},
+                {"type": "minecraft:count", "count": 0 if vanilla else TRIES_PER_CHUNK},
                 {"type": "minecraft:in_square"},
                 {"type": "minecraft:biome"}]}
     return out

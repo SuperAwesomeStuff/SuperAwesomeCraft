@@ -120,13 +120,21 @@ def by_height(runs, biome, ore, low, high):
     return across(runs, lambda run: sum(run["heights"].get(biome, {}).get(ore, [])[max(low - run["bottom"], 0):high - run["bottom"]]), lambda run: run["area"].get(biome, 0))[0]
 
 
+def nether_tunnel(runs, biome, ore, height="45"):
+    """Blocks of ore in 1,000 blocks of tunnel through one biome."""
+    def dug(run):
+        return run["biome_tunnels"].get(biome, {}).get(height, {"length": 0, ore: [0, 0]})
+    total, spread = across(runs, lambda run: dug(run)[ore][1], lambda run: dug(run)["length"])
+    return total * 1000, spread
+
+
 def breaking(speed, hardness):
     """Seconds to mine one block and start on the next."""
     share = speed / hardness / 30
     return 0 if share >= 1 else -(-1 // share) / 20 + 0.25
 
 
-def home_hour(ore_per_1000, speed, rock):
+def tunnel_hour(ore_per_1000, speed, rock):
     """rock is how hard the stone is. Ore is 1.5 harder, in stone and in deepslate."""
     seconds = (2000 * breaking(speed, rock) + ore_per_1000 * breaking(speed, rock + 1.5)) * TROUBLE_AT_HOME
     return ore_per_1000 * 3600 / seconds
@@ -203,15 +211,14 @@ Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].val
     out.append(table(["Veins", "Mined from the ground", "Up to 12 blocks away", "Further"], rows))
 
     out.append("\n## What you find in 1,000 blocks\n")
-    out.append("Walking in the Nether, against a tunnel 1 wide and 2 high at home that takes all of every vein it touches. These are blocks of ore. Redstone, Lapis Lazuli, Copper and Coal drop the same number of items from a block in both places.\n")
+    out.append("Walking takes all of every vein you see. A tunnel is 1 wide and 2 high, and takes all of every vein it touches. These are blocks of ore. Redstone, Lapis Lazuli, Copper and Coal drop the same number of items from a block in both places.\n")
     rows = []
     for biome, ore in best:
         there, there_spread = tunnel(home, ore, HOME_HEIGHT[ore])
         here, here_spread = seen(nether, biome, ore, 1)
-        rows.append([f"{ore.capitalize()}, {title(biome).lower()}", f"{number(there)} ±{there_spread:.0%} (y {HOME_HEIGHT[ore]})", f"{number(here)} ±{here_spread:.0%}"])
-    out.append(table(["Ore", "Tunnel at home", "Walk in the Nether"], rows))
-    tunnels = [f"{number(sum(tunnel(nether, ore, height)[0] for ore in six))} at y {height}" for height in ("15", "45", "70")]
-    out.append(f"\n**Tunnelling in the Nether finds far less.** Blocks of ore of all six kinds in 1,000 blocks of tunnel, over every biome: {', '.join(tunnels)}.")
+        dug, dug_spread = nether_tunnel(nether, biome, ore)
+        rows.append([f"{ore.capitalize()}, {title(biome).lower()}", f"{number(there)} ±{there_spread:.0%} (y {HOME_HEIGHT[ore]})", f"{number(here)} ±{here_spread:.0%}", f"{number(dug)} ±{dug_spread:.0%}"])
+    out.append(table(["Ore", "Tunnel at home", "Walk in the Nether", "Tunnel in the Nether (y 45)"], rows))
 
     out.append("\n## Ore in a chunk\n")
     out.append("All of it, and in brackets the part open to the air.\n")
@@ -242,8 +249,8 @@ Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].val
     out.append("\n## By height\n")
     out.append("Blocks of ore in a chunk for every 16 blocks of height. **At home** each ore has its own depth. This sample has hardly any mountains, where vanilla puts more Iron and Coal higher up:\n")
     out.append(height_table(home, [(ore, "overworld", ore.capitalize()) for ore in ORES], range(128, -65, -16)))
-    out.append("\n**In the Nether** every ore is most common in the middle, away from the lava sea and the roof:\n")
-    out.append(height_table(nether, [(ore, biome, f"{ore.capitalize()}, {title(biome).lower()}") for biome, ore in best], range(112, 15, -16)))
+    out.append("\n**In the Nether** ore is spread evenly from y 10 to 117, as vanilla's quartz and gold are. There's more where there's more rock:\n")
+    out.append(height_table(nether, [(ore, biome, f"{ore.capitalize()}, {title(biome).lower()}") for biome, ore in best], range(112, -1, -16)))
 
     out.append("\n## Vanilla's ores stay the same\n")
     out.append("Blocks in a chunk over the whole Nether, with and without our veins. The nether wastes get more gold on purpose.\n")
@@ -262,14 +269,15 @@ Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].val
 
 - **At home** you strip mine at y -59 for Diamonds and y 16 for Iron, and torches, lava and gravel add {TROUBLE_AT_HOME - 1:.0%} to the digging.
 - **In the Nether** you're already in the basalt deltas for Diamonds, or a crimson forest for Iron. You cover {NETHER_SPEED} blocks a second with every bridge, climb and fight included, and each vein takes {TO_A_VEIN} seconds to get to. The range is for 1 to 3 blocks a second.
+- **Tunnelling the Nether** is counted as if netherrack were as hard as stone, as [planned](../../docs/design-map.md#the-nether). It has the same extra 20% as at home.
 - **Nobody dies,** and nobody uses Fortune, which multiplies both sides the same.
 """)
     rows = []
     for ore, biome, rock in (("diamond", "basalt_deltas", 3), ("iron", "crimson_forest", 1.5)):
         there = tunnel(home, ore, HOME_HEIGHT[ore])[0]
         for pick, speed in PICKS.items():
-            rows.append([f"{ore.capitalize()}, with {pick}", number(home_hour(there, speed, rock)), "{} ({} to {})".format(*(number(nether_hour(nether, biome, ore, speed, walk)) for walk in (NETHER_SPEED, 1, 3)))])
-    out.append(table(["Ore blocks an hour", "At home", "In the Nether"], rows))
+            rows.append([f"{ore.capitalize()}, with {pick}", number(tunnel_hour(there, speed, rock)), "{} ({} to {})".format(*(number(nether_hour(nether, biome, ore, speed, walk)) for walk in (NETHER_SPEED, 1, 3))), number(tunnel_hour(nether_tunnel(nether, biome, ore)[0], speed, 1.5))])
+    out.append(table(["Ore blocks an hour", "At home", "Exploring the Nether", "Tunnelling the Nether"], rows))
     out.append(f"\nThe basalt deltas are {area['basalt_deltas'] / sum(area.values()):.0%} of the Nether in this sample, and finding them takes time that isn't counted here.")
     PAGE.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote {PAGE.relative_to(REPO)}")
