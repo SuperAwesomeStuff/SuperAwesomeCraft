@@ -136,7 +136,7 @@ These are guesses about people, built on the counts above.
 
 - **At home** you strip mine at y -59 for Diamonds and y 16 for Iron, and torches, lava and gravel add 20% to the digging.
 - **In the Nether** you're already in the basalt deltas for Diamonds, or a crimson forest for Iron. You cover 2 blocks a second with every bridge, climb and fight included, and each vein takes 30 seconds to get to. The range is for 1 to 3 blocks a second.
-- **Tunnelling the Nether** is counted as if netherrack were as hard as stone, as [planned](../../docs/design-map.md#the-nether). It has the same extra 20% as at home.
+- **Tunnelling the Nether** is counted with netherrack [as hard as stone](../../docs/season-1/nether.md#netherrack). It has the same extra 20% as at home.
 - **Nobody dies,** and nobody uses Fortune, which multiplies both sides the same.
 
 | Ore blocks an hour | At home | Exploring the Nether | Tunnelling the Nether |

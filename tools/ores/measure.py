@@ -269,7 +269,7 @@ Counted along {sum(walk['walked'] for run in nether for walk in run['walks'].val
 
 - **At home** you strip mine at y -59 for Diamonds and y 16 for Iron, and torches, lava and gravel add {TROUBLE_AT_HOME - 1:.0%} to the digging.
 - **In the Nether** you're already in the basalt deltas for Diamonds, or a crimson forest for Iron. You cover {NETHER_SPEED} blocks a second with every bridge, climb and fight included, and each vein takes {TO_A_VEIN} seconds to get to. The range is for 1 to 3 blocks a second.
-- **Tunnelling the Nether** is counted as if netherrack were as hard as stone, as [planned](../../docs/design-map.md#the-nether). It has the same extra 20% as at home.
+- **Tunnelling the Nether** is counted with netherrack [as hard as stone](../../docs/season-1/nether.md#netherrack). It has the same extra 20% as at home.
 - **Nobody dies,** and nobody uses Fortune, which multiplies both sides the same.
 """)
     rows = []
