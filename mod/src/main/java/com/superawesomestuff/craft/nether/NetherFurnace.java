@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.nether;
 
 import com.superawesomestuff.craft.SuperAwesomeCraft;
+import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
@@ -37,6 +38,8 @@ public final class NetherFurnace {
 	}
 
 	public static void init() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> output.insertAfter(Items.FURNACE, ITEM));
+		for (var tab : List.of(CreativeModeTabs.FUNCTIONAL_BLOCKS, CreativeModeTabs.REDSTONE_BLOCKS)) {
+			CreativeModeTabEvents.modifyOutputEvent(tab).register(output -> output.insertAfter(Items.FURNACE, ITEM));
+		}
 	}
 }

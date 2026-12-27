@@ -83,7 +83,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
   | Soul sand valley | Coal |
   | Nether wastes | Extra gold |
 
-
 **On hold:**
 
 - **A frozen biome,** like 26.4's Ice Caves but grander. It waits until we decide to change terrain generation.

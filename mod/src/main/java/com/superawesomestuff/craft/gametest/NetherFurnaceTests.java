@@ -163,6 +163,18 @@ public class NetherFurnaceTests {
 	}
 
 	@GameTest
+	public void itDoesntReplaceAFurnaceInRecipes(GameTestHelper helper) {
+		Item l = Items.OAK_LOG, i = Items.IRON_INGOT, s = Items.SMOOTH_STONE;
+		for (Item furnace : new Item[] {Items.FURNACE, NetherFurnace.ITEM}) {
+			boolean works = furnace == Items.FURNACE;
+			helper.assertValueEqual(CartTests.craft(helper, 3, 3, null, l, null, l, furnace, l, null, l, null).is(Items.SMOKER), works, "a smoker from " + furnace);
+			helper.assertValueEqual(CartTests.craft(helper, 3, 3, i, i, i, i, furnace, i, s, s, s).is(Items.BLAST_FURNACE), works, "a blast furnace from " + furnace);
+			helper.assertValueEqual(CartTests.craft(helper, 2, 1, furnace, Items.MINECART).is(Items.FURNACE_MINECART), works, "a minecart with furnace from " + furnace);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
 	public void miningItDropsItAndWhatsInside(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
