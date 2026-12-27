@@ -46,6 +46,7 @@
 		"EnchantingTableBlockMixin",
 		"EnchantmentHelperMixin",
 		"ExcavatingSpeedMixin",
+		"FarmlandMixin",
 		"FixedPriceOfferMixin",
 		"GraveDeathMixin",
 		"HorseBreedingMixin",
