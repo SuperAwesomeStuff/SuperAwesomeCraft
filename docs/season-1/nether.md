@@ -10,7 +10,7 @@ Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the 
 
 - **Every biome has all six,** placed as vanilla's ores are: anywhere in the rock from y 10 to 117, whether or not they show. Each chunk gets 2 tries at each ore and 1 at Diamonds. About 4 in 10 place nothing, because they start in the air.
 - **Each biome has extra of its favourites, on surfaces players can get to.** Each chunk gets 2 more tries at each of them, or 1 at Diamonds in the deltas. These veins start on a wall, floor or ceiling with ground at most 8 blocks below, most often around y 64. They're never over lava, and hardly ever near the roof.
-- **Exploring beats strip mining.** The extra veins all show, so walking finds them and a tunnel finds much less than at home. This counts on netherrack being [as hard as stone](#netherrack). The [measurements](../../tools/ores/measurements.md) compare both with mining at home.
+- **Exploring beats strip mining.** Nearly all the extra veins show, so walking finds them and a tunnel finds much less than at home. This counts on netherrack being [as hard as stone](#netherrack). The [measurements](../../tools/ores/measurements.md) compare both with mining at home.
 - **No ore has a depth of its own.** The whole Nether is deep, so the biome says what to look for and depth doesn't.
 - **The ore is the same as at home.** It drops the same with every enchantment, needs the same pickaxe and smelts the same. How often you find it is the bonus: double drops would reward tunnelling just as much, and Fortune would multiply them.
 
