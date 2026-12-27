@@ -6,14 +6,14 @@ Background: [vanilla's reasons to go and Nether mods](../research/nether-overhau
 
 ## Overworld ores
 
-Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the Nether, in large veins. The choice is safe mining at home or a bigger payout in danger, and exploring beats strip mining.
+Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the Nether, in ordinary veins but plenty of them. The choice is safe mining at home or a bigger payout in danger, and exploring beats strip mining.
 
-- **They generate as vanilla's ores do.** Each chunk gets 2 tries, spread evenly from y 10 to 117 like quartz and gold. A try that starts in the air places nothing. About one vein in five shows somewhere, the same as quartz, and the rest is hidden in the rock.
-- **The veins are bigger than vanilla's.** Diamond veins have 8 to 14 blocks, Iron 30 to 50, Copper and Coal 40 to 70, Redstone 24 to 40, Lapis Lazuli 16 to 28 and Nether Gold Ore 70 to 110. So one that shows a little is worth digging out.
-- **Exploring still beats strip mining.** The ore is spread over every height, so a tunnel finds much less than at home. This counts on netherrack being [as hard as stone](#netherrack). The [measurements](../../tools/ores/measurements.md) compare both with mining at home.
+- **They generate as vanilla's ores do,** with vanilla's own ore feature and vein sizes, spread evenly from y 10 to 117 like quartz and gold. About one vein in five shows somewhere, the same as quartz, and the rest is hidden in the rock.
+- **Each chunk gets 8 tries at each ore its biome favours,** 2 at each of the others, and 1 at Diamonds outside the deltas. Vanilla gives most biomes 16 at quartz and 10 at gold. About 4 in 10 place nothing, because they start in the air.
+- **Exploring still beats strip mining.** The ore is spread over every height, so a tunnel finds less than at home. This counts on netherrack being [as hard as stone](#netherrack). The [measurements](../../tools/ores/measurements.md) compare both with mining at home.
 - **No ore has a depth of its own.** The whole Nether is deep, so the biome says what to look for and depth doesn't.
-- **The ore is the same as at home.** It drops the same with every enchantment, needs the same pickaxe and smelts the same. The vein is the bonus: double drops would reward tunnelling just as much, and Fortune would multiply them.
-- **Every biome can have every ore, but favours some.** About three veins in four are a favoured ore.
+- **The ore is the same as at home.** It drops the same with every enchantment, needs the same pickaxe and smelts the same. How often you find it is the bonus: double drops would reward tunnelling just as much, and Fortune would multiply them.
+- **Every biome has every ore, but favours some.**
 
 | Biome | Favours |
 | --- | --- |
@@ -25,13 +25,13 @@ Coal, Iron, Copper, Redstone, Lapis Lazuli and Diamond Ore also generate in the 
 
 - **No Emeralds.** They come mostly from Village quests.
 - **Only the nether wastes get more gold.** Vanilla's Ancient Debris, quartz and gold are otherwise as they were, and so is the terrain.
-- **Veins only replace netherrack, basalt and blackstone,** and never inside a structure, such as a Bastion, a Fortress or the arena.
+- **Veins replace netherrack, basalt, blackstone, soul sand, soul soil and nylium,** so they show on the ground of every biome. They keep at least 5 blocks away from structures, such as a Bastion, a Fortress or the arena.
 - **Only new chunks have them.**
 - **Villagers don't buy ore,** as everywhere, so none of it turns into Emeralds.
 
 **Watch in the playtest:** whether players in iron go to the deltas for Diamonds, whether they still strip mine at home afterwards, and where they die doing it.
 
-**Code:** `ore/`. The placement is data, in `worldgen/feature/ore_vein/` and `worldgen/placed_feature/ore_veins/`. `tools/ores/veins.py` writes both, `measure.py` counts the ore in generated chunks, and `build.py` makes the textures, loot tables, recipes and tags.
+**Code:** `ore/`. The placement is data, in `worldgen/feature/ore_vein/`, `worldgen/placed_feature/ore_veins/` and the `nether_ore_replaceables` block tag. `OutsideStructures` keeps veins out of structures. `tools/ores/veins.py` writes the data, `measure.py` counts the ore in generated chunks, and `build.py` makes the textures, loot tables, recipes and tags.
 
 ## Blue Ice waters farmland
 

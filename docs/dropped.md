@@ -72,7 +72,7 @@ Any hook that holds you makes height free, because the hard part of a climb is t
 - **Dead ground round the Nether Stronghold's entrance** (December 2026). Gravel and tuff looked wrong on a place abandoned this long, so the grass stays.
 - **Piglin camps, piglin villages and set calm areas in the Nether** (December 2026). The user isn't interested in them.
 - **Ancient Debris in visible veins, with soft netherrack** (December 2026). It would have stopped strip-mining without slower digging, but TNT would no longer be a way to find debris. Netherrack as hard as stone does the job and keeps blasting worthwhile.
-- **Smaller, bigger and rarer ore veins in the Nether** (December 2026). Small Diamond veins were hardly bigger than home's. Veins twice the size beat mining at home for everyone, even with Efficiency V. Rare, huge ones paid the same as today's but came down to luck.
+- **Big ore veins in the Nether** (December 2026). They had 8 to 110 blocks, with about one vein in a chunk. In a test world the user could hardly find any. Vanilla's sizes with many more veins give about as much ore and are found far more often.
 - **A depth for each ore in the Nether** (December 2026). Players already think of the Nether as below the Overworld, so all of it counts as deep and the biome says which ore to look for. Layers like home's also put Coal and Copper on the ceiling, where walkers hardly ever saw them.
 - **Nether ore veins that always show, near ground and at middle heights** (December 2026). They were easy to reach, but the user wanted them to generate more like vanilla's ores.
 - **Shulker boxes before the End** (December 2026). Every Shulker drops two shells instead, and [crates](season-1/nether.md#crates) are a smaller box for the Nether.

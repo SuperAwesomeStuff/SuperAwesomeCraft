@@ -7,14 +7,14 @@
           "feature": "superawesomecraft:ore_vein/copper",
           "placement": []
         },
-        "weight": 11
+        "weight": 8
       },
       {
         "data": {
           "feature": "superawesomecraft:ore_vein/lapis",
           "placement": []
         },
-        "weight": 11
+        "weight": 8
       },
       {
         "data": {
@@ -49,13 +49,28 @@
   "placement": [
     {
       "type": "minecraft:count",
-      "count": 2
+      "count": 23
     },
     {
       "type": "minecraft:in_square"
     },
     {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "above_bottom": 10
+        },
+        "max_inclusive": {
+          "below_top": 10
+        }
+      }
+    },
+    {
       "type": "minecraft:biome"
+    },
+    {
+      "type": "superawesomecraft:outside_structures"
     }
   ]
 }

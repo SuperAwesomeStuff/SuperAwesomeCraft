@@ -1,18 +1,14 @@
 {
-  "type": "superawesomecraft:ore_vein",
-  "ore": "superawesomecraft:nether_diamond_ore",
-  "blocks": {
-    "type": "minecraft:uniform",
-    "min_inclusive": 8,
-    "max_inclusive": 14
-  },
-  "height": {
-    "type": "minecraft:uniform",
-    "min_inclusive": {
-      "above_bottom": 10
-    },
-    "max_inclusive": {
-      "below_top": 10
+  "type": "minecraft:ore",
+  "size": 8,
+  "discard_chance_on_air_exposure": 0.0,
+  "targets": [
+    {
+      "state": "superawesomecraft:nether_diamond_ore",
+      "target": {
+        "predicate_type": "minecraft:tag_match",
+        "tag": "superawesomecraft:nether_ore_replaceables"
+      }
     }
-  }
+  ]
 }

@@ -57,7 +57,7 @@ public final class NetherOres {
 	}
 
 	public static void init() {
-		Registry.register(BuiltInRegistries.FEATURE_TYPE, SuperAwesomeCraft.id("ore_vein"), OreVein.CODEC);
+		Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, SuperAwesomeCraft.id("outside_structures"), OutsideStructures.CODEC);
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS)
 			.register(output -> output.insertAfter(Items.NETHER_QUARTZ_ORE, ALL.toArray(Block[]::new)));
 		for (ResourceKey<Biome> biome : List.of(Biomes.BASALT_DELTAS, Biomes.CRIMSON_FOREST, Biomes.WARPED_FOREST, Biomes.SOUL_SAND_VALLEY, Biomes.NETHER_WASTES)) {

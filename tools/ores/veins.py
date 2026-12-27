@@ -11,20 +11,22 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 MOD = "superawesomecraft"
 
-# Blocks of ore in a vein, from and to. Nether Gold Ore only drops nuggets, about 4 to a block, so its veins are twice as big.
-BLOCKS = {"coal": (40, 70), "iron": (30, 50), "copper": (40, 70), "redstone": (24, 40), "lapis": (16, 28), "diamond": (8, 14), "gold": (70, 110)}
+# Vanilla's own vein sizes, for its ordinary Coal, Iron, Copper, Redstone and Lapis veins, its medium Diamond one and its gold in the
+# Nether. The size isn't a count of blocks: a vein comes out at about half to all of it.
+SIZES = {"coal": 17, "iron": 9, "copper": 10, "redstone": 8, "lapis": 7, "diamond": 8, "gold": 10}
 
-# About half the tries start in the air and place nothing.
-TRIES_PER_CHUNK = 2
-
-# How often each ore is picked when a vein generates. Gold is only in the wastes, so vanilla's amount stays as it is elsewhere.
-BIOMES = {
-    "basalt_deltas": {"diamond": 30, "coal": 2, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2},
-    "crimson_forest": {"iron": 11, "redstone": 11, "coal": 2, "copper": 2, "lapis": 2, "diamond": 1},
-    "warped_forest": {"copper": 11, "lapis": 11, "coal": 2, "iron": 2, "redstone": 2, "diamond": 1},
-    "soul_sand_valley": {"coal": 27, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2, "diamond": 1},
-    "nether_wastes": {"gold": 33, "coal": 2, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2, "diamond": 1},
+# How many veins of each ore a chunk tries to place, on average. About 4 in 10 start in the air and place nothing. Gold is
+# only in the wastes, so vanilla's amount stays as it is elsewhere.
+TRIES = {
+    "basalt_deltas": {"diamond": 8, "coal": 2, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2},
+    "crimson_forest": {"iron": 8, "redstone": 8, "coal": 2, "copper": 2, "lapis": 2, "diamond": 1},
+    "warped_forest": {"copper": 8, "lapis": 8, "coal": 2, "iron": 2, "redstone": 2, "diamond": 1},
+    "soul_sand_valley": {"coal": 8, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2, "diamond": 1},
+    "nether_wastes": {"gold": 8, "coal": 2, "iron": 2, "copper": 2, "redstone": 2, "lapis": 2, "diamond": 1},
 }
+
+# What the veins replace. Vanilla's quartz and gold only replace netherrack.
+ROCK = ["#minecraft:base_stone_nether", "minecraft:soul_sand", "minecraft:soul_soil", "minecraft:crimson_nylium", "minecraft:warped_nylium"]
 
 # The same heights as vanilla's quartz and gold in the Nether.
 HEIGHT = {"type": "minecraft:uniform", "min_inclusive": {"above_bottom": 10}, "max_inclusive": {"below_top": 10}}
@@ -32,21 +34,22 @@ HEIGHT = {"type": "minecraft:uniform", "min_inclusive": {"above_bottom": 10}, "m
 
 def files(vanilla=False):
     """Every file by its path under data/. With vanilla, no vein ever generates."""
-    out = {}
-    for ore, (low, high) in BLOCKS.items():
+    out = {f"{MOD}/tags/block/nether_ore_replaceables.json": {"values": ROCK}}
+    for ore, size in SIZES.items():
         block = "minecraft:nether_gold_ore" if ore == "gold" else f"{MOD}:nether_{ore}_ore"
         out[f"{MOD}/worldgen/feature/ore_vein/{ore}.json"] = {
-            "type": f"{MOD}:ore_vein", "ore": block,
-            "blocks": {"type": "minecraft:uniform", "min_inclusive": low, "max_inclusive": high},
-            "height": HEIGHT}
-    for biome, weights in BIOMES.items():
+            "type": "minecraft:ore", "size": size, "discard_chance_on_air_exposure": 0.0,
+            "targets": [{"state": block, "target": {"predicate_type": "minecraft:tag_match", "tag": f"{MOD}:nether_ore_replaceables"}}]}
+    for biome, tries in TRIES.items():
         out[f"{MOD}/worldgen/placed_feature/ore_veins/{biome}.json"] = {
             "feature": {"type": "minecraft:weighted_random_selector", "features": [
-                {"data": {"feature": f"{MOD}:ore_vein/{ore}", "placement": []}, "weight": weight} for ore, weight in weights.items()]},
+                {"data": {"feature": f"{MOD}:ore_vein/{ore}", "placement": []}, "weight": count} for ore, count in tries.items()]},
             "placement": [
-                {"type": "minecraft:count", "count": 0 if vanilla else TRIES_PER_CHUNK},
+                {"type": "minecraft:count", "count": 0 if vanilla else sum(tries.values())},
                 {"type": "minecraft:in_square"},
-                {"type": "minecraft:biome"}]}
+                {"type": "minecraft:height_range", "height": HEIGHT},
+                {"type": "minecraft:biome"},
+                {"type": f"{MOD}:outside_structures"}]}
     return out
 
 

@@ -1,18 +1,14 @@
 {
-  "type": "superawesomecraft:ore_vein",
-  "ore": "superawesomecraft:nether_redstone_ore",
-  "blocks": {
-    "type": "minecraft:uniform",
-    "min_inclusive": 24,
-    "max_inclusive": 40
-  },
-  "height": {
-    "type": "minecraft:uniform",
-    "min_inclusive": {
-      "above_bottom": 10
-    },
-    "max_inclusive": {
-      "below_top": 10
+  "type": "minecraft:ore",
+  "size": 8,
+  "discard_chance_on_air_exposure": 0.0,
+  "targets": [
+    {
+      "state": "superawesomecraft:nether_redstone_ore",
+      "target": {
+        "predicate_type": "minecraft:tag_match",
+        "tag": "superawesomecraft:nether_ore_replaceables"
+      }
     }
-  }
+  ]
 }

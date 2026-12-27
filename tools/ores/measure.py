@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from veins import BIOMES, BLOCKS, REPO, files, pack
+from veins import REPO, TRIES as BIOMES, files, pack
 
 MOD = REPO / "mod"
 RUNS = MOD / "build/oresurvey"
@@ -158,9 +158,9 @@ def title(biome):
 
 
 def ours(biome):
-    """What a biome favours: every ore that's picked at least a quarter of the time."""
-    weights = BIOMES[biome]
-    return [ore for ore, weight in weights.items() if weight / sum(weights.values()) >= 0.25]
+    """What a biome favours: the ores it has the most of."""
+    tries = BIOMES[biome]
+    return [ore for ore, count in tries.items() if count == max(tries.values())]
 
 
 def showing(runs, ores):
