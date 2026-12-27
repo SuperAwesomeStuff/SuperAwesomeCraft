@@ -17,7 +17,7 @@ repositories {
 // The test classes to run, from -Ptests=GraveTests,ArenaTests, as a filter for test ids like superawesomecraft:grave_tests_*.
 def gametestFilter = providers.gradleProperty("tests").map { names ->
 	def known = new groovy.json.JsonSlurper().parse(file("src/main/resources/fabric.mod.json")).entrypoints["fabric-gametest"].collect { it.tokenize(".").last() }
-	names.split(",").collect { name ->
+	names.split(",")*.trim().unique().collect { name ->
 		if (!known.contains(name)) {
 			throw new GradleException("There's no test class called '$name'. There are: ${known.sort().join(", ")}")
 		}
@@ -48,9 +48,6 @@ loom {
 			name = "Game Test"
 			vmArg "-Dfabric-api.gametest"
 			vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get()}/gametest/junit.xml"
-			// The next run starts with a new world, and saving this one takes several seconds.
-			vmArg "-DMC_DEBUG_ENABLED"
-			vmArg "-DMC_DEBUG_DONT_SAVE_WORLD"
 			if (gametestFilter != null) {
 				vmArg "-Dfabric-api.gametest.filter=$gametestFilter"
 			}
