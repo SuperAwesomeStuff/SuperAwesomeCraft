@@ -1,13 +1,19 @@
 package com.superawesomestuff.craft.client.gametest;
 
+import com.google.gson.JsonObject;
 import com.superawesomestuff.craft.gametest.ArenaGallery;
+import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.stronghold.ArenaPortal;
 import com.superawesomestuff.craft.stronghold.Arenas;
 import com.superawesomestuff.craft.stronghold.EyeOfNetherItem;
 import com.superawesomestuff.craft.stronghold.Ground;
 import com.superawesomestuff.craft.stronghold.Island;
+import com.superawesomestuff.craft.stronghold.NetherStronghold;
 import com.superawesomestuff.craft.stronghold.StrongholdItems;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -17,7 +23,10 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
@@ -39,7 +48,7 @@ public class ArenaClientTest implements FabricClientGameTest {
 
 	private static final List<View> INSIDE = List.of(new View("arrival", 0, 9, 4, 0, 3, 30), new View("yard", 19, 4, 17, -4, 6, -6),
 		new View("side", -16, 3, 5, -12, 5, -29), new View("portal", 5, 10, 9, 0, 13, 0), new View("front", 0, 14, 15, 0, 13, 0), new View("landing", 8, 9, 20, 2, 7, 11), new View("drum", 7, 2, 4, -4, -1, -3), new View("watch", 27, 12, -12, 0, 9, 0),
-		new View("tower", 27, 1, -12, 31, 4, -10), new View("stair", -9, 2, -23, 2, -7, -28), new View("crypt", -5, -7, -7, 6, -9, 6),
+		new View("stairs-south", 9, 6, 32, 0, 0, 21), new View("stairs-north", -9, 6, -32, 0, 0, -21), new View("tower", 27, 1, -12, 31, 4, -10), new View("stair", -9, 2, -23, 2, -7, -28), new View("crypt", -5, -7, -7, 6, -9, 6),
 		new View("gallery", 14, -8, 0, 11, -8, 9), new View("forge", 18, -6, -4, 27, -8, 2), new View("breach", 13, -7, 13, 26, -7, 25),
 		new View("south", 0, -7, 18, -4, -8, 28), new View("garden", -13, -8, 13, -20, -9, 17), new View("pens", -16, -8, 1, -24, -8, -1),
 		new View("maps", -13, -6, -13, -19, -9, -17), new View("north", 0, -7, -18, 5, -8, -28), new View("vault", 13, -8, -13, 19, -9, -17));
@@ -57,6 +66,7 @@ public class ArenaClientTest implements FabricClientGameTest {
 				isGenerated(server);
 				return true;
 			});
+			finds(context, game);
 			for (int place = 0; place < ArenaGallery.PLACES; place++) {
 				int at = place;
 				game.getServer().computeOnServer(server -> {
@@ -97,6 +107,35 @@ public class ArenaClientTest implements FabricClientGameTest {
 		BlockPos fort = server.overworld().findNearestMapStructure(EyeOfNetherItem.LOCATED, BlockPos.ZERO, 100, false);
 		if (fort == null || Math.hypot(fort.getX(), fort.getZ()) > 600) {
 			throw new AssertionError("The Eye of Nether should lead to the fort near 0, 0, not " + fort);
+		}
+	}
+
+	/** The playtest log says so once when someone gets to a fort, and that they had used an Eye. */
+	private static void finds(ClientGameTestContext context, TestSingleplayerContext game) {
+		List<JsonObject> found = new CopyOnWriteArrayList<>();
+		Consumer<JsonObject> listener = event -> {
+			if (event.get("type").getAsString().equals("stronghold_found")) {
+				found.add(event);
+			}
+		};
+		PlaytestLog.addListener(listener);
+		game.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			BlockPos fort = level.findNearestMapStructure(EyeOfNetherItem.LOCATED, BlockPos.ZERO, 100, false);
+			ChunkPos chunk = ChunkPos.containing(fort);
+			BlockPos room = level.getChunk(chunk.x(), chunk.z()).getAllStarts().values().stream().filter(start -> start.getStructure() instanceof NetherStronghold).findFirst().orElseThrow()
+				.getPieces().getFirst().getBoundingBox().getCenter();
+			ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+			player.awardStat(Stats.ITEM_USED.get(StrongholdItems.EYE_OF_NETHER));
+			player.teleportTo(level, room.getX(), room.getY(), room.getZ(), Set.of(), 0, 0, true);
+			player.setGameMode(GameType.SURVIVAL);
+			return true;
+		});
+		context.waitTicks(60);
+		PlaytestLog.removeListener(listener);
+		game.getServer().runCommand("gamemode spectator @a");
+		if (found.size() != 1 || !found.getFirst().get("used_eye").getAsBoolean()) {
+			throw new AssertionError("Finding a fort after using an Eye should be logged once, not " + found);
 		}
 	}
 

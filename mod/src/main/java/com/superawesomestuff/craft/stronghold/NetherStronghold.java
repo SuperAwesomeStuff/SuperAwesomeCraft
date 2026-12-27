@@ -34,6 +34,7 @@ public class NetherStronghold extends Structure {
 		Registry.register(BuiltInRegistries.STRUCTURE_PLACEMENT, SuperAwesomeCraft.id("stronghold_rings"), StrongholdRings.RINGS_CODEC);
 		StrongholdItems.init();
 		NetherArena.init();
+		StrongholdVisits.init();
 		SuperAwesomeCraft.LOGGER.debug("Registered {} and {}", TYPE, StrongholdPiece.TYPE);
 	}
 

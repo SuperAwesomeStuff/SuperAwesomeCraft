@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.client.gametest;
 
 import com.superawesomestuff.craft.client.stronghold.BeamShake;
+import com.superawesomestuff.craft.gametest.ArenaFightTests;
 import com.superawesomestuff.craft.gametest.ArenaGallery;
 import com.superawesomestuff.craft.stronghold.Arenas;
 import com.superawesomestuff.craft.stronghold.HexCircle;
@@ -11,8 +12,10 @@ import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Cast;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -32,6 +35,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,11 +48,17 @@ public class HordeClientTest implements FabricClientGameTest {
 	/** The beam. The Nether is red too, but not as bright. */
 	private static final Pixels.Colour RED = (r, g, b) -> r > 200 && g < r * 0.75 && b < r * 0.6;
 
+	/** The beam from far off, through the dark haze. */
+	private static final Pixels.Colour FAR_RED = (r, g, b) -> r > 110 && g < r * 0.5 && b < r * 0.4;
+
 	/** The hex. */
 	private static final Pixels.Colour PURPLE = (r, g, b) -> b > 120 && b > r * 1.3 && r > g * 1.3;
 
 	/** The same from far off, through the red haze. */
 	private static final Pixels.Colour HAZY_PURPLE = (r, g, b) -> b > 90 && b > g * 1.5 && b > r * 0.8;
+
+	/** A circle in the yard from far above, darker than the haze. */
+	private static final Pixels.Colour CIRCLE = (r, g, b) -> r > 110 && r < 200 && g < r * 0.22 && b < r * 0.24;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -72,6 +83,7 @@ public class HordeClientTest implements FabricClientGameTest {
 			SoundEventListener ears = (sound, event, range, loaded) -> heard.add(sound.getIdentifier());
 			context.runOnClient(client -> client.getSoundManager().addListener(ears));
 			fight(context, game);
+			group(context, game);
 			context.runOnClient(client -> client.getSoundManager().removeListener(ears));
 			for (HordeSounds sound : List.of(HordeSounds.HORN, HordeSounds.SHIELD_HUM, HordeSounds.SHIELD_BREAK, HordeSounds.LAND, HordeSounds.HEX_CAST, HordeSounds.HEX_FUSE, HordeSounds.HEX_BLAST,
 				HordeSounds.BEAM_CHARGE, HordeSounds.BEAM_FIRE, HordeSounds.BEAM_HIT, HordeSounds.RAISE,
@@ -230,6 +242,88 @@ public class HordeClientTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		context.takeScreenshot("death-over");
 		game.getServer().runCommand("gamemode spectator @a");
+	}
+
+	/** One in front of him and two at his sides. The rest are in the crypt. */
+	private static final List<BlockPos> GROUP = List.of(new BlockPos(0, 0, 28), new BlockPos(-26, 0, 6), new BlockPos(26, 0, 6), new BlockPos(-3, -9, 0), new BlockPos(3, -9, 0), new BlockPos(0, -9, 3), new BlockPos(0, -9, -3));
+
+	/** Seven players, three of them in his sight: he has worshippers in every circle, and fires three beams at once that are no louder than one. */
+	private static void group(ClientGameTestContext context, TestSingleplayerContext game) {
+		BlockPos middle = ArenaGallery.middle(0);
+		List<ServerPlayer> group = new ArrayList<>();
+		game.getServer().runCommand("effect give @p night_vision infinite 0 true");
+		ArenaClientTest.look(game, middle, new BlockPos(0, 52, 1), BlockPos.ZERO);
+		onFight(game, middle, (level, fight) -> {
+			for (int i = 0; i < GROUP.size(); i++) {
+				ServerPlayer player = ArenaFightTests.player(level, HordeFight.stand(level, Vec3.atBottomCenterOf(middle.offset(GROUP.get(i)))));
+				player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+				player.setHealth(1000);
+				group.add(player);
+			}
+			if (!fight.skipTo(level, 2) || fight.worshippers().size() != 12) {
+				throw new AssertionError("Seven players should face 12 worshippers in the second wave, not " + fight.worshippers().size());
+			}
+		});
+		context.waitTicks(25);
+		Pixels circles = Pixels.shoot(context, "group-circles");
+		int w = circles.width(), h = circles.height();
+		circles.shows("the north circle", 1500, w * 2 / 5, 0, w * 3 / 5, h * 2 / 5, CIRCLE).shows("the south circle", 1500, w * 2 / 5, h * 3 / 5, w * 3 / 5, h, CIRCLE)
+			.shows("the west circle", 1500, 0, h * 2 / 5, w * 2 / 5, h * 3 / 5, CIRCLE).shows("the east circle", 1500, w * 3 / 5, h * 2 / 5, w, h * 3 / 5, CIRCLE);
+		BlockPos camera = new BlockPos(0, 20, 36), at = new BlockPos(0, 12, 0);
+		ArenaClientTest.look(game, middle, camera, at);
+		// Night vision makes the haze as red as the beams.
+		game.getServer().runCommand("effect clear @a");
+		context.waitTicks(10);
+		Pixels before = Pixels.shoot(context, "group-before");
+		Map<Identifier, Integer> played = new ConcurrentHashMap<>();
+		SoundEventListener ears = (sound, event, range, loaded) -> played.merge(sound.getIdentifier(), 1, Integer::sum);
+		context.runOnClient(client -> client.getSoundManager().addListener(ears));
+		onFight(game, middle, (level, fight) -> {
+			fight.horde().forEach(Entity::discard);
+			// Looking somewhere takes everyone along.
+			for (int i = 0; i < GROUP.size(); i++) {
+				Vec3 back = HordeFight.stand(level, Vec3.atBottomCenterOf(middle.offset(GROUP.get(i))));
+				group.get(i).teleportTo(level, back.x, back.y, back.z, Set.of(), 0, 0, true);
+			}
+			// From here the portal hides none of them.
+			Vec3 seat = Vec3.atBottomCenterOf(middle.offset(Island.GROUND.seat()));
+			fight.boss().teleportTo(seat.x, seat.y, seat.z + 4);
+			fight.boss().test(Cast.BEAM, group.getFirst());
+			if (fight.boss().beamEnds().size() != 3) {
+				throw new AssertionError("Seven players should get three beams, not " + fight.boss().beamEnds().size());
+			}
+		});
+		context.waitTicks(Cast.BEAM.windUp - 4);
+		threeBeams(before, Pixels.shoot(context, "group-beams-show"), "a line", 100);
+		context.waitTicks(10);
+		threeBeams(before, Pixels.shoot(context, "group-beams-land"), "a beam", 1500);
+		context.runOnClient(client -> {
+			if (BeamShake.strength() <= 0 || BeamShake.strength() > 1) {
+				throw new AssertionError("Three beams should shake the view as one does, not by " + BeamShake.strength());
+			}
+			client.getSoundManager().removeListener(ears);
+		});
+		for (HordeSounds sound : List.of(HordeSounds.BEAM_CHARGE, HordeSounds.BEAM_FIRE, HordeSounds.BEAM_HIT)) {
+			for (SoundEvent layer : sound.layers()) {
+				if (!Integer.valueOf(1).equals(played.get(layer.location()))) {
+					throw new AssertionError("Three beams should make each sound once, not " + played);
+				}
+			}
+		}
+		onFight(game, middle, (level, fight) -> {
+			fight.reset(1);
+			group.forEach(ArenaFightTests::leave);
+		});
+	}
+
+	/** One to each side, and one towards the camera. */
+	private static void threeBeams(Pixels before, Pixels picture, String what, int atLeast) {
+		int w = picture.width(), h = picture.height();
+		int[][] boxes = {{0, h / 4, w * 2 / 5, h * 3 / 4}, {w * 3 / 5, h / 4, w, h * 3 / 4}, {w * 2 / 5, h * 3 / 5, w * 3 / 5, h}};
+		for (int[] box : boxes) {
+			// Lava in the distance is red too.
+			picture.shows(what + " in each direction", before.count(box[0], box[1], box[2], box[3], FAR_RED) + atLeast, box[0], box[1], box[2], box[3], FAR_RED);
+		}
 	}
 
 	private interface OnFight {

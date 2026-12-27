@@ -1,5 +1,7 @@
 package com.superawesomestuff.craft.stronghold;
 
+import com.google.gson.JsonObject;
+import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.stronghold.Ground.Circle;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Stance;
 import java.util.ArrayDeque;
@@ -9,11 +11,13 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -88,6 +92,10 @@ public final class HordeFight {
 	private List<ServerPlayer> players = List.of();
 	/** The most players there at once since it last went on. */
 	private int fighters;
+	/** How many players {@code /arena players} says there are, or 0 to count them. */
+	private int madeUp;
+	/** Whether an {@code /arena} command ever started or changed it. The playtest log says so. */
+	private boolean tested;
 	private @Nullable PiglinNecromancer boss;
 	private final List<RaisedPiglin> worshippers = new ArrayList<>();
 	private final List<Mob> horde = new ArrayList<>();
@@ -107,11 +115,11 @@ public final class HordeFight {
 
 	/** @param original draws the arena as it was when it was new. That can take a second, so it runs on another thread */
 	public HordeFight(BlockPos middle, Ground ground, Supplier<Ground.Original> original) {
-		this(middle, ground, original, 1, 1, false, List.of());
+		this(middle, ground, original, 1, 1, false, List.of(), false);
 	}
 
 	/** One that was saved. */
-	public HordeFight(BlockPos middle, Ground ground, Supplier<Ground.Original> original, int wave, float health, boolean won, List<UUID> fought) {
+	public HordeFight(BlockPos middle, Ground ground, Supplier<Ground.Original> original, int wave, float health, boolean won, List<UUID> fought, boolean tested) {
 		this.middle = middle;
 		this.ground = ground;
 		this.draw = original;
@@ -119,6 +127,7 @@ public final class HordeFight {
 		this.health = health;
 		this.phase = won ? Phase.WON : Phase.WAITING;
 		this.fought.addAll(fought);
+		this.tested = tested;
 	}
 
 	/** Whether it's won and he's gone. */
@@ -159,6 +168,44 @@ public final class HordeFight {
 		return List.copyOf(this.watch);
 	}
 
+	public boolean isTested() {
+		return this.tested;
+	}
+
+	/** From now on, what it does depends on this many players, however many there are. 0 counts them again. */
+	public void actAs(int players) {
+		this.tested = true;
+		this.madeUp = players;
+		if (this.phase == Phase.WAITING) {
+			// The worshippers who are there already are for another number.
+			this.fighters = 0;
+		}
+	}
+
+	/** How many players are alive in it right now. */
+	private int living() {
+		return this.madeUp > 0 ? this.madeUp : this.players().size();
+	}
+
+	/** How many hexes he casts at once. */
+	int hexes() {
+		return (this.living() + 1) / 2;
+	}
+
+	/** How many beams he fires at once. */
+	int beams() {
+		return Math.clamp((this.living() + 2) / 3, 1, PiglinNecromancer.MOST_BEAMS);
+	}
+
+	/** Somewhere in the yard for each player who's only made up. */
+	List<Vec3> madeUp() {
+		RandomSource random = this.level.getRandom();
+		return IntStream.range(this.players().size(), this.madeUp).mapToObj(i -> {
+			double angle = random.nextDouble() * Math.PI * 2, out = Mth.lerp(random.nextDouble(), 14, 29);
+			return this.stand(this.at(BlockPos.ZERO).add(Math.cos(angle) * out, 0, Math.sin(angle) * out));
+		}).toList();
+	}
+
 	List<ServerPlayer> players() {
 		return this.players.stream().filter(this::isIn).toList();
 	}
@@ -172,6 +219,7 @@ public final class HordeFight {
 
 	public void tick(ServerLevel level) {
 		this.level = level;
+		List<ServerPlayer> before = this.players;
 		this.players = this.fitToFight(level);
 		if (this.phase == Phase.WON) {
 			if (this.boss != null && this.boss.isRemoved()) {
@@ -185,7 +233,7 @@ public final class HordeFight {
 			return;
 		}
 		if (this.players.isEmpty() || level.getDifficulty() == Difficulty.PEACEFUL) {
-			this.pause();
+			this.pause(before.stream().anyMatch(LivingEntity::isDeadOrDying));
 			return;
 		}
 		if (this.phase == Phase.WAITING) {
@@ -193,14 +241,14 @@ public final class HordeFight {
 			return;
 		}
 		if (this.boss.isRemoved()) {
-			this.pause();
+			this.pause(false);
 			return;
 		}
 		this.ticks++;
 		this.players.stream().filter(this::isOnIsland).forEach(player -> this.fought.add(player.getUUID()));
-		if (this.players.size() > this.fighters) {
-			this.coming += 2 * (this.players.size() - this.fighters);
-			this.fighters = this.players.size();
+		if (this.living() > this.fighters) {
+			this.coming += 2 * (this.living() - this.fighters);
+			this.fighters = this.living();
 			this.toughen(this.health());
 		}
 		this.worshippers.removeIf(mob -> !mob.isAlive());
@@ -255,12 +303,13 @@ public final class HordeFight {
 	private void await() {
 		if (this.players.stream().anyMatch(p -> this.isOnIsland(p) && this.ground.yard().test(p.blockPosition().subtract(this.middle)))
 			|| this.worshippers.stream().anyMatch(mob -> mob.getHealth() < mob.getMaxHealth())) {
-			this.fighters = Math.max(this.fighters, this.players.size());
+			this.fighters = Math.max(this.fighters, this.living());
 			HordeSounds.SHIELD_HUM.stop(this.level);
+			this.log("fight_started", new JsonObject());
 			this.beginWave();
 		} else {
-			if (this.boss == null || this.players.size() > this.fighters) {
-				this.fighters = this.players.size();
+			if (this.boss == null || this.living() > this.fighters) {
+				this.fighters = this.living();
 				this.ticks = 0;
 				Vec3 spot = this.at(this.ground.waits());
 				this.summonBoss(spot);
@@ -285,13 +334,15 @@ public final class HordeFight {
 	}
 
 	private void callWorshippers() {
-		List<Circle> circles = this.ground.circles();
 		int all = Math.min(2 + 2 * this.wave + this.fighters - 1, 16);
-		for (int c = 0; c < circles.size(); c++) {
-			Circle in = circles.get(c);
-			int each = (all + circles.size() - 1 - c) / circles.size();
-			for (int i = 0; i < each; i++) {
-				double angle = (i + 0.5) * Math.PI * 2 / each;
+		// Every circle has one across from it that has to look the same.
+		int[] share = this.ground.share(all + all % 2);
+		for (int c = 0; c < share.length; c++) {
+			Circle in = this.ground.circles().get(c);
+			// Each ring faces the portal.
+			double front = Math.atan2(-in.middle().getZ(), -in.middle().getX());
+			for (int i = 0; i < share[c]; i++) {
+				double angle = front + (i + 0.5) * Math.PI * 2 / share[c];
 				Vec3 spot = this.stand(this.at(in.middle()).add(Math.cos(angle) * in.radius(), 0, Math.sin(angle) * in.radius()));
 				RaisedPiglin worshipper = new RaisedPiglin(HordeMobs.RAISED, this.level);
 				worshipper.worship();
@@ -321,6 +372,7 @@ public final class HordeFight {
 		}
 		this.postWatch();
 		HordeSounds.HORN.play(this.level, this.boss.position());
+		this.log("wave_started", new JsonObject());
 	}
 
 	private void breakShield() {
@@ -362,6 +414,7 @@ public final class HordeFight {
 		this.worshippers.clear();
 		this.watch.clear();
 		this.bar.removeAllPlayers();
+		this.log("fight_won", new JsonObject());
 	}
 
 	/** Once he's gone. His last hex still has to know what players built. */
@@ -372,9 +425,15 @@ public final class HordeFight {
 	}
 
 	/** Stops it until someone comes back. */
-	private void pause() {
+	private void pause(boolean died) {
 		if (this.boss == null) {
 			return;
+		}
+		if (this.phase != Phase.WAITING) {
+			JsonObject data = new JsonObject();
+			data.addProperty("how", died ? "died" : "left");
+			data.addProperty("phase", this.phase.name().toLowerCase(Locale.ROOT));
+			this.log("fight_stopped", data);
 		}
 		this.health = this.health();
 		this.phase = Phase.WAITING;
@@ -392,6 +451,13 @@ public final class HordeFight {
 		this.fought.clear();
 	}
 
+	/** For {@code /arena reset}: all of it from the start, for as many players as there are. */
+	void startOver() {
+		this.reset(1);
+		this.madeUp = 0;
+		this.tested = true;
+	}
+
 	/** Goes straight into this wave, wherever everyone stands. False if nobody is there to fight it, and then nothing changes. */
 	public boolean skipTo(ServerLevel level, int wave) {
 		this.level = level;
@@ -400,7 +466,9 @@ public final class HordeFight {
 			return false;
 		}
 		this.reset(wave);
-		this.fighters = this.players.size();
+		this.tested = true;
+		this.fighters = this.living();
+		this.log("fight_started", new JsonObject());
 		this.beginWave();
 		return true;
 	}
@@ -513,17 +581,6 @@ public final class HordeFight {
 		return this.horde.stream().filter(mob -> mob instanceof RaisedPiglin).count() < 2 + this.fighters;
 	}
 
-	/** Who gets a hex at once: this one, and in later waves one or two more, but never two in the same place. */
-	List<LivingEntity> targets(LivingEntity first) {
-		List<LivingEntity> targets = new ArrayList<>(List.of(first));
-		for (ServerPlayer player : this.players()) {
-			if (targets.size() < this.wave && targets.stream().noneMatch(other -> other.closerThan(player, HexCircle.radius(this.wave)))) {
-				targets.add(player);
-			}
-		}
-		return targets;
-	}
-
 	/** Where the next ones get up: where piglins fell, or else close to someone. */
 	List<Vec3> graves() {
 		List<Vec3> spots = new ArrayList<>();
@@ -616,9 +673,14 @@ public final class HordeFight {
 		if (state.isAir() || state.hasBlockEntity() || state.getBlock() instanceof LiquidBlock || this.original == null || !this.original.isDone()) {
 			return false;
 		}
-		Block old = this.original.join().at(pos.subtract(this.middle));
+		BlockPos at = pos.subtract(this.middle);
+		Block old = this.original.join().at(at);
+		return old != null && !isStill(state, old) && !isStill(state, this.original.join().before(at));
+	}
+
+	private static boolean isStill(BlockState state, @Nullable Block old) {
 		// Nylium dies under anything that covers it.
-		return old != null && !state.is(old) && !(state.is(Blocks.NETHERRACK) && old == Blocks.CRIMSON_NYLIUM);
+		return old != null && (state.is(old) || state.is(Blocks.NETHERRACK) && old == Blocks.CRIMSON_NYLIUM);
 	}
 
 	/** One slice of the arena each tick, so that he knows about all of it within a few seconds. */
@@ -721,6 +783,18 @@ public final class HordeFight {
 	private static boolean free(Level level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		return state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty();
+	}
+
+	/** For the playtest log. */
+	private void log(String what, JsonObject data) {
+		data.addProperty("players", this.players().stream().filter(this::isOnIsland).count());
+		data.addProperty("scaled_for", this.fighters);
+		data.addProperty("wave", this.wave);
+		data.addProperty("health", Math.round(this.health() * 100) / 100.0);
+		if (this.tested) {
+			data.addProperty("test", true);
+		}
+		PlaytestLog.worldEvent("necromancer_" + what, data);
 	}
 
 	private void sound(Vec3 at, SoundEvent sound, float pitch) {

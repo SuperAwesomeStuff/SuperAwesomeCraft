@@ -34,10 +34,14 @@ public final class BeamShake {
 		if (client.level != null && client.player != null) {
 			for (Entity entity : client.level.entitiesForRendering()) {
 				if (entity instanceof PiglinNecromancer mob && mob.isAlive() && mob.isBurning()) {
-					Vec3 from = mob.position(), way = mob.beamEnd().subtract(from), at = client.player.position().subtract(from);
-					double along = Math.clamp(at.dot(way) / Math.max(0.01, way.lengthSqr()), 0, 1);
-					float close = 1 - (float) Math.min(1, at.distanceTo(way.scale(along)) / REACH);
-					wanted = Math.max(wanted, close * (mob.beamTicks() - mob.beamWindUp() < 5 ? 1 : 0.4F));
+					Vec3 from = mob.position(), at = client.player.position().subtract(from);
+					// Only the closest one counts, so several at once shake no harder than one.
+					for (Vec3 end : mob.beamEnds()) {
+						Vec3 way = end.subtract(from);
+						double along = Math.clamp(at.dot(way) / Math.max(0.01, way.lengthSqr()), 0, 1);
+						float close = 1 - (float) Math.min(1, at.distanceTo(way.scale(along)) / REACH);
+						wanted = Math.max(wanted, close * (mob.beamTicks() - mob.beamWindUp() < 5 ? 1 : 0.4F));
+					}
 				} else if (entity instanceof PiglinNecromancer mob && mob.stance() == PiglinNecromancer.Stance.DYING) {
 					wanted = Math.max(wanted, close(client.player, mob) * (0.2F + 0.4F * mob.deathTime / PiglinNecromancer.DEATH));
 				} else if (entity instanceof HexCircle hex && hex.isLast() && hex.tickCount >= hex.fuse()) {
