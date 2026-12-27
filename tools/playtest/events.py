@@ -374,17 +374,17 @@ def nether_stronghold(events, names, tests):
     skipped = [e for e in fights if e.get('test')]
     tries, now = [], None
     for e in fights:
+        kind = e['type'].removeprefix('necromancer_')
         if e.get('test') and not tests:
-            # A command touched it, maybe halfway through a real try.
-            if now in tries:
+            # A command changed this try halfway. A new start leaves the last try alone, since that one was real.
+            if now in tries and kind != 'fight_started':
                 tries.remove(now)
             now = None
             continue
-        kind = e['type'].removeprefix('necromancer_')
         if kind == 'beaten':
             continue
         if kind == 'fight_started':
-            # If the server stopped during the last one, it has no end.
+            # If the server stopped or a command started the fight over during the last one, it has no end.
             now = {'t': e['t'], 'group': 0, 'wave': e['wave'], 'health': e['health'], 'minutes': None, 'ended': 'cut off'}
             tries.append(now)
         if now is None:
@@ -599,6 +599,8 @@ def show(s):
     for i, x in enumerate(n['tries'], 1):
         print(f"    try {i}: {x['group']} player{'' if x['group'] == 1 else 's'}, {x['ended']} in wave {x['wave']}" + (f" ({x['phase']})" if x.get('phase') else '')
               + f" with {x['health']:.0%} of his health left" + (f", after {x['minutes']} minutes" if x['minutes'] is not None else ''))
+    if any(x['ended'] == 'cut off' for x in n['tries']):
+        print('    A try is cut off when the server stopped or an /arena command started the fight over.')
     if not n['tries']:
         print('  no tries at the necromancer')
     print(f"  tries until the first win: {n['tries_until_first_win'] or 'not beaten yet'}  winners: " + (', '.join(n['winners']) or 'nobody'))
