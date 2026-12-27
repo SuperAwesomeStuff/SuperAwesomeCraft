@@ -97,7 +97,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 **Open:**
 
 - Is the necromancer's fight still fair once his horde hits harder?
-- Should Ancient Debris generate in visible veins on walls and lava shores instead? Tunnelling would then find almost none, so netherrack could stay soft, but TNT would stop being a way to find it.
 - How big and how common are the ore veins? This waits for measurements from generated chunks.
 
 ## Gear
@@ -112,7 +111,7 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
   - Tools and armour need separate values. Vanilla's average is about 780 per Diamond for tools and 76 for armour.
   - At 780 a tool costs the same Diamonds per block as today. Pickaxes and axes last 50% longer, and shovels and spears half as long.
   - At 76 armour costs three times as much to repair as today, and boots last 29% less than vanilla. At 110 no piece lasts less than vanilla, and repairs cost about twice today's.
-  - **Open:** which armour value, and whether halving the shovel hurts builders.
+  - **Open:** which armour value, whether halving the shovel hurts builders, and what Netherite counts, since its recipe is a diamond item and one ingot.
 - **Endless Convenience levels.** Efficiency VI and up, with steep costs and shrinking gains. Power stays capped.
 - **More enchantments** from the [candidate list](research/enchantment-candidates.md) once the playtest shows what gets used.
 - **Vanilla enchantments on more items:** Looting, Quick Charge and Multishot on bows, Infinity on crossbows, Thorns on shields.
