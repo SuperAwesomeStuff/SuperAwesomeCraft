@@ -335,5 +335,16 @@
 		"sounds": [
 			{"name": "minecraft:block/beacon/deactivate", "pitch": 0.6, "volume": 1, "attenuation_distance": 64}
 		]
+	},
+	"entity.piglin_necromancer.return": {
+		"subtitle": "subtitles.superawesomecraft.necromancer.return",
+		"sounds": [
+			{"name": "minecraft:mob/warden/emerge", "pitch": 1.07, "volume": 0.8, "attenuation_distance": 64}
+		]
+	},
+	"entity.piglin_necromancer.return.2": {
+		"sounds": [
+			{"name": "minecraft:portal/portal", "pitch": 0.62, "volume": 1, "attenuation_distance": 64}
+		]
 	}
 }

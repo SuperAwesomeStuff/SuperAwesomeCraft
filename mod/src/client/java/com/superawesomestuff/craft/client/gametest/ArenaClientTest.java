@@ -6,7 +6,6 @@ import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.stronghold.ArenaPortal;
 import com.superawesomestuff.craft.stronghold.Arenas;
 import com.superawesomestuff.craft.stronghold.EyeOfNetherItem;
-import com.superawesomestuff.craft.stronghold.Ground;
 import com.superawesomestuff.craft.stronghold.Island;
 import com.superawesomestuff.craft.stronghold.NetherStronghold;
 import com.superawesomestuff.craft.stronghold.StrongholdItems;
@@ -95,12 +94,11 @@ public class ArenaClientTest implements FabricClientGameTest {
 		BlockPos middle = ArenaPortal.ARENA;
 		ChunkPos.rangeClosed(ChunkPos.containing(middle), 8).forEach(chunk -> nether.getChunk(chunk.x(), chunk.z()));
 		long seed = Arenas.get(nether).at(Vec3.atCenterOf(middle)).orElseThrow(() -> new AssertionError("The Nether has no arena")).seed();
-		Ground.Original original = Island.original(seed);
 		List<String> differ = BlockPos.betweenClosedStream(middle.offset(-116, -36, -116), middle.offset(116, 62, 116)).filter(pos -> {
 			// At its shore, the Nether's own gravel and mushrooms may reach in.
-			Block old = Math.hypot(pos.getX() - middle.getX(), pos.getZ() - middle.getZ()) < 80 ? original.at(pos.subtract(middle)) : null;
+			Block old = Math.hypot(pos.getX() - middle.getX(), pos.getZ() - middle.getZ()) < 80 ? Island.blockAt(seed, pos.subtract(middle)) : null;
 			return old != null && !nether.getBlockState(pos).is(old);
-		}).map(pos -> pos.subtract(middle) + " is " + nether.getBlockState(pos) + ", not " + original.at(pos.subtract(middle))).toList();
+		}).map(pos -> pos.subtract(middle) + " is " + nether.getBlockState(pos) + ", not " + Island.blockAt(seed, pos.subtract(middle))).toList();
 		if (!differ.isEmpty()) {
 			throw new AssertionError(differ.size() + " blocks of the arena differ: " + differ.stream().limit(12).toList());
 		}

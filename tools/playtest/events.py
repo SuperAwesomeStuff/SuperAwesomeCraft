@@ -14,7 +14,7 @@ It covers every Season 1 system's "What counts as fixed" goals:
   - beacons: who placed them, whether they grew, and time spent at someone else's beacon
   - teleportation: home and player trips, who visits whom, and how many players visit someone each week
   - getting around: time riding and horse breeding from the log; riding versus walking and rails placed, from the vanilla stats files
-  - Nether Stronghold: who found one and whether they had used an Eye, tries per win by group size, and where groups got stuck
+  - Nether Stronghold: who found one and whether they had used an Eye, tries per win by group size, where groups got stuck, and how often he was brought back
   - day and night: mob kills an hour from the vanilla stats files, and Protection by the time players reach the Nether
 """
 import glob
@@ -372,9 +372,12 @@ def nether_stronghold(events, names, tests):
 
     fights = [e for e in events if e['type'].startswith('necromancer_')]
     skipped = [e for e in fights if e.get('test')]
-    tries, now = [], None
+    tries, now, summons = [], None, 0
     for e in fights:
         kind = e['type'].removeprefix('necromancer_')
+        if kind == 'summoned':
+            summons += tests or not e.get('test')
+            continue
         if e.get('test') and not tests:
             # A command changed this try halfway. A new start leaves the last try alone, since that one was real.
             if now in tries and kind != 'fight_started':
@@ -385,7 +388,7 @@ def nether_stronghold(events, names, tests):
             continue
         if kind == 'fight_started':
             # If the server stopped or a command started the fight over during the last one, it has no end.
-            now = {'t': e['t'], 'group': 0, 'wave': e['wave'], 'health': e['health'], 'minutes': None, 'ended': 'cut off'}
+            now = {'t': e['t'], 'group': 0, 'wave': e['wave'], 'health': e['health'], 'minutes': None, 'ended': 'cut off', 'again': e.get('again', False)}
             tries.append(now)
         if now is None:
             continue
@@ -397,13 +400,16 @@ def nether_stronghold(events, names, tests):
             now['ended'] = 'won' if kind == 'fight_won' else e['how']
             now['phase'] = e.get('phase')
             now = None
+    # Fighting him again says nothing about learning the fight.
+    learning = [t for t in tries if not t['again']]
+    repeats = [t for t in tries if t['again']]
     by_group = {}
-    for size in sorted({t['group'] for t in tries}):
-        same = [t for t in tries if t['group'] == size]
+    for size in sorted({t['group'] for t in learning}):
+        same = [t for t in learning if t['group'] == size]
         wins = sum(t['ended'] == 'won' for t in same)
         by_group[size] = {'tries': len(same), 'wins': wins, 'tries_per_win': round(len(same) / wins, 1) if wins else None,
                           'ended_in_wave': dict(sorted(Counter(t['wave'] for t in same if t['ended'] != 'won').items()))}
-    first_win = next((i + 1 for i, t in enumerate(tries) if t['ended'] == 'won'), None)
+    first_win = next((i + 1 for i, t in enumerate(learning) if t['ended'] == 'won'), None)
     return {
         'forts_found': found,
         'forts_with_eye': sum(f['with_eye'] for f in found),
@@ -411,6 +417,9 @@ def nether_stronghold(events, names, tests):
         'tries': [{k: v for k, v in t.items() if k != 't'} for t in tries],
         'by_group_size': by_group,
         'tries_until_first_win': first_win,
+        'summons': summons,
+        'repeat_fights': len(repeats),
+        'repeat_wins': sum(t['ended'] == 'won' for t in repeats),
         'winners': sorted({names.get(e['player'], e['player']) for e in fights if e['type'] == 'necromancer_beaten' and (tests or not e.get('test'))}),
         'test_events': len(skipped),
         'tests_counted': tests,
@@ -597,13 +606,14 @@ def show(s):
         print(f"  {size} player{'s' if size > 1 else ''}: {g['tries']} tr{'y' if g['tries'] == 1 else 'ies'}, {g['wins']} won" + (f", {g['tries_per_win']} for each win" if g['wins'] else '')
               + (f"; the others ended {stuck}" if stuck else ''))
     for i, x in enumerate(n['tries'], 1):
-        print(f"    try {i}: {x['group']} player{'' if x['group'] == 1 else 's'}, {x['ended']} in wave {x['wave']}" + (f" ({x['phase']})" if x.get('phase') else '')
+        print(f"    try {i}{' (again)' if x['again'] else ''}: {x['group']} player{'' if x['group'] == 1 else 's'}, {x['ended']} in wave {x['wave']}" + (f" ({x['phase']})" if x.get('phase') else '')
               + f" with {x['health']:.0%} of his health left" + (f", after {x['minutes']} minutes" if x['minutes'] is not None else ''))
     if any(x['ended'] == 'cut off' for x in n['tries']):
         print('    A try is cut off when the server stopped or an /arena command started the fight over.')
     if not n['tries']:
         print('  no tries at the necromancer')
     print(f"  tries until the first win: {n['tries_until_first_win'] or 'not beaten yet'}  winners: " + (', '.join(n['winners']) or 'nobody'))
+    print(f"  after the first win: summoned {n['summons']} time{'' if n['summons'] == 1 else 's'}, repeat fights {n['repeat_fights']}, repeat wins {n['repeat_wins']}")
     if n['test_events']:
         print(f"  {n['test_events']} events are from fights that an /arena command started or changed, and are "
               + ('counted here' if n['tests_counted'] else 'left out (--tests counts them)'))

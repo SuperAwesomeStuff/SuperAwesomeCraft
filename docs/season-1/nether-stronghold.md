@@ -76,16 +76,16 @@ They're the **piglin horde**, led by the **piglin necromancer**. It follows [the
 - **The piglins are under his command.** They show angry particles and attack players whatever they wear, so gold armour doesn't help. Only his piglins do this. The rest of the Nether's stay vanilla.
 - **Crossbow piglins on the towers cover the portal,** but can't see into the yard. Two towers are manned in the first wave, and one more in each after that. Nothing knocks them off, so you have to shoot them or climb up. The next wave doesn't wait for them.
 - **He has three moves, and each shows before it lands.** Purple and red always hurt, and teal is only for souls.
-  - *Hex:* a circle in the bright purple of crying obsidian appears under someone and goes off 2.6 seconds later. Run out of it. It's 9 blocks across in the first wave, 11 in the second and 13 in the last, in the same time. Bigger groups get [several at once](#how-it-grows-with-the-group). If players have built anything in the arena, one also goes for the nearest of that.
+  - *Hex:* a circle in the bright purple of crying obsidian appears under someone and goes off 2.6 seconds later. Run out of it. It's 9 blocks across in the first wave, 11 in the second and 13 in the last, in the same time. Bigger groups get [several at once](#how-it-grows-with-the-group). If players have placed anything on the island during the fight, one also goes for the nearest of that.
   - *Beam:* he points his crook, and a thin red line shows where it will go. Then a beam three and a half blocks thick bursts out, shoves whoever it hits, shakes the view of everyone near it, and drags slowly after the closest player for a second and a half. Walking is faster than the beam, but standing still isn't safe, and walls stop it. In the second wave a quick second beam follows, aimed ahead of whoever runs, and in the third wave two do. Each of those shows for 0.8 seconds. Bigger groups get [several beams together](#how-it-grows-with-the-group), each with a line of its own. The game's Damage Tilt setting turns the shaking down.
   - *Raise:* he lifts his arms, and a few zombified piglins climb out of the floor near players or where piglins fell.
 - **You can hear each attack coming.** Every one has its own sound that builds up for as long as its warning, so you know to move without looking at him. All of his sounds are the game's own recordings, slowed down and layered. Made-up ones sounded like an old arcade game.
-- **His hex breaks what players build in the arena,** so walling off the stairs and shooting from the portal doesn't last. This is the one exception to the [vision's rule](../vision.md#rules). It never breaks the arena's own blocks, the land round it, or anything that stores something, such as a chest or a grave. Broken blocks drop as items.
+- **His hex breaks what players place while he's there,** so walling off the stairs and shooting from the portal doesn't last. This is the one exception to the [vision's rule](../vision.md#rules). It counts from when he appears until he's gone, tries that failed included. Whatever still stands then is safe for good, and so is anything built before he's [brought back](#bringing-him-back), such as a bridge. It never breaks the arena's own blocks, the land round it, or anything that stores something, such as a chest or a grave. Broken blocks drop as items.
 - **He steps away through smoke** when he can't reach whoever is hurting him, so towers and tunnels work for a moment and not for the whole fight.
 - **The dead he raises are new mobs,** not the piglins you killed. They get up where piglins fell, so it looks the same.
-- **He goes out with one last hex.** Killing him wins the fight at once and his horde falls, but he isn't gone yet. Like the Dragon, he rises and cracks apart with light. Two seconds later he casts a giant hex under himself, which grows from 6 to 72 blocks across in eight seconds, over most of the island, while beams burst out of him and sweep the sky. Then it goes off and takes him with it. In the middle it hurts twice as much as any other hex, and less towards the edge. The nearest way out is never more than about 24 blocks: up to the portal, down to the rooms or round to the far end of the yard. It breaks what players built, as his other hexes do. The beams only go up, but they hurt whoever is in the way.
-- **He doesn't come back.** Like the Dragon, he's there the first time anyone arrives, and once he's dead he stays dead, whichever fort you come through. A [ritual](../design-map.md#the-nether-stronghold) to bring him back comes later.
-- **He ignores players in creative,** and doesn't fight in peaceful.
+- **He goes out with one last hex.** Killing him wins the fight at once and his horde falls, but he isn't gone yet. Like the Dragon, he rises and cracks apart with light. Two seconds later he casts a giant hex under himself, which grows from 6 to 72 blocks across in eight seconds, over most of the island, while beams burst out of him and sweep the sky. Then it goes off and takes him with it. In the middle it hurts twice as much as any other hex, and less towards the edge. The nearest way out is never more than about 24 blocks: up to the portal, down to the rooms or round to the far end of the yard. It breaks what players placed during the fight, as his other hexes do. The beams only go up, but they hurt whoever is in the way.
+- **He doesn't come back by himself.** Like the Dragon, he's there the first time anyone arrives, and once he's dead he stays dead, whichever fort you come through, until someone [brings him back](#bringing-him-back).
+- **He ignores players in creative,** but stays while they're there, so switching to it in the middle of a fight doesn't end the try. They don't count towards the group. In peaceful he's gone.
 
 ### How it grows with the group
 
@@ -109,9 +109,21 @@ Piglins themselves never get tougher. These numbers are a first guess.
 
 He rules the Nether, loosely after the piglin ruler in *A Minecraft Movie*, but he's our own character: a tall, stooped, half-rotten piglin in a hooded robe, with a soul lantern on a crook.
 
+## Bringing him back
+
+People fight him again for the fight itself, as they do the Dragon. So it's cheap, and it's the same fight, for as many players as are there.
+
+- **Stand a Soul Lantern in the middle of each of the four circles.** It's his own magic: he carries one on his crook. They take the place of the Dragon's four End Crystals.
+- **His death plays in reverse.** For eight seconds souls stream from the lanterns to his place over the portal, while a circle as wide as his last hex closes in on the platform and climbs up it to him. It's teal, because it hurts nobody. Then the lanterns burn out and the first wave starts at once.
+- **Breaking a lantern before that stops it,** and the others stay. So does everyone leaving the island.
+- **He shows you how himself.** He drops a Soul Lantern as he dies. Whoever holds one in the arena after that sees souls rise from each circle that still needs one.
+- **The way home stays lit,** unlike the Dragon's, so nobody can shut it for the others by bringing him back and leaving.
+- **Everyone who fights wins the same again,** so whoever missed the first fight gets what they missed.
+- **It only works once he's been beaten,** and not in peaceful. It works in creative too, but the fight ignores you.
+
 ## What you win
 
-- **His head and a finished soul flint and steel,** for everyone who fought: whoever was on the island during the fight, or hurt him from anywhere. Whoever is dead or offline when he falls gets theirs once they're back.
+- **His head and a finished soul flint and steel,** every time, for everyone who fought: whoever was on the island during the fight, or hurt him from anywhere. Whoever is dead or offline when he falls gets theirs once they're back.
 - **The way home,** which stays open for everyone.
 - **Players who skip the fight can still craft the lighter,** once they have Soul Soil.
 
@@ -133,7 +145,7 @@ For testing. Operators only.
 | `/arena reset` | A new fight that hasn't started, with the portal dark again and only real players counted. Away from the arena, it sends him away |
 | `/arena next` | On to the next arena, in a test world with several |
 
-The [playtest log](../../tools/playtest/README.md) marks a fight as a test from the first of these commands that starts or changes it, and it stays marked after `/arena reset`. `/arena go`, `kit` and `next` don't count.
+The [playtest log](../../tools/playtest/README.md) marks a fight as a test from the first of these commands that starts or changes it, and it stays marked after `/arena reset`. `/arena go`, `kit` and `next` don't count. A fight that starts with only players in creative there is a test too.
 
 `/locate structure superawesomecraft:nether_stronghold` finds a fort. `/locate` can't find the arena, because the game doesn't look for structures that are placed at 0, 0.
 
@@ -143,9 +155,10 @@ The [playtest log](../../tools/playtest/README.md) marks a fight as a test from 
 
 - **How many tries the fight takes,** and whether players use the time before it starts to gather.
 - **Whether anyone finds the fort without an Eye.**
+- **Whether anyone brings him back** without being told how. If nobody does it twice, the fight needs more variety, not a better prize.
 - **Whether several hexes and beams at once can still be read** by a real group, and whether players spread out or bunch up to share them.
 
-`tools/playtest/events.py` reports the tries for each group size, where groups got stuck, and the forts found with and without an Eye.
+`tools/playtest/events.py` reports the tries for each group size, where groups got stuck, how often he was brought back, and the forts found with and without an Eye.
 
 ## Code
 

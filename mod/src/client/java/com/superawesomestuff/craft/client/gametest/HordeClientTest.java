@@ -36,11 +36,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** The fight in the Nether, seen and heard: the shield, the worshippers, and every attack as it shows and as it lands. */
+/** The fight in the Nether, seen and heard: the shield, the worshippers, every attack as it shows and as it lands, and bringing him back. */
 public class HordeClientTest implements FabricClientGameTest {
 	/** Soul fire and the shield. Nothing else in the arena is blue or green. */
 	private static final Pixels.Colour SOUL = (r, g, b) -> g > 110 && b > 110 && r < g * 0.75;
@@ -59,6 +63,9 @@ public class HordeClientTest implements FabricClientGameTest {
 
 	/** A circle in the yard from far above, darker than the haze. */
 	private static final Pixels.Colour CIRCLE = (r, g, b) -> r > 110 && r < 200 && g < r * 0.22 && b < r * 0.24;
+
+	/** A few small souls in the dark. */
+	private static final Pixels.Colour SPECK = (r, g, b) -> g > 60 && g > r * 1.3 && b > r * 1.2;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -84,10 +91,11 @@ public class HordeClientTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.getSoundManager().addListener(ears));
 			fight(context, game);
 			group(context, game);
+			ritual(context, game);
 			context.runOnClient(client -> client.getSoundManager().removeListener(ears));
 			for (HordeSounds sound : List.of(HordeSounds.HORN, HordeSounds.SHIELD_HUM, HordeSounds.SHIELD_BREAK, HordeSounds.LAND, HordeSounds.HEX_CAST, HordeSounds.HEX_FUSE, HordeSounds.HEX_BLAST,
 				HordeSounds.BEAM_CHARGE, HordeSounds.BEAM_FIRE, HordeSounds.BEAM_HIT, HordeSounds.RAISE,
-				HordeSounds.DYING, HordeSounds.BURST, HordeSounds.LAST_FUSE, HordeSounds.SKY_BEAM, HordeSounds.LAST_BLAST, HordeSounds.FREED)) {
+				HordeSounds.DYING, HordeSounds.BURST, HordeSounds.LAST_FUSE, HordeSounds.SKY_BEAM, HordeSounds.LAST_BLAST, HordeSounds.FREED, HordeSounds.RETURN)) {
 				if (!sound.layers().stream().map(SoundEvent::location).allMatch(heard::contains)) {
 					throw new AssertionError("The fight never played all of " + sound + ", only " + heard);
 				}
@@ -314,6 +322,56 @@ public class HordeClientTest implements FabricClientGameTest {
 			fight.reset(1);
 			group.forEach(ArenaFightTests::leave);
 		});
+	}
+
+	/** Once he's beaten, a lantern in hand shows where they go, and four of them close a teal circle that brings him back. */
+	private static void ritual(ClientGameTestContext context, TestSingleplayerContext game) {
+		BlockPos middle = ArenaGallery.middle(0);
+		game.getServer().runCommand("gamemode survival @a");
+		ArenaClientTest.look(game, middle, new BlockPos(28, 4, 6), new BlockPos(21, 0, 0));
+		onFight(game, middle, (level, fight) -> {
+			if (!fight.skipTo(level, 1)) {
+				throw new AssertionError("Nobody is there to fight him");
+			}
+			fight.boss().kill(level);
+		});
+		context.waitTicks(PiglinNecromancer.DEATH + 40);
+		onFight(game, middle, (level, fight) -> {
+			if (!fight.isOver()) {
+				throw new AssertionError("He should be gone, not " + fight.phase());
+			}
+			level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(60)).forEach(Entity::discard);
+		});
+		Pixels empty = Pixels.shoot(context, "ritual-empty-hand");
+		game.getServer().runCommand("item replace entity @p weapon.offhand with minecraft:soul_lantern");
+		context.waitTicks(30);
+		Pixels hint = Pixels.shoot(context, "ritual-hint");
+		int w = hint.width(), h = hint.height();
+		hint.shows("souls over the circle", empty.count(w / 4, h / 4, w * 3 / 4, h * 3 / 4, SPECK) + 40, w / 4, h / 4, w * 3 / 4, h * 3 / 4, SPECK);
+		game.getServer().runCommand("item replace entity @p weapon.offhand with minecraft:air");
+
+		BlockPos camera = new BlockPos(23, 17, 19);
+		ArenaClientTest.look(game, middle, camera, BlockPos.ZERO);
+		context.waitTicks(30);
+		Pixels before = Pixels.shoot(context, "ritual-before");
+		onFight(game, middle, (level, fight) -> Island.GROUND.circles()
+			.forEach(circle -> level.setBlock(middle.offset(circle.middle()), Blocks.SOUL_LANTERN.defaultBlockState(), Block.UPDATE_ALL)));
+		context.waitTicks(30);
+		Pixels.shoot(context, "ritual").shows("the closing circle", before.count(0, 0, before.width(), before.height(), SOUL) + 8000, SOUL);
+		ArenaClientTest.look(game, middle, new BlockPos(0, 52, 1), BlockPos.ZERO);
+		context.waitTicks(50);
+		context.takeScreenshot("ritual-above");
+		ArenaClientTest.look(game, middle, camera, new BlockPos(0, 8, 0));
+		context.waitTicks(45);
+		Pixels.shoot(context, "ritual-climbs").shows("the circle climbing to his seat", before.count(0, 0, before.width(), before.height(), SOUL) + 3000, SOUL);
+		context.waitTicks(HexCircle.LAST_FUSE);
+		onFight(game, middle, (level, fight) -> {
+			if (fight.phase() != HordeFight.Phase.SHIELDED || fight.wave() != 1) {
+				throw new AssertionError("He should be back in wave 1, not " + fight.phase() + " in wave " + fight.wave());
+			}
+			fight.reset(1);
+		});
+		game.getServer().runCommand("gamemode spectator @a");
 	}
 
 	/** One to each side, and one towards the camera. */

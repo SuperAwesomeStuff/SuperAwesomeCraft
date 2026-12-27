@@ -45,16 +45,11 @@ Research: [what vanilla offers](research/vanilla-dungeon-mechanics.md), [dungeon
 - What is the theme of the later Eras?
 - What is the sky dimension like, and where does it fit in the Village level ladder?
 - What do the later Strongholds look like, and what locates them?
-- What does the re-fight ritual cost?
 - How much health does a Heart upgrade give?
 
 ### The Nether Stronghold
 
 [It's built](season-1/nether-stronghold.md), on both sides of the portal. This is what's left.
-
-**Decided:**
-
-- **A ritual brings the necromancer back,** as End Crystals do the Dragon. Until it's designed, only [a command](season-1/nether-stronghold.md#commands) can.
 
 **Ideas:**
 

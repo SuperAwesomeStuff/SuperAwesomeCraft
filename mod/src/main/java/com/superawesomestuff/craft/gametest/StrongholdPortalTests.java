@@ -5,7 +5,6 @@ import com.superawesomestuff.craft.stronghold.ArenaPortal;
 import com.superawesomestuff.craft.stronghold.Arenas;
 import com.superawesomestuff.craft.stronghold.Arenas.Arena;
 import com.superawesomestuff.craft.stronghold.CryingPortalBlock;
-import com.superawesomestuff.craft.stronghold.Ground;
 import com.superawesomestuff.craft.stronghold.HordeFight.Phase;
 import com.superawesomestuff.craft.stronghold.Island;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
@@ -44,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Run with {@code ./gradlew runGametest}. Covers the way into the Nether arena and out of it (docs/season-1/nether-stronghold.md). */
 public class StrongholdPortalTests {
-	/** A world builds it one chunk at a time, in any order. Nothing may be cut off, and he may not take any of it for something players built. */
+	/** A world builds it one chunk at a time, in any order. Nothing may be cut off,  and every block is as drawn. */
 	@GameTest(maxTicks = 2400)
 	public void theArenaIsWholeWhenChunksBuildIt(GameTestHelper helper) {
 		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
@@ -59,13 +58,12 @@ public class StrongholdPortalTests {
 			piece.postProcess(nether, nether.structureManager(), nether.getChunkSource().getGenerator(), RandomSource.create(1),
 				new BoundingBox(chunk.getMinBlockX(), nether.getMinY(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), nether.getMaxY(), chunk.getMaxBlockZ()), chunk, middle);
 		}
-		Ground.Original original = Island.original(9);
 		int[] loot = {0};
 		List<String> differ = BlockPos.betweenClosedStream(box).filter(pos -> {
 			if (nether.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest && chest.getLootTable() != null) {
 				loot[0]++;
 			}
-			Block old = original.at(pos.subtract(middle));
+			Block old = Island.blockAt(9, pos.subtract(middle));
 			return old != null && !nether.getBlockState(pos).is(old);
 		}).map(pos -> pos.subtract(middle) + " is " + nether.getBlockState(pos)).toList();
 		helper.assertTrue(differ.isEmpty(), differ.size() + " blocks differ: " + differ.stream().limit(5).toList());
@@ -139,7 +137,7 @@ public class StrongholdPortalTests {
 		});
 		helper.runAfterDelay(110, () -> helper.assertTrue(arena.fight().phase() == Phase.WON && count(player, StrongholdItems.HEAD_ITEM) == 0, "won, but he isn't gone yet: " + arena.fight().phase() + ", he has " + boss.getHealth() + ", " + count(player, StrongholdItems.HEAD_ITEM) + " heads"));
 		helper.runAfterDelay(110 + PiglinNecromancer.DEATH + 60, () -> {
-			helper.assertTrue(count(player, StrongholdItems.HEAD_ITEM) == 1 && count(player, StrongholdItems.SOUL_FLINT_AND_STEEL) == 1 && arena.fight().fought().isEmpty(), "the prizes, once");
+			helper.assertTrue(count(player, StrongholdItems.HEAD_ITEM) == 1 && count(player, StrongholdItems.SOUL_FLINT_AND_STEEL) == 1 && arena.fight().fought().isEmpty() && arena.fight().owed().isEmpty(), "the prizes, once");
 			helper.assertTrue(nether.getBlockState(inside).is(StrongholdItems.PORTAL), "the portal is lit");
 			TeleportTransition home = ((CryingPortalBlock) StrongholdItems.PORTAL).getPortalDestination(nether, player, inside);
 			helper.assertTrue(home.newLevel() != nether, "it leads home");

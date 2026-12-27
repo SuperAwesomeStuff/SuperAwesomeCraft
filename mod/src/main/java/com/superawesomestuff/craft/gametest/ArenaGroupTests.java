@@ -8,7 +8,6 @@ import com.superawesomestuff.craft.stronghold.Ground;
 import com.superawesomestuff.craft.stronghold.HexCircle;
 import com.superawesomestuff.craft.stronghold.HordeFight.Phase;
 import com.superawesomestuff.craft.stronghold.HordeFight;
-import com.superawesomestuff.craft.stronghold.Island;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer.Cast;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
 import java.util.ArrayList;
@@ -54,7 +53,7 @@ public class ArenaGroupTests {
 			this.helper = helper;
 			this.level = helper.getLevel();
 			this.middle = ArenaFightTests.floor(this.level, place);
-			this.fight = new HordeFight(this.middle, GROUND, () -> at -> at.getY() == -1 ? Blocks.GLASS : Blocks.AIR);
+			this.fight = new HordeFight(this.middle, GROUND);
 			for (int i = 0; i < count; i++) {
 				ServerPlayer player = ArenaFightTests.player(this.level, this.at(SPOTS[i][0], SPOTS[i][1]));
 				player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
@@ -376,78 +375,6 @@ public class ArenaGroupTests {
 		});
 	}
 
-	/**
-	 * A world whose arena is older than the circles at the foot of the stairs keeps its floor there. He doesn't take it for something players
-	 * built, but still breaks what they put on it. Nothing else in the arena differs.
-	 */
-	@GameTest(maxTicks = 600)
-	public void anOlderArenaKeepsItsFloor(GameTestHelper helper) {
-		for (long seed : new long[] {3, 71}) {
-			Ground.Original original = Island.original(seed);
-			int[] blocks = {0, 0, 0};
-			Island.placeFirst(seed, (pos, state) -> {
-				blocks[0]++;
-				if (state.is(original.at(pos))) {
-					return;
-				}
-				blocks[1]++;
-				boolean inCircle = Island.GROUND.circles().subList(2, 4).stream().anyMatch(circle -> pos.getY() >= -1 && pos.getY() <= 4
-					&& Math.hypot(pos.getX() - circle.middle().getX(), pos.getZ() - circle.middle().getZ()) < circle.radius() + 0.6);
-				helper.assertTrue(inCircle, "the new circles changed " + state + " at " + pos + " to " + original.at(pos));
-				helper.assertTrue(state.is(original.before(pos)), "it should know that " + state + " was at " + pos + ", not " + original.before(pos));
-			});
-			Island.place(seed, (pos, state) -> blocks[2]++);
-			helper.assertTrue(blocks[1] > 40 && blocks[0] == blocks[2], blocks[1] + " blocks differ, and there were " + blocks[0] + " and are " + blocks[2]);
-		}
-		ServerLevel level = helper.getLevel();
-		BlockPos middle = ArenaFightTests.floor(level, 28);
-		Island.placeFirst(3, (pos, state) -> {
-			if (Math.hypot(pos.getX(), pos.getZ()) < 34 && pos.getY() >= -12) {
-				level.setBlock(middle.offset(pos), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-			}
-		});
-		BlockPos circle = middle.offset(0, 0, 23);
-		List<Block> before = floorOf(level, circle);
-		HordeFight fight = new HordeFight(middle, Island.GROUND, () -> Island.original(3));
-		ServerPlayer player = ArenaFightTests.player(level, Vec3.atBottomCenterOf(circle));
-		boolean[] idle = {true}, over = {false};
-		helper.onEachTick(() -> {
-			if (over[0]) {
-				return;
-			}
-			player.setHealth(20);
-			fight.tick(level);
-			fight.horde().forEach(Entity::discard);
-			fight.watch().forEach(Entity::discard);
-			if (idle[0]) {
-				fight.boss().test(Cast.NONE, player);
-			}
-		});
-		// By now he has looked everywhere.
-		helper.runAfterDelay(150, () -> {
-			idle[0] = false;
-			fight.boss().test(Cast.HEX, player);
-		});
-		helper.runAfterDelay(150 + Cast.HEX.windUp + 3, () -> {
-			int hexes = level.getEntitiesOfClass(HexCircle.class, new AABB(middle).inflate(60)).size();
-			helper.assertTrue(hexes == 1, "nothing to aim at but the player, not " + hexes + " hexes");
-			idle[0] = true;
-			level.setBlock(circle.offset(1, 0, 1), Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_ALL);
-		});
-		helper.runAfterDelay(150 + Cast.HEX.windUp + HexCircle.FUSE + 10, () -> {
-			helper.assertTrue(floorOf(level, circle).equals(before), "the old floor is still there");
-			helper.assertTrue(level.getBlockState(circle.offset(1, 0, 1)).isAir(), "what they put on it is gone");
-			over[0] = true;
-			ArenaFightTests.leave(player);
-			fight.reset(1);
-			helper.succeed();
-		});
-	}
-
-	private static List<Block> floorOf(ServerLevel level, BlockPos circle) {
-		return BlockPos.betweenClosedStream(circle.offset(-4, -1, -4), circle.offset(4, -1, 4)).map(pos -> level.getBlockState(pos).getBlock()).toList();
-	}
-
 	/** {@code /arena players} changes everything that depends on how many there are, until it's turned off or the fight starts over. */
 	@GameTest(maxTicks = 300)
 	public void theCommandMakesUpPlayers(GameTestHelper helper) {
@@ -534,7 +461,7 @@ public class ArenaGroupTests {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = ArenaFightTests.floor(level, 30);
 		// Up on the portal, you're not in the yard yet.
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> at.getZ() > -10), () -> at -> null);
+		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> at.getZ() > -10));
 		Vec3 portal = Vec3.atBottomCenterOf(middle.offset(0, 0, -20)), yard = Vec3.atBottomCenterOf(middle.offset(10, 0, 10));
 		List<ServerPlayer> players = List.of(ArenaFightTests.player(level, Vec3.atBottomCenterOf(middle.offset(10, 0, 10))), ArenaFightTests.player(level, Vec3.atBottomCenterOf(middle.offset(-10, 0, 10))));
 		List<JsonObject> events = new ArrayList<>();

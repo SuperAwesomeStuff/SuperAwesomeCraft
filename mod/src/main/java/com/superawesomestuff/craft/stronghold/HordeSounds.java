@@ -29,6 +29,8 @@ public record HordeSounds(List<SoundEvent> layers) {
 	public static final HordeSounds SHIELD_HUM = of("shield_hum", 1), SHIELD_HIT = of("shield_hit", 2), SHIELD_BREAK = of("shield_break", 3);
 	/** What he does while he dies: the first cracks, the hex under him, and each beam into the sky. */
 	public static final HordeSounds DYING = of("dying", 2), BURST = of("burst", 1), LAST_FUSE = of("last_fuse", 3), SKY_BEAM = of("sky_beam", 2), LAST_BLAST = of("last_blast", 5);
+	/** Souls gather to bring him back. It builds up for as long as that takes. */
+	public static final HordeSounds RETURN = of("return", 2);
 	/** He's gone, and every soul he held is free. */
 	public static final HordeSounds FREED = of("freed", 2);
 
