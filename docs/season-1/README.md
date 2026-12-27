@@ -13,6 +13,7 @@ Every system below is agreed and built. Numbers are a first pass until the group
 | [Graves](graves/README.md) | What happens to your things when you die |
 | [Beacons](beacons/README.md) | Power from pyramid blocks |
 | [Per-player loot](loot/README.md) | Chests that roll for each player |
+| [The Nether](nether.md) | What the dimension itself changes: mobs that hit harder |
 | [The Nether Stronghold](nether-stronghold.md) | The fort, its portal, the arena and the fight against the piglin necromancer |
 | [Day and night](day-and-night.md) | A longer day, and nights you can't sleep through |
 | [Brewing](brewing/README.md) | Stacking potions |

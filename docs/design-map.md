@@ -83,8 +83,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
   | Soul sand valley | Coal |
   | Nether wastes | Extra gold |
 
-- **The Nether's mobs hit players harder,** about 1.5 times. Their health and what they do to other mobs stay vanilla, so farms work the same. A Piglin's sword then kills in 3 hits instead of 5 in iron, and in 6 instead of 9 in diamond. Hard already multiplies damage by 1.5, so there it's 2 hits instead of 3 in iron, and 3 instead of 6 in diamond.
-- **The necromancer's piglins and zombified piglins hit harder too,** like all the others. His own attacks stay as they are.
 - **Netherite armour gets 1 more armour point a piece,** 24 in all. The target is that Netherite against the harder hits feels like diamond does in vanilla. In vanilla it takes only about 6% less from that sword than diamond. With the bonus it takes 2.4 damage against diamond's 3.8, close to what diamond takes in vanilla. The points over 20 show on top of the armour bar in another colour. The bonus counts everywhere, not only in the Nether.
 - **Gold armour is a trade-off:** calm Piglins, for more damage from everything else.
 - **Netherrack is as hard as stone,** so tunnelling stops being the best way to find Netherite. An Efficiency V diamond pick goes from 20 blocks a second to about 3, and Haste II brings it back to 20. Its blast resistance stays vanilla, so blasting pays: one buried TNT clears about 255 blocks, against 25 of stone.
