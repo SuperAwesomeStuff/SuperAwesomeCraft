@@ -30,29 +30,15 @@ import net.minecraft.world.phys.Vec3;
 
 /** Run with {@code ./gradlew runGametest}. Covers how the fight in the Nether changes with the number of players (docs/season-1/nether-stronghold.md). */
 public class ArenaGroupTests {
-	private static final Ground GROUND = new Ground(List.of(circle(14, 0), circle(-14, 0), circle(0, 14), circle(0, -14)), new BlockPos(0, 8, 0), new BlockPos(0, 8, 0),
-		List.of(new BlockPos(0, 0, 20)), List.of(), at -> true);
 	/** Far enough apart for a hex each, and all in his sight. */
 	private static final int[][] SPOTS = {{-10, -10}, {0, -10}, {10, -10}, {-10, 0}, {10, 0}, {-10, 10}, {0, 10}, {10, 10}, {20, 5}, {-20, 5}};
 
-	private static Circle circle(int x, int z) {
-		return new Circle(new BlockPos(x, 0, z), 3, new BlockPos(x, 0, z));
-	}
-
-	/** A fight on a floor of glass, with players who don't die by themselves, and nobody but him attacking them. */
-	private static final class Stage {
-		private final GameTestHelper helper;
-		private final ServerLevel level;
-		private final BlockPos middle;
+	/** With players who don't die by themselves. */
+	private static final class Stage extends ArenaStage {
 		private final HordeFight fight;
-		private final List<ServerPlayer> players = new ArrayList<>();
-		/** He does nothing by himself while this is on. */
-		private boolean idle = true;
 
 		Stage(GameTestHelper helper, int place, int count, int wave) {
-			this.helper = helper;
-			this.level = helper.getLevel();
-			this.middle = ArenaFightTests.floor(this.level, place);
+			super(helper, place);
 			this.fight = new HordeFight(this.middle, GROUND);
 			for (int i = 0; i < count; i++) {
 				ServerPlayer player = ArenaFightTests.player(this.level, this.at(SPOTS[i][0], SPOTS[i][1]));
@@ -63,19 +49,17 @@ public class ArenaGroupTests {
 			helper.assertTrue(this.fight.skipTo(this.level, wave), "someone is there");
 			helper.onEachTick(() -> {
 				this.fight.tick(this.level);
-				this.fight.horde().forEach(Entity::discard);
-				if (this.idle && this.boss() != null) {
-					this.boss().test(Cast.NONE, this.players.getFirst());
-				}
+				this.calm();
 			});
 		}
 
-		PiglinNecromancer boss() {
-			return this.fight.boss();
+		@Override
+		HordeFight fight() {
+			return this.fight;
 		}
 
 		Vec3 at(double x, double z) {
-			return Vec3.atBottomCenterOf(this.middle).add(x, 0, z);
+			return this.at(x, 0, z);
 		}
 
 		void put(int player, double x, double z) {
@@ -128,12 +112,6 @@ public class ArenaGroupTests {
 			this.helper.assertTrue(this.fight.phase() == Phase.SHIELDED && this.fight.wave() == 2 && health == 125 + 75 * players && this.fight.worshippers().size() == worshippers,
 				"expected wave 2 for " + players + ", not " + this.fight.phase() + " in wave " + this.fight.wave() + " with " + health + " health and " + this.fight.worshippers().size() + " worshippers");
 		}
-
-		void done() {
-			this.players.forEach(ArenaFightTests::leave);
-			this.fight.reset(1);
-			this.helper.succeed();
-		}
 	}
 
 	/** Fewer than eight share the first two circles, and more fill all four. Opposite circles look the same, and he comes down in one that had some. */
@@ -149,7 +127,7 @@ public class ArenaGroupTests {
 				String what = players + " players in wave " + wave + ": ";
 				int all = totals[players - 1][wave - 1], stairs = all < 8 ? 0 : all / 4, sides = all / 2 - stairs;
 				List<List<Vec3>> rings = new ArrayList<>();
-				for (Circle circle : GROUND.circles()) {
+				for (Circle circle : ArenaStage.GROUND.circles()) {
 					Vec3 at = stage.at(circle.middle().getX(), circle.middle().getZ());
 					rings.add(fight.worshippers().stream().map(mob -> mob.position().subtract(stage.at(0, 0))).filter(mob -> mob.add(stage.at(0, 0)).closerThan(at, 3.1)).toList());
 				}
@@ -162,7 +140,7 @@ public class ArenaGroupTests {
 		fight.actAs(1);
 		for (int i = 0; i < HordeFight.WAVES; i++) {
 			int wave = i + 1;
-			BlockPos circle = GROUND.circles().get(i).landing();
+			BlockPos circle = ArenaStage.GROUND.circles().get(i).landing();
 			helper.runAfterDelay(1 + i * 60, () -> {
 				fight.skipTo(stage.level, wave);
 				helper.assertTrue(fight.worshippers().stream().anyMatch(mob -> mob.position().closerThan(stage.at(circle.getX(), circle.getZ()), 3.1)), "worshippers where he comes down in wave " + wave);
@@ -238,18 +216,6 @@ public class ArenaGroupTests {
 				}
 			});
 		}
-	}
-
-	/** Players he can't see get no beam, but they count. */
-	@GameTest(maxTicks = 300)
-	public void hiddenPlayersGetNoBeam(GameTestHelper helper) {
-		Stage stage = new Stage(helper, 24, 7, 1);
-		stage.hide(2, 3, 4, 5, 6);
-		helper.runAfterDelay(5, () -> stage.cast(Cast.BEAM));
-		helper.runAfterDelay(7, () -> {
-			helper.assertTrue(stage.boss().beamEnds().size() == 2 && stage.aimedAt().equals(Set.of(0, 1)), "two for the two he sees, not at " + stage.aimedAt());
-			stage.done();
-		});
 	}
 
 	/** Two players on one spot get a beam each, and that takes no more from them than the one beam they get once there are fewer players. */
@@ -351,18 +317,21 @@ public class ArenaGroupTests {
 		});
 	}
 
-	/** A beam drags towards the closest player, but leaves whoever has a beam of their own to that one. */
+	/**
+	 * Players he can't see get no beam, but they count: he only fires two because there are more than three. A beam drags towards the
+	 * closest player, but leaves whoever has a beam of their own to that one.
+	 */
 	@GameTest(maxTicks = 300)
 	public void beamsDoNotGangUp(GameTestHelper helper) {
-		Stage stage = new Stage(helper, 27, 5, 1);
-		stage.hide(3, 4);
+		Stage stage = new Stage(helper, 27, 7, 1);
+		stage.hide(3, 4, 5, 6);
 		// The first two stand close together, and the third is out of sight until the beams are aimed.
 		stage.put(0, -12, 3);
 		stage.put(1, -12, -3);
 		stage.put(2, 18, 18);
 		helper.runAfterDelay(5, () -> stage.cast(Cast.BEAM));
 		helper.runAfterDelay(10, () -> {
-			helper.assertTrue(stage.aimedAt().equals(Set.of(0, 1)), "one each, not at " + stage.aimedAt());
+			helper.assertTrue(stage.boss().beamEnds().size() == 2 && stage.aimedAt().equals(Set.of(0, 1)), "one for each of the two he sees, not at " + stage.aimedAt());
 			// Now the first is closer to the second one's beam than the second is themselves.
 			stage.put(1, -12, -12);
 		});
@@ -461,7 +430,7 @@ public class ArenaGroupTests {
 		ServerLevel level = helper.getLevel();
 		BlockPos middle = ArenaFightTests.floor(level, 30);
 		// Up on the portal, you're not in the yard yet.
-		HordeFight fight = new HordeFight(middle, new Ground(GROUND.circles(), GROUND.seat(), GROUND.waits(), GROUND.entrances(), List.of(), at -> at.getZ() > -10));
+		HordeFight fight = new HordeFight(middle, new Ground(ArenaStage.GROUND.circles(), ArenaStage.GROUND.seat(), ArenaStage.GROUND.waits(), ArenaStage.GROUND.entrances(), List.of(), at -> at.getZ() > -10));
 		Vec3 portal = Vec3.atBottomCenterOf(middle.offset(0, 0, -20)), yard = Vec3.atBottomCenterOf(middle.offset(10, 0, 10));
 		List<ServerPlayer> players = List.of(ArenaFightTests.player(level, Vec3.atBottomCenterOf(middle.offset(10, 0, 10))), ArenaFightTests.player(level, Vec3.atBottomCenterOf(middle.offset(-10, 0, 10))));
 		List<JsonObject> events = new ArrayList<>();
