@@ -1,4 +1,4 @@
-"""Draws the front of the Nether furnace, cold and lit: vanilla's stone furnace with crimson planks round its openings.
+"""Draws the front of the Nether furnace, cold and lit: vanilla's stone furnace with frames of crimson planks round its openings.
 The other sides are vanilla's.
 
     python -I tools/nether/furnace.py
@@ -11,27 +11,28 @@ KEY = {
     # The furnace's stone, from dark to light. 0 and 1 are the inside of its mouths.
     "0": "111111", "1": "212121", "2": "3c3b3b", "3": "504e4e", "4": "5d5b5b", "5": "686868", "6": "777777", "7": "858585",
     # Crimson planks, from dark to light.
-    "q": "4b2737", "r": "5c3042", "s": "6a344b", "t": "7e3a56", "u": "863e5a", "v": "963e62",
+    "p": "3f1e2d", "q": "4b2737", "r": "5c3042", "s": "6a344b", "t": "7e3a56", "u": "863e5a",
     # Fire from dark to light, and its glow on the back of the upper mouth.
     "E": "3a1712", "F": "62261a", "G": "c35d1b", "H": "ff8f00", "I": "ffd800", "J": "ffff97", "K": "ffffff",
 }
+# Square, with jointed beams that stick out past the posts. Rounded frames looked like lips.
 FRONT = [
     "3233233323332332",
-    "3456tuvuuvut6543",
-    "346utssrssstu643",
-    "35ut01111110ts53",
-    "35vs00000000ur43",
-    "36us00000000tr53",
-    "36ts01222210us43",
-    "35uuvuutuuvuut53",
-    "34srrsrrqrrsrq43",
-    "3567tuuvuuvt6543",
-    "346utssrsrstu643",
-    "35ut01111110ts53",
-    "35vs00000000ur43",
-    "36us00000000tr53",
-    "36ut00100100ts43",
-    "32sr01111110rq23",
+    "3tuutsuutuutsut3",
+    "3rqrrqrrrqrrqrq3",
+    "35pp11111111pp43",
+    "36ts00000000sr53",
+    "36sr00000000rq43",
+    "35ts01222210sr53",
+    "3srrsrqsrrsqrrq3",
+    "3567667766776543",
+    "3uttuustuutsutt3",
+    "3qrrqrrqrrqrrqr3",
+    "35pp11111111pp43",
+    "36ts00000000sr53",
+    "36sr00000000rq43",
+    "36ts00100100sr53",
+    "32rq01111110qp23",
 ]
 # What changes in the front when it's lit.
 LIT = {
