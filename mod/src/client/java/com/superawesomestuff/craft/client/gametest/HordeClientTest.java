@@ -55,6 +55,9 @@ public class HordeClientTest implements FabricClientGameTest {
 	/** The beam from far off, through the dark haze. */
 	private static final Pixels.Colour FAR_RED = (r, g, b) -> r > 110 && g < r * 0.5 && b < r * 0.4;
 
+	/** The beam's bright core from far off. The glow round it is redder. */
+	private static final Pixels.Colour FAR_CORE = (r, g, b) -> r > 150 && g > r * 0.5 && g < r * 0.8 && b < r * 0.5;
+
 	/** The hex. */
 	private static final Pixels.Colour PURPLE = (r, g, b) -> b > 120 && b > r * 1.3 && r > g * 1.3;
 
@@ -297,9 +300,11 @@ public class HordeClientTest implements FabricClientGameTest {
 			}
 		});
 		context.waitTicks(Cast.BEAM.windUp - 4);
-		threeBeams(before, Pixels.shoot(context, "group-beams-show"), "a line", 100);
+		threeBeams(before, Pixels.shoot(context, "group-beams-show"), "a line", 100, FAR_RED);
 		context.waitTicks(10);
-		threeBeams(before, Pixels.shoot(context, "group-beams-land"), "a beam", 1500);
+		Pixels beams = Pixels.shoot(context, "group-beams-land");
+		threeBeams(before, beams, "a beam", 1500, FAR_RED);
+		threeBeams(before, beams, "a bright core", 1500, FAR_CORE);
 		context.runOnClient(client -> {
 			if (BeamShake.strength() <= 0 || BeamShake.strength() > 1) {
 				throw new AssertionError("Three beams should shake the view as one does, not by " + BeamShake.strength());
@@ -351,7 +356,8 @@ public class HordeClientTest implements FabricClientGameTest {
 		Pixels before = Pixels.shoot(context, "ritual-before");
 		onFight(game, middle, (level, fight) -> Island.GROUND.circles()
 			.forEach(circle -> level.setBlock(middle.offset(circle.middle()), Blocks.SOUL_LANTERN.defaultBlockState(), Block.UPDATE_ALL)));
-		context.waitTicks(30);
+		// The fight only looks for the lanterns now and then, so go by the circle's age to take the same picture every time.
+		context.waitFor(client -> !client.level.getEntitiesOfClass(HexCircle.class, new AABB(middle).inflate(60), hex -> hex.tickCount >= 28).isEmpty());
 		Pixels.shoot(context, "ritual").shows("the closing circle", before.count(0, 0, before.width(), before.height(), SOUL) + 8000, SOUL);
 		ArenaClientTest.look(game, middle, new BlockPos(0, 52, 1), BlockPos.ZERO);
 		context.waitTicks(50);
@@ -370,12 +376,12 @@ public class HordeClientTest implements FabricClientGameTest {
 	}
 
 	/** One to each side, and one towards the camera. */
-	private static void threeBeams(Pixels before, Pixels picture, String what, int atLeast) {
+	private static void threeBeams(Pixels before, Pixels picture, String what, int atLeast, Pixels.Colour colour) {
 		int w = picture.width(), h = picture.height();
 		int[][] boxes = {{0, h / 4, w * 2 / 5, h * 3 / 4}, {w * 3 / 5, h / 4, w, h * 3 / 4}, {w * 2 / 5, h * 3 / 5, w * 3 / 5, h}};
 		for (int[] box : boxes) {
 			// Lava in the distance is red too.
-			picture.shows(what + " in each direction", before.count(box[0], box[1], box[2], box[3], FAR_RED) + atLeast, box[0], box[1], box[2], box[3], FAR_RED);
+			picture.shows(what + " in each direction", before.count(box[0], box[1], box[2], box[3], colour) + atLeast, box[0], box[1], box[2], box[3], colour);
 		}
 	}
 
