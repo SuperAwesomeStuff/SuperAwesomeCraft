@@ -407,7 +407,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		Blueprints.Data placed = heldBlueprint(server);
 		boolean doorFacesYou = onServer(server, player -> {
 			BuildingCatalogue.Building house = BuildingCatalogue.get(player.level().getServer(), HOUSE);
-			Builders.Job planned = new Builders.Job(HOUSE, placed.origin().get().pos(), placed.rotation(), false, 0, java.util.Optional.empty());
+			Builders.Job planned = new Builders.Job(HOUSE, placed.origin().get().pos(), placed.rotation(), false, java.util.Optional.empty());
 			BuildingCatalogue.Step door = house.steps().stream()
 				.filter(step -> step.state().getBlock() instanceof DoorBlock && !step.costs().isEmpty()).findFirst().orElseThrow();
 			return house.place(door, planned.origin(), planned.rotation()).getZ() >= Builders.box(house, planned).maxZ - 2;
@@ -428,7 +428,7 @@ public class VillageInputClientTest implements FabricClientGameTest {
 		onServer(server, player -> {
 			ServerLevel level = player.level();
 			BuildingCatalogue.Building house = BuildingCatalogue.get(level.getServer(), HOUSE);
-			Builders.Job planned = new Builders.Job(HOUSE, placed.origin().get().pos(), placed.rotation(), false, 0, java.util.Optional.empty());
+			Builders.Job planned = new Builders.Job(HOUSE, placed.origin().get().pos(), placed.rotation(), false, java.util.Optional.empty());
 			var box = Builders.box(house, planned);
 			for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX - 1, box.maxY - 1, box.maxZ - 1))) {
 				if (!level.getBlockState(pos).isAir() && !level.getBlockState(pos).canBeReplaced()) {
