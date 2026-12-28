@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -30,10 +31,12 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Bees;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -622,16 +625,28 @@ public class BuilderTests {
 
 	@GameTest
 	public void builderLeavesAFullCrateInTheChest(GameTestHelper helper) {
-		usesOnlyAnEmptyOne(helper, Crates.BLOCK);
+		usesOnlyAnEmptyOne(helper, Crates.BLOCK, DataComponents.CONTAINER, diamonds());
 	}
 
 	@GameTest
 	public void builderLeavesAFullShulkerBoxInTheChest(GameTestHelper helper) {
-		usesOnlyAnEmptyOne(helper, Blocks.SHULKER_BOX);
+		usesOnlyAnEmptyOne(helper, Blocks.SHULKER_BOX, DataComponents.CONTAINER, diamonds());
 	}
 
-	/** Copies a build with {@code box} in it, then has him build it from a chest with a full one, and later an empty one too. */
-	private static void usesOnlyAnEmptyOne(GameTestHelper helper, Block box) {
+	@GameTest
+	public void builderLeavesAHiveWithABeeInTheChest(GameTestHelper helper) {
+		usesOnlyAnEmptyOne(helper, Blocks.BEEHIVE, DataComponents.BEES, new Bees(List.of(BeehiveBlockEntity.Occupant.create(0))));
+	}
+
+	private static ItemContainerContents diamonds() {
+		return ItemContainerContents.fromItems(List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 64)));
+	}
+
+	/**
+	 * Copies a build with {@code box} in it, then has him build it from a chest with a full one ({@code contents} in its
+	 * {@code component}), and later an empty one too.
+	 */
+	private static <T> void usesOnlyAnEmptyOne(GameTestHelper helper, Block box, DataComponentType<T> component, T contents) {
 		ServerLevel level = helper.getLevel();
 		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
 		Container chest = chest(helper, new BlockPos(1, 1, 0));
@@ -641,7 +656,7 @@ public class BuilderTests {
 		BlockPos site = new BlockPos(3, 1, 3);
 		Builders.planAt(villager, BuildingCatalogue.get(level.getServer(), design), helper.absolutePos(site), Rotation.NONE, null);
 		ItemStack full = new ItemStack(box);
-		full.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 64))));
+		full.set(component, contents);
 		chest.setItem(0, full.copy());
 		helper.assertValueEqual(Builders.start(level, villager, null), Builders.Start.STARTED, "started");
 
