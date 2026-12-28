@@ -24,5 +24,5 @@ Publishes `v<version>` on GitHub with two assets built by `tools/release.sh`: th
 
    Player names and anything from `docs/private/` stay out: the notes are public. Done when every player-visible change in the log appears in the notes.
 5. **Publish.** `gh release create v<version> --target master --title "Super Awesome Craft <version>" --notes-file <notes> <mrpack> <server zip>`. Done when `gh release view v<version> --json assets` lists both assets.
-6. **Publish the wiki.** `gh workflow run site.yml`, so it describes this version. Done when the run succeeds (`gh run list --workflow site.yml --limit 1`) and the sidebar of <https://superawesomestuff.github.io/SuperAwesomeCraft/> shows the new version.
+6. **Publish the wiki.** `gh workflow run site.yml`, so it describes this version. Done when the run succeeds (`gh run list --workflow site.yml --event workflow_dispatch --limit 1`) and the sidebar of <https://superawesomestuff.github.io/SuperAwesomeCraft/> shows the new version.
 7. **Report** the release URL, the two asset names and the wiki to the user.

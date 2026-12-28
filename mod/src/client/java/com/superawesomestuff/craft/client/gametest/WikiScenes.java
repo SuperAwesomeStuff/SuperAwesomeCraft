@@ -205,7 +205,7 @@ final class WikiScenes {
 		this.y = NETHER_FLOOR;
 		this.cave(600, "crimson_nylium");
 		this.at("fill ~-2 ~-1 ~-2 ~2 ~-1 ~2 farmland[moisture=7]", "setblock ~ ~-1 ~ blue_ice", "setblock ~-4 ~ ~ shroomlight", "setblock ~4 ~ ~ shroomlight",
-			"setblock ~ ~3 ~5 shroomlight", 			"place feature minecraft:crimson_fungus ~7 ~ ~8", "place feature minecraft:crimson_fungus ~-7 ~ ~7");
+			"setblock ~ ~3 ~5 shroomlight", "place feature minecraft:crimson_fungus ~7 ~ ~8", "place feature minecraft:crimson_fungus ~-7 ~ ~7");
 		this.context.waitTicks(20);   // Wheat pops off until the light has reached it.
 		this.at("fill ~-2 ~ ~-2 ~2 ~ ~2 wheat[age=7]", "setblock ~ ~ ~ air", "kill @e[type=item]");
 		this.shoot("blue-ice-field", 0, 4.6, -5.5, 0, 0, 0.3, 40);

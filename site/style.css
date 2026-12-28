@@ -11,7 +11,7 @@
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 12px; }
-body { margin: 0; background: #323236 url(stone.png); color: var(--text); font: 14px/1.65 Arial, Helvetica, sans-serif; display: grid; grid-template: "header header" 88px "side tabs" 38px "side main" auto "side footer" auto / 182px minmax(0, 1fr); }
+body { margin: 0; color: var(--text); font: 14px/1.65 Arial, Helvetica, sans-serif; display: grid; grid-template: "header header" 88px "side tabs" 38px "side main" auto "side footer" auto / 182px minmax(0, 1fr); }
 body::before { content: ""; position: absolute; inset: 0 0 auto; height: 136px; background: url(header.png) repeat-x; image-rendering: pixelated; z-index: -1; }
 html { background: #323236 url(stone.png); }
 a { color: var(--link); text-decoration: none; }
@@ -153,5 +153,8 @@ footer a { color: #9cc3f5; }
 	main { margin: 0; border-left: 0; padding: 16px 14px 24px; }
 	.infobox, .thumb.right, .thumb.left { float: none; width: 100%; max-width: 360px; margin: 10px auto 14px; }
 	.navbox th { width: 90px; }
+	.crafting { gap: 6px; padding: 6px; }
+	.arrow { width: 24px; }
+	.wikitable:has(.crafting) td { padding: 4px 5px; }
 }
 @media print { #sidebar, header, #tabs, footer, .navbox, .toc { display: none; } body { display: block; background: none; } }

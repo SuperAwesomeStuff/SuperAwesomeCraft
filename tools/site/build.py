@@ -51,6 +51,7 @@ class Page:
         while lines and (m := re.match(r'(group|icon|redirects|summary): (.+)$', lines[0])):
             self.fields[m[1]] = m[2]
             lines.pop(0)
+        self.unknown = re.match(r'([a-z]+): ', lines[0]) if lines else None
         self.lines = lines
         self.group = self.fields.get('group')
         self.icon = self.fields.get('icon')
@@ -77,6 +78,8 @@ class Wiki:
                 if key(name) in self.titles:
                     self.problems.append('%s: "%s" is already another page' % (page.file, name))
                 self.titles[key(name)] = (page, anchor)
+                if anchor:
+                    self.anchors.append((page, page, anchor))
         path = os.path.join(SITE, 'vanilla.txt')
         self.vanilla = {key(t): t for t in read(path).splitlines() if t} if os.path.exists(path) else {}
         self.page = None
@@ -171,7 +174,11 @@ class Wiki:
 
     def recipe(self, name):
         space, _, path = name.rpartition(':')
-        recipe = json.loads(read(DATA, space or 'superawesomecraft', 'recipe', path + '.json'))
+        file = os.path.join(DATA, space or 'superawesomecraft', 'recipe', path + '.json')
+        if not os.path.exists(file):
+            self.problem('no recipe "%s"' % name)
+            return ''
+        recipe = json.loads(read(file))
         result = recipe['result']
         if recipe['type'].endswith('crafting_shaped'):
             pattern = [row.ljust(3) for row in recipe['pattern']] + ['   '] * (3 - len(recipe['pattern']))
@@ -277,7 +284,10 @@ class Wiki:
             if m := re.match(r'\{\{([\w-]+)(?: ([^{}]*))?\}\}$', text):
                 out.append(self.macro(m[1], m[2] or '', []))
             elif m := re.match(r'\{\{([\w-]+)$', text):
-                end = lines.index('}}', i)
+                end = next((n for n in range(i, len(lines)) if lines[n].strip() == '}}'), None)
+                if end is None:
+                    self.problem('{{%s isn\'t closed' % m[1])
+                    break
                 out.append(self.macro(m[1], '', [l for l in lines[i:end] if l.strip()]))
                 i = end + 1
             elif m := re.match(r'(#{2,4}) (.+)$', text):
@@ -335,6 +345,8 @@ class Wiki:
         main = page.title == 'Main Page'
         if not main and page.group not in GROUPS:
             self.problem('its group has to be one of: ' + ', '.join(GROUPS))
+        if page.unknown:
+            self.problem('unknown field "%s"' % page.unknown[1])
         if not main and not page.icon:
             self.problem('it needs an icon')
         body = self.blocks(page.lines)
@@ -379,7 +391,12 @@ class Wiki:
 
 def trade_lines():
     lines = []
-    for profession, entries in trades_page.parse():
+    trades = trades_page.parse()
+    if not any(e[1] == 'buy' for _, entries in trades for e in entries):
+        WIKI.problem('no "buy" trades found in the code')
+    for profession, entries in trades:
+        if not any(e[1] == 'sell' for e in entries):
+            WIKI.problem('no "sell" trades found in the code for the %s' % profession)
         # Trades that differ only in the item share a row.
         rows = {}
         for level, kind, name, count, emeralds, extra in sorted(entries, key=lambda e: e[0]):
@@ -413,6 +430,8 @@ def quest_lines():
     lines = []
     for level, (name, _) in quests_page.STAGES.items():
         columns = ['Level %d' % v for v in range(level, 6)]
+        if not any(q['level'] == level for q in quests_page.parse()):
+            WIKI.problem('no level %d quests found in the code' % level)
         lines += ['### Level %d' % level, '| Quest | Type | %s |' % ' | '.join(columns), '| --- | --- |' + ' ---: |' * len(columns)]
         for quest in quests_page.parse():
             if quest['level'] == level:
@@ -424,7 +443,10 @@ def quest_lines():
 
 def level_up_lines():
     lines = ['| Level | Employed villagers with a bed | Completed quests | Raid |', '| ---: | ---: | --- | --- |']
-    for level, villagers, quests, special, dimension, omen, waves in quests_page.requirements():
+    levels = quests_page.requirements()
+    if [row[0] for row in levels] != [2, 3, 4, 5]:
+        WIKI.problem('the code doesn\'t list what levels 2 to 5 need')
+    for level, villagers, quests, special, dimension, omen, waves in levels:
         lines.append('| %d | %d | %d%s | [[mc:Raid Omen]] %s%s |' % (
             level, villagers, quests, ', including %d %s quests' % (special, dimension.replace('nether', 'Nether').replace('end', 'End')) if dimension else '',
             'I II III IV V'.split()[omen - 1], ', up to %d waves' % waves if waves else ''))
