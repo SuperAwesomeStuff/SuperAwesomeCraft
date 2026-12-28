@@ -157,6 +157,8 @@ public class BuilderTests {
 		var wheat = BuildingCatalogue.step(at, Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7));
 		helper.assertValueEqual(wheat.state().getValue(BlockStateProperties.AGE_7), 0, "grown wheat is planted as seeds");
 		helper.assertTrue(wheat.costs().get(0).is(Items.WHEAT_SEEDS), "and costs seeds");
+		var vines = BuildingCatalogue.step(at, Blocks.CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES, true));
+		helper.assertFalse(vines.state().getValue(BlockStateProperties.BERRIES), "Cave Vines are planted without berries");
 		var pot = BuildingCatalogue.step(at, Blocks.POTTED_POPPY.defaultBlockState());
 		helper.assertValueEqual(pot.costs().size(), 2, "a potted flower costs a pot and the flower");
 		var water = BuildingCatalogue.step(at, Blocks.WATER.defaultBlockState());
@@ -728,6 +730,33 @@ public class BuilderTests {
 		helper.succeed();
 	}
 
+	/** What was in a copied block isn't on the blueprint's bill, so he builds it empty. Water is free, so it stays. */
+	@GameTest
+	public void builderBuildsCopiedBlocksEmpty(GameTestHelper helper) {
+		BlockState water = Blocks.WATER_CAULDRON.defaultBlockState().setValue(BlockStateProperties.LEVEL_CAULDRON, 3);
+		Map<BlockState, BlockState> builtAs = Map.of(
+			Blocks.RESPAWN_ANCHOR.defaultBlockState().setValue(BlockStateProperties.RESPAWN_ANCHOR_CHARGES, 4), Blocks.RESPAWN_ANCHOR.defaultBlockState(),
+			Blocks.COMPOSTER.defaultBlockState().setValue(BlockStateProperties.LEVEL_COMPOSTER, 8), Blocks.COMPOSTER.defaultBlockState(),
+			Blocks.LAVA_CAULDRON.defaultBlockState(), Blocks.CAULDRON.defaultBlockState(),
+			Blocks.POWDER_SNOW_CAULDRON.defaultBlockState(), Blocks.CAULDRON.defaultBlockState(),
+			Blocks.LECTERN.defaultBlockState().setValue(BlockStateProperties.HAS_BOOK, true), Blocks.LECTERN.defaultBlockState(),
+			Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(BlockStateProperties.SLOT_5_OCCUPIED, true), Blocks.CHISELED_BOOKSHELF.defaultBlockState(),
+			Blocks.JUKEBOX.defaultBlockState().setValue(BlockStateProperties.HAS_RECORD, true), Blocks.JUKEBOX.defaultBlockState(),
+			Blocks.BREWING_STAND.defaultBlockState().setValue(BlockStateProperties.HAS_BOTTLE_2, true), Blocks.BREWING_STAND.defaultBlockState(),
+			Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.LIT, true), Blocks.FURNACE.defaultBlockState(),
+			water, water);
+		Set<BlockState> wrong = new HashSet<>();
+		builtAs.forEach((copied, expected) -> {
+			Item item = expected == water ? Items.CAULDRON : expected.getBlock().asItem();
+			BlockState built = helper.getBlockState(buildOne(helper, copied, new ItemStack(item)));
+			if (built != expected) {
+				wrong.add(built);
+			}
+		});
+		helper.assertValueEqual(wrong, Set.of(), "blocks not built as expected");
+		helper.succeed();
+	}
+
 	/** A statue item remembers its pose too, but the blueprint says how the block stands. */
 	@GameTest
 	public void theBlueprintSaysHowABlockIsPlaced(GameTestHelper helper) {
@@ -837,6 +866,20 @@ public class BuilderTests {
 		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "he places the Stone");
 		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.DONE, "and finishes, leaving the Cobblestone");
 		helper.assertBlockPresent(Blocks.COBBLESTONE, site.above());
+		villager.discard();
+		helper.succeed();
+	}
+
+	/** A Cauldron is another block once something's in it, but it's still the Cauldron he'd build. */
+	@GameTest
+	public void aFilledCauldronIsAlreadyBuilt(GameTestHelper helper) {
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		BlockPos site = new BlockPos(3, 1, 3);
+		planCopy(helper, villager, site, Blocks.LAVA_CAULDRON.defaultBlockState());
+		helper.setBlock(site, Blocks.LAVA_CAULDRON);
+		helper.assertValueEqual(Builders.start(helper.getLevel(), villager, null), Builders.Start.STARTED, "it isn't in the way");
+		helper.assertValueEqual(Builders.step(helper.getLevel(), villager), Builders.Result.DONE, "and there's nothing left to build");
+		helper.assertBlockPresent(Blocks.LAVA_CAULDRON, site);
 		villager.discard();
 		helper.succeed();
 	}
