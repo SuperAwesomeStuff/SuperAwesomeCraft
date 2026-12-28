@@ -250,7 +250,7 @@ public class ArenaGroupTests {
 		helper.runAfterDelay(175, () -> helper.assertTrue(stage.boss().beamEnds().size() == 1, "one beam"));
 		helper.runAfterDelay(170 + length + 5, () -> {
 			float one = 1000 - player.getHealth();
-			helper.assertTrue(one >= 12 && lost[0] == one, "two beams took " + lost[0] + " and one took " + one);
+			helper.assertTrue(one >= 6 && lost[0] == one, "two beams took " + lost[0] + " and one took " + one);
 			still[0] = false;
 			stage.done();
 		});

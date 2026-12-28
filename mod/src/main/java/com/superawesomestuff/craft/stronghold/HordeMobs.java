@@ -16,7 +16,7 @@ import net.minecraft.world.entity.MobCategory;
  */
 public final class HordeMobs {
 	public static final EntityType<PiglinNecromancer> NECROMANCER = entity("piglin_necromancer",
-		EntityType.Builder.of(PiglinNecromancer::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.79F).fireImmune().clientTrackingRange(10));
+		EntityType.Builder.of(PiglinNecromancer::new, MobCategory.MONSTER).sized(1, 2.15F).eyeHeight(1.79F).fireImmune().clientTrackingRange(10));
 	public static final EntityType<HordePiglin> PIGLIN = entity("horde_piglin",
 		EntityType.Builder.of(HordePiglin::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.79F).clientTrackingRange(8));
 	public static final EntityType<RaisedPiglin> RAISED = entity("raised_piglin",
