@@ -288,11 +288,6 @@ public class HordeClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.getSoundManager().addListener(ears));
 		onFight(game, middle, (level, fight) -> {
 			fight.horde().forEach(Entity::discard);
-			// Looking somewhere takes everyone along.
-			for (int i = 0; i < GROUP.size(); i++) {
-				Vec3 back = HordeFight.stand(level, Vec3.atBottomCenterOf(middle.offset(GROUP.get(i))));
-				group.get(i).teleportTo(level, back.x, back.y, back.z, Set.of(), 0, 0, true);
-			}
 			// From here the portal hides none of them.
 			Vec3 seat = Vec3.atBottomCenterOf(middle.offset(Island.GROUND.seat()));
 			fight.boss().teleportTo(seat.x, seat.y, seat.z + 4);
