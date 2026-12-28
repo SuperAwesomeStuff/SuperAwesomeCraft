@@ -1,12 +1,12 @@
 """Builds the Village trades tables from Catalogue.java, so the docs never drift from the code.
 
-    python -I tools/villages/trades_page.py docs   # writes docs/season-1/villages/trades.md
-    python -I tools/villages/trades_page.py wiki   # writes wiki/Village-Trades.md
+    python -I tools/villages/trades_page.py   # writes docs/season-1/villages/trades.md
+
+The wiki reads the same trades through tools/site/build.py.
 """
 import io
 import os
 import re
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOURCE = os.path.join(ROOT, 'mod', 'src', 'main', 'java', 'com', 'superawesomestuff', 'craft', 'village', 'trade', 'Catalogue.java')
@@ -83,7 +83,7 @@ def parse():
     return catalogue
 
 
-def table(entries, plain):
+def table(entries):
     rows = []
     for level in range(1, 6):
         for entry in entries:
@@ -92,10 +92,10 @@ def table(entries, plain):
             _, kind, name, count, emeralds, extra = entry
             if kind == 'sell':
                 price = ('%d for %d Emerald%s' % (count, emeralds, '' if emeralds == 1 else 's')) if count > 1 else '%d Emerald%s' % (emeralds, '' if emeralds == 1 else 's')
-                note = ('more per Emerald in %s villages' if plain else 'half again as many in %s Villages') % ', '.join(extra) if extra else ''
+                note = 'half again as many in %s Villages' % ', '.join(extra) if extra else ''
                 rows.append('| %d | %s | %s | %s |' % (level, name, price, note))
             elif kind == 'buy':
-                note = ('buys %d a day at this price' if plain else 'daily demand %d') % extra
+                note = 'daily demand %d' % extra
                 rows.append('| %d | %s | **buys** %d for %d Emerald | %s |' % (level, name, count, emeralds, note))
             else:
                 rows.append('| %d | %s | vanilla price (Emeralds and a Compass) | %s |' % (level, name, 'only some biomes' if 'Jungle' in name or 'Swamp' in name else ''))
@@ -103,31 +103,19 @@ def table(entries, plain):
 
 
 def main():
-    target = sys.argv[1] if len(sys.argv) > 1 else 'docs'
     catalogue = parse()
-    plain = target == 'wiki'
     out = []
-    if plain:
-        out.append('# Village Trades\n')
-        out.append('**Status:** In the build. The prices will change once we\'ve playtested.\n')
-        out.append('Every villager of a job sells the same things at the same prices. A village\'s level decides how far down each list its villagers go: a level 3 village sells everything marked level 1 to 3. Villagers outside a village only sell level 1.\n')
-        out.append('- **Discounts for helping** (up to 50% better prices as a Legend) and **crowding** (up to 50% worse) change what villagers sell you. On things sold by the stack you get more (or fewer) items for the same Emerald: at the top discount, 16 Cobblestone becomes 32. On single items, like tools and books, the Emerald price changes instead. What villagers pay you never changes, except that Hero of the Village works as in vanilla.')
-        out.append('- **Buying from you:** villagers only buy farmed and hunted stuff. Each village buys a set amount of each thing per day at the listed price (pick the trade and the bar under the villager\'s name shows how much more it wants today). After that it pays almost nothing until the next day. A day here is a Minecraft day: every 25 minutes of play.')
-        out.append('- **Never sold:** blaze rods, wither skeleton skulls, shulker shells, ancient debris, netherite, elytra, dragon\'s breath, the dragon egg, chorus fruit, diamonds, ingots and ores, combat or loot enchanted books, and enchanted gear.')
-        out.append('- **The Engineer** is a new villager who sells redstone. His job block is the Crafter.\n')
-        out.append('See [Villages and Raids](Villages-and-Raids).\n')
-    else:
-        out.append('# Season 1 Village trades\n')
-        out.append('Generated from `Catalogue.java` by `tools/villages/trades_page.py`; don\'t edit by hand. Rules: [Season 1 Villages](README.md#trades).\n')
-        out.append('- Every Villager of a profession at a level offers the same trades at the same prices; a Village offers every level up to its own, a Villager with no Village level 1.')
-        out.append('- Prices follow the Super Awesome Villagers ladder: stackables cost 1 Emerald and the quantity carries the value ([research](../../research/super-awesome-villagers.md)).')
-        out.append('- Standing bands discount, and crowding raises, only what Villagers sell for Emeralds; vanilla\'s Hero of the Village discounts every trade. A stackable offer changes its item count (16 for 1 Emerald at 30% off is 23, at +50% is 11); a single item, or a stack too small to move, changes its Emerald price instead, never below 1. Buy trades pay the listed price up to their daily demand, shared by the Village, then a full stack for the same pay until the next Market day: one Minecraft day of play (25 minutes, `trades.market_day_minutes`).')
-        out.append('- The tests check: nothing on the never-sold list, no ores, ingots, Diamonds or Netherite; buy trades only take farmed and hunted goods; nothing is both bought and sold; no quest asks for anything a Villager sells.')
-        out.append('- **Biome variety:** trades marked with Villager types give half again as many per Emerald in Villages of that type.\n')
+    out.append('# Season 1 Village trades\n')
+    out.append('Generated from `Catalogue.java` by `tools/villages/trades_page.py`; don\'t edit by hand. Rules: [Season 1 Villages](README.md#trades).\n')
+    out.append('- Every Villager of a profession at a level offers the same trades at the same prices; a Village offers every level up to its own, a Villager with no Village level 1.')
+    out.append('- Prices follow the Super Awesome Villagers ladder: stackables cost 1 Emerald and the quantity carries the value ([research](../../research/super-awesome-villagers.md)).')
+    out.append('- Standing bands discount, and crowding raises, only what Villagers sell for Emeralds; vanilla\'s Hero of the Village discounts every trade. A stackable offer changes its item count (16 for 1 Emerald at 30% off is 23, at +50% is 11); a single item, or a stack too small to move, changes its Emerald price instead, never below 1. Buy trades pay the listed price up to their daily demand, shared by the Village, then a full stack for the same pay until the next Market day: one Minecraft day of play (25 minutes, `trades.market_day_minutes`).')
+    out.append('- The tests check: nothing on the never-sold list, no ores, ingots, Diamonds or Netherite; buy trades only take farmed and hunted goods; nothing is both bought and sold; no quest asks for anything a Villager sells.')
+    out.append('- **Biome variety:** trades marked with Villager types give half again as many per Emerald in Villages of that type.\n')
     for name, entries in catalogue:
         out.append('## %s%s\n' % (name, (' (job block: %s)' % JOB_BLOCKS[name]) if name in JOB_BLOCKS else ''))
-        out.append(table(entries, plain) + '\n')
-    path = os.path.join(ROOT, 'wiki', 'Village-Trades.md') if plain else os.path.join(ROOT, 'docs', 'season-1', 'villages', 'trades.md')
+        out.append(table(entries) + '\n')
+    path = os.path.join(ROOT, 'docs', 'season-1', 'villages', 'trades.md')
     io.open(path, 'w', encoding='utf-8', newline='\n').write('\n'.join(out))
     print(path)
 

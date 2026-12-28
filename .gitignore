@@ -19,8 +19,12 @@ __pycache__/
 *.pyc
 .cache/
 
-# Wiki is its own git repo (SuperAwesomeCraft.wiki), cloned here for convenience
-wiki/
+# The wiki, built by tools/site/build.py
+/site/out/
+
+# A clone of the old GitHub wiki
+/wiki/
+/tools/wiki/
 
 # Personal Claude Code overrides (shared settings are in .claude/settings.json)
 .claude/settings.local.json

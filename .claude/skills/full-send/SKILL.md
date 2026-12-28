@@ -1,11 +1,11 @@
 ---
 name: full-send
-description: Take the current change all the way to master unattended - open a PR, loop with a reviewer agent until it approves, merge, then update and push the wiki. Use only when the user says "full send" or types /full-send.
+description: Take the current change all the way to master unattended - open a PR, loop with a reviewer agent until it approves, then merge. Use only when the user says "full send" or types /full-send.
 ---
 
 # Full send
 
-"Full send" is the user's go-ahead to commit, push, open a PR, start reviewer agents, merge into `master` and push the wiki, without asking again. It covers the change they mean and nothing else. It never covers a release: only the user starts `/release`.
+"Full send" is the user's go-ahead to commit, push, open a PR, start reviewer agents and merge into `master`, without asking again. It covers the change they mean and nothing else. It never covers a release: only the user starts `/release`.
 
 Write code the way the repo asks, pstack included. From step 3 on, follow this skill instead of the pstack playbooks for PRs, babysitting, shipping and autopilot.
 
@@ -13,13 +13,14 @@ Write code the way the repo asks, pstack included. From step 3 on, follow this s
 
 1. **Finish the change.**
    - If you're on `master`, make a branch. If the checkout holds other uncommitted work, leave it out of the commits and name it in the report.
-   - Update `docs/` in the same PR, as `AGENTS.md` says under "When a design changes".
+   - Update `docs/` in the same PR, as `AGENTS.md` says under "When a design changes", and the wiki pages in `site/` for anything players would notice. Retake pictures of anything that looks different now, with `tools/clienttest.sh wiki`.
    - Done when `git diff origin/master` plus your uncommitted files is exactly this change.
 
-2. **Prove it.** The repo has no CI, so these runs are the only checks. Run the ones that apply at the same time:
+2. **Prove it.** CI only builds the wiki, so these runs are the only checks of the mod. Run the ones that apply at the same time:
    - `mod/` changed: `cd mod && ./gradlew runGametest` prints "All N required tests passed". Run this full suite once, when the change is finished. Until then, and for break checks, run only the classes that matter: `./gradlew runGametest "-Ptests=GraveTests,ArenaTests"`.
    - Something the client draws or handles changed: `tools/clienttest.sh` passes. If `git config sac.testHost` prints nothing, ask before running client tests locally.
    - Docs or code comments changed: `python -I tools/docs/check_links.py` finds 0 broken links.
+   - Wiki pages, recipes, trades or quests changed: `python -I tools/site/build.py` finds 0 problems.
    - Anything else, such as a script: run it and check its output.
 
 3. **Open the PR.** Merge the latest `origin/master` into the branch, commit, push, and open a PR that's ready for review, not a draft. Write a short body: why, what changed, what you ran and its result, and known limits. Add screenshots if a screen changed.
@@ -30,7 +31,7 @@ Write code the way the repo asks, pstack included. From step 3 on, follow this s
    - **Start a fresh reviewer** with the same brief plus every earlier finding and your answers.
    - Done when the verdict is `APPROVE` for the PR's current head commit. A new commit needs a new review.
 
-5. **Merge.** Check that the PR is mergeable. If `master` moved, merge it in and rerun step 2; the approval still counts if there were no conflicts. Then:
+5. **Merge.** Check that the PR is mergeable and its Wiki check passed. If `master` moved, merge it in and rerun step 2; the approval still counts if there were no conflicts. Then:
 
    ```sh
    gh pr merge <number> --squash --match-head-commit <head sha>
@@ -38,12 +39,7 @@ Write code the way the repo asks, pstack included. From step 3 on, follow this s
 
    Never use `--admin`. Done when `gh pr view <number> --json state,mergeCommit` says `MERGED` and `origin/master` contains that commit after a fetch. Then switch to `master` and pull, unless other uncommitted work is in the way.
 
-6. **Update the wiki.** Skip this if players wouldn't notice the change, and say so in the report.
-   - The wiki is its own repo in `wiki/`. A git worktree doesn't have it, so use the one in the main checkout (first line of `git worktree list`). Pull first.
-   - Follow the Wiki section of `AGENTS.md`: plain language, the right one of the three groups, and `tools/villages/*.py wiki` for quests and trades. Retake pictures of screens that changed.
-   - Commit only the pages for this change and push to the wiki's `master`. Done when `git -C wiki status -sb` shows nothing ahead of `origin/master`.
-
-7. **Report:** the PR link, the merge commit, what you ran, how many review rounds it took, the findings you declined and why, and the wiki pages you changed. Say that players get the change in the next release.
+6. **Report:** the PR link, the merge commit, what you ran, how many review rounds it took, the findings you declined and why, and the wiki pages you changed. Say that players get the change, and the wiki shows it, in the next release.
 
 ## Reviewer brief
 

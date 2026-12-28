@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the client game tests on another machine over ssh, so no game window opens on this one.
 #
-#   tools/clienttest.sh                    every test, except the one that only takes the wiki's pictures
+#   tools/clienttest.sh                    every test, except the ones that only take the wiki's pictures
+#   tools/clienttest.sh wiki               the ones that take the wiki's pictures
 #   tools/clienttest.sh GraveClientTest    only the tests you name. Each argument gets a game of its own, side by side;
 #                                          join tests with commas to share one
 #
@@ -17,7 +18,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="$(git -C "$REPO" config sac.testHost || true)"
 if [ -z "$HOST" ]; then
-	sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 fi
 
@@ -33,14 +34,16 @@ GROUPS_OF_TESTS=(
 	SingleplayerPlayClientTest,HordeClientTest
 	ArenaClientTest
 )
-# Checks nothing: it takes the pictures for the wiki. Name it to run it.
-ON_REQUEST=WikiScreenshotsClientTest
+# These check nothing: they take the pictures for the wiki.
+WIKI=(WikiScreenshotsClientTest WikiOverworldClientTest WikiNetherClientTest WikiScreensClientTest)
 
 # Each game is "only:<tests>" or "except:<tests>".
-if [ "$#" -gt 0 ]; then
+if [ "$*" = wiki ]; then
+	GAMES=("${WIKI[@]/#/only:}")
+elif [ "$#" -gt 0 ]; then
 	GAMES=("${@/#/only:}")
 else
-	GAMES=("${GROUPS_OF_TESTS[@]/#/only:}" "except:$(IFS=,; echo "${GROUPS_OF_TESTS[*]},$ON_REQUEST")")
+	GAMES=("${GROUPS_OF_TESTS[@]/#/only:}" "except:$(IFS=,; echo "${GROUPS_OF_TESTS[*]},${WIKI[*]}")")
 fi
 
 REMOTE_SCRIPT="$(cat <<'REMOTE'

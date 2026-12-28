@@ -2,7 +2,7 @@
 
 A total conversion of Minecraft Java Edition for a small server of roughly 5 to 10 friends. It uses Minecraft as an engine and keeps vanilla's familiar moment-to-moment play, but replaces its progression with **Eras**: chains of dungeon encounters that unlock new areas, materials and systems. Growing **Villages** and their **Raids** give the server shared reasons to gather.
 
-**Status:** every system planned for Season 1 (Gear) is in the test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases). The [wiki](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/wiki/In-the-Test-Build) lists it all in plain language.
+**Status:** every system planned for Season 1 (Gear) is in the test builds on the [Releases page](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/releases). The [wiki](https://superawesomestuff.github.io/SuperAwesomeCraft/) describes it all for players.
 
 It succeeds [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks). Those packs worked well as individual system reworks, but a playtest showed that the progression problems are structural. See [the vision](docs/vision.md) for why.
 
@@ -20,6 +20,7 @@ If any of it is your work and you'd prefer I don't use it, would rather your nam
 - [Dropped designs](docs/dropped.md): what we rejected and why.
 - [Research](docs/research/): how other games and mods do things.
 - [Glossary](GLOSSARY.md): words with a specific meaning here.
+- [Wiki](site/README.md): how the player-facing wiki is written and built.
 
 ## Building
 
@@ -50,7 +51,7 @@ tools/clienttest.sh                    # every test
 tools/clienttest.sh GraveClientTest    # only the tests you name
 ```
 
-The full run leaves out `WikiScreenshotsClientTest`, which only takes the wiki's pictures. Name it to run it.
+The full run leaves out the tests that only take the wiki's pictures. `tools/clienttest.sh wiki` runs them.
 
 The client tests run as fast as the machine allows instead of in real time, and the game window stays blank. The code for that is in `mod/src/fasttest/`, which only `runClientGametest` loads.
 

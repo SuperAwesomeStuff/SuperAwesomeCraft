@@ -14,12 +14,13 @@ Each fact has one home. Link to it instead of repeating it.
 | `docs/dropped.md` | What we rejected and why |
 | `docs/research/` | How other games, mods and vanilla do things. Facts, not our design |
 | `GLOSSARY.md` | Words with a specific meaning here |
+| `site/README.md` | How the player-facing wiki is written and built |
 
 Before working on a system, read its Season 1 page or design map section, and check `docs/dropped.md` before proposing something. If your work contradicts a decision, point it out instead of quietly overriding it. Use the glossary's terms, and say so if one you need is missing.
 
 When a design changes:
 
-- **Something is built:** describe it in its Season 1 page and delete it from the design map.
+- **Something is built:** describe it in its Season 1 page and [the wiki](#wiki), and delete it from the design map.
 - **Something is dropped:** delete it everywhere and add a line to `docs/dropped.md` saying why.
 - **Something is new:** it goes in the design map as an **Idea**. Only the user promotes an Idea, so don't treat one as a decision or build on it.
 - **Pages describe the present.** No version history, no "changed in 0.x", no lists of what got built when. Git has that.
@@ -38,7 +39,7 @@ The client game tests (`runClientGametest`) open a real game window that takes o
 ## Skills
 
 - `design-lens`: game design work (see Design principles below).
-- `full-send`: takes a change to `master` unattended: PR, reviewer agent, merge, wiki. Only when the user says "full send".
+- `full-send`: takes a change to `master` unattended: PR, reviewer agent, merge. Only when the user says "full send".
 - `release`: publishes a GitHub release. Only the user can start it, with `/release`.
 - `prism`: puts the current build and a test world into a Prism Launcher instance on this PC, for the user to try.
 - `structure-building`: start here for anything the mod generates. It points to `structure-shape`, `structure-layout`, `structure-surfaces`, `structure-interiors`, `structure-aging`, `structure-generation` and `structure-variants` (several designs to choose from).
@@ -52,7 +53,7 @@ That file also hides user-level skills that don't belong here. Leave them off.
 
 ## Wiki
 
-The GitHub wiki (the separate `SuperAwesomeCraft.wiki` repo, cloned into the git-ignored `wiki/` folder) is the player-facing version of the design for friends who won't read the docs. Write it in plain language with no jargon. It's split three ways, in the sidebar too: **In the test build now** (pages that describe only what the mod does today, labelled **In the build**, summarised on `In-the-Test-Build`), **Not built yet** (`Coming-Later` collects everything **Planned**, **Leaning**, **Idea** or still to decide) and **Retired** (`Retired-Designs`). When something is built, move it from Coming Later to its page and to In the Test Build; when something is dropped, move it to Retired Designs. When a decision in `docs/` changes, update the matching wiki page. Regenerate the quest and trade pages with `tools/villages/*.py wiki`. The wiki is public: never include player names or anything from `docs/private/`.
+The wiki in `site/` is for players, in the style of the Minecraft Wiki, and is published at <https://superawesomestuff.github.io/SuperAwesomeCraft/>. Read `site/README.md` before you edit it. It covers only what is in the build: nothing planned, considered or retired, not even as a mention. When a change alters something players can see, update its pages in the same PR, and run `python -I tools/site/build.py`. The wiki is public: never include player names or anything from `docs/private/`.
 
 ## Research
 
@@ -60,7 +61,7 @@ When the user mentions a mod, game, plugin or design concept you don't know the 
 
 ## Credits
 
-`CREDITS.md` lists every project whose code, data or ideas the mod uses; `mod/src/main/resources/credits.txt` (shipped in the jar) lists the ones whose behaviour or data is adapted into the mod, and the wiki's `Credits` page is the plain-language version. When a design borrows an idea from a mod or game, or code adapts one, add it to all that apply in the same change.
+`CREDITS.md` lists every project whose code, data or ideas the mod uses; `mod/src/main/resources/credits.txt` (shipped in the jar) lists the ones whose behaviour or data is adapted into the mod, and `site/pages/Credits.md` is the wiki's version. When a design borrows an idea from a mod or game, or code adapts one, add it to all that apply in the same change.
 
 ## Design principles
 

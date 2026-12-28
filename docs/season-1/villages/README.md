@@ -103,7 +103,7 @@ For players who don't like building.
 - **He never removes anything.** He builds only into air or replaceable blocks.
 - **He charges only the materials.** A block that holds several of an item costs them all, such as 4 Pink Petals or one Glow Lichen per side covered. Blocks you can't hold in survival cost what makes them, such as Dirt for a path. Bedrock, spawners and portals aren't built, and water is free.
 - **What's inside a block isn't copied.** He builds it empty, without a chest's items, a Respawn Anchor's charges, a Composter's compost, a Lectern's book, a Cauldron's lava. A Cauldron does keep its water, because water is free.
-- **Anyone can start or stop a job.** If he dies, he drops the blueprint and another Builder can carry on.
+- **Anyone can start or stop a job.** Closing his screen gives the blueprint back. If he dies, the job ends, and another Builder can carry on once the blueprint is placed in the same spot again.
 - `builder.enabled` turns him off.
 
 ## Quests
