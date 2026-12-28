@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -48,8 +49,9 @@ import org.jspecify.annotations.Nullable;
  * biome, read straight from the game's own structure templates, so it's exactly what vanilla villages generate.
  *
  * <p>Each building becomes a list of {@link Step}s in build order, each costing the items you'd need to place that block
- * yourself. Pairs (doors, beds, tall flowers) cost one item, double slabs two. Blocks you can't get as items in survival
- * cost what you'd use instead (Farmland and paths cost Dirt). Crops are planted as seeds. Water is free. Chests and
+ * yourself. Pairs (doors, beds, tall flowers) cost one item, and a block holding several of an item (double slabs,
+ * petals, each side of Glow Lichen) costs them all. Blocks you can't get as items in survival cost what you'd use
+ * instead (Farmland and paths cost Dirt). Crops are planted as seeds. Water is free. Chests and
  * barrels are built empty: the templates' loot is never copied.
  */
 public final class BuildingCatalogue {
@@ -262,13 +264,18 @@ public final class BuildingCatalogue {
 		if (state.hasProperty(BlockStateProperties.SLAB_TYPE) && state.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.DOUBLE) {
 			count = 2;
 		}
-		for (IntegerProperty counted : List.of(BlockStateProperties.CANDLES, BlockStateProperties.PICKLES)) {
+		for (IntegerProperty counted : List.of(BlockStateProperties.CANDLES, BlockStateProperties.PICKLES, BlockStateProperties.EGGS,
+			BlockStateProperties.FLOWER_AMOUNT, BlockStateProperties.SEGMENT_AMOUNT)) {
 			if (state.hasProperty(counted)) {
 				count = state.getValue(counted);
 			}
 		}
 		if (state.is(Blocks.SNOW) && state.hasProperty(BlockStateProperties.LAYERS)) {
 			count = state.getValue(BlockStateProperties.LAYERS);
+		}
+		if (block instanceof MultifaceBlock) {
+			// Commands can place one that covers no sides.
+			count = Math.max(1, MultifaceBlock.availableFaces(state).size());
 		}
 		return new Step(pos, state, List.of(new ItemStack(item, count)));
 	}
