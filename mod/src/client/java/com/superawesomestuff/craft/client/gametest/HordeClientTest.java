@@ -170,16 +170,21 @@ public class HordeClientTest implements FabricClientGameTest {
 		ArenaClientTest.look(game, middle, new BlockPos(18, 0, 14), over);
 		onFight(game, middle, (level, fight) -> fight.boss().test(Cast.BEAM, level.players().getFirst()));
 		context.waitTicks(30);
-		// He starts over, and so does the beam.
+		// He starts over just before it fires, so they should see the thin line again first.
 		onFight(game, middle, (level, fight) -> fight.boss().test(Cast.BEAM, level.players().getFirst()));
-		context.waitTicks(4);
+		context.waitTicks(10);
+		context.runOnClient(client -> {
+			if (BeamShake.strength() > 0) {
+				throw new AssertionError("The beam he started over burns already");
+			}
+		});
 		ArenaClientTest.look(game, middle, new BlockPos(27, 6, -6), new BlockPos(8, 9, 6));
-		context.waitTicks(Cast.BEAM.windUp + 16);
+		context.waitTicks(Cast.BEAM.windUp + 10);
 		Pixels.shoot(context, "fight-seat-beam").shows("the beam from his seat", 3000, 450, 280, 650, 480, FAR_CORE);
-		// As when the server stalls: the client isn't told that the beam is over.
+		// As when the server is slow: it burns on for longer than the client reckons.
 		onFight(game, middle, (level, fight) -> fight.boss().setNoAi(true));
 		context.waitTicks(Cast.BEAM.lasts);
-		Pixels.shoot(context, "fight-beam-over").shows("the sky beside where the beam was", 30000, 200, 220, 420, 360, SKY);
+		Pixels.shoot(context, "fight-beam-late").shows("a beam that still burns", 3000, 450, 280, 650, 480, FAR_CORE).shows("the sky beside a beam of the usual width", 30000, 200, 220, 420, 360, SKY);
 		onFight(game, middle, (level, fight) -> fight.boss().setNoAi(false));
 		context.waitTicks(Cast.BEAM.lasts - 10);
 		onFight(game, middle, (level, fight) -> {
