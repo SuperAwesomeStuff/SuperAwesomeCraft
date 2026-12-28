@@ -42,7 +42,7 @@ Hexes break blocks that players place on the island during the fight, and the bl
 
 {{picture necromancer-beam.webp|The beam in the first wave.}}
 
-A thin red line shows where the beam will go. A beam 3.5 blocks wide follows, then moves after the nearest player for 1.4 seconds. It deals 6 damage every half second and ignores armor. It moves at 3 blocks per second, and a walking player at 4.3. Solid blocks stop it, and it reaches 60 blocks. In the second wave another beam follows quickly, aimed ahead of the player. In the third wave two follow.
+A thin red line shows where the beam will go. A beam 3.5 blocks wide follows, then moves after the nearest player for 1.4 seconds. It deals 3 damage every half second and ignores armor. It moves at 3 blocks per second, and a walking player at 4.3. Solid blocks stop it, and it reaches 60 blocks. In the second wave another beam follows quickly, aimed ahead of the player. In the third wave two follow.
 
 {{picture necromancer-three-beams.webp|Three beams at once, against a larger group.}}
 

@@ -118,8 +118,8 @@ public class PiglinNecromancer extends Monster {
 	private static final double PREY_REACH = 48;
 	/** From its middle to its edge. */
 	public static final float BEAM_RADIUS = 1.75F;
-	/** Every half second. Armour doesn't help, but standing in it to the end leaves you just alive. */
-	private static final float BEAM_DAMAGE = 6;
+	/** Every half second. Armour doesn't help, but standing in it to the end costs less than half your health, or two thirds on Hard. */
+	private static final float BEAM_DAMAGE = 3;
 	/** How long each beam after the first shows before it fires. */
 	public static final int QUICK = 16;
 	/** How far ahead of them he aims those, in ticks. */

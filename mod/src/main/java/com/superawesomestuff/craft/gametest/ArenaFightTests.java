@@ -334,7 +334,7 @@ public class ArenaFightTests {
 			}
 			if (since[0] == start + now.cast.windUp + HexCircle.FUSE + 15) {
 				// His piglins hit players harder than vanilla's would, but he doesn't.
-				helper.assertValueEqual(lost[0], now.moves ? 0F : now.cast == Cast.HEX ? 14F : 6F, "damage from " + what);
+				helper.assertValueEqual(lost[0], now.moves ? 0F : now.cast == Cast.HEX ? 14F : 3F, "damage from " + what);
 				if (step[0] == 0) {
 					helper.assertTrue(level.getBlockState(wall).isAir() && level.getBlockState(wall.above()).isAir(), "the hex goes for what they built");
 					helper.assertTrue(level.getBlockState(barrel).is(Blocks.BARREL), "a barrel stays");
