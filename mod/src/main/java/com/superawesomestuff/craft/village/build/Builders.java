@@ -51,6 +51,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.Bees;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -494,9 +495,11 @@ public final class Builders {
 		return containers;
 	}
 
-	/** Whether he can use {@code stack} as {@code item}. Not if there's something in it: he'd place it empty. */
+	/** Whether he can use {@code stack} as {@code item}. Not if there are items or bees in it: he'd place it empty. */
 	private static boolean usable(ItemStack stack, Item item) {
-		return stack.is(item) && !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext();
+		return stack.is(item)
+			&& !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext()
+			&& stack.getOrDefault(DataComponents.BEES, Bees.EMPTY).bees().isEmpty();
 	}
 
 	/** How many of {@code item} he can use from {@code containers}. */
