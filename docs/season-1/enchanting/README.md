@@ -38,6 +38,16 @@ XP, its bar and its orbs are gone, and nothing costs levels. Mobs still carry th
 - **This mod's enchantments** have their own costs: 5 bookshelves for Excavating, Felling, Smelting, Magnetism, Harvesting and Step Assist, 10 for Reach II, 15 for Beheading III and Rebounding III.
 - Found books, removals and slot upgrades skip the check.
 
+### Blazing Bookshelves
+
+A bookshelf that lets the table make levels IV and V. Whoever brings the Blaze Rods home does it for everyone at that table.
+
+- **Recipe:** a bookshelf in the middle, 4 Blaze Rods on the sides and 4 Crimson Planks in the corners.
+- **Level IV needs 5 round the table, and level V needs 10.** Efficiency needs none, because mining speed is Convenience.
+- **Each one is also an ordinary bookshelf,** so a table can use only Blazing ones.
+- **Found books skip this check too.**
+- **It drops itself when broken,** so a table can move. It doesn't burn, and it glows as much as a Magma Block.
+
 ## Slots
 
 - **Every enchantment uses one slot, at any level.**
@@ -61,7 +71,7 @@ A diamond pickaxe fits Efficiency, Unbreaking and one of Silk Touch, Fortune or 
 ## Why the prices look like this
 
 - **One material each, dearer every level.** Low levels are cheap to try, and a farm doesn't make high levels free.
-- **Levels IV and V need Blaze Rods,** so top Power waits for the Nether. Efficiency is the exception, because mining speed is Convenience.
+- **Levels IV and V need [Blazing Bookshelves](#blazing-bookshelves),** so buying top Power waits until someone has been to the Nether. 10 take 40 Blaze Rods, once per table.
 - **The last slot upgrade needs Shulker Shells,** so maxed gear needs the End.
 - **Fortune and Looting stop at III,** so they stay Overworld and nobody rushes a blaze spawner for them.
 - **Materials share themes:** redstone is speed, lapis is luck, slime is push, blaze rods are fire. No material repeats on one item's list where that can be avoided.
@@ -101,8 +111,8 @@ A new enchantment must do something no existing one does. If it does the same th
 
 ## Found books and random gear
 
-- **A found book raises an enchantment to the book's level.** Put it in a material slot. The enchantment comes off the book. It still needs a slot, and Blaze Rods for each level IV or V it adds.
-- **Loot, fishing and mob gear cap every enchantment at level III,** so found gear is an early boost that doesn't skip the Nether.
+- **A found book raises an enchantment to the book's level.** Put it in a material slot. The enchantment comes off the book. It still needs a slot, but no materials and no bookshelves of either kind.
+- **Loot, fishing and mob gear cap every enchantment at level III,** so found gear is an early boost. Two books of level III make a level IV at the anvil, and four make a level V, so a lucky collector can get there without the Nether. Feather Falling IV can be bought outright, as eight of a Librarian's level I books for 32 Emeralds.
 - **Librarians sell Convenience books only.**
 - **Curses** come only from loot, don't use a slot, and can be removed at the table for a price.
 
@@ -129,10 +139,12 @@ Without this, enchanting iron gear would be wasted the moment you find diamonds.
 - Are 16 and 4 per level the right amounts, and is 50% per repair item right for Netherite?
 - Is 96 Lapis enough of a brake on Fortune III and Looting III, which multiply income?
 - Are three damage enchantments, or every Protection, too strong together?
+- Do Blazing Bookshelves leave enough reason to go on hunting Blazes, and do players share a table or each build their own?
 - Free moves mean early spending is never lost, so max gear costs less in total. Does the pace goal survive that?
 
 ## Code
 
 - `enchanting/EnchantRules` has the rules, and `EnchantingRecipes` the default prices. The live ones are in `enchanting.json`, which the server sends to clients.
+- `enchanting/BlazingBookshelf` is the block. `blazing_bookshelves` in `enchanting.json` sets how many each level needs. `tools/enchanting/blazing_bookshelf.py` draws its texture.
 - Slot counts are the item tags `superawesomecraft:enchant_slots/1` to `4`.
 - Leaving an enchantment out of the settings file means the table can't make it.

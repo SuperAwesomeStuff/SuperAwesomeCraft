@@ -11,7 +11,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -65,6 +64,7 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 	private final ContainerLevelAccess access;
 	/** Bookshelves around the table, worked out on the server and synced to the screen. */
 	private final net.minecraft.world.inventory.DataSlot shelves;
+	private final net.minecraft.world.inventory.DataSlot blazingShelves;
 
 	public SlotEnchantingMenu(int containerId, Inventory inventory) {
 		this(containerId, inventory, ContainerLevelAccess.NULL);
@@ -73,16 +73,8 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 	public SlotEnchantingMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
 		super(ModMenus.SLOT_ENCHANTING, containerId);
 		this.access = access;
-		this.shelves = this.addDataSlot(access == ContainerLevelAccess.NULL ? net.minecraft.world.inventory.DataSlot.standalone() : new net.minecraft.world.inventory.DataSlot() {
-			@Override
-			public int get() {
-				return access.evaluate(EnchantRules::countShelves, 0);
-			}
-
-			@Override
-			public void set(int value) {
-			}
-		});
+		this.shelves = this.addDataSlot(aroundTheTable(access, EnchantRules::countShelves));
+		this.blazingShelves = this.addDataSlot(aroundTheTable(access, EnchantRules::countBlazingShelves));
 		this.addSlot(new Slot(this.table, ITEM_SLOT, ITEM_X, ITEM_Y, Slot.Section.INPUT) {
 			@Override
 			public int getMaxStackSize() {
@@ -100,6 +92,20 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		this.addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
 	}
 
+	private static net.minecraft.world.inventory.DataSlot aroundTheTable(ContainerLevelAccess access,
+		java.util.function.BiFunction<net.minecraft.world.level.Level, net.minecraft.core.BlockPos, Integer> count) {
+		return access == ContainerLevelAccess.NULL ? net.minecraft.world.inventory.DataSlot.standalone() : new net.minecraft.world.inventory.DataSlot() {
+			@Override
+			public int get() {
+				return access.evaluate(count, 0);
+			}
+
+			@Override
+			public void set(int value) {
+			}
+		};
+	}
+
 	/** Tools, weapons and armour go in the item slot. Books don't: they're used from a material slot. */
 	public static boolean canEnchant(ItemStack stack) {
 		return !stack.is(Items.BOOK) && !stack.is(Items.ENCHANTED_BOOK)
@@ -115,9 +121,15 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		return this.shelves.get();
 	}
 
-	/** Sets the bookshelf count of a menu with no table behind it (tests). */
-	public void setShelves(int shelves) {
+	/** Blazing Bookshelves powering the table. They're in {@link #shelves()} too. */
+	public int blazingShelves() {
+		return this.blazingShelves.get();
+	}
+
+	/** Sets the bookshelves of a menu with no table behind it (tests): how many, and how many of those are Blazing. */
+	public void setShelves(int shelves, int blazing) {
 		this.shelves.set(shelves);
+		this.blazingShelves.set(blazing);
 	}
 
 	/**
@@ -131,6 +143,21 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		int next = EnchantRules.enchantments(this.item()).getLevel(enchantment) + 1;
 		int needed = EnchantRules.requiredShelves(enchantment, next);
 		return this.shelves() >= needed ? 0 : needed;
+	}
+
+	/** As {@link #missingShelves}, for the Blazing Bookshelves among them. */
+	public int missingBlazingShelves(Holder<Enchantment> enchantment) {
+		if (this.bookSlot(enchantment) >= 0) {
+			return 0;
+		}
+		int next = EnchantRules.enchantments(this.item()).getLevel(enchantment) + 1;
+		int needed = EnchantRules.requiredBlazingShelves(enchantment, next);
+		return this.blazingShelves() >= needed ? 0 : needed;
+	}
+
+	/** Whether the table has the bookshelves for the next level of {@code enchantment}. */
+	public boolean hasShelvesFor(Holder<Enchantment> enchantment) {
+		return this.missingShelves(enchantment) == 0 && this.missingBlazingShelves(enchantment) == 0;
 	}
 
 	public ItemStack item() {
@@ -174,27 +201,9 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		return Math.min(level, enchantment.value().getMaxLevel());
 	}
 
-	/**
-	 * What adding {@code enchantment} costs right now. With a book, the book replaces the materials for every level it
-	 * adds, but the high-level cost (Blaze Rods) is still due for each level from {@link EnchantingRecipes#highLevelFrom()}
-	 * it adds.
-	 */
+	/** What adding {@code enchantment} costs right now. A book pays for every level it adds. */
 	public List<Cost> addCosts(Holder<Enchantment> enchantment, EnchantRules.Check check) {
-		int target = this.bookTarget(enchantment);
-		if (!check.ok() || target == 0) {
-			return check.costs();
-		}
-		int current = EnchantRules.enchantments(this.item()).getLevel(enchantment);
-		Identifier id = EnchantRules.id(enchantment);
-		if (id != null && EnchantingRecipes.highLevelExempt(id)) {
-			return List.of();
-		}
-		int highLevels = Math.max(0, target - Math.max(current, EnchantingRecipes.highLevelFrom() - 1));
-		if (highLevels == 0) {
-			return List.of();
-		}
-		Cost high = EnchantingRecipes.highLevelCost();
-		return List.of(new Cost(high.display(), high.tag(), high.count() * highLevels, 0));
+		return this.bookSlot(enchantment) >= 0 ? List.of() : check.costs();
 	}
 
 	/** Takes {@code enchantment} off the book in {@code slot}. A book with nothing left becomes a plain Book. */
@@ -292,7 +301,7 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		if (!check.ok() || !this.canPay(player, costs)) {
 			return false;
 		}
-		if (action == ACTION_ADD && this.missingShelves(registry.get(argument).get()) > 0) {
+		if (action == ACTION_ADD && !this.hasShelvesFor(registry.get(argument).get())) {
 			return false;
 		}
 		if (player.level().isClientSide()) {

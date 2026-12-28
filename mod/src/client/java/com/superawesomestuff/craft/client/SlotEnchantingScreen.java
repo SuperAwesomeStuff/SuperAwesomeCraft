@@ -184,9 +184,18 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 		return this.usesBook(entry) ? this.menu.bookTarget(entry.enchantment) : entry.level + 1;
 	}
 
-	/** Bookshelves the entry's next level needs, if the table has fewer, or 0. */
-	private int missingShelves(Entry entry) {
-		return entry.enchantment != null && entry.add.ok() ? this.menu.missingShelves(entry.enchantment) : 0;
+	/** Which bookshelves the entry's next level needs, if the table doesn't have them, or null. */
+	private @Nullable Component missingShelves(Entry entry) {
+		if (entry.enchantment == null || !entry.add.ok()) {
+			return null;
+		}
+		int shelves = this.menu.missingShelves(entry.enchantment);
+		int blazing = this.menu.missingBlazingShelves(entry.enchantment);
+		if (shelves > 0 && blazing > 0) {
+			return Component.translatable("superawesomecraft.enchanting.shelves_with_blazing", shelves, this.menu.shelves(), blazing, this.menu.blazingShelves());
+		}
+		return blazing > 0 ? Component.translatable("superawesomecraft.enchanting.blazing_shelves", blazing, this.menu.blazingShelves())
+			: shelves > 0 ? Component.translatable("superawesomecraft.enchanting.shelves", shelves, this.menu.shelves()) : null;
 	}
 
 	/** How many of {@code cost} the player is short of, with the material slots and the inventory together. */
@@ -309,11 +318,7 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 
 	/** Why the entry can't be bought however much you pay, or null. */
 	private @Nullable Component problem(Entry entry) {
-		if (!entry.add.ok()) {
-			return Component.translatable(entry.add.status().translationKey());
-		}
-		int shelves = this.missingShelves(entry);
-		return shelves > 0 ? Component.translatable("superawesomecraft.enchanting.shelves", shelves, this.menu.shelves()) : null;
+		return entry.add.ok() ? this.missingShelves(entry) : Component.translatable(entry.add.status().translationKey());
 	}
 
 	private void send(int action, int argument) {
@@ -494,7 +499,7 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 			int x = this.getX();
 			int y = this.getY();
 			boolean lit = this.isActive() && (this.isHighlighted() || this.isSelected());
-			boolean off = this.entry.locked() || SlotEnchantingScreen.this.missingShelves(this.entry) > 0;
+			boolean off = this.entry.locked() || SlotEnchantingScreen.this.missingShelves(this.entry) != null;
 			Identifier sprite = lit ? ROW_LIT : off ? ROW_OFF : ROW;
 			// Vanilla's button is 108 wide: its left part, repeated as needed, then its right half.
 			int left = ROW_W - ROW_SPRITE_W / 2;

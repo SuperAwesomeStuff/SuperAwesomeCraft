@@ -49,7 +49,7 @@ Default prices at the enchanting table. The rules and the reasons are in [enchan
 
 | What | Cost |
 | --- | --- |
-| Each level IV and V, except Efficiency | 4 Blaze Rods as well |
+| [Blazing Bookshelf](README.md#blazing-bookshelves), for levels IV and V | 1 Bookshelf, 4 Blaze Rods and 4 Crimson Planks |
 | Channeling | 1 Heart of the Sea |
 | Overworld slot upgrade | 1 Diamond Block and 1 Gold Block |
 | Nether slot upgrade | 1 Wither Skeleton Skull |
@@ -60,5 +60,6 @@ Default prices at the enchanting table. The rules and the reasons are in [enchan
 
 - **A builder's diamond pick:** Efficiency III (96 Redstone), Unbreaking III (96 Copper) and Silk Touch (4 Cobwebs). All Overworld.
 - **Efficiency V from there:** 144 more Redstone.
-- **A max Netherite sword's first four slots:** Sharpness V (240 Amethyst, 8 Blaze Rods), Looting III (96 Lapis), Fire Aspect II (8 Blaze Rods) and Unbreaking III (96 Copper).
-- **Protection IV on a full armour set:** 640 Iron and 16 Blaze Rods.
+- **A max Netherite sword's first four slots:** Sharpness V (240 Amethyst), Looting III (96 Lapis), Fire Aspect II (8 Blaze Rods) and Unbreaking III (96 Copper).
+- **Protection IV on a full armour set:** 640 Iron.
+- **A table that makes every level V:** 10 Blazing Bookshelves and 5 ordinary ones, which take 40 Blaze Rods.

@@ -26,9 +26,9 @@ import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What everything at the enchanting table costs. The defaults below mirror docs/season-1/enchanting/recipes.md: one
- * material per enchantment, 16 for level I and 16 more for each level after, or a flat 4 of a rare one; levels IV and V
- * also cost Blaze Rods, except for Efficiency.
+ * What everything at the enchanting table costs, and how many Blazing Bookshelves high levels need. The defaults below
+ * mirror docs/season-1/enchanting/recipes.md: one material per enchantment, 16 for level I and 16 more for each level after,
+ * or a flat 4 of a rare one.
  *
  * <p>The live table comes from {@code config/superawesomecraft/enchanting.json}, written with these defaults the first
  * time the server starts. The server reads it on start and on {@code /reload} and sends it to every player, so the
@@ -40,21 +40,26 @@ public final class EnchantingRecipes {
 	 * Bump when a default changes in a way older files should pick up (see {@link #migrate}). Files from before versions
 	 * existed read as 1.
 	 */
-	public static final int VERSION = 2;
+	public static final int VERSION = 3;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	private static final java.util.regex.Pattern COST_BLOCK = java.util.regex.Pattern.compile("\\{\\s*(\"tag\"[^\\n]*\\s*)?\"item\"[^\\n]*\\s*\"count\": \\d+(,\\s*\"per_level\": \\d+)?\\s*}");
 	private static final String README = "Costs at the enchanting table. 'enchantments' maps each enchantment to what ONE level costs; "
 		+ "an enchantment missing from the list can't be made at the table. A cost is {\"item\": id, \"count\": n}, or "
 		+ "{\"tag\": item tag, \"item\": item shown on screen, \"count\": n} to accept any item in a tag. Add "
 		+ "\"per_level\": n to make each level after the first cost n more (count 16, per_level 16 is 16, 32, 48...). "
-		+ "'high_levels' is added on top for every level from 'from_level' up, except for the enchantments in 'except'. "
+		+ "'blazing_bookshelves' is how many of them the table needs round it: 'per_level' for level 'from_level', and as many "
+		+ "again for each level after, except for the enchantments in 'except'. "
 		+ "Edit, then run /reload or restart. Delete this file to get the defaults back.";
 
-	/** Every cost the table charges. */
-	public record Table(
-		Map<Identifier, Cost> perLevel, int highLevelFrom, Cost highLevelCost, java.util.Set<Identifier> highLevelExempt,
-		Cost curseRemoval, Map<SlotUpgrade, List<Cost>> upgrades
-	) {
+	/** Every cost the table charges, and the Blazing Bookshelves it asks for. */
+	public record Table(Map<Identifier, Cost> perLevel, BlazingShelves blazingShelves, Cost curseRemoval, Map<SlotUpgrade, List<Cost>> upgrades) {
+	}
+
+	/** The Blazing Bookshelves high levels need: {@code perLevel} for level {@code fromLevel}, and as many again for each level after. */
+	public record BlazingShelves(int fromLevel, int perLevel, java.util.Set<Identifier> except) {
+		public int required(Identifier enchantment, int level) {
+			return level < this.fromLevel || this.except.contains(enchantment) ? 0 : (level - this.fromLevel + 1) * this.perLevel;
+		}
 	}
 
 	private static volatile Table current = defaults();
@@ -69,18 +74,8 @@ public final class EnchantingRecipes {
 		return current.perLevel.get(enchantment);
 	}
 
-	/** The first level that also costs {@link #highLevelCost()}. */
-	public static int highLevelFrom() {
-		return current.highLevelFrom;
-	}
-
-	/** Enchantments whose high levels don't add {@link #highLevelCost()} (Efficiency). */
-	public static boolean highLevelExempt(Identifier enchantment) {
-		return current.highLevelExempt.contains(enchantment);
-	}
-
-	public static Cost highLevelCost() {
-		return current.highLevelCost;
+	public static BlazingShelves blazingShelves() {
+		return current.blazingShelves;
 	}
 
 	public static Cost curseRemoval() {
@@ -131,7 +126,8 @@ public final class EnchantingRecipes {
 	/**
 	 * Brings a file written with older defaults up to date, changing only values still at the old default so a server's
 	 * own choices stay. Returns the new text, or null if nothing changed. Version 2 (mod 0.9.0): Felling costs Flint
-	 * (was Iron Ingots), so an axe doesn't show Iron twice with Magnetism.
+	 * (was Iron Ingots), so an axe doesn't show Iron twice with Magnetism. Version 3: high levels need Blazing Bookshelves
+	 * instead of a price, for the same levels and enchantments.
 	 */
 	public static @Nullable String migrate(String json) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
@@ -139,7 +135,10 @@ public final class EnchantingRecipes {
 		if (version >= VERSION) {
 			return null;
 		}
-		Table table = fromJson(json);
+		if (version < 3 && root.has("high_levels")) {
+			root.add("blazing_bookshelves", root.remove("high_levels"));
+		}
+		Table table = fromJson(root);
 		Map<Identifier, Cost> perLevel = new TreeMap<>(table.perLevel);
 		if (version < 2) {
 			Identifier felling = Identifier.parse("superawesomecraft:felling");
@@ -148,7 +147,7 @@ public final class EnchantingRecipes {
 				perLevel.put(felling, defaults().perLevel.get(felling));
 			}
 		}
-		return toJson(new Table(Map.copyOf(perLevel), table.highLevelFrom, table.highLevelCost, table.highLevelExempt, table.curseRemoval, table.upgrades));
+		return toJson(new Table(Map.copyOf(perLevel), table.blazingShelves, table.curseRemoval, table.upgrades));
 	}
 
 	// JSON
@@ -157,13 +156,13 @@ public final class EnchantingRecipes {
 		JsonObject root = new JsonObject();
 		root.addProperty("_readme", README);
 		root.addProperty("version", VERSION);
-		JsonObject high = new JsonObject();
-		high.addProperty("from_level", table.highLevelFrom);
-		high.add("cost", costToJson(table.highLevelCost));
+		JsonObject blazing = new JsonObject();
+		blazing.addProperty("from_level", table.blazingShelves.fromLevel);
+		blazing.addProperty("per_level", table.blazingShelves.perLevel);
 		JsonArray except = new JsonArray();
-		new java.util.TreeSet<>(table.highLevelExempt).forEach(id -> except.add(id.toString()));
-		high.add("except", except);
-		root.add("high_levels", high);
+		new java.util.TreeSet<>(table.blazingShelves.except).forEach(id -> except.add(id.toString()));
+		blazing.add("except", except);
+		root.add("blazing_bookshelves", blazing);
 		root.add("curse_removal", costToJson(table.curseRemoval));
 		JsonObject upgrades = new JsonObject();
 		for (SlotUpgrade upgrade : SlotUpgrade.values()) {
@@ -184,26 +183,29 @@ public final class EnchantingRecipes {
 	 * with a warning. Throws if the text isn't a JSON object.
 	 */
 	public static Table fromJson(String json) {
-		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+		return fromJson(JsonParser.parseString(json).getAsJsonObject());
+	}
+
+	private static Table fromJson(JsonObject root) {
 		Table fallback = defaults();
 
-		int highFrom = fallback.highLevelFrom;
-		Cost highCost = fallback.highLevelCost;
-		java.util.Set<Identifier> exempt = fallback.highLevelExempt;
-		if (root.has("high_levels")) {
-			JsonObject high = root.getAsJsonObject("high_levels");
-			if (high.has("from_level")) {
-				highFrom = high.get("from_level").getAsInt();
+		int blazingFrom = fallback.blazingShelves.fromLevel;
+		int blazingPerLevel = fallback.blazingShelves.perLevel;
+		java.util.Set<Identifier> exempt = fallback.blazingShelves.except;
+		if (root.has("blazing_bookshelves")) {
+			JsonObject blazing = root.getAsJsonObject("blazing_bookshelves");
+			if (blazing.has("from_level")) {
+				blazingFrom = blazing.get("from_level").getAsInt();
 			}
-			if (high.has("cost")) {
-				highCost = orElse(costFromJson(high.get("cost"), "high_levels.cost"), highCost);
+			if (blazing.has("per_level")) {
+				blazingPerLevel = blazing.get("per_level").getAsInt();
 			}
-			if (high.has("except")) {
+			if (blazing.has("except")) {
 				java.util.Set<Identifier> ids = new java.util.HashSet<>();
-				for (JsonElement element : high.getAsJsonArray("except")) {
+				for (JsonElement element : blazing.getAsJsonArray("except")) {
 					Identifier id = Identifier.tryParse(element.getAsString());
 					if (id == null) {
-						SuperAwesomeCraft.LOGGER.warn("Enchanting recipes: '{}' in high_levels.except isn't a valid enchantment id", element);
+						SuperAwesomeCraft.LOGGER.warn("Enchanting recipes: '{}' in blazing_bookshelves.except isn't a valid enchantment id", element);
 					} else {
 						ids.add(id);
 					}
@@ -247,7 +249,7 @@ public final class EnchantingRecipes {
 		} else {
 			perLevel = fallback.perLevel;
 		}
-		return new Table(Map.copyOf(perLevel), highFrom, highCost, java.util.Set.copyOf(exempt), curse, Map.copyOf(upgrades));
+		return new Table(Map.copyOf(perLevel), new BlazingShelves(blazingFrom, blazingPerLevel, java.util.Set.copyOf(exempt)), curse, Map.copyOf(upgrades));
 	}
 
 	private static JsonObject costToJson(Cost cost) {
@@ -354,7 +356,7 @@ public final class EnchantingRecipes {
 		upgrades.put(SlotUpgrade.NETHER, List.of(Cost.of(Items.WITHER_SKELETON_SKULL, 1)));
 		upgrades.put(SlotUpgrade.END, List.of(Cost.of(Items.SHULKER_SHELL, 4)));
 
-		return new Table(Map.copyOf(perLevel), 4, Cost.of(Items.BLAZE_ROD, 4), java.util.Set.of(Identifier.withDefaultNamespace("efficiency")),
+		return new Table(Map.copyOf(perLevel), new BlazingShelves(4, 5, java.util.Set.of(Identifier.withDefaultNamespace("efficiency"))),
 			Cost.of(Items.GOLD_INGOT, 32), Map.copyOf(upgrades));
 	}
 
