@@ -29,7 +29,10 @@ class RenderSectionMixin {
 	 */
 	@WrapMethod(method = "setSectionMesh")
 	private SectionMesh keepNewest(SectionMesh mesh, Operation<SectionMesh> original) {
-		boolean older = mesh.getCompileTaskStartTime() < this.sectionMesh.get().getCompileTaskStartTime();
-		return older ? mesh : original.call(mesh);
+		// The render thread and the threads that compile sections both get here.
+		synchronized (this.sectionMesh) {
+			boolean older = mesh.getCompileTaskStartTime() < this.sectionMesh.get().getCompileTaskStartTime();
+			return older ? mesh : original.call(mesh);
+		}
 	}
 }
