@@ -179,11 +179,6 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 		return entry.enchantment != null && entry.add.ok() && this.menu.bookSlot(entry.enchantment) >= 0;
 	}
 
-	/** The level buying {@code entry} takes the enchantment to. */
-	private int nextLevel(Entry entry) {
-		return this.usesBook(entry) ? this.menu.bookTarget(entry.enchantment) : entry.level + 1;
-	}
-
 	/** Which bookshelves the entry's next level needs, if the table doesn't have them, or null. */
 	private @Nullable Component missingShelves(Entry entry) {
 		if (entry.enchantment == null || !entry.add.ok()) {
@@ -556,7 +551,7 @@ public class SlotEnchantingScreen extends AbstractContainerScreen<SlotEnchanting
 			List<Component> lines = new ArrayList<>();
 			Entry entry = this.entry;
 			if (entry.enchantment != null) {
-				lines.add(Enchantment.getFullname(entry.enchantment, entry.add.ok() ? SlotEnchantingScreen.this.nextLevel(entry) : Math.max(1, entry.level)));
+				lines.add(Enchantment.getFullname(entry.enchantment, entry.add.ok() ? SlotEnchantingScreen.this.menu.nextLevel(entry.enchantment) : Math.max(1, entry.level)));
 				Identifier id = EnchantRules.id(entry.enchantment);
 				Component description = Component.translatableWithFallback("superawesomecraft.enchanting.desc." + id.getNamespace() + "." + id.getPath(), "");
 				if (!description.getString().isEmpty()) {

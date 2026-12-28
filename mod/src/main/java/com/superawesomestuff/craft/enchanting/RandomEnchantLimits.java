@@ -19,9 +19,8 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Random sources never skip the climb (docs/season-1/enchanting/README.md): loot, fishing, mob gear and trades cap
- * enchantments at level III, Mending never appears, Librarians sell Convenience books only, and Villagers sell
- * unenchanted gear.
+ * Random enchantments are capped (docs/season-1/enchanting/README.md): loot, fishing, mob gear and trades give at most
+ * level III, Mending never appears, Librarians sell Convenience books only, and Villagers sell unenchanted gear.
  */
 public final class RandomEnchantLimits {
 	public static final TagKey<Enchantment> CONVENIENCE = TagKey.create(Registries.ENCHANTMENT, SuperAwesomeCraft.id("convenience"));
