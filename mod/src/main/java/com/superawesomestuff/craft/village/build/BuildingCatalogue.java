@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.AbstractCauldronBlock;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -230,7 +232,7 @@ public final class BuildingCatalogue {
 		if (state.isAir() || state.is(Blocks.STRUCTURE_VOID) || state.is(Blocks.STRUCTURE_BLOCK) || state.is(Blocks.JIGSAW)) {
 			return null;
 		}
-		state = planted(state);
+		state = emptied(planted(state));
 		if (state.is(Blocks.WATER)) {
 			return new Step(pos, state, List.of());
 		}
@@ -328,6 +330,27 @@ public final class BuildingCatalogue {
 			}
 		}
 		return state;
+	}
+
+	/** Contents a block shows in its state. */
+	private static final List<BooleanProperty> HOLDS_SOMETHING = List.of(BlockStateProperties.HAS_BOOK, BlockStateProperties.HAS_RECORD,
+		BlockStateProperties.HAS_BOTTLE_0, BlockStateProperties.HAS_BOTTLE_1, BlockStateProperties.HAS_BOTTLE_2,
+		BlockStateProperties.SLOT_0_OCCUPIED, BlockStateProperties.SLOT_1_OCCUPIED, BlockStateProperties.SLOT_2_OCCUPIED,
+		BlockStateProperties.SLOT_3_OCCUPIED, BlockStateProperties.SLOT_4_OCCUPIED, BlockStateProperties.SLOT_5_OCCUPIED,
+		BlockStateProperties.BERRIES);
+
+	/** Blocks are built empty, because the cost is only for the block. A Cauldron keeps its water, which is free. */
+	private static BlockState emptied(BlockState state) {
+		if (state.is(Blocks.LAVA_CAULDRON) || state.is(Blocks.POWDER_SNOW_CAULDRON)) {
+			return Blocks.CAULDRON.defaultBlockState();
+		}
+		if (state.getBlock() instanceof AbstractFurnaceBlock) {
+			state = state.setValue(BlockStateProperties.LIT, false);
+		}
+		for (BooleanProperty property : HOLDS_SOMETHING) {
+			state = state.trySetValue(property, false);
+		}
+		return state.trySetValue(BlockStateProperties.RESPAWN_ANCHOR_CHARGES, 0).trySetValue(BlockStateProperties.LEVEL_COMPOSTER, 0);
 	}
 
 	/** The item an id names, for the screen's sync. */

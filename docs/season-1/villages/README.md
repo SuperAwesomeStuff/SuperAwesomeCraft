@@ -101,7 +101,8 @@ For players who don't like building.
 - **He keeps what's on the item,** as if you'd placed it: a banner's pattern, a decorated pot's sherds, a player head's owner, a hive's bees and honey, a name. The blueprint doesn't copy any of that.
 - **He never uses a crate or Shulker box with something in it.** It stays in the chest, and his screen still lists one as needed until there's an empty one.
 - **He never removes anything.** He builds only into air or replaceable blocks.
-- **He charges only the materials.** Blocks you can't hold in survival cost what makes them, such as Dirt for a path. Bedrock, spawners and portals aren't built, water is free, and chests are built empty.
+- **He charges only the materials.** Blocks you can't hold in survival cost what makes them, such as Dirt for a path. Bedrock, spawners and portals aren't built, and water is free.
+- **What's inside a block isn't copied.** He builds it empty, without a chest's items, a Respawn Anchor's charges, a Composter's compost, a Lectern's book, a Cauldron's lava. A Cauldron does keep its water, because water is free.
 - **Anyone can start or stop a job.** If he dies, he drops the blueprint and another Builder can carry on.
 - `builder.enabled` turns him off.
 
