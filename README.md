@@ -15,7 +15,7 @@ cd mod
 ./gradlew build               # the mod's jar, in mod/build/libs/
 ./gradlew modpack             # the modpack, in mod/build/modpack/
 ./gradlew runClient           # play it in a dev client
-./gradlew runServer           # dev server in mod/run/
+./gradlew runServer           # a local server, in mod/run/
 ./gradlew runGametest         # in-game tests, headless
 ./gradlew runGametest "-Ptests=GraveTests,ArenaTests"  # only the test classes you name
 ./gradlew runClientGametest   # client tests: opens the game and drives it
@@ -23,13 +23,13 @@ cd mod
 
 ## Tools
 
-Each script in [`tools/`](tools/) explains itself in the comment at the top. These are the ones you are most likely to run:
+Each script in [`tools/`](tools/) explains itself in the comment at its top or a README beside it. These are the ones you are most likely to run:
 
 | Script | What it does |
 | --- | --- |
 | [`prism.py`](tools/prism.py) | Puts the current build in a Prism Launcher instance, with a test world if you want one |
 | [`clienttest.sh`](tools/clienttest.sh) | Runs the client tests on another machine, so no game window opens on yours |
-| [`devserver.sh`](tools/devserver.sh) | Deploys to the dev server and manages it |
+| [`devserver.sh`](tools/devserver.sh) | Deploys to the shared dev server over ssh and manages it |
 | [`release.sh`](tools/release.sh) | Builds the modpack and server zip for a release |
 | [`playtest/`](tools/playtest/README.md) | Reads a server's data after a playtest |
 
