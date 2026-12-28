@@ -106,6 +106,8 @@ final class NecromancerModel extends EntityModel<NecromancerModel.State> {
 		this.sash.xRot += Math.min(0, -Math.abs(step) * 0.6F) + trail * 0.5F;
 		for (ModelPart part : new ModelPart[] {this.hips, this.rightLeg, this.leftLeg}) {
 			part.y += pose.kneel;
+			// He sits back as he kneels, or he would hang his head out of his hitbox.
+			part.z += pose.kneel * 1.75F;
 		}
 		this.rightLeg.yScale = this.leftLeg.yScale = this.sash.yScale = 1 - pose.kneel / 14;
 
