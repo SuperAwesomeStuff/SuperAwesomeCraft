@@ -70,6 +70,7 @@
 			"com.superawesomestuff.craft.gametest.FarmlandTests",
 			"com.superawesomestuff.craft.gametest.NetherFurnaceTests",
 			"com.superawesomestuff.craft.gametest.TeleportationTests",
+			"com.superawesomestuff.craft.gametest.FishingRodTests",
 			"com.superawesomestuff.craft.gametest.PersonalLootTests",
 			"com.superawesomestuff.craft.gametest.NetherOresTests"
 		]

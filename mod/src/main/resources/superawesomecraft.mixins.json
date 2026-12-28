@@ -38,6 +38,8 @@
 		"BreedQuestMixin",
 		"BrokenEyeMixin",
 		"BulwarkMixin",
+		"FishingRodCastMixin",
+		"GrappleHookMixin",
 		"CatOnNetherFurnaceMixin",
 		"DisarmedAttackMixin",
 		"DisarmedJabMixin",

@@ -14,6 +14,7 @@
 		"BrokenItemOverlayMixin",
 		"ClassicCartTextureMixin",
 		"EntityRenderDispatcherAccessor",
+		"FishingRodRecastMixin",
 		"HudMixin",
 		"ItemStackRenderStateAccessor",
 		"LayerRenderStateAccessor",
