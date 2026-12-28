@@ -2,23 +2,31 @@ package com.superawesomestuff.craft.gametest;
 
 import com.superawesomestuff.craft.tweaks.Tweaks;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.StonecutterMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -42,8 +50,8 @@ public class TweaksTests {
 		return items;
 	}
 
-	private static net.minecraft.world.item.Item item(String id) {
-		return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:" + id));
+	private static Item item(String id) {
+		return BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:" + id));
 	}
 
 	@GameTest
@@ -67,13 +75,77 @@ public class TweaksTests {
 		helper.succeed();
 	}
 
+	private static Map<Item, Integer> takeEveryCut(GameTestHelper helper, Player player, Item input) {
+		Map<Item, Integer> cuts = new HashMap<>();
+		int options = 1;
+		for (int option = 0; option < options; option++) {
+			StonecutterMenu menu = new StonecutterMenu(0, player.getInventory());
+			menu.getSlot(StonecutterMenu.INPUT_SLOT).set(new ItemStack(input, 2));
+			options = menu.getVisibleRecipes().size();
+			if (options == 0) {
+				break;
+			}
+			menu.clickMenuButton(player, option);
+			ItemStack result = menu.getSlot(StonecutterMenu.RESULT_SLOT).getItem().copy();
+			menu.setCarried(ItemStack.EMPTY);
+			menu.clicked(StonecutterMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+			helper.assertTrue(!result.isEmpty() && ItemStack.matches(menu.getCarried(), result), "taking a cut of " + input + " gives " + result + ", got " + menu.getCarried());
+			helper.assertValueEqual(menu.getInputItem().getCount(), 1, "one " + input + " is used up for " + result);
+			helper.assertTrue(cuts.put(result.getItem(), result.getCount()) == null, input + " offers " + result + " twice");
+		}
+		return cuts;
+	}
+
+	private static Map<Item, Integer> shapes(Item planks, int howMany) {
+		String wood = BuiltInRegistries.ITEM.getKey(planks).getPath().replace("_planks", "");
+		Map<Item, Integer> shapes = new HashMap<>();
+		shapes.put(item(wood + "_stairs"), howMany);
+		shapes.put(item(wood + "_slab"), 2 * howMany);
+		shapes.put(item(wood + "_fence"), howMany);
+		if (planks == Items.BAMBOO_PLANKS) {
+			shapes.put(item("bamboo_mosaic"), howMany);
+			shapes.put(item("bamboo_mosaic_stairs"), howMany);
+			shapes.put(item("bamboo_mosaic_slab"), 2 * howMany);
+		}
+		return shapes;
+	}
+
 	@GameTest
-	public void theStonecutterStripsLogs(GameTestHelper helper) {
+	public void theStonecutterCutsPlanks(GameTestHelper helper) {
+		var player = helper.makeMockServerPlayerInLevel();
+		for (var planks : BuiltInRegistries.ITEM.getTagOrEmpty(ItemTags.PLANKS)) {
+			helper.assertValueEqual(takeEveryCut(helper, player, planks.value()), shapes(planks.value(), 1), "cuts of " + planks.value());
+		}
+		helper.assertValueEqual(takeEveryCut(helper, player, item("bamboo_mosaic")),
+			Map.of(item("bamboo_mosaic_stairs"), 1, item("bamboo_mosaic_slab"), 2), "cuts of bamboo mosaic");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theStonecutterCutsAndStripsLogs(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		var recipe = level.getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, Identifier.parse("superawesomecraft:stripping/oak_log")));
-		helper.assertTrue(recipe.isPresent() && recipe.get().value().getType() == RecipeType.STONECUTTING, "a stonecutter recipe strips oak logs");
-		helper.assertTrue(recipe.get().value() instanceof net.minecraft.world.item.crafting.StonecutterRecipe cut
-			&& cut.assemble(new SingleRecipeInput(new ItemStack(Items.OAK_LOG))).is(Items.STRIPPED_OAK_LOG), "into stripped oak logs");
+		var player = helper.makeMockServerPlayerInLevel();
+		List<Item> logs = new ArrayList<>();
+		BuiltInRegistries.ITEM.getTagOrEmpty(ItemTags.LOGS).forEach(log -> logs.add(log.value()));
+		BuiltInRegistries.ITEM.getTagOrEmpty(ItemTags.BAMBOO_BLOCKS).forEach(log -> logs.add(log.value()));
+		for (Item log : logs) {
+			CraftingInput grid = CraftingInput.of(1, 1, List.of(new ItemStack(log)));
+			ItemStack planks = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value().assemble(grid);
+			Map<Item, Integer> expected = shapes(planks.getItem(), planks.getCount());
+			expected.put(planks.getItem(), planks.getCount());
+			String wood = BuiltInRegistries.ITEM.getKey(planks.getItem()).getPath().replace("_planks", "");
+			expected.put(item(wood + "_door"), wood.equals("bamboo") ? 1 : 2);
+			expected.put(item(wood + "_fence_gate"), 1);
+			expected.put(item(wood + "_trapdoor"), 1);
+			String name = BuiltInRegistries.ITEM.getKey(log).getPath();
+			if (!name.startsWith("stripped_")) {
+				expected.put(item("stripped_" + name), 1);
+			}
+			if (!name.startsWith("stripped_") && (name.endsWith("_wood") || name.endsWith("_hyphae"))) {
+				expected.put(item(name.replace("_wood", "_log").replace("_hyphae", "_stem")), 1);
+			}
+			helper.assertValueEqual(takeEveryCut(helper, player, log), expected, "cuts of " + log);
+		}
 		helper.succeed();
 	}
 

@@ -112,6 +112,14 @@ python -I tools/ores/veins.py                    # write the veins into the mod
 python -I tools/ores/measure.py                  # measure them again
 ```
 
+## The stonecutter's wood recipes
+
+`tools/wood/build.py` makes the [wood cutting and stripping](docs/season-1/tweaks.md) recipes from vanilla's planks recipes and log tags.
+
+```sh
+python -I tools/wood/build.py
+```
+
 ## Dev server
 
 `tools/devserver.sh` manages the dev server on ServerPC over ssh. It runs in a `screen` session named `sac` on port 25566.
