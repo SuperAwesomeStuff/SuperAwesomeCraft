@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.Vec3;
@@ -117,6 +118,12 @@ public final class Arenas extends SavedData {
 	public static boolean isQuiet(ServerLevel level, BlockPos pos) {
 		Arenas arenas = level.getDataStorage().get(TYPE);
 		return arenas != null && arenas.at(Vec3.atCenterOf(pos)).isPresent();
+	}
+
+	/** Whether a portal in here would fill the way home of an arena where he hasn't been beaten. Only winning lights that one. */
+	static boolean isShut(ServerLevel level, BoundingBox inside) {
+		Arenas arenas = level.getDataStorage().get(TYPE);
+		return arenas != null && arenas.all.stream().anyMatch(arena -> !arena.fight.isBeaten() && ArenaPortal.OPENING.moved(arena.middle.getX(), arena.middle.getY(), arena.middle.getZ()).intersects(inside));
 	}
 
 	/** A player put a block here. If it's in an arena while he's around, he can break it. */

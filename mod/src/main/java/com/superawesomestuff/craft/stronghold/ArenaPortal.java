@@ -13,6 +13,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +29,8 @@ public final class ArenaPortal {
 	private static final int FLOOR = Island.DRUM_HEIGHT;
 	/** A block of the portal itself, to tell whether it's lit. */
 	private static final BlockPos INSIDE = new BlockPos(0, FLOOR + 4, 0);
+	/** Where the portal goes in the frame. */
+	static final BoundingBox OPENING = new BoundingBox(-2, FLOOR + 1, 0, 2, FLOOR + 8, 0);
 	private static @Nullable CompletableFuture<?> drawing;
 
 	private ArenaPortal() {
@@ -79,7 +82,7 @@ public final class ArenaPortal {
 			if (wanted == null) {
 				continue;
 			}
-			if (lit && at.getZ() == 0 && Math.abs(at.getX()) <= 2 && at.getY() > FLOOR && at.getY() < FLOOR + 9) {
+			if (lit && OPENING.isInside(at)) {
 				wanted = StrongholdItems.PORTAL.defaultBlockState();
 			}
 			BlockPos pos = middle.offset(at);

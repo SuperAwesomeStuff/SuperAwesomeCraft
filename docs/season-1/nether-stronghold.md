@@ -1,6 +1,6 @@
 # Season 1: the Nether Stronghold
 
-The first way into the Nether. A buried fort in the Overworld holds a lit portal, and the portal leads to an arena in the Nether, where the piglin necromancer waits. Beating him wins the lighter that opens ordinary portals.
+The first way into the Nether. A buried fort in the Overworld holds a lit portal, and the portal leads to an arena in the Nether, where the piglin necromancer waits. Beating him wins the lighter that opens portals.
 
 Background: [the ancient builders and warning design](../research/builders-and-warnings.md), [vanilla's dungeons](../research/vanilla-dungeon-mechanics.md), [dungeon mods and servers](../research/minecraft-dungeons-and-bosses.md) and [co-op fights](../research/coop-dungeon-fights.md).
 
@@ -47,10 +47,11 @@ About 29 rooms on four floors, buried, with the portal room at the bottom.
 
 ## Portals
 
-- **The fort's portal is already lit.** Crying obsidian portals are a kind of their own, and every one leads to the arena at 0, 0. Monsters can't use them.
+- **The fort's portal is already lit,** and breaking its frame doesn't put it out. Crying obsidian portals are a kind of their own. Every one in the Overworld leads to the arena at 0, 0, and every one in the Nether to your spawn point. Monsters can't use them.
 - **Each arrival repairs the arena's portal** and clears the space round it, as the End's platform is rebuilt. It works even in a Nether that was explored before it had an arena. There it's only a platform, and its portal is lit from the start.
-- **The arena's portal is dark until the fight is won.** After that it takes you to your spawn point, as the End's does. Until then you leave by dying or [drinking home](teleportation/README.md).
-- **Only a soul flint and steel lights ordinary obsidian portals.** It's an Iron Ingot, Flint and Soul Soil. Soul Soil is only in Soul Sand Valleys, and Villages sell it from level 4. It burns with soul fire on any floor, and works in a dispenser. Any other fire leaves a portal frame dark, and tells whoever lit it why.
+- **The arena's portal is dark until the fight is won.** After that it takes you to your spawn point, as the End's does. Until then you leave by dying, by [drinking home](teleportation/README.md) or through a crying obsidian portal of your own.
+- **Players can build crying obsidian portals too,** in the sizes of an ordinary one. Theirs go out when the frame breaks. A frame can't mix the two kinds of obsidian, and the arena's own can't be lit before the fight is won.
+- **Only a soul flint and steel lights a portal,** of either kind. It's an Iron Ingot, Flint and Soul Soil. Soul Soil is only in Soul Sand Valleys, and Villages sell it from level 4. It burns with soul fire on any floor, and works in a dispenser. Any other fire leaves a portal frame dark, and tells whoever lit it why.
 - **Ordinary portals keep the rest of vanilla's rules,** and never link to a crying obsidian one. One built near 0, 0 can come out at the arena or over its lake. That's fine, because players can't light one before they've been through a fort.
 
 ## The arena
@@ -162,4 +163,4 @@ The [playtest log](../../tools/playtest/README.md) marks a fight as a test from 
 
 ## Code
 
-`mod/src/main/java/com/superawesomestuff/craft/stronghold/`. `StrongholdRings`, `StrongholdLayout` and `Blueprint` make the fort. `Island`, `IslandRooms` and `ArenaModel` draw the arena, and `NetherArena` puts it in the world. `HordeFight` and `PiglinNecromancer` run the fight, `Ground` shares out the worshippers, `Arenas` saves it, `StrongholdVisits` logs who finds a fort, and `CryingPortalBlock` and `ArenaPortal` lead there and back. `tools/necromancer/` draws him, his head and the items.
+`mod/src/main/java/com/superawesomestuff/craft/stronghold/`. `StrongholdRings`, `StrongholdLayout` and `Blueprint` make the fort. `Island`, `IslandRooms` and `ArenaModel` draw the arena, and `NetherArena` puts it in the world. `HordeFight` and `PiglinNecromancer` run the fight, `Ground` shares out the worshippers, `Arenas` saves it, `StrongholdVisits` logs who finds a fort, and `CryingPortalBlock` and `ArenaPortal` lead there and back. `CryingFrame` finds the frames players can light. `tools/necromancer/` draws him, his head and the items.

@@ -10,7 +10,7 @@ Behavior: [[mc:Boss|Boss]]
 Spawn: [[Nether Arena]]
 }}
 
-The **piglin necromancer** is a [[mc:Boss|boss]] who leads a horde of [[piglin]]s in the [[Nether Arena]]. Defeating him lights the way home and gives players a [[Soul Flint and Steel]], which opens ordinary [[nether portal]]s.
+The **piglin necromancer** is a [[mc:Boss|boss]] who leads a horde of [[piglin]]s in the [[Nether Arena]]. Defeating him lights the way home and gives players a [[Soul Flint and Steel]], which lights [[nether portal]]s.
 
 ## Spawning
 

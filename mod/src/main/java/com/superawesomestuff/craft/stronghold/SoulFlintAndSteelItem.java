@@ -35,7 +35,7 @@ import net.minecraft.world.level.portal.PortalShape;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Lights ordinary Nether portals, which nothing else does ({@link com.superawesomestuff.craft.mixin.PortalFireMixin}). Its fire is
+ * Lights Nether portals, ordinary and crying obsidian ones, which nothing else does ({@link com.superawesomestuff.craft.mixin.PortalFireMixin}). Its fire is
  * soul fire, on any floor. Otherwise it's a flint and steel.
  */
 public class SoulFlintAndSteelItem extends FlintAndSteelItem {
@@ -71,9 +71,12 @@ public class SoulFlintAndSteelItem extends FlintAndSteelItem {
 	private static boolean light(Level level, BlockPos pos, Direction.Axis axis) {
 		boolean canOpen = level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER;
 		Optional<PortalShape> portal = canOpen ? PortalShape.findEmptyPortalShape(level, pos, axis) : Optional.empty();
+		Optional<CryingFrame> crying = canOpen ? CryingFrame.findLightable(level, pos, axis) : Optional.empty();
 		BlockState fire = Blocks.SOUL_FIRE.defaultBlockState();
 		if (portal.isPresent()) {
 			portal.get().createPortalBlocks(level);
+		} else if (crying.isPresent()) {
+			crying.get().light(level);
 		} else if (fire.canSurvive(level, pos)) {
 			level.setBlock(pos, fire, Block.UPDATE_ALL_IMMEDIATE);
 		} else {
