@@ -870,6 +870,20 @@ public class BuilderTests {
 		helper.succeed();
 	}
 
+	/** A Cauldron is another block once something's in it, but it's still the Cauldron he'd build. */
+	@GameTest
+	public void aFilledCauldronIsAlreadyBuilt(GameTestHelper helper) {
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		BlockPos site = new BlockPos(3, 1, 3);
+		planCopy(helper, villager, site, Blocks.LAVA_CAULDRON.defaultBlockState());
+		helper.setBlock(site, Blocks.LAVA_CAULDRON);
+		helper.assertValueEqual(Builders.start(helper.getLevel(), villager, null), Builders.Start.STARTED, "it isn't in the way");
+		helper.assertValueEqual(Builders.step(helper.getLevel(), villager), Builders.Result.DONE, "and there's nothing left to build");
+		helper.assertBlockPresent(Blocks.LAVA_CAULDRON, site);
+		villager.discard();
+		helper.succeed();
+	}
+
 	/** Another Builder carries on from what's there: an open gate is still that gate, but one facing the wrong way isn't. */
 	@GameTest
 	public void anotherBuilderCarriesOnPastAnOpenGate(GameTestHelper helper) {

@@ -55,6 +55,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -448,8 +449,14 @@ public final class Builders {
 
 	/** Whether {@code current} is the block {@code target} asks for, placed the same way, whatever has happened to it since. */
 	public static boolean isBuilt(BlockState current, BlockState target) {
-		return current.equals(target) || !canBuildInto(current, target) && current.is(target.getBlock())
+		return current.equals(target) || !canBuildInto(current, target) && isSameBlock(current, target)
 			&& HOW_ITS_PLACED.stream().allMatch(property -> current.getOptionalValue(property).equals(target.getOptionalValue(property)));
+	}
+
+	/** A Cauldron turns into another block when it's filled or emptied. */
+	private static boolean isSameBlock(BlockState current, BlockState target) {
+		return current.is(target.getBlock())
+			|| current.getBlock() instanceof AbstractCauldronBlock && target.getBlock() instanceof AbstractCauldronBlock;
 	}
 
 	/** Whether step {@code i} is done: the right block is there, or he placed it and it's turned into another (Dirt into Grass). */
