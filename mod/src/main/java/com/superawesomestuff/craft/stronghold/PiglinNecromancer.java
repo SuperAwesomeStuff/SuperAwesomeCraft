@@ -533,7 +533,8 @@ public class PiglinNecromancer extends Monster {
 		} else if (cast == Cast.RAISE) {
 			this.graves = this.fight.graves();
 		}
-		this.entityData.set(CAST, cast.ordinal());
+		// Sent even if he was casting the same already, because the client times the new one from here.
+		this.entityData.set(CAST, cast.ordinal(), true);
 		this.windUpSound(cast).play((ServerLevel) this.level(), this.position());
 	}
 
