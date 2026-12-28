@@ -238,7 +238,7 @@ public final class Catalogue {
 		sell(1, "paper", 16, 1); sell(1, "book", 1, 1); sell(3, "name_tag", 1, 4); sell(3, "lectern", 1, 2); sell(3, "chiseled_bookshelf", 1, 1);
 		book(1, "minecraft:efficiency", 2); book(1, "minecraft:unbreaking", 4); book(1, "minecraft:lure", 2); book(1, "minecraft:feather_falling", 4);
 		book(2, "minecraft:silk_touch", 6); book(2, "minecraft:respiration", 4); book(2, "minecraft:aqua_affinity", 4);
-		book(2, "minecraft:depth_strider", 4); book(2, "superawesomecraft:step_assist", 4); book(2, "superawesomecraft:magnetism", 4);
+		book(2, "minecraft:depth_strider", 4); book(2, "superawesomecraft:step_assist", 4); book(2, "superawesomecraft:magnetism", 4); book(2, "superawesomecraft:grapple", 4);
 		book(3, "minecraft:frost_walker", 6); book(3, "minecraft:soul_speed", 4); book(3, "superawesomecraft:harvesting", 4);
 		book(3, "superawesomecraft:felling", 6); book(3, "superawesomecraft:excavating", 6); book(3, "superawesomecraft:smelting", 6);
 		book(3, "superawesomecraft:reach", 6);

@@ -1,12 +1,16 @@
 package com.superawesomestuff.craft.gametest;
 
+import com.superawesomestuff.craft.enchanting.GrappleRope;
+import com.superawesomestuff.craft.enchanting.ModEnchantments;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -15,7 +19,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Run with {@code ./gradlew runGametest}. Covers casting a fishing rod
+ * Run with {@code ./gradlew runGametest}. Covers casting a fishing rod and the Grapple hook
  * (docs/season-1/getting-around/README.md). The flights are high above the tests, in empty air.
  */
 @SuppressWarnings("removal")
@@ -30,6 +34,8 @@ public class FishingRodTests {
 		ServerPlayer player = survivor(helper, "cast-full", new Vec3(1.5, 60, 1.5));
 		GameTestSequence test = helper.startSequence();
 		distance(helper, test, player, 0, FULL, 12);
+		distance(helper, test, player, 1, FULL, 18);
+		distance(helper, test, player, 2, FULL, 24);
 		finish(helper, test, player);
 	}
 
@@ -38,6 +44,8 @@ public class FishingRodTests {
 		ServerPlayer player = survivor(helper, "cast-half", new Vec3(1.5, 75, 1.5));
 		GameTestSequence test = helper.startSequence();
 		distance(helper, test, player, 0, HALF, 6);
+		distance(helper, test, player, 1, HALF, 9);
+		distance(helper, test, player, 2, HALF, 12);
 		// A tap is a short cast, not nothing.
 		distance(helper, test, player, 0, 0, 3);
 		finish(helper, test, player);
@@ -47,9 +55,9 @@ public class FishingRodTests {
 	public void aCastStraightUpRisesHalfTheReach(GameTestHelper helper) {
 		ServerPlayer player = survivor(helper, "cast-up", new Vec3(1.5, 90, 1.5));
 		GameTestSequence test = helper.startSequence();
-		for (int level = 0; level <= 0; level++) {
+		for (int level = 0; level <= 2; level++) {
 			int grapple = level;
-			double expected = new double[] {6}[level];
+			double expected = new double[] {6, 9, 12}[level];
 			Flight flight = new Flight();
 			test.thenExecute(() -> flight.start(cast(helper, player, grapple, FULL, -90)))
 				.thenWaitUntil(() -> helper.assertTrue(flight.falling(), "still rising"))
@@ -96,10 +104,11 @@ public class FishingRodTests {
 		}
 		ServerPlayer player = survivor(helper, "cast-pond", new Vec3(1.5, 5, 3.5));
 		double surface = helper.absolutePos(new BlockPos(0, 4, 0)).getY();
-		cast(helper, player, 0, 0, 0);
+		// A Grapple rod too: water mustn't hold the hook.
+		cast(helper, player, 1, 0, 0);
 		helper.startSequence().thenIdle(80).thenExecute(() -> {
 			FishingHook hook = player.fishing;
-			helper.assertTrue(hook != null && hook.isAlive(), "the hook should be out");
+			helper.assertTrue(hook != null && GrappleRope.holding(hook) == null, "the hook should be out and not stuck");
 			helper.assertTrue(helper.getLevel().getFluidState(hook.blockPosition()).is(FluidTags.WATER) && Math.abs(hook.getY() - surface) < 0.6,
 				"the bobber should float at the surface, " + surface + ", not at " + hook.getY());
 			reel(helper, player);
@@ -108,7 +117,7 @@ public class FishingRodTests {
 	}
 
 	@GameTest(maxTicks = 200)
-	public void aBobberStopsAtAWall(GameTestHelper helper) {
+	public void aPlainBobberStopsAtAWallAndDoesNotStick(GameTestHelper helper) {
 		wall(helper);
 		ServerPlayer player = survivor(helper, "cast-wall", new Vec3(1.5, 2, 3.5));
 		cast(helper, player, 0, FULL, -10);
@@ -116,12 +125,40 @@ public class FishingRodTests {
 		double floor = helper.absolutePos(new BlockPos(0, 2, 0)).getY();
 		helper.startSequence().thenIdle(60).thenExecute(() -> {
 			FishingHook hook = player.fishing;
-			helper.assertTrue(hook != null && hook.isAlive(), "the hook should be out");
+			helper.assertTrue(hook != null && GrappleRope.holding(hook) == null, "a plain rod has no rope");
 			helper.assertTrue(hook.getX() < face && hook.getX() > face - 1.5 && Math.abs(hook.getY() - floor) < 0.1,
 				"the bobber should drop to the floor under the wall, not be at " + hook.position());
 			reel(helper, player);
 			leave(helper, player);
 		}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 200)
+	public void aGrappleHookSticksToAWallAndLettingGoWearsTheRod(GameTestHelper helper) {
+		wall(helper);
+		ServerPlayer player = survivor(helper, "cast-grapple", new Vec3(1.5, 2, 3.5));
+		player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+		cast(helper, player, 2, FULL, -10);
+		double face = helper.absolutePos(new BlockPos(6, 0, 0)).getX();
+		Vec3[] stuck = new Vec3[1];
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
+			.thenExecute(() -> stuck[0] = player.fishing.position())
+			.thenIdle(40)
+			.thenExecute(() -> {
+				helper.assertTrue(Math.abs(stuck[0].x - face) < 0.2, "stuck on the wall's face at x " + face + ", not " + stuck[0]);
+				helper.assertTrue(player.fishing != null && player.fishing.position().distanceTo(stuck[0]) < 1e-6, "the hook should hold still");
+				helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 0, "wear while stuck");
+				player.setOnGround(false);
+				helper.assertFalse(player.tryToStartFallFlying(), "no gliding off the rope");
+				player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+				helper.assertTrue(player.fishing == null, "using the rod lets go");
+				helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 1, "wear from letting go");
+				helper.assertFalse(player.isUsingItem(), "letting go doesn't start a charge");
+				helper.assertTrue(player.tryToStartFallFlying(), "off the rope the Elytra opens");
+				player.stopFallFlying();
+				leave(helper, player);
+			}).thenSucceed();
 	}
 
 	/** One cast at 45 degrees, checked where it comes back down to the height it left from. */
@@ -189,6 +226,9 @@ public class FishingRodTests {
 	/** Puts a rod in the player's hand, holds use for {@code charge} ticks and lets go, looking east at {@code pitch}. */
 	private static FishingHook cast(GameTestHelper helper, ServerPlayer player, int grapple, int charge, float pitch) {
 		ItemStack rod = new ItemStack(Items.FISHING_ROD);
+		if (grapple > 0) {
+			rod.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(ModEnchantments.GRAPPLE), grapple);
+		}
 		player.setItemInHand(InteractionHand.MAIN_HAND, rod);
 		player.snapTo(player.getX(), player.getY(), player.getZ(), EAST, pitch);
 		rod.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);

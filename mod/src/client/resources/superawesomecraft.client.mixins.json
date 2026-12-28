@@ -15,6 +15,7 @@
 		"ClassicCartTextureMixin",
 		"EntityRenderDispatcherAccessor",
 		"FishingRodRecastMixin",
+		"GrappleLocalPlayerMixin",
 		"HudMixin",
 		"ItemStackRenderStateAccessor",
 		"LayerRenderStateAccessor",

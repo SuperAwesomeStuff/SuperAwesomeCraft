@@ -14,7 +14,7 @@ public final class RodCast {
 	public static final double GRAVITY = 0.05;
 	/** A tap still casts this far. */
 	public static final double MIN_REACH = 3;
-	/** The full-charge reach in blocks, by Grapple level (0 is a rod without it). */
+	/** The full-charge reach in blocks, by Grapple level (0 is a rod without it). Also how far the rope lets out. */
 	private static final double[] REACH = {12, 18, 24};
 
 	private RodCast() {

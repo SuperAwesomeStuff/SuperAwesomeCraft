@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * A click that reeled the hook in is spent: held a moment too long, it mustn't start charging the
+ * A click that reeled the hook in (or let go of the rope) is spent: held a moment too long, it mustn't start charging the
  * next cast. So until the use key comes up, holding it doesn't use anything again. A new press still does.
  */
 @Mixin(Minecraft.class)

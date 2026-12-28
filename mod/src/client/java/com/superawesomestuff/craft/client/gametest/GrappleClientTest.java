@@ -1,0 +1,283 @@
+package com.superawesomestuff.craft.client.gametest;
+
+import com.superawesomestuff.craft.enchanting.GrappleRope;
+import com.superawesomestuff.craft.enchanting.ModEnchantments;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Casting and Grapple in a real game (docs/season-1/getting-around/README.md), with real key presses. A player charges a
+ * Grapple rod and casts at a four-block wall. The hook sticks and holds still, holding jump climbs, the rope holds past
+ * the server's floating limit, sneak lowers, and a jump close to the hook hops them onto the top. Using the rod lets go,
+ * and holding that click doesn't start the next cast. Then they swing under a low roof, wearing an Elytra that must stay
+ * shut, and fish in a pond. Runs in singleplayer and on a dedicated server. Run with
+ * {@code ./gradlew runClientGametest}.
+ */
+public class GrappleClientTest implements FabricClientGameTest {
+	private static final int Y = 100;
+	/** The wall's near face is at x 10; its top is at Y + WALL. */
+	private static final int WALL = 4;
+	/** The roof's underside is at Y + ROOF. */
+	private static final int ROOF = 5;
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		context.getInput().resizeWindow(1280, 720);
+		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
+			singleplayer.getConnection().waitForChunksRender();
+			grapple(context, singleplayer.getServer(), "singleplayer");
+		}
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
+			TestDedicatedServerConnection connection = server.connect()) {
+			connection.waitForChunksRender();
+			grapple(context, server, "server");
+		}
+	}
+
+	private static void grapple(ClientGameTestContext context, TestServerContext server, String where) {
+		server.runCommand("time set noon");
+		server.runCommand("gamerule advance_time false");
+		server.runCommand("weather clear");
+		server.runCommand("gamemode survival @a");
+		server.runCommand("gamerule show_advancement_messages false");
+		build(server);
+
+		// The wall: charge from 2.5 blocks back, aimed near its top.
+		stand(context, server, new Vec3(7.5, Y, 0.5), -90, -47);
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(25);
+		check(context.computeOnClient(client -> client.player.isUsingItem() && client.player.fishing == null), where,
+			"holding use should charge, with nothing cast yet");
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.takeScreenshot(where + "-grapple-charging-first-person");
+		for (CameraType camera : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT}) {
+			context.runOnClient(client -> client.options.setCameraType(camera));
+			context.waitTicks(3);
+			context.takeScreenshot(where + "-grapple-charging-" + (camera == CameraType.THIRD_PERSON_BACK ? "back" : "front"));
+		}
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(20);
+		Vec3 anchor = anchor(server);
+		check(anchor != null, where, "the hook should stick to the wall");
+		check(Math.abs(anchor.x - 10) < 0.2, where, "the hook should be on the wall, at " + anchor);
+		// It holds still on the client too.
+		double drift = 0;
+		for (int i = 0; i < 20; i++) {
+			context.waitTick();
+			Vec3 seen = context.computeOnClient(client -> client.player.fishing == null ? Vec3.ZERO : client.player.fishing.position());
+			drift = Math.max(drift, seen.distanceTo(anchor));
+		}
+		check(drift < 0.05, where, "the stuck hook should hold still, drifted " + drift);
+		context.takeScreenshot(where + "-grapple-stuck");
+
+		// Hold jump: the winch hauls the player up.
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(40);
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(10);
+		double winched = playerY(server);
+		double reeled = position(server).add(0, 1.2, 0).distanceTo(anchor);
+		check(winched > Y + 0.8 && reeled < 2.2, where, "holding jump should winch the player up to the hook at " + anchor + ", got to " + winched);
+		// The rope holds them there past the server's 80-tick floating limit, without a kick.
+		context.waitTicks(100);
+		double hanging = playerY(server);
+		check(Math.abs(hanging - winched) < 0.5 && !onGround(server), where, "the rope should hold the player up, at " + hanging);
+		check(rodWear(server) == 0, where, "a stuck hook shouldn't wear the rod yet");
+		context.takeScreenshot(where + "-grapple-hanging");
+
+		// Hold sneak: down again.
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(20);
+		context.getInput().releaseKey(options -> options.keyShift);
+		context.waitTicks(10);
+		check(playerY(server) < hanging - 0.7 && onGround(server), where, "holding sneak should lower the player to the ground, at " + playerY(server));
+
+		// Up once more, then a fresh jump close to the hook: hop over the edge and onto the wall.
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(40);
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(10);
+		check(anchor(server) != null && !onGround(server), where, "climbing again should keep the rope, at " + position(server));
+		context.getInput().holdKeyFor(options -> options.keyJump, 3);
+		context.waitTicks(30);
+		check(!hooked(server), where, "the hop should let go of the rope");
+		check(rodWear(server) == 1, where, "letting go should wear the rod by 1, not " + rodWear(server));
+		Vec3 landed = position(server);
+		check(landed.y >= Y + WALL - 0.01 && landed.x > 10, where, "the hop should land the player on top of the wall, at " + landed);
+		context.takeScreenshot(where + "-grapple-hopped");
+
+		// Use lets go, and holding that click on doesn't charge the next cast.
+		stand(context, server, new Vec3(7.5, Y, 0.5), -90, -30);
+		cast(context);
+		check(anchor(server) != null, where, "the hook should stick again");
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(30);
+		check(!hooked(server), where, "using the rod should let go");
+		check(!context.computeOnClient(client -> client.player.isUsingItem()), where, "the click that let go, held on, shouldn't charge");
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(5);
+		check(!hooked(server), where, "nothing should be cast on releasing that click");
+		check(rodWear(server) == 2, where, "each let go wears the rod by 1, got " + rodWear(server));
+
+		// Under the roof: hook it ahead, winch off the ground, and swing under and past the hook.
+		stand(context, server, new Vec3(24.5, Y, 0.5), -90, -60);
+		cast(context);
+		Vec3 roofHook = anchor(server);
+		check(roofHook != null && Math.abs(roofHook.y - (Y + ROOF)) < 0.2, where, "the hook should stick to the roof, at " + roofHook);
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(8);
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(1);
+		// A second press in mid air, too far from the hook to hop: the Elytra stays shut.
+		check(!onGround(server), where, "winching should lift the player off the ground");
+		context.getInput().holdKeyFor(options -> options.keyJump, 1);
+		context.waitTicks(1);
+		check(!context.computeOnClient(client -> client.player.isFallFlying())
+			&& !server.computeOnServer(s -> player(s.getPlayerList()).isFallFlying()), where, "jump on the rope shouldn't open the Elytra");
+		check(anchor(server) != null, where, "a jump far from the hook shouldn't let go");
+		double furthest = 0;
+		for (int i = 0; i < 40; i++) {
+			context.waitTick();
+			furthest = Math.max(furthest, position(server).x);
+			if (i == 8) {
+				context.takeScreenshot(where + "-grapple-swinging");
+			}
+		}
+		check(furthest > roofHook.x + 0.3, where, "the player should swing past under the hook at x " + roofHook.x + ", got to " + furthest);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(30);
+		check(!hooked(server), where, "using the rod should let go of the roof");
+
+		// Cast into water: it fishes like a normal rod, and reeling in with a held click doesn't recast.
+		stand(context, server, new Vec3(-1.5, Y, 0.5), 90, 20);
+		cast(context);
+		context.waitTicks(20);
+		boolean bobbing = server.computeOnServer(s -> {
+			FishingHook h = player(s.getPlayerList()).fishing;
+			return h != null && GrappleRope.holding(h) == null && h.level().getFluidState(h.blockPosition()).is(FluidTags.WATER);
+		});
+		check(bobbing, where, "cast into water, the hook should bob like a normal bobber");
+		context.takeScreenshot(where + "-grapple-fishing");
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(30);
+		check(!hooked(server) && !context.computeOnClient(client -> client.player.isUsingItem()), where,
+			"reeling in with a held click shouldn't start a new cast");
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(5);
+		check(!hooked(server), where, "nothing should be cast on releasing that click");
+	}
+
+	private static void build(TestServerContext server) {
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			for (int x = -16; x <= 44; x++) {
+				for (int z = -6; z <= 6; z++) {
+					level.setBlockAndUpdate(new BlockPos(x, Y - 1, z), Blocks.STONE.defaultBlockState());
+					for (int y = Y; y < Y + 10; y++) {
+						boolean wall = x >= 10 && x <= 16;
+						level.setBlockAndUpdate(new BlockPos(x, y, z), wall && y < Y + WALL ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
+					}
+				}
+			}
+			// A low roof to swing from, from x 22 on.
+			for (int x = 22; x <= 44; x++) {
+				for (int z = -6; z <= 6; z++) {
+					level.setBlockAndUpdate(new BlockPos(x, Y + ROOF, z), Blocks.NETHERRACK.defaultBlockState());
+				}
+			}
+			// A pond behind the player for the fishing check.
+			for (int x = -14; x <= -3; x++) {
+				for (int z = -4; z <= 4; z++) {
+					level.setBlockAndUpdate(new BlockPos(x, Y - 1, z), Blocks.WATER.defaultBlockState());
+					level.setBlockAndUpdate(new BlockPos(x, Y - 2, z), Blocks.WATER.defaultBlockState());
+					level.setBlockAndUpdate(new BlockPos(x, Y - 3, z), Blocks.STONE.defaultBlockState());
+				}
+			}
+			ServerPlayer player = player(s.getPlayerList());
+			ItemStack rod = new ItemStack(Items.FISHING_ROD);
+			rod.enchant(s.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(ModEnchantments.GRAPPLE), 1);
+			player.getInventory().clearContent();
+			player.getInventory().setItem(0, rod);
+			player.getInventory().setSelectedSlot(0);
+			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+		});
+	}
+
+	/** A full charge: holds use, lets go, and waits for the hook to get there. */
+	private static void cast(ClientGameTestContext context) {
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(25);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(20);
+	}
+
+	/** Puts the player on the ground at {@code at}, facing {@code yaw}, looking {@code pitch}. */
+	private static void stand(ClientGameTestContext context, TestServerContext server, Vec3 at, float yaw, float pitch) {
+		server.runOnServer(s -> {
+			ServerPlayer player = player(s.getPlayerList());
+			player.setHealth(player.getMaxHealth());
+			player.connection.teleport(at.x, at.y, at.z, yaw, pitch);
+		});
+		context.waitTicks(15);
+		context.runOnClient(client -> {
+			client.player.setYRot(yaw);
+			client.player.setXRot(pitch);
+		});
+		context.waitTicks(3);
+	}
+
+	private static ServerPlayer player(net.minecraft.server.players.PlayerList players) {
+		return players.getPlayers().getFirst();
+	}
+
+	/** Where the player's hook is stuck, or null if it isn't. */
+	private static Vec3 anchor(TestServerContext server) {
+		return server.computeOnServer(s -> {
+			GrappleRope rope = GrappleRope.holding(player(s.getPlayerList()).fishing);
+			return rope == null ? null : rope.superawesomecraft$anchor();
+		});
+	}
+
+	private static boolean hooked(TestServerContext server) {
+		return server.computeOnServer(s -> player(s.getPlayerList()).fishing != null);
+	}
+
+	private static int rodWear(TestServerContext server) {
+		return server.computeOnServer(s -> player(s.getPlayerList()).getMainHandItem().getDamageValue());
+	}
+
+	private static Vec3 position(TestServerContext server) {
+		return server.computeOnServer(s -> player(s.getPlayerList()).position());
+	}
+
+	private static double playerY(TestServerContext server) {
+		return position(server).y;
+	}
+
+	private static boolean onGround(TestServerContext server) {
+		return server.computeOnServer(s -> player(s.getPlayerList()).onGround());
+	}
+
+	private static void check(boolean condition, String where, String message) {
+		if (!condition) {
+			throw new AssertionError(where + ": " + message);
+		}
+	}
+}
