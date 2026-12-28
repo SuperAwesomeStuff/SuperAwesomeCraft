@@ -803,6 +803,46 @@ public class BuilderTests {
 		helper.succeed();
 	}
 
+	/** Half a door costs nothing and waits for the other half, but not for one that's never coming. */
+	@GameTest
+	public void builderFinishesWhenSomeoneBreaksADoorHePlaced(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Container chest = chest(helper, new BlockPos(1, 1, 0));
+		BlockPos site = new BlockPos(3, 1, 3);
+		BlockState bottom = Blocks.OAK_DOOR.defaultBlockState();
+		planCopy(helper, villager, site, bottom, bottom.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		chest.setItem(0, new ItemStack(Items.OAK_DOOR));
+		Builders.start(level, villager, null);
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "he places the bottom half");
+		helper.setBlock(site, Blocks.AIR);
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.DONE, "it's gone, so there's nothing left to do");
+		villager.discard();
+		helper.succeed();
+	}
+
+	@GameTest
+	public void builderFinishesWhenSomeoneSwapsADoorHePlacedAhead(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Container chest = chest(helper, new BlockPos(1, 1, 0));
+		BlockPos site = new BlockPos(3, 1, 3);
+		BlockState bottom = Blocks.OAK_DOOR.defaultBlockState();
+		planCopy(helper, villager, site, Blocks.STONE.defaultBlockState(), bottom, bottom.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+		chest.setItem(0, new ItemStack(Items.OAK_DOOR));
+		Builders.start(level, villager, null);
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "he places the bottom half and leaves the Stone for later");
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "then the top half");
+		helper.setBlock(site.above(2), Blocks.AIR);
+		helper.setBlock(site.above(), Blocks.COBBLESTONE);
+		chest.setItem(0, new ItemStack(Items.STONE));
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "he places the Stone");
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.DONE, "and finishes, leaving the Cobblestone");
+		helper.assertBlockPresent(Blocks.COBBLESTONE, site.above());
+		villager.discard();
+		helper.succeed();
+	}
+
 	/** Another Builder carries on from what's there: an open gate is still that gate, but one facing the wrong way isn't. */
 	@GameTest
 	public void anotherBuilderCarriesOnPastAnOpenGate(GameTestHelper helper) {

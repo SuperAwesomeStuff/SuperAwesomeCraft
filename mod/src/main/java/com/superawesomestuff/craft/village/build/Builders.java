@@ -793,7 +793,12 @@ public final class Builders {
 			}
 			return Result.PLACED;
 		}
-		return waiting == null ? Result.IN_THE_WAY : waiting;
+		if (waiting != null) {
+			return waiting;
+		}
+		// All that can be left is half of a door or bed whose other half was broken after he placed it.
+		finish(level, builder, building, job);
+		return Result.DONE;
 	}
 
 	/**
