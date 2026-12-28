@@ -1,11 +1,13 @@
 package com.superawesomestuff.craft.gametest;
 
 import com.superawesomestuff.craft.SuperAwesomeCraft;
+import com.superawesomestuff.craft.crate.Crates;
 import net.minecraft.server.level.ServerPlayer;
 import com.superawesomestuff.craft.village.build.Blueprints;
 import com.superawesomestuff.craft.village.build.BuildGhosts;
 import com.superawesomestuff.craft.village.build.BuildingCatalogue;
 import com.superawesomestuff.craft.village.build.Builders;
+import com.superawesomestuff.craft.village.build.CustomBlueprints;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +19,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +30,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -612,6 +616,47 @@ public class BuilderTests {
 		}
 		helper.assertValueEqual(result, Builders.Result.DONE, "and he finishes");
 		clear(level, Builders.box(house, job));
+		villager.discard();
+		helper.succeed();
+	}
+
+	@GameTest
+	public void builderLeavesAFullCrateInTheChest(GameTestHelper helper) {
+		usesOnlyAnEmptyOne(helper, Crates.BLOCK);
+	}
+
+	@GameTest
+	public void builderLeavesAFullShulkerBoxInTheChest(GameTestHelper helper) {
+		usesOnlyAnEmptyOne(helper, Blocks.SHULKER_BOX);
+	}
+
+	/** Copies a build with {@code box} in it, then has him build it from a chest with a full one, and later an empty one too. */
+	private static void usesOnlyAnEmptyOne(GameTestHelper helper, Block box) {
+		ServerLevel level = helper.getLevel();
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Container chest = chest(helper, new BlockPos(1, 1, 0));
+		BlockPos original = new BlockPos(5, 1, 5);
+		helper.setBlock(original, box);
+		Identifier design = CustomBlueprints.capture(level, helper.absolutePos(original), helper.absolutePos(original), Direction.SOUTH);
+		BlockPos site = new BlockPos(3, 1, 3);
+		Builders.planAt(villager, BuildingCatalogue.get(level.getServer(), design), helper.absolutePos(site), Rotation.NONE, null);
+		ItemStack full = new ItemStack(box);
+		full.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 64))));
+		chest.setItem(0, full.copy());
+		helper.assertValueEqual(Builders.start(level, villager, null), Builders.Start.STARTED, "started");
+
+		Builders.Result result = Builders.step(level, villager);
+		helper.assertTrue(ItemStack.matches(chest.getItem(0), full), "the full one stays in the chest with its contents, but slot 0 has " + chest.getItem(0));
+		helper.assertValueEqual(result, Builders.Result.MISSING, "he waits for an empty one");
+		helper.assertBlockPresent(Blocks.AIR, site);
+		helper.assertValueEqual(Builders.stillNeeds(level, villager), Map.of(box.asItem(), 1), "his screen lists it as still needed");
+
+		chest.setItem(1, new ItemStack(box));
+		helper.assertTrue(Builders.stillNeeds(level, villager).isEmpty(), "an empty one is all he needs");
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.DONE, "he builds with it");
+		helper.assertBlockPresent(box, site);
+		helper.assertTrue(chest.getItem(1).isEmpty(), "the empty one is used");
+		helper.assertTrue(ItemStack.matches(chest.getItem(0), full), "and the full one is still untouched");
 		villager.discard();
 		helper.succeed();
 	}

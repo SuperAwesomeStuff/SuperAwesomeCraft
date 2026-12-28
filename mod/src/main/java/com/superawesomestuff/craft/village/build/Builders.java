@@ -28,6 +28,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -50,6 +51,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -492,12 +494,18 @@ public final class Builders {
 		return containers;
 	}
 
+	/** Whether he can use {@code stack} as {@code item}. Not if there's something in it: he'd place it empty. */
+	private static boolean usable(ItemStack stack, Item item) {
+		return stack.is(item) && !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext();
+	}
+
+	/** How many of {@code item} he can use from {@code containers}. */
 	public static int count(List<Container> containers, Item item) {
 		int total = 0;
 		for (Container container : containers) {
 			for (int slot = 0; slot < container.getContainerSize(); slot++) {
 				ItemStack stack = container.getItem(slot);
-				if (stack.is(item)) {
+				if (usable(stack, item)) {
 					total += stack.getCount();
 				}
 			}
@@ -517,7 +525,7 @@ public final class Builders {
 			for (Container container : containers) {
 				for (int slot = 0; slot < container.getContainerSize() && left > 0; slot++) {
 					ItemStack stack = container.getItem(slot);
-					if (stack.is(cost.getItem())) {
+					if (usable(stack, cost.getItem())) {
 						int taken = Math.min(left, stack.getCount());
 						container.removeItem(slot, taken);
 						left -= taken;
