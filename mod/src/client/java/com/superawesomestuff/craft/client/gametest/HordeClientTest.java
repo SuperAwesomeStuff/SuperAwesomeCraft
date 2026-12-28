@@ -52,6 +52,9 @@ public class HordeClientTest implements FabricClientGameTest {
 	/** The beam. The Nether is red too, but not as bright. */
 	private static final Pixels.Colour RED = (r, g, b) -> r > 200 && g < r * 0.75 && b < r * 0.6;
 
+	/** The Nether's sky with night vision, and nothing in front of it. */
+	private static final Pixels.Colour SKY = Pixels.exactly(0xFF2828);
+
 	/** The beam from far off, through the dark haze. */
 	private static final Pixels.Colour FAR_RED = (r, g, b) -> r > 110 && g < r * 0.5 && b < r * 0.4;
 
@@ -165,13 +168,15 @@ public class HordeClientTest implements FabricClientGameTest {
 		// He can hit the edge of the yard from up there.
 		game.getServer().runCommand("attribute @p minecraft:gravity base set 0");
 		ArenaClientTest.look(game, middle, new BlockPos(18, 0, 14), over);
+		onFight(game, middle, (level, fight) -> fight.boss().test(Cast.BEAM, level.players().getFirst()));
 		context.waitTicks(30);
+		// He starts over, and so does the beam.
 		onFight(game, middle, (level, fight) -> fight.boss().test(Cast.BEAM, level.players().getFirst()));
 		context.waitTicks(4);
 		ArenaClientTest.look(game, middle, new BlockPos(27, 6, -6), new BlockPos(8, 9, 6));
-		context.waitTicks(Cast.BEAM.windUp + 6);
-		Pixels.shoot(context, "fight-seat-beam").shows("the beam from his seat", 5000, RED);
-		context.waitTicks(Cast.BEAM.lasts);
+		context.waitTicks(Cast.BEAM.windUp + 16);
+		Pixels.shoot(context, "fight-seat-beam").shows("the beam from his seat", 5000, RED).shows("the sky beside a beam of the usual width", 30000, 200, 220, 420, 360, SKY);
+		context.waitTicks(Cast.BEAM.lasts - 10);
 		onFight(game, middle, (level, fight) -> {
 			fight.worshippers().forEach(mob -> mob.kill(level));
 			fight.horde().forEach(mob -> mob.kill(level));
