@@ -33,10 +33,10 @@ XP, its bar and its orbs are gone, and nothing costs levels. Mobs still carry th
 ## Bookshelves
 
 - **Power is 2 per bookshelf and never under 8,** counted as vanilla does, up to 15 bookshelves.
-- **Adding a level with materials needs power of at least that level's vanilla minimum cost.** Efficiency I, II and III need 0, 6 and 11 bookshelves, and Silk Touch 8. Level I of Sharpness, Protection and Power needs none.
+- **Each level needs power of at least its vanilla minimum cost,** whether materials or a book pay for it. Efficiency I, II and III need 0, 6 and 11 bookshelves, and Silk Touch 8. Level I of Sharpness, Protection and Power needs none.
 - **All 15** are needed for anything that costs more than 30, and for enchantments a vanilla table never gives, such as Frost Walker and Swift Sneak.
 - **This mod's enchantments** have their own costs: 5 bookshelves for Excavating, Felling, Smelting, Magnetism, Harvesting and Step Assist, 10 for Reach II, 15 for Beheading III and Rebounding III.
-- Found books, removals and slot upgrades skip the check.
+- **A book needs the bookshelves for the level it gives,** not for the levels in between. Removals and slot upgrades need none.
 
 ### Blazing Bookshelves
 
@@ -45,7 +45,7 @@ A bookshelf that lets the table make levels IV and V. Whoever brings the Blaze R
 - **Recipe:** a bookshelf in the middle, 4 Blaze Rods on the sides and 4 Crimson Planks in the corners.
 - **Level IV needs 5 round the table, and level V needs 10.** Efficiency needs none, because mining speed is Convenience.
 - **Each one is also an ordinary bookshelf,** so a table can use only Blazing ones.
-- **Found books skip this check too.**
+- **Books need them too,** so apart from Efficiency, nobody can buy or combine their way to level IV before someone has been to the Nether.
 - **It drops itself when broken,** so a table can move. It doesn't burn, and it glows as much as a Magma Block.
 
 ## Slots
@@ -71,7 +71,7 @@ A diamond pickaxe fits Efficiency, Unbreaking and one of Silk Touch, Fortune or 
 ## Why the prices look like this
 
 - **One material each, dearer every level.** Low levels are cheap to try, and a farm doesn't make high levels free.
-- **Levels IV and V need [Blazing Bookshelves](#blazing-bookshelves),** so buying top Power waits until someone has been to the Nether. 10 take 40 Blaze Rods, once per table.
+- **Levels IV and V need [Blazing Bookshelves](#blazing-bookshelves),** so top Power waits until someone has been to the Nether. 10 take 40 Blaze Rods, once per table.
 - **The last slot upgrade needs Shulker Shells,** so maxed gear needs the End.
 - **Fortune and Looting stop at III,** so they stay Overworld and nobody rushes a blaze spawner for them.
 - **Materials share themes:** redstone is speed, lapis is luck, slime is push, blaze rods are fire. No material repeats on one item's list where that can be avoided.
@@ -111,8 +111,8 @@ A new enchantment must do something no existing one does. If it does the same th
 
 ## Found books and random gear
 
-- **A found book raises an enchantment to the book's level.** Put it in a material slot. The enchantment comes off the book. It still needs a slot, but no materials and no bookshelves of either kind.
-- **Loot, fishing and mob gear cap every enchantment at level III,** so found gear is an early boost. Two books of level III make a level IV at the anvil, and four make a level V, so a lucky collector can get there without the Nether. Feather Falling IV can be bought outright, as eight of a Librarian's level I books for 32 Emeralds.
+- **A found book raises an enchantment to the book's level.** Put it in a material slot. The enchantment comes off the book. It still needs a slot and the [bookshelves](#bookshelves) for that level, but no materials.
+- **Loot, fishing and mob gear cap every enchantment at level III,** so found gear is an early boost. Two books of level III make a level IV at the anvil, and four make a level V. They save the materials, but the table still needs its [Blazing Bookshelves](#blazing-bookshelves).
 - **Librarians sell Convenience books only.**
 - **Curses** come only from loot, don't use a slot, and can be removed at the table for a price.
 
