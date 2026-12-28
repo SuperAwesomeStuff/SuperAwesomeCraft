@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
  * Casting and Grapple in a real game (docs/season-1/getting-around/README.md), with real key presses. A player charges a
  * Grapple rod and casts at a four-block wall. The hook sticks and holds still, holding jump climbs, the rope holds past
  * the server's floating limit, sneak lowers, and a jump close to the hook hops them onto the top. Using the rod lets go,
- * and holding that click doesn't start the next cast. Then they swing under a low roof, wearing an Elytra that must stay
+ * and holding that click doesn't start the next cast. Then they swing under a roof, wearing an Elytra that must stay
  * shut, and fish in a pond. Runs in singleplayer and on a dedicated server. Run with
  * {@code ./gradlew runClientGametest}.
  */
@@ -34,7 +34,7 @@ public class GrappleClientTest implements FabricClientGameTest {
 	/** The wall's near face is at x 10; its top is at Y + WALL. */
 	private static final int WALL = 4;
 	/** The roof's underside is at Y + ROOF. */
-	private static final int ROOF = 5;
+	private static final int ROOF = 7;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -140,7 +140,8 @@ public class GrappleClientTest implements FabricClientGameTest {
 		stand(context, server, new Vec3(24.5, Y, 0.5), -90, -60);
 		cast(context);
 		Vec3 roofHook = anchor(server);
-		check(roofHook != null && Math.abs(roofHook.y - (Y + ROOF)) < 0.2, where, "the hook should stick to the roof, at " + roofHook);
+		// The bobber is 0.25 tall, so its foot is that far under the roof when its top touches first.
+		check(roofHook != null && Math.abs(roofHook.y - (Y + ROOF)) < 0.3, where, "the hook should stick to the roof, at " + roofHook);
 		context.getInput().holdKey(options -> options.keyJump);
 		context.waitTicks(8);
 		context.getInput().releaseKey(options -> options.keyJump);
@@ -196,7 +197,7 @@ public class GrappleClientTest implements FabricClientGameTest {
 					}
 				}
 			}
-			// A low roof to swing from, from x 22 on.
+			// A roof to swing from, from x 22 on.
 			for (int x = 22; x <= 44; x++) {
 				for (int z = -6; z <= 6; z++) {
 					level.setBlockAndUpdate(new BlockPos(x, Y + ROOF, z), Blocks.NETHERRACK.defaultBlockState());

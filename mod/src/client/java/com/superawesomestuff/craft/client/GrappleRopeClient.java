@@ -63,7 +63,8 @@ public final class GrappleRopeClient {
 		int level = rope.superawesomecraft$grappleLevel();
 		double winch = Grapple.WINCH[level];
 		if (jump) {
-			length = Math.max(Grapple.MIN_LENGTH, length - winch);
+			// From where they are, so slack doesn't have to be reeled in before the rope lifts them.
+			length = Math.max(Grapple.MIN_LENGTH, Math.min(length, hold(player).distanceTo(anchor)) - winch);
 		} else if (player.input.keyPresses.shift()) {
 			// A hook that stuck further away than the level's reach (cast downhill) keeps the length it has.
 			length = Math.max(length, Math.min(RodCast.maxReach(level), length + winch));

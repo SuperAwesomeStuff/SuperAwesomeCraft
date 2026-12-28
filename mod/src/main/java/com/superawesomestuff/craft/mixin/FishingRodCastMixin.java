@@ -33,9 +33,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(FishingRodItem.class)
 public abstract class FishingRodCastMixin extends Item {
-	/** How a player looks while charging. */
+	/** How a player looks while charging. The trident's raised pose hides the rod in first person. */
 	@Unique
-	private static final ItemUseAnimation SUPERAWESOMECRAFT_CHARGING = ItemUseAnimation.TRIDENT;
+	private static final ItemUseAnimation SUPERAWESOMECRAFT_CHARGING = ItemUseAnimation.BOW;
 
 	private FishingRodCastMixin(Item.Properties properties) {
 		super(properties);
