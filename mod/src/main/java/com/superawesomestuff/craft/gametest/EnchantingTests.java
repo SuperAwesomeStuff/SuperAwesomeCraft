@@ -156,7 +156,7 @@ public class EnchantingTests {
 	public void booksTakeAnEnchantmentUpToTheirLevel(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
-		menu.setShelves(0, 0);
+		menu.setShelves(13, 0);
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.IRON_SWORD));
 		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(book(helper, Enchantments.KNOCKBACK, 2));
 		var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
@@ -170,12 +170,50 @@ public class EnchantingTests {
 		helper.assertValueEqual(menu.bookSlot(ench(helper, Enchantments.KNOCKBACK)), -1, "a Knockback II book can't raise Knockback II");
 		helper.assertFalse(menu.clickMenuButton(player, knockback), "and there are no materials either");
 
-		// A book pays for high levels too, at a table with no bookshelves of either kind.
+		// A book pays for high levels too, but needs the bookshelves of the level it gives.
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.NETHERITE_SWORD));
 		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(book(helper, Enchantments.SHARPNESS, 5));
 		int sharpness = SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(ench(helper, Enchantments.SHARPNESS).value()));
-		helper.assertTrue(menu.clickMenuButton(player, sharpness), "a Sharpness V book is all it takes");
+		menu.setShelves(15, 9);
+		helper.assertFalse(menu.clickMenuButton(player, sharpness), "9 Blazing Bookshelves are too few for a Sharpness V book");
+		menu.setShelves(15, 10);
+		helper.assertTrue(menu.clickMenuButton(player, sharpness), "10 are enough, and the book is all it costs");
 		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(ench(helper, Enchantments.SHARPNESS)), 5, "sharpness level");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aMergedBookNeedsTheBookshelvesOfItsLevel(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		Holder<Enchantment> falling = ench(helper, Enchantments.FEATHER_FALLING);
+		int id = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getId(falling.value());
+		int buy = SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, id);
+		ItemStack three = book(helper, Enchantments.FEATHER_FALLING, 1);
+		for (int i = 0; i < 2; i++) {
+			three = com.superawesomestuff.craft.enchanting.BookMerging.merge(three, three.copy());
+		}
+		ItemStack four = com.superawesomestuff.craft.enchanting.BookMerging.merge(three, three.copy());
+
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.DIAMOND_BOOTS));
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(four);
+		for (int blazing : new int[] {0, 4}) {
+			menu.setShelves(15, blazing);
+			helper.assertFalse(menu.clickMenuButton(player, buy), blazing + " Blazing Bookshelves are too few for a Feather Falling IV book");
+			helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(falling), 0, "boots unchanged");
+			helper.assertTrue(menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).getItem().is(Items.ENCHANTED_BOOK), "the book is still there");
+		}
+		menu.setShelves(15, 5);
+		helper.assertTrue(menu.clickMenuButton(player, buy), "5 are enough");
+		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(falling), 4, "Feather Falling IV");
+
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.DIAMOND_BOOTS));
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(three);
+		menu.setShelves(8, 0);
+		helper.assertFalse(menu.clickMenuButton(player, buy), "a Feather Falling III book needs 9 bookshelves");
+		menu.setShelves(9, 0);
+		helper.assertTrue(menu.clickMenuButton(player, buy), "and no Blazing ones");
+		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(falling), 3, "Feather Falling III");
 		helper.succeed();
 	}
 
@@ -959,7 +997,7 @@ public class EnchantingTests {
 	}
 
 	@GameTest
-	public void theTableWontEnchantWithoutEnoughBookshelvesUnlessABookPays(GameTestHelper helper) {
+	public void theTableWontEnchantWithoutEnoughBookshelvesEvenWithABook(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
 		menu.setShelves(7, 0);
@@ -978,8 +1016,10 @@ public class EnchantingTests {
 		helper.assertValueEqual(menu.missingShelves(silk), 8, "Silk Touch needs 8");
 
 		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(book(helper, Enchantments.EFFICIENCY, 3));
-		helper.assertValueEqual(menu.missingShelves(efficiency), 0, "a found book skips the bookshelf check");
-		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(efficiency.value()))), "the book raises it");
+		helper.assertValueEqual(menu.missingShelves(efficiency), 11, "an Efficiency III book needs 11 too");
+		helper.assertFalse(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(efficiency.value()))), "so the book won't go on with 7");
+		menu.setShelves(11, 0);
+		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(efficiency.value()))), "with 11 the book raises it");
 		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(efficiency), 3, "to Efficiency III");
 		helper.succeed();
 	}

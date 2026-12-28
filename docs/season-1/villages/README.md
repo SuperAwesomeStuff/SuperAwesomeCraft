@@ -176,7 +176,7 @@ Hero takes a few days of play, so late joiners catch up on most of the discount 
 | 5 | Late game | End blocks, rare builder blocks, Firework Rockets, overworld armour trims |
 
 - **Never sold:** ores, ingots, Diamonds, Netherite, Ancient Debris, Blaze Rods, Wither Skeleton Skulls, Shulker Shells, Elytra, Dragon's Breath, the Dragon Egg, Chorus Fruit and Flowers, combat or loot books, and enchanted gear. They stay earned. Slots and these materials protect the climb, so ordinary ingredients such as Amethyst Shards may be sold.
-- **Books** combine for free and aren't capped, so prices must keep a high-level book from being a shortcut.
+- **Books** combine for free and aren't capped, so eight Feather Falling I books make a level IV for 32 Emeralds. That saves the materials, not the climb: the table still needs the [bookshelves](../enchanting/README.md#bookshelves) for the book's level.
 - **No loops.** Nothing is both bought and sold, directly or through a recipe, at any discount.
 - **If Emeralds pile up,** add trades, not costs.
 - **The Engineer** sells redstone. His job block is vanilla's Crafter.

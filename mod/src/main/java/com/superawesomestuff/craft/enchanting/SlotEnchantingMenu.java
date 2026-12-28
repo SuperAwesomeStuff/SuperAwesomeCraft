@@ -132,26 +132,21 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 		this.blazingShelves.set(blazing);
 	}
 
-	/**
-	 * Bookshelves the next level of {@code enchantment} needs, or 0 if this table has enough (or a book in the material
-	 * slots pays for it: found books skip the check).
-	 */
+	/** The level buying {@code enchantment} now would give: a book's if one pays, else one more. */
+	public int nextLevel(Holder<Enchantment> enchantment) {
+		int book = this.bookTarget(enchantment);
+		return book > 0 ? book : EnchantRules.enchantments(this.item()).getLevel(enchantment) + 1;
+	}
+
+	/** Bookshelves the {@link #nextLevel} of {@code enchantment} needs, or 0 if this table has enough. */
 	public int missingShelves(Holder<Enchantment> enchantment) {
-		if (this.bookSlot(enchantment) >= 0) {
-			return 0;
-		}
-		int next = EnchantRules.enchantments(this.item()).getLevel(enchantment) + 1;
-		int needed = EnchantRules.requiredShelves(enchantment, next);
+		int needed = EnchantRules.requiredShelves(enchantment, this.nextLevel(enchantment));
 		return this.shelves() >= needed ? 0 : needed;
 	}
 
 	/** As {@link #missingShelves}, for the Blazing Bookshelves among them. */
 	public int missingBlazingShelves(Holder<Enchantment> enchantment) {
-		if (this.bookSlot(enchantment) >= 0) {
-			return 0;
-		}
-		int next = EnchantRules.enchantments(this.item()).getLevel(enchantment) + 1;
-		int needed = EnchantRules.requiredBlazingShelves(enchantment, next);
+		int needed = EnchantRules.requiredBlazingShelves(enchantment, this.nextLevel(enchantment));
 		return this.blazingShelves() >= needed ? 0 : needed;
 	}
 
@@ -258,20 +253,17 @@ public class SlotEnchantingMenu extends AbstractContainerMenu {
 					check = EnchantRules.checkAddLevel(item, enchantment);
 					costs = this.addCosts(enchantment, check);
 					int bookSlot = this.bookSlot(enchantment);
-					int target = this.bookTarget(enchantment);
-					int from = EnchantRules.enchantments(item).getLevel(enchantment);
+					int to = this.nextLevel(enchantment);
 					event = "enchant";
 					details.addProperty("enchantment", String.valueOf(EnchantRules.id(enchantment)));
-					details.addProperty("from", from);
-					details.addProperty("to", bookSlot >= 0 ? target : from + 1);
+					details.addProperty("from", EnchantRules.enchantments(item).getLevel(enchantment));
+					details.addProperty("to", to);
 					details.addProperty("via", bookSlot >= 0 ? "book" : "materials");
 					apply = () -> {
 						if (bookSlot >= 0) {
 							this.spendBook(bookSlot, enchantment);
-							EnchantRules.setLevel(item, enchantment, target);
-						} else {
-							EnchantRules.addLevel(item, enchantment);
 						}
+						EnchantRules.setLevel(item, enchantment, to);
 					};
 				} else {
 					check = EnchantRules.checkRemove(item, enchantment);

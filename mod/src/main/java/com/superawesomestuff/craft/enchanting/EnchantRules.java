@@ -73,7 +73,7 @@ public final class EnchantRules {
 	public static final int BASE_POWER = 8;
 
 	/**
-	 * Bookshelves needed to add {@code level} of an enchantment with materials (docs/season-1/enchanting/README.md#bookshelves):
+	 * Bookshelves needed to add {@code level} of an enchantment (docs/season-1/enchanting/README.md#bookshelves):
 	 * the table's power is 2 per bookshelf and never under {@link #BASE_POWER}, as vanilla's top slot, and a level needs power
 	 * at least its vanilla minimum cost, so the cheapest levels (Efficiency I, Unbreaking I) need no bookshelves.
 	 * Levels costing more than a full table's 30, and enchantments a vanilla table never gives (loot-only ones), need all 15.
@@ -103,7 +103,7 @@ public final class EnchantRules {
 		return Math.min(shelves, MAX_SHELVES);
 	}
 
-	/** Blazing Bookshelves needed to add {@code level} of an enchantment with materials, among the {@link #requiredShelves}. */
+	/** Blazing Bookshelves needed to add {@code level} of an enchantment, among the {@link #requiredShelves}. */
 	public static int requiredBlazingShelves(Holder<Enchantment> enchantment, int level) {
 		return EnchantingRecipes.blazingShelves().required(id(enchantment), level);
 	}
@@ -261,7 +261,7 @@ public final class EnchantRules {
 		return new Check(Status.OK, List.of(perLevel.atLevel(level + 1)));
 	}
 
-	/** Sets {@code enchantment} on {@code stack} to exactly {@code level} (used by books). */
+	/** Sets {@code enchantment} on {@code stack} to exactly {@code level}. */
 	public static void setLevel(ItemStack stack, Holder<Enchantment> enchantment, int level) {
 		EnchantmentHelper.updateEnchantments(stack, mutable -> mutable.set(enchantment, level));
 	}
