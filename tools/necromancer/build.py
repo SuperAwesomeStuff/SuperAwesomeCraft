@@ -2,7 +2,7 @@
 
     python tools/necromancer/build.py
 
-Then look at him with preview.py, or in the game with HordeClientTest.
+Then look at him with preview.py, or in the game with NecromancerClientTest, which takes a picture of every pose.
 """
 import pathlib, struct, sys, zlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))

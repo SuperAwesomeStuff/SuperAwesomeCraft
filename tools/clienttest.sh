@@ -10,7 +10,7 @@
 # display, and copies screenshots and logs back to mod/build/clientgametest. Fails if any test fails.
 # The tests run as fast as the machine can, not in real time: see mod/src/fasttest.
 #
-# Set the machine once per clone. It needs Docker and rsync, and your ssh key on it:
+# Set the machine once per clone. It needs Docker, rsync, at least 8 cores, 16 GB of memory and your ssh key:
 #   git config sac.testHost <user@host>
 # There is no default, and nothing on GitHub can start a run. Without a host, run ./gradlew runClientGametest in mod/.
 set -euo pipefail

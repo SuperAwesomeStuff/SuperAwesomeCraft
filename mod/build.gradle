@@ -48,6 +48,8 @@ loom {
 
 	runs {
 		// Runs every @GameTest headlessly, or only the classes in -Ptests, then exits. Fails the build if any test fails.
+		// They run in batches of 50, in the order of fabric-gametest in fabric.mod.json, and each batch waits for the last. The
+		// classes with long fights come first to share one. With more than 50 tests between them, the run gets longer.
 		gametest {
 			server()
 			name = "Game Test"
