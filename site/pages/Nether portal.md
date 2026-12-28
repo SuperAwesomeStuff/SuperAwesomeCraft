@@ -14,7 +14,7 @@ A lit portal works as in vanilla.
 
 A portal made of [[crying obsidian]] stands at the bottom of every [[Nether Stronghold]]. It is always lit and leads to the [[Nether Arena]]. Breaking its frame doesn't put it out.
 
-Players can build one too. The frame has the same sizes as an ordinary one, but every block of it that an ordinary frame needs must be crying obsidian. A Soul Flint and Steel lights it, by hand or from a [[dispenser]]. It goes out when its frame is broken.
+Players can build one too. The frame has the same sizes as an ordinary one, but every block of it that an ordinary frame needs must be crying obsidian. A Soul Flint and Steel lights it, by hand or from a [[dispenser]]. It goes out when its frame is broken. Unlike an ordinary portal, it survives explosions.
 
 A crying obsidian portal in the Overworld always leads to the Nether Arena, and one in the Nether takes players to their spawn point. Monsters can't use either.
 

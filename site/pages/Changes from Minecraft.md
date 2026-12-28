@@ -24,6 +24,7 @@ This page lists everything **Super Awesome Craft** changes in *[[mc:Minecraft|Mi
 ## The Nether
 
 - Flint and steel doesn't light [[nether portal]]s. The first way in is a [[Nether Stronghold]].
+- Portals can also be built from [[Nether portal#Crying obsidian portals|crying obsidian]]. They lead to the [[Nether Arena]], or from the Nether to the player's spawn point.
 - [[Nether ores]] include coal, iron, copper, redstone, lapis lazuli and diamond.
 - [[Netherrack]] and nylium are as hard as stone.
 - [[The Nether#Mobs|The Nether's mobs]] deal 1.5 times as much damage to players.
