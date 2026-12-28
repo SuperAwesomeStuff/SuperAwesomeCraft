@@ -19,7 +19,7 @@ Default prices at the enchanting table. The rules and the reasons are in [enchan
 | Bones | Beheading |
 | Rotten Flesh | Smite |
 | Spider Eyes | Bane of Arthropods |
-| Slime Balls | Knockback, Punch, Rebounding, Step Assist |
+| Slime Balls | Knockback, Punch, Rebounding, Step Assist, Grapple |
 | Feathers | Feather Falling |
 | Leather | Projectile Protection |
 | Magma Blocks | Fire Protection |

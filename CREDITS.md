@@ -23,7 +23,7 @@ Behaviour or data adapted from these projects, under their licences or terms. Th
 Designs we learned from or borrowed ideas from. No code was copied from these.
 
 - **[Tinkers' Construct](https://github.com/SlimeKnights/TinkersConstruct):** item slots and one-material-per-modifier pricing behind the enchanting slots, and several of the new enchantments (Smelting, Magnetism, Reach, Excavating and Felling as area tools, Harvesting, Beheading, Bane of Illagers, Frost Aspect, Rebounding).
-- **[Ensorcellation](https://github.com/CoFH/Ensorcellation)**, **[Apothic Enchanting](https://github.com/Shadows-of-Fire/Apothic-Enchanting)** and **[Enchancement](https://github.com/MoriyaShiine/enchancement)**: more of the new enchantments' ideas (Excavating, Smelting, Reach, Frost Aspect, Bulwark, Beheading, Bane of Illagers, Rebounding, Harvesting).
+- **[Ensorcellation](https://github.com/CoFH/Ensorcellation)**, **[Apothic Enchanting](https://github.com/Shadows-of-Fire/Apothic-Enchanting)** and **[Enchancement](https://github.com/MoriyaShiine/enchancement)**: more of the new enchantments' ideas (Excavating, Smelting, Reach, Frost Aspect, Bulwark, Beheading, Bane of Illagers, Rebounding, Harvesting, Grapple).
 - **[Ascendant Arcana](https://github.com/anticode-403/ascendant_arcana_architectury):** the enchanting table screen's layout.
 - **[Simple Corpse](https://modrinth.com/mod/simple-corpse):** how graves look and feel (a body where you died, posed by how you died). Our graves are written from scratch.
 - **Vanilla Tweaks' Graves** data pack: how graves behave (owner only, items back in their slots, safe from the void and lava).

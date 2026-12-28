@@ -31,9 +31,9 @@ Slots replaced four full designs. Their texts are in `docs/season-1/enchanting/r
 
 ## Getting around
 
-### Grapple
+### Earlier Grapples
 
-An enchantment for fishing rods, built and playtested in four versions (0.4.0 to 0.4.3) and removed in 0.4.4. All four were fun, and all four made climbing trivial.
+Four versions of [Grapple](season-1/getting-around/README.md#grapple) were playtested (0.4.0 to 0.4.3). All were fun, and all made climbing trivial.
 
 | Version | How it worked | What happened |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ An enchantment for fishing rods, built and playtested in four versions (0.4.0 to
 | 0.4.2 | The same rope with a normal rod's cast. | Fine in the Overworld, but it still reached the Nether roof. |
 | 0.4.3 | You could cast only with your feet on something. | Most climbing was still trivial. |
 
-Any hook that holds you makes height free, because the hard part of a climb is the first hold. The code is in git history up to 0.4.3 (`enchanting/Grapple*`, `GrappleRopeClient`). The enchantment's definition stays as "Grapple (removed)" so old rods still load.
+The last two used vanilla's cast, which reaches about 12 blocks across but nearly 30 straight up, with nothing to slow down the next one. Today's Grapple changes the cast instead of the rope. The old code is in git history up to 0.4.3.
 
 ### Other travel
 

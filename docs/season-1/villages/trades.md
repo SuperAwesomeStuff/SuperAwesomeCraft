@@ -460,6 +460,7 @@ Generated from `Catalogue.java` by `tools/villages/trades_page.py`; don't edit b
 | 2 | Depth strider I book | 4 Emeralds |  |
 | 2 | Step assist I book | 4 Emeralds |  |
 | 2 | Magnetism I book | 4 Emeralds |  |
+| 2 | Grapple I book | 4 Emeralds |  |
 | 3 | Name tag | 4 Emeralds |  |
 | 3 | Lectern | 2 Emeralds |  |
 | 3 | Chiseled bookshelf | 1 Emerald |  |

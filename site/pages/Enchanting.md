@@ -68,10 +68,10 @@ For this mod's enchantments, *m* is 10 times the level. Enchantments that a vani
 | Enchantment | Bookshelves |
 | --- | ---: |
 | [[Efficiency]] I, [[Unbreaking]] I, [[Sharpness]] I, [[Protection]] I, [[Power]] I | 0 |
-| [[Excavating]], [[Felling]], [[Harvesting]], [[Magnetism]], [[Smelting]], [[Step Assist]] | 5 |
+| [[Excavating]], [[Felling]], [[Harvesting]], [[Magnetism]], [[Smelting]], [[Step Assist]], [[Grapple]] I | 5 |
 | Efficiency II | 6 |
 | Silk Touch | 8 |
-| [[Reach]] II | 10 |
+| [[Reach]] II, Grapple II | 10 |
 | Efficiency III, Unbreaking III | 11 |
 | Fortune II | 12 |
 | Efficiency V, Protection IV, Fortune III, [[Beheading]] III, [[Rebounding]] III | 15 |
@@ -115,7 +115,7 @@ cost of levels 1 to n = 8 × n × (n + 1)
 | {{icon bone}}[[Bone]] | [[Beheading]] |
 | {{icon rotten_flesh}}[[Rotten Flesh]] | [[Smite]] |
 | {{icon spider_eye}}[[Spider Eye]] | [[Bane of Arthropods]] |
-| {{icon slime_ball}}[[Slimeball]] | [[mc:Knockback (enchantment)|Knockback]], [[Punch]], [[Rebounding]], [[Step Assist]] |
+| {{icon slime_ball}}[[Slimeball]] | [[mc:Knockback (enchantment)|Knockback]], [[Punch]], [[Rebounding]], [[Step Assist]], [[Grapple]] |
 | {{icon feather}}[[Feather]] | [[Feather Falling]] |
 | {{icon leather}}[[Leather]] | [[Projectile Protection]] |
 | {{icon magma_block}}[[Magma Block]] | [[Fire Protection]] |

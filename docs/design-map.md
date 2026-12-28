@@ -116,7 +116,7 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 - **On hold: finding or fetching a grave from afar.** Options are a compass on respawn, an item or home-built block that brings your things to you, friends carrying the body home, a Village service that fetches it for Emeralds, or teleporting to it. It costs items. See [graves and corpses](research/graves-and-corpses.md).
 - **Idea: training a horse.** Golden food raises its stats a little, up to a cap that foals don't inherit. It waits to see whether horses get used.
 - **On hold: a glider-like step** between horse and Elytra (December 2026), to see first whether horses and fast minecarts cover the gap. See [gliders and grapples](research/gliders-and-grapples.md).
-- **Idea: Grapple for arenas or minigames,** or a placed rope ladder that costs blocks. See [why it was dropped](dropped.md#grapple).
+- **Idea: a placed rope ladder** that costs blocks.
 
 ## Villages
 

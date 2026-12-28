@@ -35,7 +35,7 @@ XP, its bar and its orbs are gone, and nothing costs levels. Mobs still carry th
 - **Power is 2 per bookshelf and never under 8,** counted as vanilla does, up to 15 bookshelves.
 - **Each level needs power of at least its vanilla minimum cost,** whether materials or a book pay for it. Efficiency I, II and III need 0, 6 and 11 bookshelves, and Silk Touch 8. Level I of Sharpness, Protection and Power needs none.
 - **All 15** are needed for anything that costs more than 30, and for enchantments a vanilla table never gives, such as Frost Walker and Swift Sneak.
-- **This mod's enchantments** have their own costs: 5 bookshelves for Excavating, Felling, Smelting, Magnetism, Harvesting and Step Assist, 10 for Reach II, 15 for Beheading III and Rebounding III.
+- **This mod's enchantments** have their own costs: 5 bookshelves for Excavating, Felling, Smelting, Magnetism, Harvesting, Step Assist and Grapple I, 10 for Reach II and Grapple II, 15 for Beheading III and Rebounding III.
 - **A book needs the bookshelves for the level it gives,** not for the levels in between. Removals and slot upgrades need none.
 
 ### Blazing Bookshelves
@@ -99,6 +99,7 @@ A new enchantment must do something no existing one does. If it does the same th
 | **Magnetism** | Any tool or weapon | I | Drops from your own mining and melee kills go into your inventory |
 | **Smelting** | Pick, shovel, axe | I | Mined blocks drop their smelted form, with no bonus drops |
 | **Step Assist** | Boots | I | Step up full blocks |
+| **Grapple** | Fishing rod | II | The hook sticks to blocks and the player climbs or swings on the line. Casts 6 blocks further per level ([how it works](../getting-around/README.md#grapple)) |
 | **Beheading** | Sword, axe | III | 10% per level for a kill to drop the mob's head ([mob heads](../../research/more-mob-heads.md)) |
 | **Bane of Illagers** | Melee weapons | V | Extra damage to illagers |
 | **Frost Aspect** | Melee weapons | II | 26.4's Freezing effect for 4 seconds a level. After 7 seconds the target takes damage, five times as much for Blazes, Magma Cubes and Striders |

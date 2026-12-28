@@ -1,6 +1,6 @@
 # Season 1 getting around
 
-Horses, minecarts and the Armored Elytra. Getting home and to friends is on [teleportation](../teleportation/README.md). Background: [horses](../../research/horses-and-mounts.md), [minecarts](../../research/minecarts-and-rails.md), [Armored Elytra](../../research/armored-elytra.md).
+Horses, minecarts, fishing rods with Grapple, and the Armored Elytra. Getting home and to friends is on [teleportation](../teleportation/README.md). Background: [horses](../../research/horses-and-mounts.md), [minecarts](../../research/minecarts-and-rails.md), [grapples](../../research/gliders-and-grapples.md), [Armored Elytra](../../research/armored-elytra.md).
 
 ## The problem
 
@@ -30,6 +30,27 @@ Horses, minecarts and the Armored Elytra. Getting home and to friends is on [tel
 - **Classic minecarts keep vanilla's old physics,** for technical builds. They're crafted from 5 Copper Ingots, combine with a chest, hopper, furnace or TNT, and have a copper tint. Breaking one drops a classic cart.
 - **Powered rails** cost 6 Copper Ingots, a Stick and Redstone Dust for 6.
 
+## Fishing rods
+
+Every rod is cast like a bow, so how far the bobber goes is up to the player.
+
+- **Hold use to charge, release to cast.** The reach grows evenly with the hold and is full after a second. A tap goes 3 blocks. Charging slows the player, as drawing a bow does.
+- **The same cast always flies the same arc.** There is no drag, no random spread and nothing from the player's own movement. At 45° the bobber comes back to the height it left from one full reach away. Straight up, it rises half the reach.
+- **Reach:** 12 blocks, 18 with Grapple I and 24 with Grapple II. Vanilla's best is also about 12 across, but nearly 30 straight up.
+- **In water it's vanilla's bobber again.** Reeling in is vanilla's too, but that click has to end before the next charge starts.
+
+### Grapple
+
+An [enchantment](../enchanting/README.md#new-enchantments) for climbing a steep slope or hanging from a cave's ceiling to mine. It isn't meant for crossing the map.
+
+- **The hook sticks to the first block it touches,** and holds the player at the rope's length. They swing, and the movement keys push the swing. Water and mobs work as with any rod.
+- **Jump climbs, sneak lowers, use lets go,** as on scaffolding. The rope moves 4 blocks a second at level I and 6 at level II, and lets out as far as the rod casts.
+- **A new press of jump within 2.5 blocks of the hook** hops up over the edge.
+- **No fall damage on the rope,** and an Elytra doesn't open there. After letting go, falls hurt as usual.
+- **Letting go costs 1 durability.**
+
+What keeps it from replacing every other way up is the cast: 9 or 12 blocks up at most, and a second of charging for each. Falling from one hook, a player drops about 15 blocks before the next full cast. [Earlier versions](../../dropped.md#earlier-grapples) had neither limit.
+
 ## Armored Elytra
 
 Without it nobody wears a chestplate late in the game. It looks and feels like the Armored Elytra mod.
@@ -46,14 +67,16 @@ Each player's waypoint is drawn as their face instead of a coloured dot.
 
 ## Settings
 
-`minecarts.json` has `max_speed` (1000). The horse changes and cart physics have no switch, because the client has to agree with the server on both or mounts and carts stutter.
+`minecarts.json` has `max_speed` (1000). The horse changes and cart physics have no switch, because the client has to agree with the server on both or mounts and carts stutter. The rope runs on the player's own client for the same reason.
 
 ## Watch in the playtest
 
 - **Fast carts loading chunks** faster than the server can generate them.
 - **Rail lines nobody shares.**
+- **Grapple making climbing trivial again,** or the Nether's ceiling a road. It should get players up cliffs without being the first thing they reach for everywhere. `grapple_hooks` counts how often it sticks.
+- **Fishing feeling worse** with a charge on every cast.
 - **Classic and normal carts getting mixed up.**
 
 ## Code
 
-`mount/`, `cart/` and `elytra/ArmoredElytra`, with their mixins. The Armored Elytra keeps its chestplate in the `superawesomecraft:armored_elytra` component.
+`mount/`, `cart/`, `fishing/RodCast` (reach and arc), `enchanting/Grapple` and `elytra/ArmoredElytra`, with their mixins. `GrappleRopeClient` moves the player on the rope. The Armored Elytra keeps its chestplate in the `superawesomecraft:armored_elytra` component.
