@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the stonecutter's wood recipes: stripping logs.
+"""Writes the stonecutter's wood recipes: cutting wood into the shapes it cuts stone into, and stripping logs.
 
   python -I tools/wood/build.py
 
@@ -7,6 +7,7 @@ The woods, and the logs in each, come from vanilla's own planks recipes and log 
 """
 import json, re, zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parents[2]
 RESOURCES = REPO / "mod/src/main/resources"
@@ -25,14 +26,20 @@ def write(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+class Wood(NamedTuple):
+    planks: str
+    log_tag: str
+    logs: list
+    planks_per_log: int
+
+
 def woods(common):
-    """Each wood's planks, the tag of its logs, the logs in that tag and how many planks one gives."""
     for path in sorted(common.namelist()):
         if re.fullmatch(r"data/minecraft/recipe/\w+_planks\.json", path):
             recipe = json.loads(common.read(path))
             [tag] = recipe["ingredients"]
-            members = json.loads(common.read(f"data/minecraft/tags/item/{tag.removeprefix('#minecraft:')}.json"))["values"]
-            yield recipe["result"]["id"], tag, members, recipe["result"]["count"]
+            logs = json.loads(common.read(f"data/minecraft/tags/item/{tag.removeprefix('#minecraft:')}.json"))["values"]
+            yield Wood(recipe["result"]["id"], tag, logs, recipe["result"]["count"])
 
 
 def stonecutting(folder, name, ingredient, result, count=1):
@@ -40,22 +47,41 @@ def stonecutting(folder, name, ingredient, result, count=1):
     write(f"data/{MOD}/recipe/{folder}/{name}.json", {"type": "minecraft:stonecutting", "ingredient": ingredient, "result": made})
 
 
-def stripping(members):
-    """Strips every log and wood, and turns wood back into logs."""
-    for member in members:
-        name = member.removeprefix("minecraft:")
+def stripping_and_back_to_logs(logs):
+    for item in logs:
+        name = item.removeprefix("minecraft:")
         if name.startswith("stripped_"):
             continue
-        stonecutting("stripping", name, member, f"minecraft:stripped_{name}")
+        stonecutting("stripping", name, item, f"minecraft:stripped_{name}")
         for wood, log in (("_wood", "_log"), ("_hyphae", "_stem")):
             if name.endswith(wood):
-                stonecutting("stripping", f"{name}_to{log}", member, member.removesuffix(wood) + log)
+                stonecutting("stripping", f"{name}_to{log}", item, item.removesuffix(wood) + log)
+
+
+def cut(source, ingredient, planks_worth, shapes):
+    for result, per_plank in shapes:
+        stonecutting("woodcutting", f"{result.removeprefix('minecraft:')}_from_{source}", ingredient, result, per_plank * planks_worth)
+
+
+def woodcutting(planks, log_tag, planks_per_log):
+    wood = planks.removesuffix("_planks")
+    shapes = [(f"{wood}_stairs", 1), (f"{wood}_slab", 2), (f"{wood}_fence", 1)]
+    logs = log_tag.removeprefix("#minecraft:")
+    cut(planks.removeprefix("minecraft:"), planks, 1, shapes)
+    cut(logs, log_tag, planks_per_log, [(planks, 1), *shapes])
+    if wood == "minecraft:bamboo":
+        # Mosaic is a second material made from bamboo, with no fence.
+        mosaic = [(f"{wood}_mosaic", 1), (f"{wood}_mosaic_stairs", 1), (f"{wood}_mosaic_slab", 2)]
+        cut(planks.removeprefix("minecraft:"), planks, 1, mosaic)
+        cut(logs, log_tag, planks_per_log, mosaic)
+        cut("bamboo_mosaic", f"{wood}_mosaic", 1, mosaic[1:])
 
 
 def main():
     found = list(woods(vanilla()))
-    for planks, tag, members, per_log in found:
-        stripping(members)
+    for wood in found:
+        stripping_and_back_to_logs(wood.logs)
+        woodcutting(wood.planks, wood.log_tag, wood.planks_per_log)
     print(f"Wrote the recipes for {len(found)} woods")
 
 

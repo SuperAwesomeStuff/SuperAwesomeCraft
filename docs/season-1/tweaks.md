@@ -1,6 +1,6 @@
 # Season 1 tweaks
 
-Small changes the group always added as Vanilla Tweaks data packs, built in so every world has them. Credit is in [CREDITS.md](../../CREDITS.md).
+Small changes built in so every world has them. All but wood cutting are ones the group always added as Vanilla Tweaks data packs. Credit is in [CREDITS.md](../../CREDITS.md).
 
 | Tweak | What it does | Where |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ Small changes the group always added as Vanilla Tweaks data packs, built in so e
 | Player head drops | A player killed by a player drops their head, and a placed head keeps its name | `player` loot table |
 | More Mob Heads | A player's kill can drop the mob's head, at the pack's chances. Beheading adds its own 10% a level | `data/more_mob_heads/`, `Tweaks` |
 | Unlock all recipes | Every recipe is in the recipe book | `Tweaks` |
+| Wood cutting | The stonecutter cuts wood into the shapes it cuts stone into: stairs, slabs and fences. One plank gives 1 stairs, 2 slabs or 1 fence. One log gives its planks (4, or 2 from a bamboo block), as many stairs or fences, or twice as many slabs. Bamboo mosaic is cut from bamboo the same way, with no fence | `recipe/woodcutting/` |
 | Wood stripper | The stonecutter strips logs, and turns wood back into logs | `recipe/stripping/` |
 | No sleep skipping, no Phantoms | See [day and night](day-and-night.md) | `Tweaks` |
 
