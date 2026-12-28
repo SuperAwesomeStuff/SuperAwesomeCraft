@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": "minecraft:blaze_rod",
+    "P": "minecraft:crimson_planks",
+    "X": "minecraft:bookshelf"
+  },
+  "pattern": [
+    "PBP",
+    "BXB",
+    "PBP"
+  ],
+  "result": {
+    "id": "superawesomecraft:blazing_bookshelf"
+  }
+}

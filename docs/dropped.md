@@ -23,6 +23,7 @@ Slots replaced four full designs. Their texts are in `docs/season-1/enchanting/r
 - **The Archive.** The whole server researched levels and base stats together. Gear-focused players would feel their effort diluted.
 - **Runes.** Enchantments were items you kept and moved between sockets. The collection stops growing once everyone has their runes.
 - **The library.** Books on Chiseled Bookshelves were never used up, and unlocked their enchantments for anyone at that table. It served shared progress, which enchanting doesn't have to drive, and did nothing about everyone ending up with the same gear.
+- **Blaze Rods for each level IV and V** (December 2026), 4 a level. Every player paid them again for every item. [Blazing Bookshelves](season-1/enchanting/README.md#blazing-bookshelves) are paid for once, and everyone at the table benefits.
 - **Two kinds of slot,** for upgrades and abilities. One kind is simpler and forces the same choice.
 - **Augments.** Parts slotted into gear for raw stats, after Ascendant Arcana's Relics. They played like a second enchanting system, and nobody could find the recipes without a viewer.
 - **Mending and unbreakable gear.** Both cancel repairs. In September unbreakable gear also pulled builders into the Netherite grind.

@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.client.gametest;
 
 import com.superawesomestuff.craft.client.SlotEnchantingScreen;
+import com.superawesomestuff.craft.enchanting.BlazingBookshelf;
 import com.superawesomestuff.craft.enchanting.EnchantRules;
 import com.superawesomestuff.craft.enchanting.SlotEnchantingMenu;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -175,7 +176,7 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 				throw new AssertionError("a later click should buy the next level");
 			}
 
-			// Sharpness V costs 80 Amethyst Shards and 4 Blaze Rods, which takes all three material slots.
+			// Sharpness V costs 80 Amethyst Shards, more than one slot holds, and needs 10 Blazing Bookshelves.
 			singleplayer.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 				ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
@@ -185,17 +186,36 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 				player.containerMenu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(sword);
 				player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(new ItemStack(Items.AMETHYST_SHARD, 64));
 				player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1).set(new ItemStack(Items.AMETHYST_SHARD, 16));
-				player.containerMenu.getSlot(SlotEnchantingMenu.LAST_MATERIAL_SLOT).set(new ItemStack(Items.BLAZE_ROD, 4));
 				player.containerMenu.broadcastChanges();
 			});
 			context.waitTicks(5);
 			VillageInputClientTest.click(context, row(context, "Sharpness"));
+			VillageInputClientTest.hover(context, row(context, "Sharpness"));
+			shot(context, "enchanting-needs-blazing-bookshelves");
+			if (context.computeOnClient(client -> screen(client).canEnchant())) {
+				throw new AssertionError("Enchant should be off for Sharpness V with only ordinary bookshelves");
+			}
+			singleplayer.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				BlockPos table = player.blockPosition().relative(player.getDirection(), 2);
+				for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+					if (player.level().getBlockState(table.offset(offset)).is(Blocks.BOOKSHELF)) {
+						player.level().setBlockAndUpdate(table.offset(offset), BlazingBookshelf.BLOCK.defaultBlockState());
+					}
+				}
+			});
+			context.waitTicks(5);
 			VillageInputClientTest.hover(context, new int[] {2, 2});
 			shot(context, "enchanting-sharpness-five");
 			VillageInputClientTest.click(context, enchant);
 			if (level(singleplayer, Enchantments.SHARPNESS) != 5) {
-				throw new AssertionError("the three material slots should pay for Sharpness V");
+				throw new AssertionError("80 shards in two slots should pay for Sharpness V with Blazing Bookshelves");
 			}
+			singleplayer.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().closeContainer());
+			context.waitTicks(10);
+			// Nothing else in view is the gold of their Blaze Rods.
+			Pixels.shoot(context, "blazing-bookshelves").shows("the Blazing Bookshelves behind the table", 300,
+				(red, green, blue) -> red > 120 && green > red * 0.7 && green < red * 0.95 && blue < red * 0.15);
 
 			// The anvil: a transfer that doesn't fit, then one that does.
 			singleplayer.getServer().runOnServer(server -> {

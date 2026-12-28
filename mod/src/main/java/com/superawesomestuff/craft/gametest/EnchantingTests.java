@@ -96,21 +96,36 @@ public class EnchantingTests {
 	}
 
 	@GameTest
-	public void fourthAndFifthLevelsNeedBlazeRods(GameTestHelper helper) {
+	public void fourthAndFifthLevelsNeedBlazingBookshelves(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		Holder<Enchantment> sharpness = ench(helper, Enchantments.SHARPNESS);
+		int id = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getId(sharpness.value());
+		int buy = SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, id);
 		ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
-		add(helper, sword, Enchantments.SHARPNESS, 3);
-		EnchantRules.Check fourth = EnchantRules.checkAddLevel(sword, ench(helper, Enchantments.SHARPNESS));
-		helper.assertTrue(fourth.costs().stream().anyMatch(c -> c.display() == Items.BLAZE_ROD), "Level IV should need Blaze Rods");
-		EnchantRules.Check smite = EnchantRules.checkAddLevel(sword, ench(helper, Enchantments.SMITE));
-		helper.assertFalse(smite.costs().stream().anyMatch(c -> c.display() == Items.BLAZE_ROD), "Smite I needs no Blaze Rods");
+		EnchantRules.setLevel(sword, sharpness, 2);
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(sword);
+		for (int slot = SlotEnchantingMenu.FIRST_MATERIAL_SLOT; slot <= SlotEnchantingMenu.LAST_MATERIAL_SLOT; slot++) {
+			menu.getSlot(slot).set(new ItemStack(Items.AMETHYST_SHARD, 64));
+		}
+		menu.setShelves(15, 0);
+		helper.assertTrue(menu.clickMenuButton(player, buy), "Sharpness III needs no Blazing Bookshelves");
+		menu.setShelves(15, 4);
+		helper.assertFalse(menu.clickMenuButton(player, buy), "4 Blazing Bookshelves are too few for level IV");
+		menu.setShelves(15, 5);
+		helper.assertTrue(menu.clickMenuButton(player, buy), "5 are enough, with Amethyst Shards alone");
+		menu.setShelves(15, 9);
+		helper.assertFalse(menu.clickMenuButton(player, buy), "9 are too few for level V");
+		menu.setShelves(15, 10);
+		helper.assertTrue(menu.clickMenuButton(player, buy), "10 are enough");
+		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(sharpness), 5, "Sharpness V");
+		helper.assertValueEqual(menu.getSlot(SlotEnchantingMenu.LAST_MATERIAL_SLOT).getItem().getCount(), 0, "48 + 64 + 80 shards were spent");
 
+		menu.setShelves(15, 0);
 		ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
-		add(helper, pick, Enchantments.EFFICIENCY, 2);
-		EnchantRules.Check third = EnchantRules.checkAddLevel(pick, ench(helper, Enchantments.EFFICIENCY));
-		helper.assertFalse(third.costs().stream().anyMatch(c -> c.display() == Items.BLAZE_ROD), "Level III needs no Blaze Rods");
-		add(helper, pick, Enchantments.EFFICIENCY, 1);
-		EnchantRules.Check effFourth = EnchantRules.checkAddLevel(pick, ench(helper, Enchantments.EFFICIENCY));
-		helper.assertFalse(effFourth.costs().stream().anyMatch(c -> c.display() == Items.BLAZE_ROD), "Efficiency IV needs no Blaze Rods");
+		EnchantRules.setLevel(pick, ench(helper, Enchantments.EFFICIENCY), 4);
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(pick);
+		helper.assertTrue(menu.hasShelvesFor(ench(helper, Enchantments.EFFICIENCY)), "Efficiency V needs no Blazing Bookshelves");
 		helper.succeed();
 	}
 
@@ -141,7 +156,7 @@ public class EnchantingTests {
 	public void booksTakeAnEnchantmentUpToTheirLevel(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
-		menu.setShelves(15);
+		menu.setShelves(0, 0);
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.IRON_SWORD));
 		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(book(helper, Enchantments.KNOCKBACK, 2));
 		var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
@@ -155,15 +170,12 @@ public class EnchantingTests {
 		helper.assertValueEqual(menu.bookSlot(ench(helper, Enchantments.KNOCKBACK)), -1, "a Knockback II book can't raise Knockback II");
 		helper.assertFalse(menu.clickMenuButton(player, knockback), "and there are no materials either");
 
-		// High levels still cost Blaze Rods, even from a book.
+		// A book pays for high levels too, at a table with no bookshelves of either kind.
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.NETHERITE_SWORD));
 		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(book(helper, Enchantments.SHARPNESS, 5));
 		int sharpness = SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, registry.getId(ench(helper, Enchantments.SHARPNESS).value()));
-		helper.assertFalse(menu.clickMenuButton(player, sharpness), "Sharpness V from a book still needs Blaze Rods");
-		menu.getSlot(SlotEnchantingMenu.LAST_MATERIAL_SLOT).set(new ItemStack(Items.BLAZE_ROD, 8));
-		helper.assertTrue(menu.clickMenuButton(player, sharpness), "8 Blaze Rods for levels IV and V");
+		helper.assertTrue(menu.clickMenuButton(player, sharpness), "a Sharpness V book is all it takes");
 		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(ench(helper, Enchantments.SHARPNESS)), 5, "sharpness level");
-		helper.assertTrue(menu.getSlot(SlotEnchantingMenu.LAST_MATERIAL_SLOT).getItem().isEmpty(), "the Blaze Rods were spent");
 		helper.succeed();
 	}
 
@@ -402,7 +414,7 @@ public class EnchantingTests {
 	public void tablePaysFromMaterialSlotsAndRefusesWhenShort(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
-		menu.setShelves(15);
+		menu.setShelves(15, 0);
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.IRON_PICKAXE));
 		int efficiency = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
 			.getId(ench(helper, Enchantments.EFFICIENCY).value());
@@ -463,10 +475,25 @@ public class EnchantingTests {
 	}
 
 	@GameTest
+	public void olderRecipeFilesSwapBlazeRodsForBlazingBookshelves(GameTestHelper helper) {
+		String migrated = EnchantingRecipes.migrate("""
+			{ "version": 2, "high_levels": { "from_level": 5, "cost": { "item": "minecraft:blaze_rod", "count": 4 }, "except": [ "minecraft:power" ] } }
+			""");
+		helper.assertTrue(migrated != null, "an old file is updated");
+		helper.assertFalse(migrated.contains("high_levels"), "the old section is gone");
+		EnchantingRecipes.BlazingShelves shelves = EnchantingRecipes.fromJson(migrated).blazingShelves();
+		Identifier sharpness = Identifier.withDefaultNamespace("sharpness");
+		helper.assertValueEqual(shelves.required(sharpness, 4), 0, "the server's own first level stays");
+		helper.assertValueEqual(shelves.required(sharpness, 5), 5, "5 for the first level that needs them");
+		helper.assertValueEqual(shelves.required(Identifier.withDefaultNamespace("power"), 5), 0, "and so do its exceptions");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void recipeConfigChangesCosts(GameTestHelper helper) {
 		EnchantingRecipes.Table table = EnchantingRecipes.fromJson("""
 			{
-			  "high_levels": { "from_level": 3, "cost": { "item": "minecraft:emerald", "count": 2 } },
+			  "blazing_bookshelves": { "from_level": 3, "per_level": 2 },
 			  "enchantments": {
 			    "minecraft:sharpness": { "item": "minecraft:quartz", "count": 10, "per_level": 5 },
 			    "minecraft:silk_touch": { "tag": "#minecraft:wool", "item": "minecraft:white_wool", "count": 5 },
@@ -480,8 +507,11 @@ public class EnchantingTests {
 		helper.assertFalse(table.perLevel().containsKey(Identifier.withDefaultNamespace("smite")), "unknown items are skipped");
 		helper.assertFalse(table.perLevel().containsKey(Identifier.withDefaultNamespace("knockback")), "entries without a count are skipped");
 		helper.assertFalse(table.perLevel().containsKey(Identifier.withDefaultNamespace("power")), "left-out enchantments can't be made");
-		helper.assertValueEqual(table.highLevelFrom(), 3, "high levels start at III");
-		helper.assertValueEqual(table.highLevelCost(), Cost.of(Items.EMERALD, 2), "high level cost");
+		Identifier power = Identifier.withDefaultNamespace("power");
+		helper.assertValueEqual(table.blazingShelves().required(power, 2), 0, "Blazing Bookshelves for level II");
+		helper.assertValueEqual(table.blazingShelves().required(power, 3), 2, "Blazing Bookshelves for level III");
+		helper.assertValueEqual(table.blazingShelves().required(power, 5), 6, "Blazing Bookshelves for level V");
+		helper.assertValueEqual(table.blazingShelves().required(Identifier.withDefaultNamespace("efficiency"), 5), 0, "a left-out 'except' keeps the default");
 		helper.assertValueEqual(table.curseRemoval(), EnchantingRecipes.defaults().curseRemoval(), "missing sections keep the defaults");
 		helper.succeed();
 	}
@@ -832,22 +862,22 @@ public class EnchantingTests {
 	}
 
 	@GameTest
-	public void fillingMergesSplitStacksSoBothPricesFit(GameTestHelper helper) {
+	public void fillingMergesSplitStacksSoABigPriceFits(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
 		Holder<Enchantment> sharpness = ench(helper, Enchantments.SHARPNESS);
 		ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-		EnchantRules.setLevel(sword, sharpness, 3);
+		EnchantRules.setLevel(sword, sharpness, 4);
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(sword);
-		var costs = EnchantRules.checkAddLevel(sword, sharpness).costs();
-		helper.assertValueEqual(costs.size(), 2, "Sharpness IV has two prices");
-		var first = costs.get(0);
-		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1).set(new ItemStack(first.display(), first.count() / 2));
-		player.getInventory().setItem(3, new ItemStack(first.display(), first.count() - first.count() / 2));
-		player.getInventory().setItem(4, new ItemStack(costs.get(1).display(), costs.get(1).count()));
+		// 80 shards need two of the three slots, and something else is in the way in two of them.
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(new ItemStack(Items.REDSTONE, 5));
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1).set(new ItemStack(Items.AMETHYST_SHARD, 10));
+		menu.getSlot(SlotEnchantingMenu.LAST_MATERIAL_SLOT).set(new ItemStack(Items.SPIDER_EYE, 5));
+		player.getInventory().setItem(3, new ItemStack(Items.AMETHYST_SHARD, 40));
+		player.getInventory().setItem(4, new ItemStack(Items.AMETHYST_SHARD, 30));
 		int id = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getId(sharpness.value());
 		menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_ENCHANTMENT, id));
-		helper.assertTrue(menu.canPay(player, costs), "both prices should be in the slots");
+		helper.assertTrue(menu.canPay(player, EnchantRules.checkAddLevel(sword, sharpness).costs()), "all 80 shards should be in the slots");
 		helper.succeed();
 	}
 
@@ -874,14 +904,13 @@ public class EnchantingTests {
 	public void sharpnessFiveCanBeBoughtWithMaterials(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
-		menu.setShelves(EnchantRules.MAX_SHELVES);
+		menu.setShelves(EnchantRules.MAX_SHELVES, 10);
 		Holder<Enchantment> sharpness = ench(helper, Enchantments.SHARPNESS);
 		ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
 		EnchantRules.setLevel(sword, sharpness, 4);
 		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(sword);
 		player.getInventory().setItem(0, new ItemStack(Items.AMETHYST_SHARD, 64));
 		player.getInventory().setItem(1, new ItemStack(Items.AMETHYST_SHARD, 64));
-		player.getInventory().setItem(2, new ItemStack(Items.BLAZE_ROD, 64));
 		int id = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getId(sharpness.value());
 		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_ENCHANTMENT, id)), "the materials move in");
 		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, id)), "and buy Sharpness V");
@@ -913,7 +942,7 @@ public class EnchantingTests {
 	public void theTableWontEnchantWithoutEnoughBookshelvesUnlessABookPays(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
-		menu.setShelves(7);
+		menu.setShelves(7, 0);
 		var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
 		Holder<Enchantment> silk = ench(helper, Enchantments.SILK_TOUCH);
 		Holder<Enchantment> efficiency = ench(helper, Enchantments.EFFICIENCY);
@@ -949,6 +978,54 @@ public class EnchantingTests {
 		helper.assertValueEqual(EnchantRules.countShelves(helper.getLevel(), at), 15, "16 shelves count as 15 (the most)");
 		helper.setBlock(table.offset(1, 0, 0), net.minecraft.world.level.block.Blocks.STONE);
 		helper.assertTrue(EnchantRules.countShelves(helper.getLevel(), at) < 15, "a block between the table and its shelves blocks them");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void blazingBookshelvesCountAsBothKinds(GameTestHelper helper) {
+		net.minecraft.core.BlockPos table = new net.minecraft.core.BlockPos(3, 1, 3);
+		helper.setBlock(table, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE);
+		int placed = 0;
+		for (net.minecraft.core.BlockPos offset : net.minecraft.world.level.block.EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+			if (offset.getY() == 0 && placed < 15) {
+				helper.setBlock(table.offset(offset), placed++ < 5 ? com.superawesomestuff.craft.enchanting.BlazingBookshelf.BLOCK
+					: net.minecraft.world.level.block.Blocks.BOOKSHELF);
+			}
+		}
+		// The real table's own menu, as a player opens it.
+		net.minecraft.core.BlockPos at = helper.absolutePos(table);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), at));
+		helper.assertValueEqual(menu.shelves(), 15, "10 ordinary and 5 Blazing");
+		helper.assertValueEqual(menu.blazingShelves(), 5, "Blazing");
+
+		for (net.minecraft.core.BlockPos offset : net.minecraft.world.level.block.EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+			if (offset.getY() == 0) {
+				helper.setBlock(table.offset(offset), com.superawesomestuff.craft.enchanting.BlazingBookshelf.BLOCK);
+			}
+		}
+		helper.assertValueEqual(menu.shelves(), 15, "a ring of Blazing Bookshelves needs no ordinary ones");
+		helper.assertValueEqual(menu.blazingShelves(), 16, "a ring of Blazing Bookshelves");
+		helper.setBlock(table.offset(1, 0, 0), net.minecraft.world.level.block.Blocks.STONE);
+		helper.assertTrue(menu.blazingShelves() < 16, "a block in between stops them, as with ordinary ones");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void blazingBookshelvesAreCraftedAndDropThemselves(GameTestHelper helper) {
+		ItemStack planks = new ItemStack(Items.CRIMSON_PLANKS);
+		ItemStack rod = new ItemStack(Items.BLAZE_ROD);
+		var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(
+			planks, rod, planks, rod, new ItemStack(Items.BOOKSHELF), rod, planks, rod, planks));
+		var recipe = helper.getLevel().recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel());
+		helper.assertTrue(recipe.isPresent() && recipe.get().value().assemble(grid).is(com.superawesomestuff.craft.enchanting.BlazingBookshelf.ITEM),
+			"a bookshelf, 4 Blaze Rods and 4 Crimson Planks make one");
+
+		net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(1, 1, 1);
+		helper.setBlock(pos, com.superawesomestuff.craft.enchanting.BlazingBookshelf.BLOCK);
+		helper.getLevel().destroyBlock(helper.absolutePos(pos), true);
+		helper.assertItemEntityPresent(com.superawesomestuff.craft.enchanting.BlazingBookshelf.ITEM);
+		helper.assertItemEntityNotPresent(Items.BOOK);
 		helper.succeed();
 	}
 }
