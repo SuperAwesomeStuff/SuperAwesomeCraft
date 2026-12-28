@@ -37,6 +37,7 @@ Designs we learned from or borrowed ideas from. No code was copied from these.
 - **[How to Make EASY Spikes in Minecraft!](https://www.youtube.com/watch?v=2H-sI6X0tyQ)** by Horace: the shape of the spikes above the Nether Stronghold.
 - ***A Minecraft Movie*** (Warner Bros., Legendary, Mojang): its piglin ruler, loosely behind the [piglin necromancer](docs/season-1/nether-stronghold.md#the-fight).
 - **The Bottom Dweller's** modpack reviews: design rules we hold ourselves to (slower isn't harder, no invisible walls).
+- **[Minecraft Wiki](https://minecraft.wiki/):** the look and the writing style of [our wiki](https://superawesomestuff.github.io/SuperAwesomeCraft/). Its text and pictures weren't copied.
 - **Super Awesome Villagers** and the other [Super Awesome Datapacks](https://github.com/SuperAwesomeStuff/SuperAwesomeDatapacks), this project's predecessors: fixed Villager prices and the price ladder.
 
 The full background reading, with sources, is in [docs/research](docs/research/).

@@ -1,7 +1,8 @@
 """Builds the Village quest tables from QuestTemplates.java, so the docs never drift from the code.
 
-    python -I tools/villages/quests_page.py docs   # writes docs/season-1/villages/quests.md
-    python -I tools/villages/quests_page.py wiki   # writes wiki/Village-Quests.md
+    python -I tools/villages/quests_page.py   # writes docs/season-1/villages/quests.md
+
+The wiki reads the same quests through tools/site/build.py.
 
 The numbers it reads (growth per level, reroll fee, board size, Prosperity requirements) are the defaults in
 VillageConfig.java; servers can change them in config/superawesomecraft/villages.json.
@@ -10,7 +11,6 @@ import io
 import math
 import os
 import re
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 JAVA = os.path.join(ROOT, 'mod', 'src', 'main', 'java', 'com', 'superawesomestuff', 'craft', 'village')
@@ -99,77 +99,53 @@ def requirements():
             for l, v, qs, d, dim, omen, w in rows]
 
 
+def row(q):
+    """A quest's name, its type, and what it asks for and pays at each Village level from its own up."""
+    label = re.sub(r'^(Bring|Make|Bake|Cook|Brew|Kill|Breed) \d+ ', r'\1 ', title(q, q['amount']))
+    kind = ', '.join(part for part in (CATEGORIES[q['category']], PLACES[q['place']]) if part)
+    cells = []
+    for level in range(q['level'], 6):
+        asked = amount_at(q, level)
+        pay = emeralds_for(q, asked)
+        cells.append(('%d Emerald%s' % (pay, '' if pay == 1 else 's')) if q['amount'] <= 1 else '%d for %d' % (asked, pay))
+    return label, kind, cells
+
+
 def main():
-    target = sys.argv[1] if len(sys.argv) > 1 else 'docs'
-    plain = target == 'wiki'
     quests = parse()
     config = read(CONFIG)
     offers, in_progress, fee = constant(config, 'offers'), constant(config, 'maxInProgress'), constant(config, 'rerollFee')
     growth_pct = int(GROWTH * 100)
     reqs = requirements()
     out = []
-    if plain:
-        out.append('# Village Quests\n')
-        out.append('**Status:** In the build. The numbers will change once we\'ve playtested.\n')
-        out.append('Every quest a Village can offer, when it starts appearing, how much it asks for and what it pays. This page is made from the mod\'s code, so it\'s always up to date. How quests work in general is on [Villages and Raids](Villages-and-Raids).\n')
-        out.append('## How quests work\n')
-        out.append('- **The board** shows %s fresh quests, swapped for new ones every real hour. When a quest is finished, a new one appears straight away. The board never shows more than 2 quests of one kind (gathering, crafting, fighting, exploring, animals), and from level 3 it always has 1 or 2 Nether or End quests, never more.' % offers)
-        out.append('- **Anyone can work on any quest.** Up to %s quests can be in progress at once.' % in_progress)
-        out.append('- **Pay:** half of a quest\'s Emeralds are paid as you contribute (handing items in, kills, breeding). The other half is a bonus when the quest is finished, split by how much each person did. Your standing with the Village goes up by the same number.')
-        out.append('- **Reroll:** don\'t like a quest? Anyone can swap any quest on the board for a new one for **%s Emeralds**. If people already worked on it, they keep what they were paid, but the finished-quest bonus is lost. A rerolled quest doesn\'t count toward the next level.' % fee)
-        out.append('- **Visits** count once per person. The first player to stand in the place finishes the quest. The board only offers a visit if there\'s such a place within about 1,500 blocks of the bell (400 in the Nether), and the quest says roughly where ("About 700 blocks north-east of the bell"). For places in the Overworld, the Steward gives you a free map to it (an Abandoned Camp Map for the camp quest).')
-        out.append('- **Kills** of zombies, skeletons and spiders count anywhere. **Hunt monsters at night** counts monsters anywhere on the surface at night. Outpost quests name an outpost, and kills within 48 blocks of it count.')
-        out.append('- **Riding and fishing quests** count blocks ridden and fish caught. **Recently finished quests wait their turn:** the last 8 kinds finished aren\'t offered again straight away.')
-        out.append('- **Server owners can change every number on this page** in `config/superawesomecraft/villages.json` (see [Playing the Test Build](Playing-the-Test-Build)). This page shows the defaults.\n')
-        out.append('## Bigger villages ask for more\n')
-        out.append('A quest starts appearing at its own level and keeps appearing at every level after. For each level the village is above the quest\'s own, the quest asks for **%d%% more** and pays %d%% more, so the Emeralds you get per item stay the same. Visits are always one visit for the same pay. The tables below show the amount and pay at each village level.\n' % (growth_pct, growth_pct))
-        out.append('## What levelling up needs\n')
-        out.append('| To reach level | Villagers with a bed and a job | Quests finished | Of which | Raid |')
-        out.append('| ---: | ---: | ---: | --- | --- |')
-        for l, v, qs, d, dim, omen, w in reqs:
-            which = ('%d %s quests (marked below)' % (d, {'nether': 'Nether', 'end': 'End'}[dim])) if dim else ''
-            waves = (', at most %d waves' % w) if w else ''
-            out.append('| %d | %d | %d | %s | Raid Omen %s%s |' % (l, v, qs, which, 'I II III IV V'.split()[omen - 1], waves))
-        out.append('')
-    else:
-        out.append('# Season 1 Village quests\n')
-        out.append('Generated from `QuestTemplates.java` by `tools/villages/quests_page.py`; don\'t edit by hand. Rules: [Season 1 Villages](README.md#quests).\n')
-        out.append('- The board: %s fresh offers every real hour, covering at least 4 categories, at most 2 of one category, and from level 3 at least 1 and at most 2 Nether or End quests (the next level\'s dimension first); a fresh quest whenever one finishes. At most %s in progress. Any quest can be rerolled for %s Emeralds.' % (offers, in_progress, fee))
-        out.append('- Pay: half the Emeralds as people contribute, half as the completion bonus split by contribution. Standing equals Emeralds earned.')
-        out.append('- **Growth:** amount = base x (1 + %s x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.' % GROWTH)
-        out.append('- Marked quests count toward the next level\'s dimension requirement (Nether quests for level 4, End quests for level 5).')
-        out.append('- Visits are only offered for a place of that kind within 1,500 blocks of the bell (400 Nether blocks from the bell\'s spot), with a direction in the tooltip and, in the Overworld, a free map from the Steward. Strongholds and End places are offered without a search. The last 8 finished kinds wait their turn. Stat quests count blocks ridden or fish caught.')
-        out.append('- The tests check: every level 1 category is covered, no quest asks for ores or for anything a Villager sells.')
-        out.append('- These are the defaults. Servers can change every number (and turn quests off) in `config/superawesomecraft/villages.json`, read by `VillageConfig.java`.\n')
+    out.append('# Season 1 Village quests\n')
+    out.append('Generated from `QuestTemplates.java` by `tools/villages/quests_page.py`; don\'t edit by hand. Rules: [Season 1 Villages](README.md#quests).\n')
+    out.append('- The board: %s fresh offers every real hour, covering at least 4 categories, at most 2 of one category, and from level 3 at least 1 and at most 2 Nether or End quests (the next level\'s dimension first); a fresh quest whenever one finishes. At most %s in progress. Any quest can be rerolled for %s Emeralds.' % (offers, in_progress, fee))
+    out.append('- Pay: half the Emeralds as people contribute, half as the completion bonus split by contribution. Standing equals Emeralds earned.')
+    out.append('- **Growth:** amount = base x (1 + %s x (Village level - quest level)), rounded; pay grows in proportion, so Emeralds per unit stay the same. Visits stay at 1.' % GROWTH)
+    out.append('- Marked quests count toward the next level\'s dimension requirement (Nether quests for level 4, End quests for level 5).')
+    out.append('- Visits are only offered for a place of that kind within 1,500 blocks of the bell (400 Nether blocks from the bell\'s spot), with a direction in the tooltip and, in the Overworld, a free map from the Steward. Strongholds and End places are offered without a search. The last 8 finished kinds wait their turn. Stat quests count blocks ridden or fish caught.')
+    out.append('- The tests check: every level 1 category is covered, no quest asks for ores or for anything a Villager sells.')
+    out.append('- These are the defaults. Servers can change every number (and turn quests off) in `config/superawesomecraft/villages.json`, read by `VillageConfig.java`.\n')
     for level in range(1, 6):
         name, blurb = STAGES[level]
         out.append('## Level %d: %s\n' % (level, name))
         out.append('**For:** ' + blurb + '.\n')
         cols = ['Quest', 'Type']
-        cols += ['At village level %d' % v if plain else 'At level %d' % v for v in range(level, 6)]
+        cols += ['At level %d' % v for v in range(level, 6)]
         out.append('| ' + ' | '.join(cols) + ' |')
         out.append('| --- | --- |' + ' ---: |' * (6 - level))
         for q in quests:
             if q['level'] != level:
                 continue
-            label = title(q, q['amount'])
-            label = re.sub(r'^(Bring|Make|Bake|Cook|Brew|Kill|Breed) \d+ ', r'\1 ', label)
+            label, kind, cells = row(q)
             if q['dimension']:
-                label += ' (counts toward level %d)' % (level + 1) if plain else ' (%s)' % q['dimension']
-            kind = CATEGORIES[q['category']]
-            place = PLACES[q['place']]
-            if place:
-                kind += ', ' + place
-            cells = []
-            for v in range(level, 6):
-                asked = amount_at(q, v)
-                pay = emeralds_for(q, asked)
-                cells.append(('%d Emerald%s' % (pay, '' if pay == 1 else 's')) if q['amount'] <= 1 else '%d for %d' % (asked, pay))
+                label += ' (%s)' % q['dimension']
             out.append('| %s | %s | %s |' % (label, kind, ' | '.join(cells)))
         out.append('')
         if level == 1:
-            out.append('"16 for 3" means it asks for 16 and pays 3 Emeralds in total.\n' if plain else '"16 for 3": asks for 16, pays 3 Emeralds in total.\n')
-    path = os.path.join(ROOT, 'wiki', 'Village-Quests.md') if plain else os.path.join(ROOT, 'docs', 'season-1', 'villages', 'quests.md')
+            out.append('"16 for 3": asks for 16, pays 3 Emeralds in total.\n')
+    path = os.path.join(ROOT, 'docs', 'season-1', 'villages', 'quests.md')
     io.open(path, 'w', encoding='utf-8', newline='\n').write('\n'.join(out))
     print(path)
 

@@ -1,0 +1,665 @@
+Acacia Log
+Acacia Sapling
+Activator Rail
+Amethyst Shard
+Ancient debris
+Andesite
+Anvil
+Apple
+Aqua Affinity
+Armadillo Scute
+Armor
+Armor stand
+Arrow
+Awkward Potion
+Axe
+Azalea
+Bamboo
+Bamboo Mosaic
+Bane of Arthropods
+Banner
+Barrel
+Basalt
+Basalt Deltas
+Bastion remnant
+Beacon
+Bed
+Bedrock
+Beehive
+Beetroot
+Beetroot Seeds
+Bell
+Big Dripleaf
+Biome
+Birch Log
+Birch Sapling
+Black Concrete
+Black Dye
+Black Stained Glass
+Black Terracotta
+Blackstone
+Blast Protection
+Blast furnace
+Blast resistance
+Blaze
+Blaze Rod
+Blaze rod
+Block
+Block of Amethyst
+Block of Bamboo
+Block of Copper
+Block of Diamond
+Block of Emerald
+Block of Gold
+Block of Iron
+Block of Netherite
+Block of Quartz
+Block of Redstone
+Blue Concrete
+Blue Dye
+Blue Ice
+Blue Stained Glass
+Blue Terracotta
+Bone
+Bone Meal
+Book
+Bookshelf
+Boss
+Bow
+Brain Coral Block
+Breach
+Breaking
+Breeze Rod
+Brewing stand
+Brick
+Bricks
+Brittle Ice
+Brown Concrete
+Brown Dye
+Brown Mushroom
+Brown Stained Glass
+Brown Terracotta
+Brush
+Bubble Coral Block
+Bucket
+Bundle
+Cactus
+Calcite
+Calcite Pillar
+Campfire
+Candle
+Carrot
+Carrot on a Stick
+Cauldron
+Cave
+Chainmail Boots
+Chainmail Chestplate
+Chainmail Helmet
+Chainmail Leggings
+Channeling
+Cherry Log
+Cherry Sapling
+Chest
+Chest loot
+Chestplate
+Chiseled Bookshelf
+Chiseled Packed Ice
+Chiseled Stone Bricks
+Chorus Fruit
+Chorus fruit
+Chunk
+Clock
+Coal
+Coast Armor Trim
+Cobbled Deepslate
+Cobblestone
+Cobweb
+Cocoa Beans
+Compass
+Concrete
+Concrete powder
+Container
+Cooked Chicken
+Cooked Cod
+Cooked Mutton
+Cooked Porkchop
+Cooked Rabbit
+Cooked Salmon
+Copper Axe
+Copper Boots
+Copper Chestplate
+Copper Helmet
+Copper Hoe
+Copper Ingot
+Copper Leggings
+Copper Pickaxe
+Copper Shovel
+Copper Spear
+Copper Sword
+Copper chest
+Copper ingot
+Cracked Stone Bricks
+Crafter
+Crafting Table
+Crafting table
+Creative
+Crimson Forest
+Crimson Fungus
+Crimson Nylium
+Crimson Planks
+Crimson Stem
+Crimson forest
+Crossbow
+Crying Obsidian
+Crying obsidian
+Curse of Binding
+Curse of Vanishing
+Cut Copper
+Cyan Concrete
+Cyan Dye
+Cyan Stained Glass
+Cyan Terracotta
+Damage
+Dark Oak Log
+Dark Oak Planks
+Dark Oak Sapling
+Dark Prismarine
+Daylight Detector
+Daylight cycle
+Death
+Decorated pot
+Deepslate
+Deepslate Bricks
+Deepslate Tiles
+Density
+Depth Strider
+Detector Rail
+Diamond
+Diamond Axe
+Diamond Boots
+Diamond Chestplate
+Diamond Helmet
+Diamond Hoe
+Diamond Horse Armor
+Diamond Leggings
+Diamond Pickaxe
+Diamond Shovel
+Diamond Spear
+Diamond Sword
+Diamond pickaxe
+Difficulty
+Dimension
+Diorite
+Dirt
+Dirt path
+Dispenser
+Dragon egg
+Dragon's breath
+Dried Ghast
+Dried Kelp Block
+Dripstone Block
+Dropper
+Dune Armor Trim
+Durability
+Echo Shard
+Effect
+Efficiency
+Elytra
+Emerald
+Empty Map
+Enchanted Book
+Enchanted book
+Enchanting
+Enchanting Table
+Enchanting mechanics
+Enchantment
+End City
+End Crystal
+End Rod
+End Stone
+End Stone Bricks
+End portal
+Ender Chest
+Ender Pearl
+Ender dragon
+Enderman
+Experience
+Explosion
+Eye of Ender
+Farming
+Farmland
+Feather
+Feather Falling
+Fence Gate
+Fermented Spider Eye
+Fire Aspect
+Fire Coral Block
+Fire Protection
+Fire Resistance
+Firework Rocket
+Fishing Rod
+Fishing rod
+Flame
+Flammable
+Flint
+Flint and Steel
+Flint and steel
+Flowering Azalea
+Fortune
+Frost Walker
+Furnace
+Game rule
+Ghast
+Glass
+Glass Bottle
+Glass Pane
+Glistering Melon Slice
+Glow Berries
+Glow Ink Sac
+Glow Item Frame
+Glowstone
+Gold Ingot
+Golden Apple
+Golden Boots
+Golden Carrot
+Golden Chestplate
+Golden Helmet
+Golden Horse Armor
+Golden Leggings
+Golden sword
+Gossip
+Granite
+Grass Block
+Gravel
+Gray Concrete
+Gray Dye
+Gray Stained Glass
+Gray Terracotta
+Green Concrete
+Green Dye
+Green Stained Glass
+Green Terracotta
+Grindstone
+Gunpowder
+Haste
+Head
+Health
+Heart of the Sea
+Hero of the Village
+Hoe
+Hoglin
+Hopper
+Horn Coral Block
+Horse
+Hotbar
+Ice
+Ice Ball
+Ice Crystal
+Icicle
+Illager
+Impaling
+Infinity
+Ink Sac
+Inventory
+Invisibility
+Iron Axe
+Iron Boots
+Iron Chestplate
+Iron Helmet
+Iron Hoe
+Iron Horse Armor
+Iron Ingot
+Iron Leggings
+Iron Pickaxe
+Iron Shovel
+Iron Spear
+Iron Sword
+Item Frame
+Item frame
+Jack o'Lantern
+Java Edition
+Job site block
+Jump Boost
+Jungle Log
+Jungle Sapling
+Jungle explorer map
+Kelp
+Knockback (enchantment)
+Knockback (mechanic)
+Ladder
+Lapis Lazuli
+Lead
+Leather
+Leather Boots
+Leather Cap
+Leather Horse Armor
+Leather Pants
+Leather Tunic
+Leaves
+Lectern
+Lever
+Light
+Light Blue Concrete
+Light Blue Dye
+Light Blue Stained Glass
+Light Blue Terracotta
+Light Gray Concrete
+Light Gray Dye
+Light Gray Stained Glass
+Light Gray Terracotta
+Lightning Rod
+Lily Pad
+Lime Concrete
+Lime Dye
+Lime Stained Glass
+Lime Terracotta
+Lingering potion
+Locator Bar
+Log
+Looting
+Loyalty
+Luck of the Sea
+Lunge
+Lure
+Magenta Concrete
+Magenta Dye
+Magenta Stained Glass
+Magenta Terracotta
+Magma Block
+Magma cube
+Mangrove Log
+Mangrove Propagule
+Map
+Melon Seeds
+Melon Slice
+Mending
+Minecart
+Minecart Improvements
+Minecart with Chest
+Minecart with Furnace
+Minecart with Hopper
+Minecart with TNT
+Minecraft
+Mineshaft
+Mob
+Monster Spawner
+Moss Block
+Mossy Cobblestone
+Mossy Stone Bricks
+Mud
+Mud Bricks
+Multiplayer
+Multishot
+Mycelium
+Name Tag
+Nautilus Shell
+Nether Bricks
+Nether Quartz
+Nether Wart
+Nether Wastes
+Nether fortress
+Nether gold ore
+Nether portal
+Nether quartz ore
+Nether wart
+Netherrack
+Night Vision
+Note Block
+Oak Boat
+Oak Log
+Oak Sapling
+Observer
+Obsidian
+Ocean explorer map
+Ochre Froglight
+Orange Concrete
+Orange Dye
+Orange Stained Glass
+Orange Terracotta
+Ore
+Overworld
+Packed Ice
+Packed Ice Bricks
+Packed Mud
+Packed ice
+Painting
+Pale Oak Log
+Pale Oak Sapling
+Paper
+Peaceful
+Pearlescent Froglight
+Phantom
+Phantom Membrane
+Phantom membrane
+Pickaxe
+Piercing
+Piglin
+Piglin brute
+Pillager outpost
+Pink Concrete
+Pink Dye
+Pink Petals
+Pink Stained Glass
+Pink Terracotta
+Pink petals
+Piston
+Pitcher Pod
+Planks
+Podzol
+Polished Andesite
+Polished Blackstone Bricks
+Polished Calcite
+Polished Calcite Bricks
+Polished Deepslate
+Polished Diorite
+Polished Granite
+Polished Tuff
+Potato
+Potion
+Potion of the Turtle Master
+Powder Snow
+Power
+Powered Rail
+Prismarine
+Prismarine Bricks
+Prismarine Crystals
+Prismarine Shard
+Projectile Protection
+Protection
+Pufferfish
+Pufferfish (item)
+Pumpkin
+Pumpkin Seeds
+Punch
+Purple Concrete
+Purple Dye
+Purple Stained Glass
+Purple Terracotta
+Purpur Block
+Purpur Pillar
+Quartz Bricks
+Quick Charge
+Rabbit Stew
+Rabbit's Foot
+Raid
+Raid Omen
+Rail
+Raw Beef
+Raw Chicken
+Raw Cod
+Raw Mutton
+Raw Porkchop
+Raw Rabbit
+Raw Salmon
+Recipe book
+Red Concrete
+Red Dye
+Red Mushroom
+Red Nether Bricks
+Red Sand
+Red Sandstone
+Red Stained Glass
+Red Terracotta
+Redstone Comparator
+Redstone Dust
+Redstone Lamp
+Redstone Repeater
+Redstone Torch
+Redstone circuits
+Redstone components
+Regeneration
+Resistance
+Respawn Anchor
+Respawn anchor
+Respiration
+Riptide
+Rooted Dirt
+Rotten Flesh
+Saddle
+Sand
+Sandstone
+Scaffolding
+Sculk
+Sculk Sensor
+Sea Lantern
+Sea Pickle
+Sentry Armor Trim
+Server
+Sharpness
+Shears
+Shield
+Short Grass
+Shovel
+Shulker
+Shulker Shell
+Shulker box
+Shulker shell
+Silk Touch
+Singleplayer
+Skeleton
+Slime Block
+Slimeball
+Slow Falling
+Smelting
+Smite
+Smithing
+Smithing Table
+Smoker
+Smooth Basalt
+Smooth Quartz Block
+Smooth Sandstone
+Smooth Stone
+Sneaking
+Sniffer Egg
+Snow Block
+Snow Bricks
+Soul Sand
+Soul Sand Valley
+Soul Soil
+Soul Speed
+Soul fire
+Soul lantern
+Soul sand
+Soul sand valley
+Soul soil
+Spectral Arrow
+Speed
+Spider Eye
+Splash potion
+Sponge
+Spore Blossom
+Sprinting
+Spruce Log
+Spruce Planks
+Spruce Sapling
+Spyglass
+Stick
+Sticky Piston
+Stone
+Stone Bricks
+Stone Button
+Stone Pressure Plate
+Stonecutter
+Strength
+Strider
+String
+Stronghold
+Structure
+Sugar cane
+Suspicious gravel
+Suspicious sand
+Swamp explorer map
+Sweeping Edge
+Sweet Berries
+Swift Sneak
+TNT
+Target
+Terracotta
+The Nether
+Thorns
+Tick
+Tide Armor Trim
+Tinted Glass
+Tool
+Torchflower Seeds
+Trading
+Transportation
+Trapped chest
+Tree
+Trial explorer map
+Trident
+Tripwire Hook
+Tropical Fish
+Tube Coral Block
+Tuff
+Tuff Bricks
+Turtle Egg
+Unbreaking
+Verdant Froglight
+Vex Armor Trim
+Village
+Villager
+Void
+Wandering Trader
+Warped Forest
+Warped Fungus
+Warped Fungus on a Stick
+Warped Nylium
+Warped Planks
+Warped Stem
+Warped forest
+Water
+Water bottle
+Weapon
+Wheat
+Wheat Seeds
+White Concrete
+White Dye
+White Harness
+White Stained Glass
+White Terracotta
+White Wool
+Wild Armor Trim
+Wind Burst
+Wind Charge
+Wither
+Wither (effect)
+Wither Skeleton Skull
+Wither skeleton
+Wither skeleton skull
+Wood
+Wooden Door
+Wooden Fence
+Wooden Slab
+Wooden Stairs
+Wooden Trapdoor
+Woodland explorer map
+World spawn
+Yellow Concrete
+Yellow Dye
+Yellow Stained Glass
+Yellow Terracotta
+Zoglin
+Zombie villager
+Zombified Piglin
+Zombified piglin

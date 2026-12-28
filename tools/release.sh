@@ -70,7 +70,8 @@ Minecraft $MC_VERSION, Fabric loader $LOADER_VERSION
 Memory: the start scripts give the server 4 GB (-Xmx4G). Change it there.
 
 The mod's settings live in config/superawesomecraft/ (enchanting.json, villages.json,
-graves.json, beacons.json, minecarts.json, playtest-log.json), written on first start.
+graves.json, beacons.json, minecarts.json, day-and-night.json, playtest-log.json),
+written on first start.
 Edit one and run /reload (or restart). Delete it to get this build's defaults back. When updating,
 keep your config folder; the release notes say if a build changed any settings.
 

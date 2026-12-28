@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="icon" href="icons/superawesomecraft/crate.png">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the article</a>
+<header>
+<a class="logo" href="index.html"><img src="icons/superawesomecraft/crate.png" alt=""><span>Super Awesome Craft <small>Wiki</small></span></a>
+<button type="button" id="menu" aria-expanded="false" aria-controls="sidebar">Menu</button>
+<button type="button" id="theme">Dark mode</button>
+</header>
+<nav id="sidebar" aria-label="Wiki">
+<div class="panel"><ul>
+<li><a href="index.html">Main page</a></li>
+<li><a href="#" id="random">Random page</a></li>
+<li><a href="{{repo}}/releases/latest">Download the mod</a></li>
+<li><a href="{{repo}}/discussions">Discussions</a></li>
+<li><a href="https://minecraft.wiki/">Minecraft Wiki</a></li>
+</ul></div>
+{{sidebar}}
+<div class="panel version">Super Awesome Craft {{version}}<br>Minecraft {{minecraft}}</div>
+</nav>
+<div id="tabs">
+<span class="tab on">Page</span><a class="tab" href="{{repo}}/discussions">Talk</a>
+<span class="gap"></span>
+<span class="tab on">Read</span><a class="tab" href="{{source}}">View source</a><a class="tab" href="{{history}}">View history</a>
+<form id="search" role="search"><input type="search" id="query" placeholder="Search this wiki" aria-label="Search this wiki" autocomplete="off"><ol id="results" hidden></ol></form>
+</div>
+<main id="content">
+{{heading}}
+{{body}}
+<div class="clear"></div>
+</main>
+<footer>
+<p>This wiki describes Super Awesome Craft {{version}} for Minecraft {{minecraft}}. Its text and layout are its own. Lighter blue links go to the <a href="https://minecraft.wiki/">Minecraft Wiki</a>, which isn't connected to it.</p>
+<p>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft's name, textures and models belong to Mojang.</p>
+</footer>
+<script src="search.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

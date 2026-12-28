@@ -26,7 +26,7 @@ A beacon stays late game, with the Nether Star in its recipe. Expect the first a
 | Diamond | 8 | 1,312 |
 | Netherite | 32 | 5,248 |
 
-Blocks mix freely. A pyramid can have up to 6 complete layers (455 blocks). Iron and gold are the bulk materials, and diamond suits small, portable beacons: 2 layers give Haste III with 92 range.
+Blocks mix freely. A pyramid can have up to 6 complete layers (454 blocks). Iron and gold are the bulk materials, and diamond suits small, portable beacons: 2 layers give Haste III with 92 range.
 
 ## Spending power
 

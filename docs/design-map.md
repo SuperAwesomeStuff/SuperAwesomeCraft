@@ -54,6 +54,10 @@ Research: [what vanilla offers](research/vanilla-dungeon-mechanics.md), [dungeon
 
 [It's built](season-1/nether-stronghold.md), on both sides of the portal. This is what's left.
 
+**Decided:**
+
+- **Players can build and light crying obsidian portals** with a soul flint and steel, as they can ordinary ones. One in the Overworld leads to the arena's portal, and one in the Nether to your spawn point ([issue #74](https://github.com/SuperAwesomeStuff/SuperAwesomeCraft/issues/74)).
+
 **Ideas:**
 
 - **The fort faces inward.** Bars, arrow slits and bolts all point at the portal.
