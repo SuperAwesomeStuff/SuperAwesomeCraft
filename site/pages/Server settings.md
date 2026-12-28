@@ -46,7 +46,8 @@ A server keeps a log of how the mod is played in `world/superawesomecraft/playte
 - enchanting, repairs, broken gear and what each cost
 - blocks mined, crops harvested and other uses of the mod's [[enchanting|enchantments]]
 - [[Villager Charter]]s given out and used
-- village levels, jobs, quests, standing, trades and Builder jobs
+- village levels, jobs, quests, standing, trades, Builder jobs and copied blueprints
 - graves, and how long they take to collect
+- loot chests opened and item frames taken
 - horses bred, time spent riding, beacons placed, and potions of teleportation drunk and where they led
 - nether strongholds found, and each attempt at the [[piglin necromancer]]

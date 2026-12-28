@@ -51,7 +51,7 @@ class Page:
         while lines and (m := re.match(r'(group|icon|redirects|summary): (.+)$', lines[0])):
             self.fields[m[1]] = m[2]
             lines.pop(0)
-        self.unknown = re.match(r'([a-z]+): ', lines[0]) if lines else None
+        self.unknown = re.match(r'(\w+):', lines[0]) if lines else None
         self.lines = lines
         self.group = self.fields.get('group')
         self.icon = self.fields.get('icon')
@@ -239,7 +239,7 @@ class Wiki:
             return '<div class="clear"></div>'
         if name == 'portal':
             return ''.join('<section class="portal"><h2>%s</h2><div class="tiles">%s</div></section>' % (
-                group, ''.join('<a class="tile" href="%s">%s<span>%s</span></a>' % (p.url, self.icon_html(p.icon), html.escape(p.title)) for p in self.group(group)))
+                group, ''.join('<a class="tile" href="%s">%s<span>%s</span></a>' % (p.url, self.icon_html(p.icon) if p.icon else '', html.escape(p.title)) for p in self.group(group)))
                 for group in GROUPS)
         if name == 'trades':
             return self.blocks(trade_lines())

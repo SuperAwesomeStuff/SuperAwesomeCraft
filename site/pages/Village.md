@@ -4,7 +4,7 @@ redirects: Villages, Bell > Bell, Village level > Levels, Crowding > Crowding, R
 
 {{about This article is about villages in Super Awesome Craft. For the vanilla structure, see [[mc:Village|Village]] on the Minecraft Wiki.}}
 
-{{picture village-villagers.webp|A [[Builder]], an [[Engineer]] and a [[Steward]] at their job site blocks.}}
+{{picture village-villagers.webp|A [[Builder]], an [[Engineer]] and a [[Steward]] in a village.}}
 
 {{picture village.webp|A plains village.}}
 
