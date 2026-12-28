@@ -187,8 +187,8 @@ final class NecromancerMagic {
 			disc(poseStack, collector, Layer.SIGIL, r * 1.3F * ready, length - 0.1F, ticks * -4, fade(0.4F + ready * 0.6F));
 		} else {
 			float left = beam.lasts - fires, kick = (float) Math.exp(-fires * 0.45F);
-			// It bursts out half as wide again, and settles.
-			float wide = Math.min(1, Math.min((fires + 0.6F) / 1.2F, left / 4)) * (1 + kick * 0.5F);
+			// It bursts out half as wide again, settles, and thins out at the end. On a slow server it burns on past that, back at its usual width.
+			float wide = Math.min(1, Math.min((fires + 0.6F) / 1.2F, Math.abs(left) / 4)) * (1 + kick * 0.5F);
 			float pulse = wide * (1 + Mth.sin(ticks * 1.7F) * 0.05F);
 			tube(poseStack, collector, Layer.CORE, 8, r * 0.28F * pulse, length, ticks * -0.09F, WHITE);
 			tube(poseStack, collector, Layer.BEAM, 8, r * 0.45F * pulse, length, ticks * -0.07F, fade(0.4F));

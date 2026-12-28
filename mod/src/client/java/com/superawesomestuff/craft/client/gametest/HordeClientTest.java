@@ -52,6 +52,9 @@ public class HordeClientTest implements FabricClientGameTest {
 	/** The beam. The Nether is red too, but not as bright. */
 	private static final Pixels.Colour RED = (r, g, b) -> r > 200 && g < r * 0.75 && b < r * 0.6;
 
+	/** The Nether's sky with night vision, and nothing in front of it. */
+	private static final Pixels.Colour SKY = Pixels.exactly(0xFF2828);
+
 	/** The beam from far off, through the dark haze. */
 	private static final Pixels.Colour FAR_RED = (r, g, b) -> r > 110 && g < r * 0.5 && b < r * 0.4;
 
@@ -165,13 +168,25 @@ public class HordeClientTest implements FabricClientGameTest {
 		// He can hit the edge of the yard from up there.
 		game.getServer().runCommand("attribute @p minecraft:gravity base set 0");
 		ArenaClientTest.look(game, middle, new BlockPos(18, 0, 14), over);
-		context.waitTicks(30);
 		onFight(game, middle, (level, fight) -> fight.boss().test(Cast.BEAM, level.players().getFirst()));
-		context.waitTicks(4);
+		context.waitTicks(30);
+		// He starts over just before it fires, so they should see the thin line again first.
+		onFight(game, middle, (level, fight) -> fight.boss().test(Cast.BEAM, level.players().getFirst()));
+		context.waitTicks(10);
+		context.runOnClient(client -> {
+			if (BeamShake.strength() > 0) {
+				throw new AssertionError("The beam he started over burns already");
+			}
+		});
 		ArenaClientTest.look(game, middle, new BlockPos(27, 6, -6), new BlockPos(8, 9, 6));
-		context.waitTicks(Cast.BEAM.windUp + 6);
-		Pixels.shoot(context, "fight-seat-beam").shows("the beam from his seat", 5000, RED);
+		context.waitTicks(Cast.BEAM.windUp + 10);
+		Pixels.shoot(context, "fight-seat-beam").shows("the beam from his seat", 3000, 450, 280, 650, 480, FAR_CORE);
+		// As when the server is slow: it burns on for longer than the client reckons.
+		onFight(game, middle, (level, fight) -> fight.boss().setNoAi(true));
 		context.waitTicks(Cast.BEAM.lasts);
+		Pixels.shoot(context, "fight-beam-late").shows("a beam that still burns", 3000, 450, 280, 650, 480, FAR_CORE).shows("the sky beside a beam of the usual width", 30000, 200, 220, 420, 360, SKY);
+		onFight(game, middle, (level, fight) -> fight.boss().setNoAi(false));
+		context.waitTicks(Cast.BEAM.lasts - 10);
 		onFight(game, middle, (level, fight) -> {
 			fight.worshippers().forEach(mob -> mob.kill(level));
 			fight.horde().forEach(mob -> mob.kill(level));
