@@ -171,6 +171,10 @@ final class NecromancerMagic {
 	static void beam(PoseStack poseStack, SubmitNodeCollector collector, Beam beam) {
 		Vec3 way = beam.to.subtract(beam.from);
 		float length = (float) way.length(), ticks = beam.ticks, windUp = beam.windUp, fires = ticks - windUp;
+		if (fires > beam.lasts) {
+			// The server is late to say that it's over.
+			return;
+		}
 		poseStack.pushPose();
 		poseStack.translate(beam.from.x, beam.from.y, beam.from.z);
 		// From here on, up is along the beam.
