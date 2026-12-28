@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.Item;
@@ -346,6 +348,28 @@ public class ArenaFightTests {
 				}
 			}
 		});
+	}
+
+	/** Whoever aims at any part of his body hits it, from his shoulders to the top of his hood, but not the air beside or above him. */
+	@GameTest
+	public void hisHitboxFitsHisBody(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PiglinNecromancer boss = new PiglinNecromancer(HordeMobs.NECROMANCER, level);
+		boss.setNoAi(true);
+		boss.snapTo(helper.absoluteVec(new Vec3(3.5, 1, 4.5)));
+		level.addFreshEntity(boss);
+		ServerPlayer player = player(level, helper.absoluteVec(new Vec3(3.5, 1, 1.5)));
+		record Aim(String at, double side, double up, boolean hits) {
+		}
+		for (Aim aim : List.of(new Aim("his chest", 0, 1.5, true), new Aim("his left shoulder", 0.6, 1.8, true), new Aim("his right shoulder", -0.6, 1.8, true),
+			new Aim("the top of his hood", 0, 2.8, true), new Aim("the air beside him", 1, 1.8, false), new Aim("the air above him", 0, 3.4, false))) {
+			player.lookAt(EntityAnchorArgument.Anchor.EYES, boss.position().add(aim.side, aim.up, 0));
+			HitResult hit = ProjectileUtil.getHitResultOnViewVector(player, boss::equals, 6);
+			helper.assertValueEqual(hit.getType() == HitResult.Type.ENTITY, aim.hits, "hits when aimed at " + aim.at);
+		}
+		leave(player);
+		boss.discard();
+		helper.succeed();
 	}
 
 	/**
