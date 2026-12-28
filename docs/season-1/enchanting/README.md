@@ -45,7 +45,7 @@ A bookshelf that lets the table make levels IV and V. Whoever brings the Blaze R
 - **Recipe:** a bookshelf in the middle, 4 Blaze Rods on the sides and 4 Crimson Planks in the corners.
 - **Level IV needs 5 round the table, and level V needs 10.** Efficiency needs none, because mining speed is Convenience.
 - **Each one is also an ordinary bookshelf,** so a table can use only Blazing ones.
-- **Books need them too,** so nobody can buy or combine their way to level IV before someone has been to the Nether.
+- **Books need them too,** so apart from Efficiency, nobody can buy or combine their way to level IV before someone has been to the Nether.
 - **It drops itself when broken,** so a table can move. It doesn't burn, and it glows as much as a Magma Block.
 
 ## Slots
