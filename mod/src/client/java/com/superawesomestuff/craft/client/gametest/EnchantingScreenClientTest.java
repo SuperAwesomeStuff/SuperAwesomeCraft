@@ -98,17 +98,19 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			VillageInputClientTest.click(context, row(context, "Bane of Arthropods"));
 
-			singleplayer.getServer().runOnServer(server -> {
-				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-				var bane = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BANE_OF_ARTHROPODS);
-				player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(
-					EnchantmentHelper.createBook(new EnchantmentInstance(bane, 2)));
-				player.containerMenu.broadcastChanges();
-			});
+			// A book needs the bookshelves of the level it gives: II needs 7, and there are none.
+			putBaneBook(singleplayer, 2);
+			context.waitTicks(5);
+			VillageInputClientTest.hover(context, row(context, "Bane of Arthropods"));
+			shot(context, "enchanting-book-needs-bookshelves");
+			if (context.computeOnClient(client -> screen(client).canEnchant())) {
+				throw new AssertionError("Enchant should be off for a Bane of Arthropods II book with no bookshelves");
+			}
+			putBaneBook(singleplayer, 1);
 			context.waitTicks(5);
 			shot(context, "enchanting-materials");
 			if (!context.computeOnClient(client -> screen(client).canEnchant())) {
-				throw new AssertionError("a Bane of Arthropods book should be enough to press Enchant");
+				throw new AssertionError("a Bane of Arthropods I book should be enough to press Enchant");
 			}
 
 			// No bookshelves round this table: with materials instead of a book, the Enchant button is off and says why.
@@ -258,6 +260,16 @@ public class EnchantingScreenClientTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			shot(context, "anvil-transfer");
 		}
+	}
+
+	private static void putBaneBook(TestSingleplayerContext singleplayer, int level) {
+		singleplayer.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+			var bane = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BANE_OF_ARTHROPODS);
+			player.containerMenu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(
+				EnchantmentHelper.createBook(new EnchantmentInstance(bane, level)));
+			player.containerMenu.broadcastChanges();
+		});
 	}
 
 	/** Takes a screenshot without the recipe toasts, which cover the screen's corner. */
