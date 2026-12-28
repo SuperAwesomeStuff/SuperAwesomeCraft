@@ -32,4 +32,4 @@ Hostile mobs don't spawn naturally in or around the arena.
 
 {{picture nether-arena-portal.webp|The portal before the piglin necromancer has been defeated.}}
 
-The portal in the arena is dark until the piglin necromancer has been defeated. Until then, a player can leave by dying, by drinking a [[Potion of Teleportation]] to go home, or by building a bridge over the lava. Afterward the portal stays lit and takes players to their spawn point.
+The portal in the arena is dark until the piglin necromancer has been defeated. Until then, a player can leave by dying, by drinking a [[Potion of Teleportation]] to go home, by building a bridge over the lava, or by building a [[Nether portal#Crying obsidian portals|crying obsidian portal]] of their own. Afterward the portal stays lit and takes players to their spawn point.

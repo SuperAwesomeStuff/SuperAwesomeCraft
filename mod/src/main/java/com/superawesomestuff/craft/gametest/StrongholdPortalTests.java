@@ -9,15 +9,26 @@ import com.superawesomestuff.craft.stronghold.HordeFight.Phase;
 import com.superawesomestuff.craft.stronghold.Island;
 import com.superawesomestuff.craft.stronghold.PiglinNecromancer;
 import com.superawesomestuff.craft.stronghold.StrongholdItems;
+import io.netty.channel.ChannelFutureListener;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -34,12 +45,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** Run with {@code ./gradlew runGametest}. Covers the way into the Nether arena and out of it (docs/season-1/nether-stronghold.md). */
 public class StrongholdPortalTests {
@@ -107,6 +120,10 @@ public class StrongholdPortalTests {
 			helper.assertTrue(piglin.level() == level && piglin.isAlive(), "the piglin stayed");
 			helper.assertTrue(Stream.of(arrival, arrival.above()).allMatch(pos -> nether.getBlockState(pos).isAir()), "nothing in the way");
 			helper.assertTrue(!nether.getBlockState(arrival.below()).isAir() && nether.getBlockState(arrival.offset(-3, 4, -5)).is(Blocks.CRYING_OBSIDIAN), "the floor and the frame are whole again");
+			BlockPos sill = ArenaPortal.ARENA.offset(0, 8, 0);
+			useAt(player, StrongholdItems.SOUL_FLINT_AND_STEEL, sill, Direction.UP);
+			helper.assertTrue(nether.getBlockState(sill).is(Blocks.CRYING_OBSIDIAN) && nether.getBlockState(sill.above()).is(Blocks.SOUL_FIRE), "a soul flame only burns in the arena's frame, not " + nether.getBlockState(sill.above()));
+			nether.removeBlock(sill.above(), false);
 			helper.assertFalse(nether.getBlockState(ArenaPortal.ARENA.offset(0, 12, 0)).is(StrongholdItems.PORTAL), "the way home is shut until he's beaten");
 			piglin.discard();
 			ArenaFightTests.leave(player);
@@ -247,11 +264,102 @@ public class StrongholdPortalTests {
 		helper.succeed();
 	}
 
+	/** A soul flint and steel lights a crying obsidian frame too, by hand and from a dispenser. Unlike the generated ones, it goes out with its frame. */
+	@GameTest
+	public void aSoulFlameOpensACryingObsidianPortal(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos inside = new BlockPos(1, 2, 2), side = new BlockPos(0, 3, 2);
+		cryingFrame(helper);
+		ServerPlayer player = ArenaFightTests.player(level, Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 5))));
+		List<Component> told = recordOverlayMessages(player);
+		List<Component> why = List.of(Component.translatable("superawesomecraft.portal.needs_soul_flame"));
+		use(helper, player, Items.FLINT_AND_STEEL, inside.below());
+		helper.assertBlockPresent(Blocks.FIRE, inside);
+		helper.assertTrue(told.equals(why), "ordinary fire says why it's dark: " + told);
+		helper.setBlock(inside, Blocks.AIR);
+		told.clear();
+		useAt(player, Items.FLINT_AND_STEEL, helper.absolutePos(side), Direction.EAST);
+		assertInside(helper, Blocks.AIR);
+		helper.assertTrue(told.equals(why), "and so does one held to its side: " + told);
+
+		helper.setBlock(side, Blocks.OBSIDIAN);
+		use(helper, player, StrongholdItems.SOUL_FLINT_AND_STEEL, inside.below());
+		helper.assertBlockPresent(Blocks.SOUL_FIRE, inside);
+		helper.setBlock(side, Blocks.CRYING_OBSIDIAN);
+		helper.setBlock(inside, Blocks.AIR);
+
+		use(helper, player, StrongholdItems.SOUL_FLINT_AND_STEEL, inside.below());
+		assertInside(helper, StrongholdItems.PORTAL);
+		helper.assertTrue(player.getMainHandItem().getDamageValue() == 1, "it wears down");
+		helper.setBlock(new BlockPos(1, 3, 3), Blocks.STONE);
+		helper.setBlock(new BlockPos(1, 3, 3), Blocks.AIR);
+		assertInside(helper, StrongholdItems.PORTAL);
+		helper.setBlock(side, Blocks.AIR);
+		assertInside(helper, Blocks.AIR);
+
+		helper.setBlock(side, Blocks.CRYING_OBSIDIAN);
+		BlockPos dispenser = new BlockPos(1, 2, 3);
+		helper.setBlock(dispenser, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.NORTH));
+		helper.getBlockEntity(dispenser, DispenserBlockEntity.class).setItem(0, new ItemStack(StrongholdItems.SOUL_FLINT_AND_STEEL));
+		BlockPos at = helper.absolutePos(dispenser);
+		level.getBlockState(at).tick(level, at, level.getRandom());
+		assertInside(helper, StrongholdItems.PORTAL);
+		helper.setBlock(dispenser, Blocks.AIR);
+		helper.assertTrue(helper.getBlockState(inside).canBeReplaced(Fluids.WATER), "a bucket of water puts it out, as an ordinary one");
+		helper.setBlock(inside, Blocks.WATER);
+		helper.setBlock(inside, Blocks.AIR);
+		assertInside(helper, Blocks.AIR);
+
+		// As worlds from before players could light one saved it.
+		CompoundTag saved = new CompoundTag(), properties = new CompoundTag();
+		saved.putString("id", "superawesomecraft:crying_obsidian_portal");
+		properties.putString("axis", "z");
+		saved.put("properties", properties);
+		helper.setBlock(inside, BlockState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow());
+		helper.setBlock(inside.below(), Blocks.AIR);
+		helper.assertBlockPresent(StrongholdItems.PORTAL, inside);
+		helper.setBlock(inside, Blocks.AIR);
+		ArenaFightTests.leave(player);
+		helper.succeed();
+	}
+
+	/** The smallest there is, dark. */
+	private static void cryingFrame(GameTestHelper helper) {
+		for (int x = 0; x <= 3; x++) {
+			for (int y = 1; y <= 5; y++) {
+				helper.setBlock(new BlockPos(x, y, 2), x == 0 || x == 3 || y == 1 || y == 5 ? Blocks.CRYING_OBSIDIAN : Blocks.AIR);
+			}
+		}
+	}
+
+	private static void assertInside(GameTestHelper helper, Block block) {
+		BlockPos.betweenClosed(1, 2, 2, 2, 4, 2).forEach(pos -> helper.assertBlockPresent(block, pos));
+	}
+
 	private static void use(GameTestHelper helper, ServerPlayer player, Item item, BlockPos on) {
+		useAt(player, item, helper.absolutePos(on), Direction.UP);
+	}
+
+	private static void useAt(ServerPlayer player, Item item, BlockPos pos, Direction face) {
 		ItemStack stack = new ItemStack(item);
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-		BlockPos pos = helper.absolutePos(on);
-		stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false)));
+		stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false)));
+	}
+
+	/** Everything shown above this player's hotbar from now on. */
+	private static List<Component> recordOverlayMessages(ServerPlayer player) {
+		List<Component> shown = new ArrayList<>();
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		player.connection = new ServerGamePacketListenerImpl(player.level().getServer(), connection, player, CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+			@Override
+			public void send(Packet<?> packet, @Nullable ChannelFutureListener listener) {
+				if (packet instanceof ClientboundSystemChatPacket message && message.overlay()) {
+					shown.add(message.content());
+				}
+			}
+		};
+		return shown;
 	}
 
 	private static int count(ServerPlayer player, Item item) {
