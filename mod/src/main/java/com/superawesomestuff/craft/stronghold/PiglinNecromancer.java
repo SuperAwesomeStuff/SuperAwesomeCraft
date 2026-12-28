@@ -158,6 +158,8 @@ public class PiglinNecromancer extends Monster {
 	public PiglinNecromancer(EntityType<? extends PiglinNecromancer> type, Level level) {
 		super(type, level);
 		this.xpReward = 0;
+		// Otherwise only his model has his scale. The game doesn't resize a hitbox until the scale changes, and his never does.
+		this.refreshDimensions();
 		this.setPersistenceRequired();
 	}
 
