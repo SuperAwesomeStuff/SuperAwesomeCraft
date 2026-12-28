@@ -882,6 +882,26 @@ public class EnchantingTests {
 	}
 
 	@GameTest
+	public void theOverworldSlotUpgradeTakesBothItsPrices(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.DIAMOND_SWORD));
+		player.getInventory().setItem(3, new ItemStack(Items.DIAMOND_BLOCK, 2));
+		player.getInventory().setItem(4, new ItemStack(Items.GOLD_BLOCK, 2));
+		int upgrade = SlotUpgrade.OVERWORLD.ordinal();
+		int buy = SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_UPGRADE, upgrade);
+		helper.assertFalse(menu.clickMenuButton(player, buy), "nothing is in the material slots yet");
+		helper.assertTrue(menu.clickMenuButton(player, SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_FILL_UPGRADE, upgrade)), "both materials move in");
+		helper.assertTrue(menu.clickMenuButton(player, buy), "and buy the slot");
+		helper.assertValueEqual(EnchantRules.totalSlots(menu.item()), 4, "slots on the diamond sword");
+		helper.assertTrue(menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).getItem().isEmpty()
+			&& menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1).getItem().isEmpty(), "both were spent");
+		helper.assertValueEqual(player.getInventory().countItem(Items.DIAMOND_BLOCK), 1, "Diamond Blocks left");
+		helper.assertValueEqual(player.getInventory().countItem(Items.GOLD_BLOCK), 1, "Gold Blocks left");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void everyPriceFitsInTheMaterialSlots(GameTestHelper helper) {
 		int slots = SlotEnchantingMenu.LAST_MATERIAL_SLOT - SlotEnchantingMenu.FIRST_MATERIAL_SLOT + 1;
 		var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);

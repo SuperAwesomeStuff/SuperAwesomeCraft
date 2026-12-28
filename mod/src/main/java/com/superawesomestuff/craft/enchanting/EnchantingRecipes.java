@@ -26,9 +26,9 @@ import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What everything at the enchanting table costs. The defaults below mirror docs/season-1/enchanting/recipes.md: one
- * material per enchantment, 16 for level I and 16 more for each level after, or a flat 4 of a rare one; levels IV and V
- * also cost Blaze Rods, except for Efficiency.
+ * What everything at the enchanting table costs, and how many Blazing Bookshelves high levels need. The defaults below
+ * mirror docs/season-1/enchanting/recipes.md: one material per enchantment, 16 for level I and 16 more for each level after,
+ * or a flat 4 of a rare one.
  *
  * <p>The live table comes from {@code config/superawesomecraft/enchanting.json}, written with these defaults the first
  * time the server starts. The server reads it on start and on {@code /reload} and sends it to every player, so the

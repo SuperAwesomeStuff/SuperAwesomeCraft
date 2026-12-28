@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  * {@link SlotUpgrade}s.</li>
  * <li>Damage enchantments can be mixed on one weapon and Protections on one armour piece; each still takes a slot.
  * Otherwise vanilla exclusivity applies.</li>
- * <li>Each level costs its recipe; levels IV and V also cost Blaze Rods (not Efficiency).</li>
+ * <li>Each level costs its recipe; levels IV and V also need Blazing Bookshelves (not Efficiency).</li>
  * </ul>
  */
 public final class EnchantRules {

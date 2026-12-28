@@ -112,7 +112,7 @@ A new enchantment must do something no existing one does. If it does the same th
 ## Found books and random gear
 
 - **A found book raises an enchantment to the book's level.** Put it in a material slot. The enchantment comes off the book. It still needs a slot, but no materials and no bookshelves of either kind.
-- **Loot, fishing and mob gear cap every enchantment at level III,** so found gear is an early boost. Two books of level III make a level IV at the anvil, and four make a level V, so a lucky collector can get there without the Nether.
+- **Loot, fishing and mob gear cap every enchantment at level III,** so found gear is an early boost. Two books of level III make a level IV at the anvil, and four make a level V, so a lucky collector can get there without the Nether. Feather Falling IV can be bought outright, as eight of a Librarian's level I books for 32 Emeralds.
 - **Librarians sell Convenience books only.**
 - **Curses** come only from loot, don't use a slot, and can be removed at the table for a price.
 
