@@ -757,6 +757,35 @@ public class BuilderTests {
 		helper.succeed();
 	}
 
+	/** One block can hold several of an item, and each one is on the bill. */
+	@GameTest
+	public void blocksHoldingSeveralOfAnItemCostThemAll(GameTestHelper helper) {
+		BlockState threeSides = Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.UP, true)
+			.setValue(BlockStateProperties.NORTH, true).setValue(BlockStateProperties.EAST, true);
+		Map<BlockState, Integer> costs = Map.of(
+			Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 3), 3,
+			Blocks.PINK_PETALS.defaultBlockState().setValue(BlockStateProperties.FLOWER_AMOUNT, 4), 4,
+			Blocks.WILDFLOWERS.defaultBlockState().setValue(BlockStateProperties.FLOWER_AMOUNT, 3), 3,
+			Blocks.LEAF_LITTER.defaultBlockState().setValue(BlockStateProperties.SEGMENT_AMOUNT, 4), 4,
+			Blocks.TURTLE_EGG.defaultBlockState().setValue(BlockStateProperties.EGGS, 4), 4,
+			threeSides, 3,
+			Blocks.RESIN_CLUMP.withPropertiesOf(threeSides), 3,
+			Blocks.SCULK_VEIN.withPropertiesOf(threeSides), 3,
+			Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.DOWN, true), 1);
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Set<String> wrong = new HashSet<>();
+		costs.forEach((state, count) -> {
+			planCopy(helper, villager, new BlockPos(3, 1, 3), state);
+			Map<Item, Integer> needs = Builders.stillNeeds(helper.getLevel(), villager);
+			if (!needs.equals(Map.of(state.getBlock().asItem(), count))) {
+				wrong.add(state + " should cost " + count + " but costs " + needs);
+			}
+		});
+		villager.discard();
+		helper.assertValueEqual(wrong, Set.of(), "blocks with the wrong cost");
+		helper.succeed();
+	}
+
 	/** A statue item remembers its pose too, but the blueprint says how the block stands. */
 	@GameTest
 	public void theBlueprintSaysHowABlockIsPlaced(GameTestHelper helper) {
