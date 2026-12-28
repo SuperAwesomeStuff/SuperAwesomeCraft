@@ -53,7 +53,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.Bees;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
@@ -541,11 +540,9 @@ public final class Builders {
 		return containers;
 	}
 
-	/** Whether he can use {@code stack} as {@code item}. Not if there are items or bees in it: those are a player's, not a material. */
+	/** Whether he can use {@code stack} as {@code item}. Not if there are items in it: that's a player's storage, not a material. */
 	private static boolean usable(ItemStack stack, Item item) {
-		return stack.is(item)
-			&& !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext()
-			&& stack.getOrDefault(DataComponents.BEES, Bees.EMPTY).bees().isEmpty();
+		return stack.is(item) && !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext();
 	}
 
 	/** How many of {@code item} he can use from {@code containers}. */
@@ -803,7 +800,7 @@ public final class Builders {
 
 	/**
 	 * Places {@code target} with everything {@code item} carries, as vanilla does when a player places it: its block state
-	 * (a hive's honey), then its block entity's data (a banner's pattern, a head's owner, a name).
+	 * (a hive's honey), then its block entity's data (a hive's bees, a banner's pattern, a name).
 	 */
 	private static void place(ServerLevel level, BlockPos pos, BlockState target, ItemStack item) {
 		BlockState state = item.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY).apply(target);
