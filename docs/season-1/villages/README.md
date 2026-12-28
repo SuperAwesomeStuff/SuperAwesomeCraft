@@ -97,7 +97,8 @@ For players who don't like building.
 - **Starting:** put the placed blueprint in the Builder's slot and press **Start**. His screen shows what the chest still needs and anything in the way. Closing it before Start gives the blueprint back.
 - **Custom blueprints copy your own builds.** Right-click two corners with a blank one, sneak-scroll to resize the side you face, then shift-right-click from where the door should be. Up to 32 blocks along each side. Chest contents, item frames, armour stands and paintings aren't copied.
 - **He works at the site** when he isn't resting, bottom up, a block every half second.
-- **He's never stuck on one block.** He skips anything he lacks items for and comes back to it.
+- **He's never stuck on one block.** He skips anything he lacks items for and comes back to it. A block that changes after it's placed still counts as built, such as an open door or Grass that grew on Dirt.
+- **He keeps what's on the item,** as if you'd placed it: a banner's pattern, a decorated pot's sherds, a player head's owner, a hive's honey, a name. The blueprint doesn't copy any of that.
 - **He never uses a crate or Shulker box with something in it, or a hive with bees in it.** It stays in the chest, and his screen still lists one as needed until there's an empty one.
 - **He never removes anything.** He builds only into air or replaceable blocks.
 - **He charges only the materials.** Blocks you can't hold in survival cost what makes them, such as Dirt for a path. Bedrock, spawners and portals aren't built, water is free, and chests are built empty.

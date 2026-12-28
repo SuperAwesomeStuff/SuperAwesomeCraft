@@ -11,6 +11,7 @@ import com.superawesomestuff.craft.village.Village;
 import com.superawesomestuff.craft.village.VillageMembers;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -52,6 +54,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.Bees;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -62,8 +65,10 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
@@ -109,19 +114,38 @@ public final class Builders {
 	/** How far in front of the player a planned building starts. */
 	private static final int PLAN_GAP = 2;
 
-	/** A building the Builder has been asked for. {@code next} is the step he's on. */
-	public record Job(Identifier building, BlockPos origin, Rotation rotation, boolean started, int next, Optional<UUID> owner) {
+	/**
+	 * A building the Builder has been asked for. {@code next} is the step he's on, and {@code ahead} the later ones he's
+	 * already placed, having skipped something before them.
+	 */
+	public record Job(Identifier building, BlockPos origin, Rotation rotation, boolean started, int next, Set<Integer> ahead, Optional<UUID> owner) {
 		public static final Codec<Job> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Identifier.CODEC.fieldOf("building").forGetter(Job::building),
 			BlockPos.CODEC.fieldOf("origin").forGetter(Job::origin),
 			Rotation.CODEC.fieldOf("rotation").forGetter(Job::rotation),
 			Codec.BOOL.fieldOf("started").forGetter(Job::started),
 			Codec.INT.fieldOf("next").forGetter(Job::next),
+			Codec.INT.listOf().<Set<Integer>>xmap(Set::copyOf, List::copyOf).optionalFieldOf("ahead", Set.of()).forGetter(Job::ahead),
 			UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(Job::owner)
 		).apply(i, Job::new));
 
+		/** A job with nothing placed yet. */
+		public Job(Identifier building, BlockPos origin, Rotation rotation, boolean started, Optional<UUID> owner) {
+			this(building, origin, rotation, started, 0, Set.of(), owner);
+		}
+
 		Job withNext(int next) {
-			return new Job(this.building, this.origin, this.rotation, this.started, next, this.owner);
+			Set<Integer> ahead = this.ahead.stream().filter(step -> step >= next).collect(Collectors.toUnmodifiableSet());
+			return new Job(this.building, this.origin, this.rotation, this.started, next, ahead, this.owner);
+		}
+
+		Job withPlaced(int step) {
+			if (step == this.next) {
+				return this.withNext(step + 1);
+			}
+			Set<Integer> ahead = new HashSet<>(this.ahead);
+			ahead.add(step);
+			return new Job(this.building, this.origin, this.rotation, this.started, this.next, Set.copyOf(ahead), this.owner);
 		}
 	}
 
@@ -308,7 +332,7 @@ public final class Builders {
 		Direction facing = player.getDirection();
 		Rotation rotation = facingYou(building, facing);
 		BlockPos origin = originInFront(building, rotation, player.blockPosition(), facing, PLAN_GAP);
-		builder.setAttached(JOB, new Job(building.id(), origin, rotation, false, 0, Optional.of(player.getUUID())));
+		builder.setAttached(JOB, new Job(building.id(), origin, rotation, false, Optional.of(player.getUUID())));
 		changed(builder);
 		return true;
 	}
@@ -335,14 +359,14 @@ public final class Builders {
 
 	/** Plans {@code building} with its origin at {@code origin}, as a placed blueprint has it. */
 	public static void planOrigin(Villager builder, BuildingCatalogue.Building building, BlockPos origin, Rotation rotation, @Nullable UUID owner) {
-		builder.setAttached(JOB, new Job(building.id(), origin, rotation, false, 0, Optional.ofNullable(owner)));
+		builder.setAttached(JOB, new Job(building.id(), origin, rotation, false, Optional.ofNullable(owner)));
 		changed(builder);
 	}
 
 	/** Plans {@code building} with its lowest corner at {@code corner}. */
 	public static void planAt(Villager builder, BuildingCatalogue.Building building, BlockPos corner, Rotation rotation, @Nullable UUID owner) {
 		BlockPos origin = corner.subtract(building.minCorner(rotation));
-		builder.setAttached(JOB, new Job(building.id(), origin, rotation, false, 0, Optional.ofNullable(owner)));
+		builder.setAttached(JOB, new Job(building.id(), origin, rotation, false, Optional.ofNullable(owner)));
 		changed(builder);
 	}
 
@@ -389,7 +413,7 @@ public final class Builders {
 		for (int i = 0; i < turns; i++) {
 			rotation = rotation.getRotated(Rotation.CLOCKWISE_90);
 		}
-		builder.setAttached(JOB, new Job(job.building(), corner.subtract(building.minCorner(rotation)), rotation, false, 0, job.owner()));
+		builder.setAttached(JOB, new Job(job.building(), corner.subtract(building.minCorner(rotation)), rotation, false, job.owner()));
 		changed(builder);
 		return true;
 	}
@@ -412,6 +436,28 @@ public final class Builders {
 		return current.isAir() || current.canBeReplaced() && !current.equals(target);
 	}
 
+	/**
+	 * What the blueprint decides about a block. Everything else in its state comes from the item (a hive's honey) or
+	 * changes once it's placed (an open door, a grown crop).
+	 */
+	private static final List<Property<?>> HOW_ITS_PLACED = List.of(BlockStateProperties.FACING, BlockStateProperties.HORIZONTAL_FACING,
+		BlockStateProperties.FACING_HOPPER, BlockStateProperties.VERTICAL_DIRECTION, BlockStateProperties.AXIS, BlockStateProperties.HORIZONTAL_AXIS,
+		BlockStateProperties.ROTATION_16, BlockStateProperties.ORIENTATION, BlockStateProperties.ATTACH_FACE, BlockStateProperties.HANGING,
+		BlockStateProperties.HALF, BlockStateProperties.DOUBLE_BLOCK_HALF, BlockStateProperties.BED_PART, BlockStateProperties.DOOR_HINGE,
+		BlockStateProperties.SLAB_TYPE, BlockStateProperties.CANDLES, BlockStateProperties.PICKLES, BlockStateProperties.EGGS, BlockStateProperties.LAYERS,
+		BlockStateProperties.FLOWER_AMOUNT, BlockStateProperties.SEGMENT_AMOUNT, BlockStateProperties.COPPER_GOLEM_POSE);
+
+	/** Whether {@code current} is the block {@code target} asks for, placed the same way, whatever has happened to it since. */
+	public static boolean isBuilt(BlockState current, BlockState target) {
+		return current.equals(target) || !canBuildInto(current, target) && current.is(target.getBlock())
+			&& HOW_ITS_PLACED.stream().allMatch(property -> current.getOptionalValue(property).equals(target.getOptionalValue(property)));
+	}
+
+	/** Whether step {@code i} is done: the right block is there, or he placed it and it's turned into another (Dirt into Grass). */
+	private static boolean isBuilt(Job job, int i, BlockState current, BlockState target) {
+		return isBuilt(current, target) || job.ahead().contains(i) && !canBuildInto(current, target);
+	}
+
 	/** Blocks in the way of the rest of the building, from step {@code from}, nearest first, up to {@code limit}. */
 	public static List<BlockPos> inTheWay(ServerLevel level, BuildingCatalogue.Building building, Job job, int from, int limit) {
 		List<BlockPos> blocked = new ArrayList<>();
@@ -421,7 +467,7 @@ public final class Builders {
 			BlockPos pos = building.place(step, job.origin(), job.rotation());
 			BlockState target = step.state().rotate(job.rotation());
 			BlockState current = level.getBlockState(pos);
-			if (!current.equals(target) && !canBuildInto(current, target)) {
+			if (!isBuilt(job, i, current, target) && !canBuildInto(current, target)) {
 				blocked.add(pos);
 			}
 		}
@@ -443,7 +489,7 @@ public final class Builders {
 		if (!inTheWay(level, building, job, 0, 1).isEmpty()) {
 			return Start.IN_THE_WAY;
 		}
-		builder.setAttached(JOB, new Job(job.building(), job.origin(), job.rotation(), true, 0, player == null ? job.owner() : Optional.of(player.getUUID())));
+		builder.setAttached(JOB, new Job(job.building(), job.origin(), job.rotation(), true, player == null ? job.owner() : Optional.of(player.getUUID())));
 		BuildGhosts.clear(level, builder);
 		JsonObject data = describe(level, builder, building, job);
 		if (player != null) {
@@ -495,7 +541,7 @@ public final class Builders {
 		return containers;
 	}
 
-	/** Whether he can use {@code stack} as {@code item}. Not if there are items or bees in it: he'd place it empty. */
+	/** Whether he can use {@code stack} as {@code item}. Not if there are items or bees in it: those are a player's, not a material. */
 	private static boolean usable(ItemStack stack, Item item) {
 		return stack.is(item)
 			&& !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext()
@@ -516,28 +562,29 @@ public final class Builders {
 		return total;
 	}
 
-	/** Takes every cost, or nothing if any is short. */
-	static boolean take(List<Container> containers, List<ItemStack> costs) {
+	/** Takes every cost and returns what he took, or takes nothing and returns nothing if any is short. */
+	static List<ItemStack> take(List<Container> containers, List<ItemStack> costs) {
 		for (ItemStack cost : costs) {
 			if (count(containers, cost.getItem()) < cost.getCount()) {
-				return false;
+				return List.of();
 			}
 		}
+		List<ItemStack> taken = new ArrayList<>();
 		for (ItemStack cost : costs) {
 			int left = cost.getCount();
 			for (Container container : containers) {
 				for (int slot = 0; slot < container.getContainerSize() && left > 0; slot++) {
 					ItemStack stack = container.getItem(slot);
 					if (usable(stack, cost.getItem())) {
-						int taken = Math.min(left, stack.getCount());
-						container.removeItem(slot, taken);
-						left -= taken;
+						ItemStack part = container.removeItem(slot, Math.min(left, stack.getCount()));
+						taken.add(part);
+						left -= part.getCount();
 					}
 				}
 				container.setChanged();
 			}
 		}
-		return true;
+		return taken;
 	}
 
 	/** What the rest of the building still needs beyond what's in the chest, most first. */
@@ -551,7 +598,7 @@ public final class Builders {
 		List<BuildingCatalogue.Step> steps = building.steps();
 		for (int i = job.started() ? job.next() : 0; i < steps.size(); i++) {
 			BuildingCatalogue.Step step = steps.get(i);
-			if (job.started() && level.getBlockState(building.place(step, job.origin(), job.rotation())).equals(step.state().rotate(job.rotation()))) {
+			if (job.started() && isBuilt(job, i, level.getBlockState(building.place(step, job.origin(), job.rotation())), step.state().rotate(job.rotation()))) {
 				continue;
 			}
 			for (ItemStack cost : step.costs()) {
@@ -675,7 +722,7 @@ public final class Builders {
 		List<BuildingCatalogue.Step> steps = building.steps();
 		for (int skipped = 0; next < steps.size() && skipped < SKIP_PER_STEP; skipped++) {
 			BuildingCatalogue.Step step = steps.get(next);
-			if (!level.getBlockState(building.place(step, job.origin(), job.rotation())).equals(step.state().rotate(job.rotation()))) {
+			if (!isBuilt(job, next, level.getBlockState(building.place(step, job.origin(), job.rotation())), step.state().rotate(job.rotation()))) {
 				break;
 			}
 			next++;
@@ -705,7 +752,7 @@ public final class Builders {
 				continue;
 			}
 			BlockState current = level.getBlockState(pos);
-			if (current.equals(target)) {
+			if (isBuilt(job, i, current, target)) {
 				continue;
 			}
 			if (!canBuildInto(current, target)) {
@@ -721,26 +768,25 @@ public final class Builders {
 				// A door's top half or a bed's head waits for the half that carries the cost.
 				continue;
 			}
+			ItemStack item = ItemStack.EMPTY;
 			if (!step.costs().isEmpty()) {
 				if (chests.isEmpty()) {
 					return Result.NO_CHEST;
 				}
-				if (!take(chests, step.costs())) {
+				List<ItemStack> taken = take(chests, step.costs());
+				if (taken.isEmpty()) {
 					waiting = Result.MISSING;
 					continue;
 				}
+				item = taken.getFirst();
 			}
-			// Placed as the template has it, without updating neighbours, so torches and doors stay put while the walls
-			// they hang on go up around them.
-			level.setBlock(pos, target, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			place(level, pos, target, item);
 			BlockSoundSet sound = target.getSounds(level);
 			sound.placeSound().ifPresent(place ->
 				level.playSound(null, pos, place, SoundSource.BLOCKS, (sound.volume() + 1.0F) / 2.0F, sound.pitch() * 0.8F));
 			level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.0);
 			builder.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-			if (i == next) {
-				builder.setAttached(JOB, job.withNext(next + 1));
-			}
+			builder.setAttached(JOB, job.withPlaced(i));
 			if (i == next && next + 1 >= steps.size()) {
 				finish(level, builder, building, job);
 				return Result.DONE;
@@ -750,14 +796,37 @@ public final class Builders {
 		return waiting == null ? Result.IN_THE_WAY : waiting;
 	}
 
+	/**
+	 * Places {@code target} with everything {@code item} carries, as vanilla does when a player places it: its block state
+	 * (a hive's honey), then its block entity's data (a banner's pattern, a head's owner, a name).
+	 */
+	private static void place(ServerLevel level, BlockPos pos, BlockState target, ItemStack item) {
+		BlockState state = item.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY).apply(target);
+		for (Property<?> property : HOW_ITS_PLACED) {
+			state = copy(property, target, state);
+		}
+		// Without updating neighbours, so torches and doors stay put while the walls they hang on go up around them.
+		level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		BlockItem.updateCustomBlockEntityTag(level, null, pos, item);
+		BlockEntity entity = level.getBlockEntity(pos);
+		if (entity != null) {
+			entity.applyComponentsFromItemStack(item);
+			entity.setChanged();
+		}
+	}
+
+	private static <T extends Comparable<T>> BlockState copy(Property<T> property, BlockState from, BlockState to) {
+		return from.getOptionalValue(property).map(value -> to.trySetValue(property, value)).orElse(to);
+	}
+
 	/** For the free half of a pair (a door's or tall plant's top, a bed's head): whether the other half is already there. */
 	private static boolean partnerPlaced(ServerLevel level, BlockPos pos, BlockState target) {
-		if (target.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+		if (target.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
 			return level.getBlockState(pos.below()).is(target.getBlock());
 		}
-		if (target.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.BED_PART)
-			&& target.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)) {
-			Direction facing = target.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+		if (target.hasProperty(BlockStateProperties.BED_PART)
+			&& target.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+			Direction facing = target.getValue(BlockStateProperties.HORIZONTAL_FACING);
 			return level.getBlockState(pos.relative(facing.getOpposite())).is(target.getBlock());
 		}
 		return true;

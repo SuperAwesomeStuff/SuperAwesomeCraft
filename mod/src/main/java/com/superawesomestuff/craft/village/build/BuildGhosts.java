@@ -222,7 +222,7 @@ public final class BuildGhosts {
 		for (BuildingCatalogue.Step step : building.steps()) {
 			blocks.add(new GhostBlock(building.place(step, origin, rotation), step.state().rotate(rotation)));
 		}
-		AABB box = Builders.box(building, new Builders.Job(building.id(), origin, rotation, false, 0, java.util.Optional.empty()));
+		AABB box = Builders.box(building, new Builders.Job(building.id(), origin, rotation, false, java.util.Optional.empty()));
 		send(player, new Payload(Blueprints.GHOST, blocks, BlockPos.containing(box.minX, box.minY, box.minZ),
 			BlockPos.containing(box.maxX - 1, box.maxY - 1, box.maxZ - 1)));
 	}

@@ -389,7 +389,7 @@ public class BuilderTests {
 		Blueprints.Data placed = Blueprints.data(blueprint);
 		helper.assertValueEqual(placed.rotation(), Builders.facingYou(house, net.minecraft.core.Direction.SOUTH), "turned so its door faces the player");
 		BlockPos origin = placed.origin().orElseThrow().pos();
-		AABB box = Builders.box(house, new Builders.Job(house.id(), origin, placed.rotation(), false, 0, java.util.Optional.empty()));
+		AABB box = Builders.box(house, new Builders.Job(house.id(), origin, placed.rotation(), false, java.util.Optional.empty()));
 		helper.assertValueEqual((int) Math.floor(box.minZ), anchor.getZ(), "its near edge is on the block clicked, running away from the player");
 		helper.assertTrue(box.minX <= anchor.getX() && box.maxX > anchor.getX(), "centred across the click");
 		helper.assertValueEqual((int) Math.floor(box.minY), anchor.getY(), "floor level with it");

@@ -3,6 +3,7 @@ package com.superawesomestuff.craft.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.superawesomestuff.craft.village.build.BuildGhosts;
+import com.superawesomestuff.craft.village.build.Builders;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +99,7 @@ public final class BuildGhostRenderer {
 	}
 
 	static Look look(BlockState current, BlockState target) {
-		if (current.equals(target)) {
+		if (Builders.isBuilt(current, target)) {
 			return Look.DONE;
 		}
 		if (current.is(target.getBlock())) {
