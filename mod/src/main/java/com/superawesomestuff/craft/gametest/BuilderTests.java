@@ -11,7 +11,9 @@ import com.superawesomestuff.craft.village.build.CustomBlueprints;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import com.superawesomestuff.craft.village.VillageConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -22,21 +24,30 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Bees;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CopperGolemStatueBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+import net.minecraft.world.level.block.entity.PotDecorations;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -672,6 +683,139 @@ public class BuilderTests {
 		helper.assertBlockPresent(box, site);
 		helper.assertTrue(chest.getItem(1).isEmpty(), "the empty one is used");
 		helper.assertTrue(ItemStack.matches(chest.getItem(0), full), "and the full one is still untouched");
+		villager.discard();
+		helper.succeed();
+	}
+
+	@GameTest
+	public void builderKeepsABannersPattern(GameTestHelper helper) {
+		var patterns = helper.getLevel().registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+		keepsWhatsOnTheItem(helper, Blocks.BANNER.white(), DataComponents.BANNER_PATTERNS,
+			new BannerPatternLayers.Builder().add(patterns.getOrThrow(BannerPatterns.CREEPER), DyeColor.RED).build());
+	}
+
+	@GameTest
+	public void builderKeepsADecoratedPotsSherds(GameTestHelper helper) {
+		keepsWhatsOnTheItem(helper, Blocks.DECORATED_POT, DataComponents.POT_DECORATIONS, new PotDecorations(
+			Optional.of(new ItemStackTemplate(Items.ANGLER_POTTERY_SHERD)), Optional.empty(), Optional.empty(), Optional.empty()));
+	}
+
+	@GameTest
+	public void builderKeepsAPlayerHeadsOwner(GameTestHelper helper) {
+		keepsWhatsOnTheItem(helper, Blocks.PLAYER_HEAD, DataComponents.PROFILE, ResolvableProfile.createUnresolved(new UUID(1, 2)));
+	}
+
+	@GameTest
+	public void builderKeepsAChestsName(GameTestHelper helper) {
+		keepsWhatsOnTheItem(helper, Blocks.CHEST, DataComponents.CUSTOM_NAME, Component.literal("Tools"));
+	}
+
+	private static <T> void keepsWhatsOnTheItem(GameTestHelper helper, Block block, DataComponentType<T> component, T value) {
+		ItemStack item = new ItemStack(block);
+		item.set(component, value);
+		BlockPos placed = buildOne(helper, block.defaultBlockState(), item);
+		T kept = helper.getLevel().getBlockEntity(helper.absolutePos(placed)).collectComponents().get(component);
+		helper.assertTrue(value.equals(kept), "what's on the item is on the block, but it has " + kept);
+		helper.succeed();
+	}
+
+	/** The honey is the item's, not the copied hive's, or he'd make honey from nothing. */
+	@GameTest
+	public void builderKeepsAHivesHoney(GameTestHelper helper) {
+		ItemStack honeyed = new ItemStack(Blocks.BEEHIVE);
+		honeyed.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(BlockStateProperties.LEVEL_HONEY, 5));
+		helper.assertBlockProperty(buildOne(helper, Blocks.BEEHIVE.defaultBlockState(), honeyed), BlockStateProperties.LEVEL_HONEY, 5);
+		BlockState full = Blocks.BEEHIVE.defaultBlockState().setValue(BlockStateProperties.LEVEL_HONEY, 5);
+		helper.assertBlockProperty(buildOne(helper, full, new ItemStack(Blocks.BEEHIVE)), BlockStateProperties.LEVEL_HONEY, 0);
+		helper.succeed();
+	}
+
+	/** A statue item remembers its pose too, but the blueprint says how the block stands. */
+	@GameTest
+	public void theBlueprintSaysHowABlockIsPlaced(GameTestHelper helper) {
+		BlockState star = Blocks.COPPER_GOLEM_STATUE.weathering().unaffected().defaultBlockState()
+			.setValue(BlockStateProperties.COPPER_GOLEM_POSE, CopperGolemStatueBlock.Pose.STAR);
+		BlockPos placed = buildOne(helper, star, new ItemStack(star.getBlock()));
+		helper.assertBlockProperty(placed, BlockStateProperties.COPPER_GOLEM_POSE, CopperGolemStatueBlock.Pose.STAR);
+		helper.succeed();
+	}
+
+	/** Copies a build of just {@code state}, has him build it with {@code item}, and returns where he placed it. */
+	private static BlockPos buildOne(GameTestHelper helper, BlockState state, ItemStack item) {
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Container chest = chest(helper, new BlockPos(1, 1, 0));
+		BlockPos site = new BlockPos(3, 1, 3);
+		helper.setBlock(site, Blocks.AIR);
+		planCopy(helper, villager, site, state);
+		chest.setItem(0, item);
+		helper.assertValueEqual(Builders.start(helper.getLevel(), villager, null), Builders.Start.STARTED, "started");
+		helper.assertValueEqual(Builders.step(helper.getLevel(), villager), Builders.Result.DONE, "he builds it");
+		villager.discard();
+		return site;
+	}
+
+	/** Copies a column of {@code states}, bottom up, and plans it at {@code site}. */
+	private static void planCopy(GameTestHelper helper, Villager villager, BlockPos site, BlockState... states) {
+		ServerLevel level = helper.getLevel();
+		BlockPos original = new BlockPos(5, 1, 5);
+		for (int y = 0; y < states.length; y++) {
+			helper.setBlock(original.above(y), states[y]);
+		}
+		Identifier design = CustomBlueprints.capture(level, helper.absolutePos(original), helper.absolutePos(original.above(states.length - 1)), Direction.SOUTH);
+		Builders.planAt(villager, BuildingCatalogue.get(level.getServer(), design), helper.absolutePos(site), Rotation.NONE, null);
+	}
+
+	@GameTest
+	public void builderFinishesWhenAHiveHePlacedGetsHoney(GameTestHelper helper) {
+		BlockState hive = Blocks.BEEHIVE.defaultBlockState();
+		finishesAfterABlockChanges(helper, hive, hive.setValue(BlockStateProperties.LEVEL_HONEY, 1));
+	}
+
+	@GameTest
+	public void builderFinishesWhenGrassGrowsOnDirtHePlaced(GameTestHelper helper) {
+		finishesAfterABlockChanges(helper, Blocks.DIRT.defaultBlockState(), Blocks.GRASS_BLOCK.defaultBlockState());
+	}
+
+	/** He places {@code placed} before the missing Stone under it, it turns into {@code changed}, and the Stone arrives. */
+	private static void finishesAfterABlockChanges(GameTestHelper helper, BlockState placed, BlockState changed) {
+		ServerLevel level = helper.getLevel();
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		Container chest = chest(helper, new BlockPos(1, 1, 0));
+		BlockPos site = new BlockPos(3, 1, 3);
+		planCopy(helper, villager, site, Blocks.STONE.defaultBlockState(), placed);
+		Item item = placed.getBlock().asItem();
+		chest.setItem(0, new ItemStack(item));
+		Builders.start(level, villager, null);
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "he places it and leaves the Stone for later");
+
+		helper.setBlock(site.above(), Blocks.AIR);
+		helper.assertValueEqual(Builders.stillNeeds(level, villager), Map.of(Items.STONE, 1, item, 1), "if it's gone, he needs another");
+		chest.setItem(0, new ItemStack(item));
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "and places it again");
+
+		helper.setBlock(site.above(), changed);
+		helper.assertValueEqual(Builders.stillNeeds(level, villager), Map.of(Items.STONE, 1), "it's changed, but it's still built");
+		chest.setItem(0, new ItemStack(Items.STONE));
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.PLACED, "he places the Stone");
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.DONE, "and finishes");
+		helper.assertValueEqual(helper.getBlockState(site.above()), changed, "leaving it as it was");
+		villager.discard();
+		helper.succeed();
+	}
+
+	/** Another Builder carries on from what's there: an open gate is still that gate, but one facing the wrong way isn't. */
+	@GameTest
+	public void anotherBuilderCarriesOnPastAnOpenGate(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Villager villager = builder(helper, new BlockPos(0, 1, 7), new BlockPos(0, 1, 0));
+		BlockPos site = new BlockPos(3, 1, 3);
+		BlockState gate = Blocks.OAK_FENCE_GATE.defaultBlockState();
+		planCopy(helper, villager, site, gate);
+		helper.setBlock(site, gate.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+		helper.assertValueEqual(Builders.start(level, villager, null), Builders.Start.IN_THE_WAY, "one facing the wrong way is in the way");
+		helper.setBlock(site, gate.setValue(BlockStateProperties.OPEN, true));
+		helper.assertValueEqual(Builders.start(level, villager, null), Builders.Start.STARTED, "an open one isn't");
+		helper.assertValueEqual(Builders.step(level, villager), Builders.Result.DONE, "and there's nothing left to build");
 		villager.discard();
 		helper.succeed();
 	}
