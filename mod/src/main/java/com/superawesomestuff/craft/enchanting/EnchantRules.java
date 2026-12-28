@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  * {@link SlotUpgrade}s.</li>
  * <li>Damage enchantments can be mixed on one weapon and Protections on one armour piece; each still takes a slot.
  * Otherwise vanilla exclusivity applies.</li>
- * <li>Each level costs its recipe; levels IV and V also cost Blaze Rods (not Efficiency).</li>
+ * <li>Each level costs its recipe; levels IV and V also need Blazing Bookshelves (not Efficiency).</li>
  * </ul>
  */
 public final class EnchantRules {
@@ -101,6 +101,23 @@ public final class EnchantRules {
 			}
 		}
 		return Math.min(shelves, MAX_SHELVES);
+	}
+
+	/** Blazing Bookshelves needed to add {@code level} of an enchantment with materials, among the {@link #requiredShelves}. */
+	public static int requiredBlazingShelves(Holder<Enchantment> enchantment, int level) {
+		return EnchantingRecipes.blazingShelves().required(id(enchantment), level);
+	}
+
+	/** Blazing Bookshelves among those powering the enchanting table at {@code pos}. */
+	public static int countBlazingShelves(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+		int shelves = 0;
+		for (net.minecraft.core.BlockPos offset : net.minecraft.world.level.block.EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+			if (level.getBlockState(pos.offset(offset)).is(BlazingBookshelf.BLOCK)
+				&& net.minecraft.world.level.block.EnchantingTableBlock.isValidBookShelf(level, pos, offset)) {
+				shelves++;
+			}
+		}
+		return shelves;
 	}
 
 	/** Whether an action is allowed, and what it costs if it is. */
@@ -241,12 +258,7 @@ public final class EnchantRules {
 				}
 			}
 		}
-		List<Cost> costs = new ArrayList<>();
-		costs.add(perLevel.atLevel(level + 1));
-		if (level + 1 >= EnchantingRecipes.highLevelFrom() && !EnchantingRecipes.highLevelExempt(id(enchantment))) {
-			costs.add(EnchantingRecipes.highLevelCost());
-		}
-		return new Check(Status.OK, costs);
+		return new Check(Status.OK, List.of(perLevel.atLevel(level + 1)));
 	}
 
 	/** Sets {@code enchantment} on {@code stack} to exactly {@code level} (used by books). */
