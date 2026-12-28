@@ -133,6 +133,10 @@ public class TweaksTests {
 			ItemStack planks = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value().assemble(grid);
 			Map<Item, Integer> expected = shapes(planks.getItem(), planks.getCount());
 			expected.put(planks.getItem(), planks.getCount());
+			String wood = BuiltInRegistries.ITEM.getKey(planks.getItem()).getPath().replace("_planks", "");
+			expected.put(item(wood + "_door"), wood.equals("bamboo") ? 1 : 2);
+			expected.put(item(wood + "_fence_gate"), 1);
+			expected.put(item(wood + "_trapdoor"), 1);
 			String name = BuiltInRegistries.ITEM.getKey(log).getPath();
 			if (!name.startsWith("stripped_")) {
 				expected.put(item("stripped_" + name), 1);

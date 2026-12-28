@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the stonecutter's wood recipes: cutting wood into the shapes it cuts stone into, and stripping logs.
+"""Writes the stonecutter's wood recipes: cutting wood into shapes, and stripping logs.
 
   python -I tools/wood/build.py
 
@@ -58,9 +58,9 @@ def stripping_and_back_to_logs(logs):
                 stonecutting("stripping", f"{name}_to{log}", item, item.removesuffix(wood) + log)
 
 
-def cut(source, ingredient, planks_worth, shapes):
-    for result, per_plank in shapes:
-        stonecutting("woodcutting", f"{result.removeprefix('minecraft:')}_from_{source}", ingredient, result, per_plank * planks_worth)
+def cut(source, ingredient, times, shapes):
+    for result, count in shapes:
+        stonecutting("woodcutting", f"{result.removeprefix('minecraft:')}_from_{source}", ingredient, result, count * times)
 
 
 def woodcutting(planks, log_tag, planks_per_log):
@@ -69,6 +69,9 @@ def woodcutting(planks, log_tag, planks_per_log):
     logs = log_tag.removeprefix("#minecraft:")
     cut(planks.removeprefix("minecraft:"), planks, 1, shapes)
     cut(logs, log_tag, planks_per_log, [(planks, 1), *shapes])
+    # These cost several planks each on the crafting table, so only a log is worth one.
+    for shape, price in (("door", 2), ("fence_gate", 4), ("trapdoor", 3)):
+        cut(logs, log_tag, max(1, planks_per_log // price), [(f"{wood}_{shape}", 1)])
     if wood == "minecraft:bamboo":
         # Mosaic is a second material made from bamboo, with no fence.
         mosaic = [(f"{wood}_mosaic", 1), (f"{wood}_mosaic_stairs", 1), (f"{wood}_mosaic_slab", 2)]
