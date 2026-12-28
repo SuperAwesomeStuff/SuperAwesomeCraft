@@ -196,10 +196,12 @@ public class ArenaClientTest implements FabricClientGameTest {
 		context.setScreen(() -> null);
 	}
 
+	/** Moves only the player who's watching. Anyone else would stand in the camera, and their skin would be in the picture. */
 	static void look(TestSingleplayerContext game, BlockPos middle, BlockPos fromMiddle, BlockPos atMiddle) {
 		BlockPos from = middle.offset(fromMiddle), at = middle.offset(atMiddle);
-		game.getServer().runCommand("execute in minecraft:the_nether run tp @a %d.5 %d %d.5 facing %d.5 %d.5 %d.5".formatted(
-			from.getX(), from.getY(), from.getZ(), at.getX(), at.getY(), at.getZ()));
+		String viewer = game.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getScoreboardName());
+		game.getServer().runCommand("execute in minecraft:the_nether run tp %s %d.5 %d %d.5 facing %d.5 %d.5 %d.5".formatted(
+			viewer, from.getX(), from.getY(), from.getZ(), at.getX(), at.getY(), at.getZ()));
 	}
 
 	private static void shoot(ClientGameTestContext context, TestSingleplayerContext game, int place, View view) {
