@@ -29,9 +29,10 @@ public final class MountTeleport {
 	}
 
 	/**
-	 * Teleports the living mount {@code player} rides, with everyone on it. If it doesn't fit at {@code to}, or could hardly
-	 * move there, they all go to {@link RoomNearby}, if that's closer to {@code to} than the mount is now. Returns false,
-	 * having moved nobody, if there's no room, or the player isn't in the front seat of a mount.
+	 * Teleports the living mount {@code player} rides, with everyone on it. If it can't be at {@code to}, they all go to
+	 * {@link RoomNearby}. If it fits but could hardly move, they only do if that's closer to {@code to} than the mount is now.
+	 * Returns false, having moved nobody, if the player isn't in the front seat of a mount, or it lives in water and there's
+	 * none nearby. In any other case the mount comes.
 	 */
 	public static boolean teleport(ServerPlayer player, TeleportTransition to) {
 		if (!(player.getVehicle() instanceof LivingEntity mount) || !mount.isAlive() || mount.getFirstPassenger() != player) {
@@ -41,17 +42,16 @@ public final class MountTeleport {
 		double height = mount.getSelfAndPassengers().mapToDouble(entity -> entity.getBoundingBox().maxY).max().orElseThrow() - mount.getY();
 		Vec3 spot = findRoom(mount, height, level, to.position());
 		RoomNearby around = new RoomNearby(level, to.position(), mount, height);
-		if (spot != null && around.isOutOfWater(spot)) {
-			spot = null;
-		}
-		if (spot == null || around.isCramped(spot)) {
+		if (spot == null || !around.canStay(spot)) {
+			spot = around.find(null);
+			if (spot == null) {
+				return false;
+			}
+		} else if (around.isCramped(spot)) {
 			Vec3 other = around.find(spot);
-			if (other != null && (mount.level() != level || other.distanceToSqr(to.position()) < mount.distanceToSqr(to.position()))) {
+			if (mount.level() != level || other.distanceToSqr(to.position()) < mount.distanceToSqr(to.position())) {
 				spot = other;
 			}
-		}
-		if (spot == null) {
-			return false;
 		}
 		// In another dimension it's a new entity.
 		Entity arrived = mount.teleport(to.withPosition(spot));
@@ -95,11 +95,16 @@ public final class MountTeleport {
 		spots.sort(Comparator.comparingDouble(to::distanceToSqr));
 		for (Vec3 spot : spots) {
 			AABB box = box(spot, width, height);
-			if (level.getWorldBorder().isWithinBounds(box) && level.noBlockCollision(mount, box)) {
+			if (isInBorder(level, to, box) && level.noBlockCollision(mount, box)) {
 				return spot;
 			}
 		}
 		return null;
+	}
+
+	/** Whether {@code box} is inside the world border. Someone who teleports outside it takes the mount there. */
+	static boolean isInBorder(ServerLevel level, Vec3 to, AABB box) {
+		return level.getWorldBorder().isWithinBounds(box) || !level.getWorldBorder().isWithinBounds(to);
 	}
 
 	/** What a mount standing at {@code spot} takes up. */

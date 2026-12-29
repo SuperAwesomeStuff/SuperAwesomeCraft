@@ -41,15 +41,16 @@ Looking straight down selects home. The potion takes the drinker to their [[mc:B
 
 A player who is riding an animal, such as a [[horse]], arrives still riding it. Anyone else on the animal is taken along. If several players share an animal, only the one in front brings it. Boats and [[minecart]]s always stay behind.
 
-The animal needs enough room. Under a roof, it also needs space to walk around, about as much as a room of 5×5 blocks. If it doesn't have that at the destination, the player and the animal arrive together at another place, up to 16 blocks away in each direction. The first of these that exists is used:
+The animal needs enough room. Under a roof, it also needs space to walk around, about as much as a room of 5×5 blocks. If it doesn't have that at the destination, the player and the animal arrive together at another place. The first of these that exists is used, and the first four are up to 16 blocks away in each direction:
 
 1. The nearest place under the open sky that a player could walk to from the destination, including through doors and up ladders
 2. The nearest place indoors that a player could walk to and that has space to walk around
 3. Any place that a player could walk to where the animal fits
 4. The nearest place on the surface, however far up it is. In [[mc:The Nether|the Nether]], the nearest place with space to walk around
+5. The first place straight up from the destination, which can be on top of water. In the Nether, places straight down come before the top of the bedrock roof
 
 Iron doors and iron trapdoors only count as a way outdoors, not as a way into another room.
 
-The other place is only used if it is closer to the destination than the animal already is. If there is none, they arrive at the destination after all, and if the animal doesn't fit there, the player arrives alone and the animal stays where it was.
+If the animal fits at the destination but has little space there, the other place is only used if it is closer to the destination than the animal already is. Otherwise, they arrive at the destination after all.
 
-In deep water, where the rider would be under water, they arrive on the shore if there is one. A [[mc:Nautilus|nautilus]] can't live on land, so it only arrives in water. If there is none, it stays where it was.
+In deep water, where the rider would be under water, they arrive on the shore if there is one. A [[mc:Nautilus|nautilus]] can't live on land, so it only arrives in water. If there is none nearby, the player arrives alone and the nautilus stays where it was. Every other animal always comes along.
