@@ -12,10 +12,10 @@ public final class RodCast {
 	public static final int FULL_CHARGE = 20;
 	/** The bobber's gravity in flight, in blocks a tick a tick. It flies with no drag. */
 	public static final double GRAVITY = 0.05;
-	/** A tap still casts this far. */
-	public static final double MIN_REACH = 3;
+	/** A tap still casts this far with any rod: about vanilla's best cast. */
+	public static final double MIN_REACH = 12;
 	/** The full-charge reach in blocks, by Grapple level (0 is a rod without it). Also how far the rope lets out. */
-	private static final double[] REACH = {12, 18, 24};
+	private static final double[] REACH = {24, 32, 40};
 
 	private RodCast() {
 	}
@@ -29,7 +29,12 @@ public final class RodCast {
 	}
 
 	public static double reach(int chargeTicks, int grappleLevel) {
-		return Math.max(MIN_REACH, maxReach(grappleLevel) * Math.min(1.0, (double) chargeTicks / FULL_CHARGE));
+		return MIN_REACH + (maxReach(grappleLevel) - MIN_REACH) * Math.min(1.0, (double) chargeTicks / FULL_CHARGE);
+	}
+
+	/** How far from its owner a hook gets before the line snaps: vanilla's 32 blocks, or enough for a full cast. */
+	public static double lineLength(int grappleLevel) {
+		return Math.max(32, maxReach(grappleLevel) + 8);
 	}
 
 	/** The launch velocity along the unit vector {@code look}. */

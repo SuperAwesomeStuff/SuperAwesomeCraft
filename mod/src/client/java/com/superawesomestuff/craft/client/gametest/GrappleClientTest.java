@@ -59,7 +59,7 @@ public class GrappleClientTest implements FabricClientGameTest {
 		build(server);
 
 		// The wall: charge from 2.5 blocks back, aimed near its top.
-		stand(context, server, new Vec3(7.5, Y, 0.5), -90, -47);
+		stand(context, server, new Vec3(7.5, Y, 0.5), -90, -45);
 		context.getInput().holdKey(options -> options.keyUse);
 		context.waitTicks(25);
 		check(context.computeOnClient(client -> client.player.isUsingItem() && client.player.fishing == null), where,

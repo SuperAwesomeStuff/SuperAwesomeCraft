@@ -33,9 +33,11 @@ public class FishingRodTests {
 	public void aFullCastAtFortyFiveDegreesGoesTheReachOfItsGrappleLevel(GameTestHelper helper) {
 		ServerPlayer player = survivor(helper, "cast-full", new Vec3(1.5, 60, 1.5));
 		GameTestSequence test = helper.startSequence();
-		distance(helper, test, player, 0, FULL, 12);
-		distance(helper, test, player, 1, FULL, 18);
-		distance(helper, test, player, 2, FULL, 24);
+		awaitOpenAir(helper, test, player);
+		// The longer two are past vanilla's 32 blocks of line.
+		distance(helper, test, player, 0, FULL, 24);
+		distance(helper, test, player, 1, FULL, 32);
+		distance(helper, test, player, 2, FULL, 40);
 		finish(helper, test, player);
 	}
 
@@ -43,11 +45,14 @@ public class FishingRodTests {
 	public void halfTheChargeGoesHalfAsFar(GameTestHelper helper) {
 		ServerPlayer player = survivor(helper, "cast-half", new Vec3(1.5, 75, 1.5));
 		GameTestSequence test = helper.startSequence();
-		distance(helper, test, player, 0, HALF, 6);
-		distance(helper, test, player, 1, HALF, 9);
-		distance(helper, test, player, 2, HALF, 12);
-		// A tap is a short cast, not nothing.
-		distance(helper, test, player, 0, 0, 3);
+		awaitOpenAir(helper, test, player);
+		distance(helper, test, player, 0, HALF, 18);
+		distance(helper, test, player, 1, HALF, 22);
+		distance(helper, test, player, 2, HALF, 26);
+		// A tap casts the same short way with any rod.
+		distance(helper, test, player, 0, 0, 12);
+		distance(helper, test, player, 1, 0, 12);
+		distance(helper, test, player, 2, 0, 12);
 		finish(helper, test, player);
 	}
 
@@ -55,9 +60,10 @@ public class FishingRodTests {
 	public void aCastStraightUpRisesHalfTheReach(GameTestHelper helper) {
 		ServerPlayer player = survivor(helper, "cast-up", new Vec3(1.5, 90, 1.5));
 		GameTestSequence test = helper.startSequence();
+		awaitOpenAir(helper, test, player);
 		for (int level = 0; level <= 2; level++) {
 			int grapple = level;
-			double expected = new double[] {6, 9, 12}[level];
+			double expected = new double[] {12, 16, 20}[level];
 			Flight flight = new Flight();
 			test.thenExecute(() -> flight.start(cast(helper, player, grapple, FULL, -90)))
 				.thenWaitUntil(() -> helper.assertTrue(flight.falling(), "still rising"))
@@ -75,6 +81,7 @@ public class FishingRodTests {
 	public void theSameCastLandsInTheSamePlaceEvenOnTheMove(GameTestHelper helper) {
 		ServerPlayer player = survivor(helper, "cast-same", new Vec3(1.5, 105, 1.5));
 		GameTestSequence test = helper.startSequence();
+		awaitOpenAir(helper, test, player);
 		Flight first = new Flight();
 		Flight second = new Flight();
 		Flight moving = new Flight();
@@ -82,7 +89,7 @@ public class FishingRodTests {
 			test.thenExecute(() -> {
 				player.setDeltaMovement(flight == moving ? new Vec3(0.4, 0.3, 0.5) : Vec3.ZERO);
 				flight.start(cast(helper, player, 0, FULL, -45));
-			}).thenWaitUntil(() -> helper.assertTrue(flight.cameDown(), "still flying"))
+			}).thenWaitUntil(() -> helper.assertTrue(flight.cameDown(), "still flying: " + flight.where()))
 				.thenExecute(() -> reel(helper, player));
 		}
 		test.thenExecute(() -> {
@@ -105,7 +112,7 @@ public class FishingRodTests {
 		ServerPlayer player = survivor(helper, "cast-pond", new Vec3(1.5, 5, 3.5));
 		double surface = helper.absolutePos(new BlockPos(0, 4, 0)).getY();
 		// A Grapple rod too: water mustn't hold the hook.
-		cast(helper, player, 1, 0, 0);
+		cast(helper, player, 1, 0, 80);
 		helper.startSequence().thenIdle(80).thenExecute(() -> {
 			FishingHook hook = player.fishing;
 			helper.assertTrue(hook != null && GrappleRope.holding(hook) == null, "the hook should be out and not stuck");
@@ -161,6 +168,19 @@ public class FishingRodTests {
 			}).thenSucceed();
 	}
 
+	/**
+	 * Waits until the chunks a long cast crosses, east of the player, tick entities: a hook that flies into one that
+	 * doesn't yet just hangs there.
+	 */
+	private static void awaitOpenAir(GameTestHelper helper, GameTestSequence test, ServerPlayer player) {
+		BlockPos from = player.blockPosition();
+		for (int east = 0; east <= 48; east += 16) {
+			BlockPos ahead = from.east(east);
+			helper.getLevel().setChunkForced(ahead.getX() >> 4, ahead.getZ() >> 4, true);
+			test.thenWaitUntil(() -> helper.assertTrue(helper.getLevel().isPositionEntityTicking(ahead), "the chunk at " + ahead + " isn't ticking"));
+		}
+	}
+
 	/** One cast at 45 degrees, checked where it comes back down to the height it left from. */
 	private static void distance(GameTestHelper helper, GameTestSequence test, ServerPlayer player, int grapple, int charge, double expected) {
 		Flight flight = new Flight();
@@ -199,6 +219,10 @@ public class FishingRodTests {
 			}
 			this.last = now;
 			return this.landed != null;
+		}
+
+		String where() {
+			return this.hook == null ? "never cast" : this.hook.position() + (this.hook.isRemoved() ? ", removed" : "") + " from " + this.from;
 		}
 
 		boolean falling() {

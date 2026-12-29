@@ -29,8 +29,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -118,6 +120,12 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		builder.define(SUPERAWESOMECRAFT_ANCHORED, false);
 		builder.define(SUPERAWESOMECRAFT_BLOCK, BlockPos.ZERO);
 		builder.define(SUPERAWESOMECRAFT_OFFSET, new Vector3f());
+	}
+
+	@ModifyConstant(method = "shouldStopFishing", constant = @Constant(doubleValue = 1024.0))
+	private double superawesomecraft$longerLine(double vanilla) {
+		double line = RodCast.lineLength(superawesomecraft$grappleLevel());
+		return line * line;
 	}
 
 	@Inject(method = "getDefaultGravity", at = @At("HEAD"), cancellable = true)
