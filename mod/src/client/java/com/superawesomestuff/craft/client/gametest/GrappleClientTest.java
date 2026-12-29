@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  * where jump is a plain jump. Using the rod lets go, and holding that click doesn't start the next cast. Then they swing
  * under a roof, wearing an Elytra that must stay shut, let go in mid air, which leaves them without a rod until they
  * land, and fish in a pond, with use held and toggled. Last, they hook a ceiling while gliding, teleport off the
- * rope, get off a horse with the hook still stuck, and climb over the wall to a hook behind it. Runs in singleplayer and on a dedicated server. Run with
+ * rope, get off a horse with the hook still stuck, and climb past a wall to a hook behind it. Runs in singleplayer and on a dedicated server. Run with
  * {@code ./gradlew runClientGametest}.
  */
 public class GrappleClientTest implements FabricClientGameTest {
@@ -309,24 +309,45 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(3);
 
-		// Hook the top of the roof, behind the wall, and hold jump against the wall: up and over it, without being flung.
-		stand(context, server, new Vec3(6.5, Y, 0.5), -90, -40);
+		// A hook on a cliff behind a wall, holding jump: over the wall or round its end, without being flung or put back.
+		buildWallAndCliff(server, 4, 5, 22, -6);
+		for (float pitch : new float[] {-40, -45, -50}) {
+			climbPast(context, server, where, new Vec3(6.5, Y, 0.5), -90, pitch, false);
+		}
+		buildWallAndCliff(server, 4, 5, 22, -1);
+		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -93, -42, true);
+		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -96, -42, true);
+	}
+
+	/** Casts at the cliff of {@link #buildWallAndCliff} and holds jump until the player is past the wall. */
+	private static void climbPast(ClientGameTestContext context, TestServerContext server, String where, Vec3 from, float yaw, float pitch, boolean forward) {
+		String cast = "cast from " + from + " at " + yaw + ", " + pitch;
+		stand(context, server, from, yaw, pitch);
 		cast(context);
 		context.waitTicks(20);
 		Vec3 behind = anchor(server);
-		check(behind != null && behind.x > 20, where, "the hook should stick to something behind the wall, at " + behind);
+		check(behind != null && behind.x > 16, where, "the hook should stick to something behind the wall, at " + behind + ", " + cast);
 		context.getInput().holdKey(options -> options.keyJump);
+		if (forward) {
+			context.getInput().holdKey(options -> options.keyUp);
+		}
 		double jolt = 0;
 		Vec3 last = context.computeOnClient(client -> client.player.position());
-		for (int i = 0; i < 160; i++) {
+		for (int i = 0; i < 160 && last.x < 16; i++) {
 			context.waitTick();
 			Vec3 now = context.computeOnClient(client -> client.player.position());
 			jolt = Math.max(jolt, now.distanceTo(last));
 			last = now;
 		}
 		context.getInput().releaseKey(options -> options.keyJump);
-		check(jolt < 2, where, "the rope shouldn't fling them once they're over the wall: " + jolt + " blocks in a tick");
-		check(position(server).x > 10 && position(server).y > Y + WALL - 0.01, where, "holding jump should get them over the wall, at " + position(server));
+		if (forward) {
+			context.getInput().releaseKey(options -> options.keyUp);
+		}
+		context.waitTicks(2);
+		check(jolt < 2, where, "the rope shouldn't fling them: " + jolt + " blocks in a tick, " + cast);
+		check(position(server).x > 15, where, "holding jump should get them past the wall, not to " + position(server) + ", " + cast);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
 	}
 
 	/** The rod's pixels on the right, above where its tip is at rest. */
@@ -371,6 +392,17 @@ public class GrappleClientTest implements FabricClientGameTest {
 			player.getInventory().setItem(0, rod);
 			player.getInventory().setSelectedSlot(0);
 			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+		});
+	}
+
+	/** Clears the arena for a wall at x 10 and a cliff {@code gap} blocks behind its face. The wall ends at {@code end}. */
+	private static void buildWallAndCliff(TestServerContext server, int height, int thick, int gap, int end) {
+		server.runOnServer(s -> {
+			for (BlockPos pos : BlockPos.betweenClosed(0, Y, -6, 44, Y + CEILING, 6)) {
+				boolean wall = pos.getX() >= 10 && pos.getX() < 10 + thick && pos.getY() < Y + height && pos.getZ() >= end;
+				boolean cliff = pos.getX() >= 10 + gap && pos.getY() < Y + 20;
+				s.overworld().setBlockAndUpdate(pos, (wall || cliff ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState());
+			}
 		});
 	}
 

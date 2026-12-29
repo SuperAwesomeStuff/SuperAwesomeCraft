@@ -85,10 +85,17 @@ public final class GrappleRopeClient {
 			velocity = player.getDeltaMovement();
 		}
 		Grapple.Step step = Grapple.rope(hold(player), velocity, anchor, length);
+		velocity = step.velocity();
 		if (step.correction().lengthSqr() > 0) {
+			double feet = player.getY();
 			pull(player, anchor, step.correction().length());
+			if (jump && player.horizontalCollision && player.getY() > feet && velocity.y < 0) {
+				// Winched up a wall by a hook behind it: too level a pull to stop the fall that builds up meanwhile.
+				velocity = new Vec3(velocity.x, 0, velocity.z);
+			}
+			moveInOneGo(player);
 		}
-		player.setDeltaMovement(step.velocity());
+		player.setDeltaMovement(velocity);
 		player.resetFallDistance();
 	}
 
@@ -112,6 +119,20 @@ public final class GrappleRopeClient {
 			if (gone < 1e-6) {
 				return;
 			}
+		}
+	}
+
+	/**
+	 * Makes this tick's whole movement again as one move. That is how the server replays it, and it puts back a player
+	 * who slid along a wall and round its corner in one tick, which a single move can't do.
+	 */
+	private static void moveInOneGo(LocalPlayer player) {
+		Vec3 end = player.position();
+		boolean onGround = player.onGround();
+		player.setPos(player.oldPosition());
+		player.move(MoverType.SELF, end.subtract(player.position()));
+		if (player.position().distanceToSqr(end) < 1e-10) {
+			player.setOnGround(onGround);
 		}
 	}
 
