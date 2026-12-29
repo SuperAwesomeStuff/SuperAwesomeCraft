@@ -42,7 +42,7 @@ Four versions of [Grapple](season-1/getting-around/README.md#grapple) were playt
 | 0.4.2 | The same rope with a normal rod's cast. | Fine in the Overworld, but it still reached the Nether roof. |
 | 0.4.3 | You could cast only with your feet on something. | Most climbing was still trivial. |
 
-The last two used vanilla's cast, which reaches about 12 blocks across but nearly 30 straight up, with nothing to slow down the next one. Today's Grapple changes the cast instead of the rope. The old code is in git history up to 0.4.3.
+The last two used vanilla's cast, which reaches about 12 blocks across but nearly 30 straight up. 0.4.3's rule only checked the player's feet when they cast. Today's Grapple flies a lower arc, and needs a landing between hooks. The old code is in git history up to 0.4.3.
 
 ### Other travel
 

@@ -38,7 +38,7 @@ Felling cuts down a [[tree]] from the mined log up, including its branches. It c
 
 ### Grapple
 
-The hook of a [[fishing rod]] with Grapple sticks to the first block it touches, and the line holds the player. It also casts farther: up to 18 blocks at level I and 24 at level II, instead of 12. In water it works like any other fishing rod.
+The hook of a [[fishing rod]] with Grapple sticks to the first block it touches, and the line holds the player. It also casts farther: up to 32 blocks at level I and 40 at level II, instead of 24. In water it works like any other fishing rod.
 
 | Control | On the line |
 | --- | --- |
@@ -47,7 +47,11 @@ The hook of a [[fishing rod]] with Grapple sticks to the first block it touches,
 | Movement keys | Swing |
 | Use | Lets go, which costs 1 [[durability]] |
 
-A player who presses jump again within 2.5 blocks of the hook lets go and hops up over the edge of the block. The player takes no [[fall damage]] while the line holds, and [[elytra]] don't open.
+A player who presses jump again within 2.5 blocks of the hook hops up over the edge of the block, still on the line.
+
+If the player lets go in the air, the hook drops. It returns when the player is on the ground, in water, on a [[ladder]] or riding something, and no rod with Grapple can be cast until then.
+
+The player takes no [[fall damage]] while the line holds, and [[elytra]] don't open.
 
 ### Harvesting
 

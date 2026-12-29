@@ -99,7 +99,7 @@ A new enchantment must do something no existing one does. If it does the same th
 | **Magnetism** | Any tool or weapon | I | Drops from your own mining and melee kills go into your inventory |
 | **Smelting** | Pick, shovel, axe | I | Mined blocks drop their smelted form, with no bonus drops |
 | **Step Assist** | Boots | I | Step up full blocks |
-| **Grapple** | Fishing rod | II | The hook sticks to blocks and the player climbs or swings on the line. Casts 6 blocks further per level ([how it works](../getting-around/README.md#grapple)) |
+| **Grapple** | Fishing rod | II | The hook sticks to blocks and the player climbs or swings on the line. Casts 8 blocks further per level ([how it works](../getting-around/README.md#grapple)) |
 | **Beheading** | Sword, axe | III | 10% per level for a kill to drop the mob's head ([mob heads](../../research/more-mob-heads.md)) |
 | **Bane of Illagers** | Melee weapons | V | Extra damage to illagers |
 | **Frost Aspect** | Melee weapons | II | 26.4's Freezing effect for 4 seconds a level. After 7 seconds the target takes damage, five times as much for Blazes, Magma Cubes and Striders |
