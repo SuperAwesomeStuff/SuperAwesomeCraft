@@ -143,6 +143,8 @@ tasks.matching { it.name == "runClientGametest" }.configureEach {
 def gametestWorld = file("build/gametest/world")
 def gametestReport = file("build/gametest/junit.xml")
 def testLimits = file("test-limits.properties")
+// GitHub's machines are slower, and not all the same, so they have limits of their own.
+def limitsName = providers.environmentVariable("GITHUB_ACTIONS").isPresent() ? "github.ingame" : "ingame"
 // Each class's time in the last full run on this machine, shared by every checkout.
 def gametestTimes = new File(gradle.gradleUserHomeDir, "superawesomecraft-gametest-times.properties")
 tasks.matching { it.name == "runGametest" }.configureEach {
@@ -166,13 +168,13 @@ tasks.matching { it.name == "runGametest" }.configureEach {
 
 			def grewMost = now.keySet().sort { (before[it] ?: 0).toDouble() - now[it] }
 			def describe = { names -> names.collect { "\n  $it: ${before[it] ? sprintf("%.1f s last time", before[it].toDouble()) : "no earlier time"}, ${sprintf("%.1f", now[it] as double)} s now" }.join() }
-			def slow = grewMost.findAll { now[it] > limits["ingame.class"].toDouble() }
+			def slow = grewMost.findAll { now[it] > limits[limitsName + ".class"].toDouble() }
 			def problems = []
 			if (slow) {
-				problems << "Over the time limit of ${limits["ingame.class"]} s for one class:" + describe(slow)
+				problems << "Over the time limit of ${limits[limitsName + ".class"]} s for one class:" + describe(slow)
 			}
-			if (seconds > limits["ingame.run"].toDouble()) {
-				problems << "The whole run took ${sprintf("%.1f", seconds as double)} s, over its limit of ${limits["ingame.run"]} s. These classes grew the most:" + describe(grewMost.take(3))
+			if (seconds > limits[limitsName + ".run"].toDouble()) {
+				problems << "The whole run took ${sprintf("%.1f", seconds as double)} s, over its limit of ${limits[limitsName + ".run"]} s. These classes grew the most:" + describe(grewMost.take(3))
 			}
 			if (problems) {
 				throw new GradleException("The tests passed, but took too long (limits: mod/test-limits.properties).\n" + problems.join("\n"))
