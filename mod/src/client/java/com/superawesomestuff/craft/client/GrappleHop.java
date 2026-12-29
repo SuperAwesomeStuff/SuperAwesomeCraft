@@ -2,6 +2,9 @@ package com.superawesomestuff.craft.client;
 
 import com.superawesomestuff.craft.enchanting.Grapple;
 import com.superawesomestuff.craft.enchanting.GrappleLine;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
@@ -20,8 +23,8 @@ final class GrappleHop {
 	private static final double CLEAR = 0.3;
 	/** How far in over the edge it's set down. The second is for a ledge with something on it. */
 	private static final double[] DEEP = {0.25, 0.05};
-	/** How much taller than the edge the block next to it may be: they're wider than the line, so it can be in their way. */
-	private static final double[] TALLER = {0, 0.5, 1};
+	/** How much taller than the edge something on it or next to it may be. They're wider than the line, so it can be in their way. */
+	private static final double TALLER = 1.5;
 	/** How far along the edge it looks for room, in tenths of a block to either side. */
 	private static final int ALONG = 5;
 	/** Room to leave around where they go: the movement keys push them off course a little. */
@@ -47,8 +50,12 @@ final class GrappleHop {
 	/** Over a top edge that the line bends at, or null if there's no room for them on it. */
 	static @Nullable GrappleHop over(LocalPlayer player, GrappleLine.Bend lip) {
 		Vec3 out = new Vec3(lip.out().x, 0, lip.out().z);
-		for (double taller : TALLER) {
-			GrappleHop hop = find(player, lip.at(), out, lip.top() + taller);
+		Vec3 along = new Vec3(out.z, 0, out.x).scale(ALONG * 0.1);
+		AABB there = at(player, lip.at().subtract(out.scale(DEEP[0])), lip.top()).setMaxY(lip.top() + TALLER).expandTowards(along).expandTowards(along.scale(-1));
+		TreeSet<Double> tops = new TreeSet<>(tops(player, there));
+		tops.add(lip.top());
+		for (double top : tops.subSet(lip.top(), true, lip.top() + TALLER, true)) {
+			GrappleHop hop = find(player, lip.at(), out, top);
 			if (hop != null) {
 				return hop;
 			}
@@ -75,15 +82,25 @@ final class GrappleHop {
 			}
 			Vec3 edge = player.position().add(toward.scale(0.25));
 			AABB ahead = at(player, edge.add(toward.scale(DEEP[0])), player.getY());
-			double top = player.getY();
-			for (VoxelShape shape : player.level().getBlockCollisions(player, ahead)) {
-				top = Math.max(top, shape.max(Direction.Axis.Y));
-			}
+			double top = tops(player, ahead).stream().reduce(player.getY(), Math::max);
 			if (top > player.getY() && top <= player.getY() + STEP && anchor.y <= top + Grapple.HOLD_HEIGHT) {
 				return find(player, edge, toward.scale(-1), top);
 			}
 		}
 		return null;
+	}
+
+	/** How high everything in {@code box} reaches. */
+	private static List<Double> tops(LocalPlayer player, AABB box) {
+		List<Double> tops = new ArrayList<>();
+		for (VoxelShape shape : player.level().getBlockCollisions(player, box)) {
+			for (AABB part : shape.toAabbs()) {
+				if (part.intersects(box)) {
+					tops.add(part.maxY);
+				}
+			}
+		}
+		return tops;
 	}
 
 	/** A hop over {@code edge} onto {@code top}, at the nearest place along it with room to go up and ground to stand on. */

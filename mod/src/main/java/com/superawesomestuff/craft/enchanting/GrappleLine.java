@@ -27,6 +27,8 @@ public final class GrappleLine {
 	private static final double END_SLACK = 0.1;
 	/** This close to where a corner pulls the body, they're round it. */
 	private static final double ROUND = 0.35;
+	/** Bends keep this far from the ends of an edge, where the next block starts. */
+	private static final double EDGE_END = 0.01;
 
 	/**
 	 * Where the line bends round a block's edge. {@code at} is where the line runs, and {@code out} is the way out of the
@@ -133,11 +135,19 @@ public final class GrappleLine {
 				}
 			}
 			Bend bend = edge(level, end.lerp(hold, caught), point);
+			for (int i = 0; i < 3 && bend != null && hit(level, bend.at(), point) != null; i++) {
+				// In an inside corner another block can be in the way on the far side of the bend. The line bends round that one first.
+				bend = edge(level, bend.at(), point);
+			}
 			if (bend == null || bend.at().distanceToSqr(point) < 1e-6) {
 				return;
 			}
 			bends.add(bend);
 			end = end.lerp(hold, clear);
+			if (hit(level, end, bend.at()) != null) {
+				// Another block is already in the way of the new bend. Follow the line from there, to bend round that too.
+				end = bend.at();
+			}
 		}
 	}
 
@@ -225,7 +235,7 @@ public final class GrappleLine {
 					Vec3 start = new Vec3(box.minX, box.minY, box.minZ)
 						.with(a, sideA > 0 ? box.max(a) : box.min(a))
 						.with(b, sideB > 0 ? box.max(b) : box.min(b));
-					Vec3 point = closest(start, start.with(along, box.max(along)), from, to);
+					Vec3 point = closest(start.with(along, box.min(along) + EDGE_END), start.with(along, box.max(along) - EDGE_END), from, to);
 					double distance = distance(point, from, to);
 					Vec3 outA = Vec3.ZERO.with(a, sideA * CLEARANCE);
 					Vec3 outB = Vec3.ZERO.with(b, sideB * CLEARANCE);

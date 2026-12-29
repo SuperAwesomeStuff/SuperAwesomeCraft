@@ -1,8 +1,12 @@
 package com.superawesomestuff.craft.gametest;
 
+import com.superawesomestuff.craft.enchanting.Grapple;
+import com.superawesomestuff.craft.enchanting.GrappleLine;
 import com.superawesomestuff.craft.enchanting.GrappleRope;
 import com.superawesomestuff.craft.enchanting.ModEnchantments;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -11,14 +15,20 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Run with {@code ./gradlew runGametest}. Covers casting a fishing rod and the Grapple hook
@@ -432,6 +442,101 @@ public class FishingRodTests {
 			moveTo(helper, player, new Vec3(2.65, y + 1, 3.5));
 		}).thenIdle(2).thenExecute(() -> helper.assertValueEqual(corners(player).size(), 1, "bends with their body out"));
 		finish(helper, test, player);
+	}
+
+	/** Lays the line over random bumpy cliffs, and pulls its end in toward the hook as the winch does. */
+	@GameTest(maxTicks = 20)
+	public void theLineStaysOutOfBumpyGround(GameTestHelper helper) {
+		int y = 200;
+		Vec3 origin = helper.absoluteVec(new Vec3(0, y, 0));
+		Vec3 east = helper.absoluteVec(new Vec3(1, y, 0)).subtract(origin);
+		Vec3 south = helper.absoluteVec(new Vec3(0, y, 1)).subtract(origin);
+		int casts = 0;
+		List<String> inRock = new ArrayList<>();
+		// Four of these have an inside corner where it's easy to miss a bend.
+		for (int hill = 119; hill < 169; hill++) {
+			Random random = new Random(hill);
+			// Its face at x 5, here and there set back a block.
+			for (int x = 5; x < 22; x++) {
+				for (int z = 0; z < 12; z++) {
+					int top = x == 5 && random.nextInt(4) == 0 ? 0 : 5 + x / 7 + (random.nextInt(3) == 0 ? 1 : 0);
+					fill(helper, x, y, z, x, y + top - 1, z);
+					fill(helper, x, y + top, z, x, y + 9, z, Blocks.AIR);
+				}
+			}
+			for (int i = 0; i < 40; i++) {
+				Vec3 hold = origin.add(east.scale(1 + random.nextDouble() * 3.5)).add(0, Grapple.HOLD_HEIGHT, 0).add(south.scale(1 + random.nextDouble() * 6));
+				double yaw = random.nextDouble() * 0.9 - 0.2;
+				double pitch = Math.toRadians(50 + random.nextInt(25));
+				Vec3 velocity = east.scale(Math.cos(yaw) * Math.cos(pitch)).add(south.scale(Math.sin(yaw) * Math.cos(pitch))).add(0, Math.sin(pitch), 0)
+					.scale(1 + random.nextDouble() * 0.4);
+				List<Vec3> flight = new ArrayList<>();
+				Vec3 hook = fly(helper, hold, velocity, flight);
+				if (hook == null || hook.y < origin.y + 2) {
+					continue;
+				}
+				casts++;
+				GrappleLine line = GrappleLine.along(helper.getLevel(), hook, flight, hold);
+				double most = inRock(helper, line, hold);
+				for (int tick = 0; tick < 60; tick++) {
+					hold = pulledIn(helper, line, hold);
+					line.moveTo(helper.getLevel(), hold);
+					most = Math.max(most, inRock(helper, line, hold));
+				}
+				if (most > 0.5) {
+					inRock.add("cast " + i + " over hill " + hill + ": " + most);
+				}
+			}
+		}
+		helper.assertTrue(casts > 500, "only " + casts + " casts stuck");
+		helper.assertTrue(inRock.isEmpty(), "of " + casts + " lines, these went through rock for this many blocks: " + inRock);
+		helper.succeed();
+	}
+
+	/** Where something thrown at {@code velocity} hits a block, or null. Adds where it was each tick to {@code flight}. */
+	private static @Nullable Vec3 fly(GameTestHelper helper, Vec3 at, Vec3 velocity, List<Vec3> flight) {
+		for (int tick = 0; tick < 80; tick++) {
+			flight.add(at);
+			BlockHitResult hit = helper.getLevel().clip(new ClipContext(at, at.add(velocity), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+			if (hit.getType() != HitResult.Type.MISS) {
+				return hit.getLocation().add(hit.getDirection().getUnitVec3().scale(0.05));
+			}
+			at = at.add(velocity);
+			velocity = velocity.add(0, -0.05, 0);
+		}
+		return null;
+	}
+
+	/** The hold point a tick further in along the line, or up if a player wouldn't fit there. */
+	private static Vec3 pulledIn(GameTestHelper helper, GrappleLine line, Vec3 hold) {
+		Vec3 in = (line.last() == null ? line.hook() : line.last().pull()).subtract(hold);
+		Vec3 step = in.length() < Grapple.WINCH[1] ? in : in.normalize().scale(Grapple.WINCH[1]);
+		for (Vec3 way : List.of(step, new Vec3(0, step.y, 0), new Vec3(step.x, step.y, 0), new Vec3(0, step.y, step.z), new Vec3(0, Grapple.WINCH[1], 0))) {
+			Vec3 feet = hold.add(way).subtract(0, Grapple.HOLD_HEIGHT, 0);
+			if (helper.getLevel().noCollision(EntityTypes.PLAYER.getDimensions().makeBoundingBox(feet))) {
+				return hold.add(way);
+			}
+		}
+		return hold;
+	}
+
+	/** How much of the line is inside blocks. */
+	private static double inRock(GameTestHelper helper, GrappleLine line, Vec3 hold) {
+		List<Vec3> points = new ArrayList<>(line.corners());
+		points.addFirst(line.hook());
+		points.add(hold);
+		double inside = 0;
+		for (int i = 1; i < points.size(); i++) {
+			Vec3 from = points.get(i - 1);
+			Vec3 along = points.get(i).subtract(from);
+			int steps = (int) Math.ceil(along.length() / 0.1);
+			for (int j = 0; j < steps; j++) {
+				if (helper.getLevel().getBlockState(BlockPos.containing(from.add(along.scale((j + 0.5) / steps)))).isSolidRender()) {
+					inside += along.length() / steps;
+				}
+			}
+		}
+		return inside;
 	}
 
 	/** A tap cast up and over to the east, then waits for the line to have {@code bends} bends. */

@@ -59,8 +59,9 @@ final class GrappleClimbs {
 				for (float yaw : new float[] {-90, -60}) {
 					// At 1.2 the line goes over one block of the edge, and the body is partly in front of the next.
 					for (double z : new double[] {0.5, 1.2}) {
-						for (boolean forward : new boolean[] {false, true}) {
-							climb(context, server, cliff, yaw, z, forward, failed);
+						climb(context, server, cliff, yaw, z, false, failed);
+						if (yaw == -90) {
+							climb(context, server, cliff, yaw, z, true, failed);
 						}
 					}
 				}

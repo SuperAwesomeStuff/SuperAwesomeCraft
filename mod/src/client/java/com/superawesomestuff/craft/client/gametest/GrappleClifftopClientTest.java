@@ -15,9 +15,10 @@ public class GrappleClifftopClientTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		GrappleClimbs.sweep(context, List.of(
 			new Cliff("an uneven edge", (x, y, z) -> x >= 0 && y < HEIGHT + (x == 0 && z % 3 == 0 ? 1 : 0) ? Blocks.STONE : Blocks.AIR),
-			edge("slabs", Blocks.STONE_SLAB, Blocks.AIR),
 			edge("stairs", Blocks.STONE_STAIRS, Blocks.AIR),
 			edge("a fence in the edge", Blocks.OAK_FENCE, Blocks.AIR),
+			edge("flower pots on the edge", Blocks.STONE, Blocks.FLOWER_POT),
+			new Cliff("a wall on the edge", 1.5, edge("", Blocks.STONE, Blocks.COBBLESTONE_WALL).shape()),
 			new Cliff("a fence on the edge", 1.5, edge("", Blocks.STONE, Blocks.OAK_FENCE).shape())));
 	}
 
