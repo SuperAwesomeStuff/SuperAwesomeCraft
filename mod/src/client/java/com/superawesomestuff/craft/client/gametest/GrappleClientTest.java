@@ -498,6 +498,52 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		buildWallAndCliff(server, CLIFF, 35, 40, -6);
 
+		// A low clifftop, where they swing in at the edge from the side.
+		buildWallAndCliff(server, 3, 35, 40, -6);
+		holdJumpUp(context, server, where, "a low clifftop", new Vec3(7.5, Y, 0.5), -62, 3, 14);
+		holdJumpUp(context, server, where, "a low clifftop, from further off", new Vec3(6.5, Y, 0.5), -62, 3, 14);
+
+		// A thin wall with the hook on the ground close behind it. On top, a held jump mustn't hop them back off it.
+		buildWallAndCliff(server, 5, 2, 40, -6);
+		stand(context, server, new Vec3(6.5, Y, 0.5), -90, -80);
+		context.getInput().holdKeyFor(options -> options.keyUse, 6);
+		context.waitTicks(45);
+		Vec3 behind = anchor(server);
+		check(behind != null && behind.x > 12 && behind.y < Y + 4, where, "the hook should be down behind the thin wall, at " + behind);
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 100 && !(onGround(server) && playerY(server) > Y + 4.99); i++) {
+			context.waitTick();
+		}
+		check(playerY(server) > Y + 4.99, where, "holding jump should get them up the thin wall, not to " + position(server));
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(15);
+		context.getInput().holdKey(options -> options.keyUp);
+		for (int i = 0; i < 20 && position(server).x < 11; i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.waitTicks(5);
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 60; i++) {
+			context.waitTick();
+			Vec3 at = position(server);
+			check(at.x > 10.5 && at.y > Y + 4.9, where, "holding jump near the far edge shouldn't throw them back off the thin wall, to " + at);
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(15);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+
+		// An opening two blocks high in a cliff's face, with the hook inside.
+		buildWallAndCliff(server, 14, 35, 40, -6);
+		server.runOnServer(s -> {
+			for (BlockPos pos : BlockPos.betweenClosed(10, Y + 5, -2, 18, Y + 6, 2)) {
+				s.overworld().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			}
+		});
+		holdJumpUp(context, server, where, "an opening two blocks high", new Vec3(5.5, Y, 0.5), -46, 5, 10.1);
+		buildWallAndCliff(server, CLIFF, 35, 40, -6);
+
 		// A fence round the top is more than a hop clears. Held jump tries once, then leaves them hanging still.
 		server.runOnServer(s -> {
 			for (int z = -6; z <= 6; z++) {
@@ -519,6 +565,28 @@ public class GrappleClientTest implements FabricClientGameTest {
 		}
 		context.getInput().releaseKey(options -> options.keyJump);
 		check(high - low < 0.5, where, "held jump shouldn't leave them bobbing under a fence, between " + low + " and " + high);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+	}
+
+	/** Casts, and holds one press of jump until the player stands {@code height} up, with the hook past {@code past}. */
+	private static void holdJumpUp(ClientGameTestContext context, TestServerContext server, String where, String what, Vec3 from, float pitch, int height, double past) {
+		stand(context, server, from, -90, pitch);
+		cast(context);
+		// The steeper casts are in the air for longer.
+		for (int i = 0; i < 60 && anchor(server) == null; i++) {
+			context.waitTick();
+		}
+		context.waitTicks(3);
+		Vec3 hook = anchor(server);
+		check(hook != null && hook.x > past && hook.y > Y + height, where, "the hook should stick past the edge of " + what + ", at " + hook);
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 100 && !(onGround(server) && playerY(server) > Y + height - 0.01); i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(20);
+		check(Math.abs(playerY(server) - Y - height) < 0.01 && onGround(server), where, "holding jump should get them up " + what + ", not to " + position(server));
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(3);
 	}

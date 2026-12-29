@@ -330,6 +330,31 @@ public class FishingRodTests {
 	}
 
 	@GameTest(maxTicks = 300)
+	public void theLineFallsOntoWhatIsLeftWhenItsCornerIsMined(GameTestHelper helper) {
+		// The cliff of the top edge test. Its front two rows of the top layer are mined, then all of the layer.
+		int y = 190;
+		fill(helper, 0, y, 0, 15, y, 7);
+		fill(helper, 4, y + 1, 0, 15, y + 3, 7);
+		ServerPlayer player = survivor(helper, "line-mined", new Vec3(1.5, y + 1, 3.5));
+		GameTestSequence test = helper.startSequence();
+		awaitOpenAir(helper, test, player);
+		castAndBend(helper, test, player, 1);
+		test.thenExecute(() -> {
+			assertAt(helper, corners(player).getFirst(), helper.absoluteVec(new Vec3(3.95, y + 4.05, 3.5)));
+			for (BlockPos pos : BlockPos.betweenClosed(4, y + 2, 0, 5, y + 3, 7)) {
+				helper.setBlock(pos, Blocks.AIR);
+			}
+		}).thenIdle(2).thenExecute(() -> {
+			Vec3 edge = helper.absoluteVec(new Vec3(5.95, y + 4.05, 3.5));
+			helper.assertTrue(corners(player).stream().anyMatch(bend -> bend.distanceTo(edge) < 0.05), "a bend should be at the new edge, " + edge + ", not at " + corners(player));
+			double old = helper.absoluteVec(new Vec3(3.95, y + 4.05, 3.5)).y;
+			double face = helper.absoluteVec(new Vec3(5, 0, 0)).x;
+			helper.assertTrue(corners(player).stream().noneMatch(bend -> bend.x < face && bend.y > old - 0.1), "no bend should hang in the air: " + corners(player));
+		});
+		finish(helper, test, player);
+	}
+
+	@GameTest(maxTicks = 300)
 	public void theLineBendsTwiceOverAThickWall(GameTestHelper helper) {
 		// Three thick, from x 4 to 7, its top at y + 4. The hook lands behind it.
 		int y = 145;

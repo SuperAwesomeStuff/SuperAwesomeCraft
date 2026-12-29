@@ -77,6 +77,7 @@ public final class GrappleLine {
 	public void moveTo(Level level, Vec3 hold) {
 		bend(level, hold);
 		pullTaut(level, hold);
+		dropMissing(level, hold);
 		Bend last = last();
 		if (last != null && !last.lip() && hold.distanceTo(last.pull()) <= ROUND) {
 			// The body has reached the corner. The line may catch on something else on its way off it.
@@ -148,6 +149,21 @@ public final class GrappleLine {
 			Vec3 after = last ? hold : bends.get(i + 1).at();
 			if (hit(level, after, before) == null && !(last && (underLip(bends.get(i), hold) || underOverhang(bends.get(i), hold)))) {
 				bends.remove(i);
+			}
+		}
+	}
+
+	/** Drops the bends whose block is gone. The line falls from the last one onto whatever is left under it. */
+	private void dropMissing(Level level, Vec3 hold) {
+		for (int i = bends.size() - 1; i >= 0; i--) {
+			Bend bend = bends.get(i);
+			if (solid(level, bend.at().subtract(bend.out().scale(2 * CLEARANCE)))) {
+				continue;
+			}
+			bends.remove(i);
+			if (i == bends.size()) {
+				end = bend.at();
+				bend(level, hold);
 			}
 		}
 	}

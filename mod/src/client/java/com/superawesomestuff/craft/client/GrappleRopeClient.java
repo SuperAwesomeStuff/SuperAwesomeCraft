@@ -25,10 +25,8 @@ import org.jspecify.annotations.Nullable;
 public final class GrappleRopeClient {
 	private static final double PULL_STEP = 0.5;
 
-	/**
-	 * A hop in progress: the height to get their feet over, which way to push them once they are, and whether that's done.
-	 */
-	private record Hop(double top, Vec3 push, boolean pushed) {
+	/** A hop in progress: the height to get their feet over, which way is in over the edge, and the lip if it's over one. */
+	private record Hop(double top, Vec3 in, GrappleLine.@Nullable Bend lip) {
 	}
 
 	/** The hook the rope belongs to, and its current length. */
@@ -45,6 +43,8 @@ public final class GrappleRopeClient {
 	/** Ticks left for a hop over an edge to land, 0 without one. Until then the rope neither winches nor pulls. */
 	private static int hopTicks;
 	private static @Nullable Hop hop;
+	/** Whether a hop at the hook has had its push onto the edge. */
+	private static boolean nudged;
 	/** Whether this press of jump has hopped and not landed. Holding it on mustn't try again, or a miss would leave them bobbing. */
 	private static boolean pressHopped;
 
@@ -97,10 +97,12 @@ public final class GrappleRopeClient {
 				pressHopped = false;
 			}
 			hopOver(player);
-		} else if (jump && hanging && (!jumpHeld && (bend == null || lip) && above && hold(player).distanceTo(anchor) <= Grapple.HOP_REACH
+		} else if (jump && hanging && above && (!jumpHeld && (bend == null || lip) && hold(player).distanceTo(anchor) <= Grapple.HOP_REACH
 			// Held all the way up to a lip, it carries them over.
 			|| lip && !pressHopped && !player.onGround() && hold(player).distanceTo(anchor) <= Grapple.MIN_LENGTH + 0.25)) {
-			hop = hopFrom(player, bend, anchor);
+			hop = bend != null ? new Hop(bend.top(), new Vec3(-bend.out().x, 0, -bend.out().z), bend)
+				: new Hop(Math.floor(anchor.y) + 1, new Vec3(anchor.x - player.getX(), 0, anchor.z - player.getZ()).normalize(), null);
+			nudged = false;
 			player.setDeltaMovement(Grapple.hop(player.position(), hop.top(), player.getDeltaMovement()));
 			hopTicks = 20;
 			pressHopped = true;
@@ -208,27 +210,29 @@ public final class GrappleRopeClient {
 		}
 	}
 
-	/** A hop over the lip, straight in over its edge, or without one over the block the hook is in, toward the hook. */
-	private static Hop hopFrom(LocalPlayer player, GrappleLine.@Nullable Bend lip, Vec3 anchor) {
-		if (lip != null) {
-			return new Hop(lip.top(), new Vec3(-lip.out().x, 0, -lip.out().z), false);
-		}
-		return new Hop(Math.floor(anchor.y) + 1, new Vec3(anchor.x - player.getX(), 0, anchor.z - player.getZ()).normalize(), false);
-	}
-
 	/**
-	 * Once a hop has lifted the player's feet over the top, nudge them onto it. (Pushing toward the wall any earlier is
-	 * lost: they're pressed against it, so the collision cancels it.)
+	 * Steers a hop onto the edge. Until their feet are over the top, that only brings them up to a lip, because under an
+	 * overhang they'd be pushed in beneath it. (At the hook they hang against the wall already.)
 	 */
 	private static void hopOver(LocalPlayer player) {
-		if (hop.pushed() || player.getY() < hop.top() - 0.05) {
+		boolean over = player.getY() >= hop.top() - 0.05;
+		Vec3 velocity = player.getDeltaMovement();
+		if (hop.lip() == null) {
+			if (over && !nudged && hop.in().lengthSqr() > 0) {
+				player.setDeltaMovement(hop.in().x * Grapple.HOP_TOWARD, velocity.y, hop.in().z * Grapple.HOP_TOWARD);
+			}
+			nudged |= over;
 			return;
 		}
-		if (hop.push().lengthSqr() > 0) {
-			Vec3 push = hop.push().scale(Grapple.HOP_TOWARD);
-			player.setDeltaMovement(push.x, player.getDeltaMovement().y, push.z);
+		double outside = hop.lip().at().subtract(player.position()).dot(hop.in());
+		if (over && outside < -0.2) {
+			// Set down there: what's left of the push would carry them off the far side of a thin wall.
+			player.setDeltaMovement(0, velocity.y, 0);
+			return;
 		}
-		hop = new Hop(hop.top(), hop.push(), true);
+		double toward = over ? Grapple.HOP_TOWARD : Math.clamp(outside - 0.3, 0, Grapple.HOP_TOWARD);
+		// Over the edge they go in just above the top, low enough for an opening two blocks high.
+		player.setDeltaMovement(hop.in().x * toward, over ? hop.top() + 0.1 - player.getY() : velocity.y, hop.in().z * toward);
 	}
 
 	private static Vec3 hold(LocalPlayer player) {
