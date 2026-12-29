@@ -38,7 +38,8 @@ public final class GrappleRopeClient {
 	public static void tick(LocalPlayer player) {
 		FishingHook current = player.fishing;
 		GrappleRope rope = GrappleRope.holding(current);
-		if (rope == null) {
+		if (rope == null || player.isPassenger()) {
+			// A mount decides where its rider is, so the rope rests, and starts at the length it then has once they get off.
 			hook = null;
 			return;
 		}

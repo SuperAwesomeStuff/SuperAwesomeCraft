@@ -27,8 +27,8 @@ import net.minecraft.world.phys.Vec3;
  * the server's floating limit, sneak lowers, and a jump close to the hook hops them onto the top, still on the rope,
  * where jump is a plain jump. Using the rod lets go, and holding that click doesn't start the next cast. Then they swing
  * under a roof, wearing an Elytra that must stay shut, let go in mid air, which leaves them without a rod until they
- * land, and fish in a pond, with use held and toggled. Last, they hook a ceiling while gliding, and teleport off the
- * rope. Runs in singleplayer and on a dedicated server. Run with
+ * land, and fish in a pond, with use held and toggled. Last, they hook a ceiling while gliding, teleport off the
+ * rope, and get off a horse with the hook still stuck. Runs in singleplayer and on a dedicated server. Run with
  * {@code ./gradlew runClientGametest}.
  */
 public class GrappleClientTest implements FabricClientGameTest {
@@ -283,6 +283,29 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		Vec3 sent = position(server);
 		check(!hooked(server) && sent.distanceTo(new Vec3(-1.5, Y, 0.5)) < 0.5, where, "a teleport should let go of the rope, at " + sent);
+
+		// Hook the wall from a horse, hold jump, and be carried off: getting off, they stay there, and jump climbs again.
+		stand(context, server, new Vec3(7.5, Y, 0.5), -90, -10);
+		server.runCommand("summon horse 7.5 " + Y + " 0.5 {NoAI:1b,Rotation:[-90f,0f],Tame:1b,Tags:[\"mount\"]}");
+		server.runCommand("ride @p mount @n[tag=mount]");
+		context.waitTicks(5);
+		cast(context);
+		check(anchor(server) != null && context.computeOnClient(client -> client.player.isPassenger()), where, "a rider should be able to hook the wall");
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(20);
+		context.getInput().releaseKey(options -> options.keyJump);
+		server.runOnServer(s -> player(s.getPlayerList()).getVehicle().setPos(-1.5, Y, 0.5));
+		context.waitTicks(20);
+		server.runCommand("ride @p dismount");
+		context.waitTicks(20);
+		Vec3 off = position(server);
+		check(anchor(server) != null, where, "getting off should keep the rope");
+		check(off.distanceTo(new Vec3(-1.5, Y, 0.5)) < 3, where, "getting off shouldn't pull them to the hook, at " + off);
+		server.runCommand("kill @e[tag=mount]");
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(20);
+		context.getInput().releaseKey(options -> options.keyJump);
+		check(position(server).x > off.x + 2, where, "off the horse, jump should reel them in, at " + position(server));
 	}
 
 	/** The rod's pixels on the right, above where its tip is at rest. */

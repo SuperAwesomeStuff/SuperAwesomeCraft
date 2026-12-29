@@ -48,6 +48,7 @@ An [enchantment](../enchanting/README.md#new-enchantments) for climbing a steep 
 - **A new press of jump within 2.5 blocks of the hook** hops up over the edge, still on the rope. A missed hop is caught.
 - **One hook until you land.** Letting go takes the hook back at once, but a Grapple rod can't charge again until the player is on the ground, in water, on something climbable or riding. Swapping rods doesn't get round it.
 - **No fall damage on the rope,** and no gliding: an Elytra doesn't open there, and hooking a block while gliding ends the glide. After letting go, falls hurt as usual.
+- **On a mount the rope does nothing.** It holds again from wherever the rider gets off.
 - **The rope also lets go** if the hooked block is gone, or if the player teleports.
 - **Letting go costs 1 durability.**
 
