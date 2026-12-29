@@ -19,7 +19,7 @@ Terraria's night (15 minutes of day, 9 of night) works because it has its own en
 
 ## What counts as fixed
 
-- Players **fight on the surface:** overworld mob kills go up from the solo run's 390 in 11 hours. At most 211 of those were Overworld monsters, caves included, so compare surface kills with 19 an hour.
+- Players **fight on the surface:** overworld mob kills go up from the solo run's 390 in 11 hours. At most 211 of those were Overworld monsters, caves included, so compare surface kills with 19 for each hour played, in any dimension.
 - **Protection gets used:** at least some armour carries one by the time players reach the Nether.
 - **Nobody turns sleeping back on.** If they do, the night needs more content or a shorter length.
 

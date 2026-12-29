@@ -32,7 +32,7 @@ from datetime import datetime
 
 WEEK_MS = 7 * 24 * 3600 * 1000
 TICKS_AN_HOUR = 72_000
-NETHER, OVERWORLD = 'minecraft:the_nether', 'minecraft:overworld'
+NETHER = 'minecraft:the_nether'
 # The counters that are an ability enchantment doing something. Others have their own lines.
 ABILITIES = ('excavating_blocks', 'harvesting_blocks', 'felling_logs', 'harvesting_replants', 'harvesting_tilled',
              'smelting_items', 'magnetism_items', 'beheading_heads', 'bulwark_disarms')
@@ -537,8 +537,8 @@ def nether(events, names):
             for what, (used, ids) in ORE_AND_TNT.items():
                 n = sum(stat(e, used).get(i, 0) for i in ids)
                 if n:
-                    by_dim[what][short(e['dim'])] += n
-            if e['dim'] == NETHER:
+                    by_dim[what][short(e.get('dim', '?'))] += n
+            if e.get('dim') == NETHER:
                 total += stat_hours(e)
                 # Only a snapshot says where: it stands for the time since the line before it.
                 if kind == 'snapshot':
@@ -562,17 +562,17 @@ SOLO_MONSTERS, SOLO_HOURS = 390 - 179, 11
 
 def day_and_night(events, names):
     """Monster kills on the surface by day and by night, beside the solo run (docs/season-1/day-and-night.md)."""
+    # Every hour played, in any dimension, because the solo run's rate is over all of its hours too.
     hours, kills = Counter(), defaultdict(Counter)
     for e in events:
         if e['type'] in ('snapshot', 'counts'):
             p = e['player']
-            if e['dim'] == OVERWORLD:
-                hours[p] += stat_hours(e)
+            hours[p] += stat_hours(e)
             kills[p].update({k.removeprefix('monster_kills_'): v for k, v in e.get('counts', {}).items() if k.startswith('monster_kills_')})
 
     def row(h, k):
         surface = k['surface_day'] + k['surface_night']
-        return {'overworld_hours': round(h, 2), 'surface_day': k['surface_day'], 'surface_night': k['surface_night'],
+        return {'hours': round(h, 2), 'surface_day': k['surface_day'], 'surface_night': k['surface_night'],
                 'covered': k['covered'], 'surface_an_hour': round(surface / h, 1) if h else None}
 
     everyone = sum(kills.values(), Counter())
@@ -769,7 +769,7 @@ def show(s):
     d = s['day_and_night']
     for name, row in [*d['players'].items(), ('everyone', d['all'])]:
         print(f"  {name:<16} surface monsters: {row['surface_day']} by day, {row['surface_night']} by night, "
-              f"{row['surface_an_hour']} an hour over {row['overworld_hours']}h in the Overworld; {row['covered']} under cover")
+              f"{row['surface_an_hour']} an hour over {row['hours']}h played; {row['covered']} under cover")
     print(f"  The solo run had at most {d['solo_overworld_monsters_an_hour_at_most']} Overworld monsters an hour, caves included: "
           f"of its {SOLO_MONSTERS + 179} mob kills, 179 were animals, a Villager and Nether mobs.")
     a = s['protection']
