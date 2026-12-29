@@ -528,6 +528,44 @@ public class EnchantingTests {
 	}
 
 	@GameTest
+	public void olderRecipeFilesGainGrapple(GameTestHelper helper) {
+		Identifier grapple = Identifier.parse("superawesomecraft:grapple");
+		String migrated = EnchantingRecipes.migrate("""
+			{ "version": 3, "enchantments": { "minecraft:knockback": { "item": "minecraft:slime_ball", "count": 5 } } }
+			""");
+		helper.assertTrue(migrated != null, "an old file is updated");
+		var costs = EnchantingRecipes.fromJson(migrated).perLevel();
+		helper.assertValueEqual(costs.get(grapple).display(), Items.SLIME_BALL, "Grapple can be made at the table");
+		helper.assertValueEqual(costs.get(Identifier.parse("minecraft:knockback")).count(), 5, "a server's own Knockback cost stays");
+		helper.assertValueEqual(costs.size(), 2, "enchantments a server took off the list stay off");
+		String removed = migrated.replace("superawesomecraft:grapple", "superawesomecraft:reach");
+		helper.assertTrue(EnchantingRecipes.migrate(removed) == null, "Grapple can be taken off the list after that");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void grappleIsMadeFromSlimeBalls(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		SlotEnchantingMenu menu = new SlotEnchantingMenu(1, player.getInventory(), ContainerLevelAccess.NULL);
+		Holder<Enchantment> grapple = ench(helper, sac("grapple"));
+		int id = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getId(grapple.value());
+		int buy = SlotEnchantingMenu.button(SlotEnchantingMenu.ACTION_ADD, id);
+		menu.getSlot(SlotEnchantingMenu.ITEM_SLOT).set(new ItemStack(Items.FISHING_ROD));
+		menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).set(new ItemStack(Items.SLIME_BALL, 48));
+		menu.setShelves(4, 0);
+		helper.assertFalse(menu.clickMenuButton(player, buy), "4 bookshelves are too few for Grapple I");
+		menu.setShelves(5, 0);
+		helper.assertTrue(menu.clickMenuButton(player, buy), "5 are enough");
+		menu.setShelves(9, 0);
+		helper.assertFalse(menu.clickMenuButton(player, buy), "9 are too few for Grapple II");
+		menu.setShelves(10, 0);
+		helper.assertTrue(menu.clickMenuButton(player, buy), "10 are enough");
+		helper.assertValueEqual(EnchantRules.enchantments(menu.item()).getLevel(grapple), 2, "Grapple II");
+		helper.assertTrue(menu.getSlot(SlotEnchantingMenu.FIRST_MATERIAL_SLOT).getItem().isEmpty(), "16 + 32 slime balls were spent");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void recipeConfigChangesCosts(GameTestHelper helper) {
 		EnchantingRecipes.Table table = EnchantingRecipes.fromJson("""
 			{
