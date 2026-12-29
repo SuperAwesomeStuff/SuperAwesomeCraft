@@ -47,7 +47,6 @@ final class GrappleClimbs {
 	}
 
 	static void sweep(ClientGameTestContext context, List<Cliff> cliffs) {
-		context.getInput().resizeWindow(1280, 720);
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
 			TestDedicatedServerConnection connection = server.connect()) {
 			connection.waitForChunksRender();

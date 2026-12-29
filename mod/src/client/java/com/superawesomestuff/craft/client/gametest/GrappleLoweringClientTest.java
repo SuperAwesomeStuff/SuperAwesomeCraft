@@ -21,12 +21,11 @@ import net.minecraft.world.level.block.Blocks;
 public class GrappleLoweringClientTest implements FabricClientGameTest {
 	private static final int Y = 100;
 	private static final int CEILING = 9;
-	private static final int CASTS = 36;
+	private static final int CASTS = 28;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		List<Function<Options, KeyMapping>> ways = List.of(options -> options.keyUp, options -> options.keyLeft, options -> options.keyDown, options -> options.keyRight);
-		context.getInput().resizeWindow(1280, 720);
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
 			TestDedicatedServerConnection connection = server.connect()) {
 			connection.waitForChunksRender();

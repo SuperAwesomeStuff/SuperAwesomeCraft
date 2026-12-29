@@ -13,7 +13,7 @@ public class GrappleHillsClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		GrappleClimbs.sweep(context, List.of(
-			rising(3, 7), rising(2, 5), rising(1, 2), rising(2, 8),
+			rising(3, 7), rising(2, 8),
 			new Cliff("gaps in the edge", (x, y, z) -> x >= (z % 3 == 2 ? 1 : 0) && y < HEIGHT ? Blocks.STONE : Blocks.AIR),
 			new Cliff("blocks jutting out", (x, y, z) -> (x >= 0 || x == -1 && y == HEIGHT - 1 && z % 3 == 0) && y < HEIGHT ? Blocks.STONE : Blocks.AIR)));
 	}

@@ -131,17 +131,11 @@ public final class GrappleRopeClient {
 			pull(player, anchor, step.correction().length());
 			velocity = heldByWall(player, anchor, velocity);
 			boolean web = inWeb(player, player.oldPosition()) || inWeb(player, player.position());
+			moveInOneGo(player, web ? Grapple.WEB_PULL : Double.MAX_VALUE);
 			if (web) {
-				Vec3 whole = player.position().subtract(player.oldPosition());
-				player.setPos(player.oldPosition());
-				player.move(MoverType.SELF, whole.length() > Grapple.WEB_PULL ? whole.normalize().scale(Grapple.WEB_PULL) : whole);
 				velocity = Vec3.ZERO;
 				length = Math.max(length, hold(player).distanceTo(anchor));
-			} else {
-				moveInOneGo(player);
 			}
-		} else if (player.horizontalCollision && !inWeb(player, player.oldPosition()) && !inWeb(player, player.position())) {
-			moveInOneGo(player);
 		}
 		player.setDeltaMovement(velocity);
 		player.resetFallDistance();
@@ -200,25 +194,17 @@ public final class GrappleRopeClient {
 
 	/**
 	 * Makes this tick's whole movement again as one move. That is how the server replays it, and it puts back a player
-	 * who slid along a wall and round its corner in one tick, which a single move can't do. A move that a wall cut short
-	 * can still come out different the second time, because the longer way goes first. So it's made again until it doesn't.
+	 * who slid along a wall and round its corner in one tick, which a single move can't do. It goes at most {@code most}.
 	 */
-	private static void moveInOneGo(LocalPlayer player) {
+	private static void moveInOneGo(LocalPlayer player, double most) {
 		Vec3 end = player.position();
 		boolean onGround = player.onGround();
-		boolean landed = false;
-		Vec3 whole = end.subtract(player.oldPosition());
-		for (int i = 0; i < 4; i++) {
-			player.setPos(player.oldPosition());
-			player.move(MoverType.SELF, whole);
-			landed |= player.onGround();
-			Vec3 made = player.position().subtract(player.oldPosition());
-			if (made.distanceToSqr(whole) < 1e-10) {
-				break;
-			}
-			whole = made;
+		player.setPos(player.oldPosition());
+		Vec3 whole = end.subtract(player.position());
+		player.move(MoverType.SELF, whole.length() > most ? whole.normalize().scale(most) : whole);
+		if (player.position().distanceToSqr(end) < 1e-10) {
+			player.setOnGround(onGround);
 		}
-		player.setOnGround(landed || onGround && player.position().distanceToSqr(end) < 1e-10);
 	}
 
 	/** Starts a hop, if there's an edge to hop over: the {@code lip} they hang from, a step in the rope's way, or the hook's. */
