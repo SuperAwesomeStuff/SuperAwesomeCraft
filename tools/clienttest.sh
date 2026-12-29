@@ -73,12 +73,14 @@ docker ps -aq --filter name=^sac-clienttest- | xargs -r docker rm -f >/dev/null
 rsync -a --checksum --delete --exclude /build --exclude /.gradle "$out/new/mod/" "$base/work/mod/"
 rm -rf "$out/new" "$base/work/mod/build/clientgametest"
 
-# Each class's time in the last full run where it passed, as "<class> <seconds>".
+# Each class's time in the last full run that passed, as "<class> <seconds>".
 times="$base/times"
 touch "$times"
+classes="$(tr ',' ' ' <<<"$*")"
 if [ "$kind" = balance ]; then
 	# Five games keep all six cores busy, and use 11.5 GB of the container's 14. Four are no faster.
-	mapfile -t games < <(bash "$base/work/mod/clienttest/share.sh" "$times" 5 "$@")
+	shared="$(bash "$base/work/mod/clienttest/share.sh" "$times" 5 "$@")"
+	mapfile -t games <<<"$shared"
 	set -- "${games[@]}"
 fi
 echo "To run the same games again: tools/clienttest.sh $*"
@@ -97,7 +99,7 @@ docker run --rm -i --init --name "sac-clienttest-$id" \
 
 # Fewer games at once are faster, so only full runs save times and have limits.
 if [ "$kind" != some ] && [ "$code" -eq 0 ]; then
-	bash "$base/work/mod/clienttest/check.sh" client "$times" "$base/work/mod/build/clientgametest" $(tr ',' ' ' <<<"$*") || code=1
+	bash "$base/work/mod/clienttest/check.sh" client "$times" "$base/work/mod/build/clientgametest" $classes || code=1
 fi
 
 mkdir -p "$out/screenshots" "$out/logs"

@@ -26,11 +26,11 @@ run_game() {
 		echo "$1 passed in $((SECONDS - start))s: $2"
 		return
 	fi
-	echo "$1 FAILED (exit $code) in $((SECONDS - start))s: $2. From $1/output.log:"
+	echo "$1 FAILED (exit $code) in $((SECONDS - start))s: $2. From $1's output.log:"
 	{ grep -A 12 "Client gametests failed\|exception thrown!\|^\"\(Test\|Render\|Server\) thread\"" "$dir/output.log" || tail -n 30 "$dir/output.log"; } | cut -c1-300 | head -n 40 | sed 's/^/    /' || true
 	# A failed test never crashes Java itself, but bad memory in the test machine can.
 	if compgen -G "$dir/hs_err_pid*.log" >/dev/null; then
-		echo "Java itself crashed in $1 ($1/hs_err_pid*.log). This may be the machine's hardware:" \
+		echo "Java itself crashed in $1 (see its hs_err_pid*.log). This may be the machine's hardware:" \
 			"run it again, and only look for a bug in the mod if it crashes in the same place."
 	fi
 	return "$code"
