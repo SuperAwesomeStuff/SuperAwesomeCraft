@@ -37,16 +37,19 @@ public abstract class RodFirstPersonMixin {
 	private static final Vector3fc GRIP = new Vector3f(0, -0.31F, 0.2F);
 	@Unique
 	private static final Vector3fc AT_REST = new Vector3f(0, 0.94F, -0.34F).normalize();
-	/** Fully wound back, over the shoulder: which way the right hand's rod points, and how far the hand has moved. */
+	/**
+	 * Fully wound back, over the shoulder: which way the right hand's rod points, and how far the hand has moved. The
+	 * hand mostly lifts. Any further forward and it looks like pushing the handle, not drawing the tip back.
+	 */
 	@Unique
-	private static final Vector3fc WOUND = new Vector3f(0.05F, 0.75F, 0.65F).normalize();
+	private static final Vector3fc WOUND = new Vector3f(0.15F, 0.93F, 0.33F).normalize();
 	@Unique
-	private static final Vector3fc WOUND_HAND = new Vector3f(-0.1F, 0.29F, -0.55F);
+	private static final Vector3fc WOUND_HAND = new Vector3f(-0.2F, 0.25F, -0.15F);
 	/** The same at the far end of the throw. */
 	@Unique
-	private static final Vector3fc THROWN = new Vector3f(-0.05F, 0.45F, -0.9F).normalize();
+	private static final Vector3fc THROWN = new Vector3f(-0.05F, 0.6F, -0.8F).normalize();
 	@Unique
-	private static final Vector3fc THROWN_HAND = new Vector3f(-0.06F, 0.3F, -0.35F);
+	private static final Vector3fc THROWN_HAND = new Vector3f(-0.06F, 0.2F, -0.12F);
 
 	@Unique
 	private static RodWindUp.@Nullable Pose superawesomecraft$pose(InteractionHand hand, float partialTicks) {
