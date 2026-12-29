@@ -15,7 +15,13 @@ It covers every Season 1 system's "What counts as fixed" goals:
   - teleportation: home and player trips, who visits whom, and how many players visit someone each week
   - getting around: time riding and horse breeding from the log; riding versus walking and rails placed, from the vanilla stats files
   - Nether Stronghold: who found one and whether they had used an Eye, tries per win by group size, where groups got stuck, and how often he was brought back
-  - day and night: mob kills an hour from the vanilla stats files, and Protection by the time players reach the Nether
+  - day and night: monster kills on the surface by day and by night, and Protection by the time players reach the Nether
+  - Nether: hours in each biome and the chestplate worn there, ore mined and TNT used, and deaths
+
+It also lists what each player did in their last hour of play, loot taken, the /note notes, what the server was running
+and how long its ticks took.
+
+Hours are vanilla's time played, which every line about a player carries in ticks.
 """
 import glob
 import json
@@ -25,6 +31,12 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 WEEK_MS = 7 * 24 * 3600 * 1000
+TICKS_AN_HOUR = 72_000
+NETHER = 'minecraft:the_nether'
+# The counters that are an ability enchantment doing something. Others have their own lines.
+ABILITIES = ('excavating_blocks', 'harvesting_blocks', 'felling_logs', 'harvesting_replants', 'harvesting_tilled',
+             'smelting_items', 'magnetism_items', 'beheading_heads', 'bulwark_disarms')
+LOOT = ('loot_containers_opened', 'loot_frames_taken')
 
 
 def load(root):
@@ -40,19 +52,13 @@ def load(root):
 
 
 def played_hours(events):
-    """Hours each player had played at each event, from join and leave events."""
-    joined, total, at = {}, defaultdict(float), []
+    """Hours each player had played at each event, and in all."""
+    at, total = [], defaultdict(float)
     for e in events:
-        p = e.get('player')
-        if p is None:
-            at.append(0)
-            continue
-        if e['type'] == 'join':
-            joined[p] = e['t']
-        elif e['type'] == 'leave' and p in joined:
-            total[p] += (e['t'] - joined.pop(p)) / 3_600_000
-        now = total[p] + ((e['t'] - joined[p]) / 3_600_000 if p in joined else 0)
-        at.append(round(now, 2))
+        h = e.get('played', 0) / TICKS_AN_HOUR
+        if 'player' in e:
+            total[e['player']] = max(total[e['player']], h)
+        at.append(round(h, 2))
     return at, total
 
 
@@ -77,7 +83,7 @@ def summarise(events, tests=False):
     repair_materials = defaultdict(lambda: defaultdict(int))
     picked, removed, upgrades, broken, repairs = Counter(), Counter(), Counter(), Counter(), Counter()
     transfers = Counter()  # from item -> to item
-    ability = Counter()
+    ability, loot, idle = Counter(), Counter(), Counter()
     enchant_weeks = defaultdict(set)
     deaths = defaultdict(list)
 
@@ -94,7 +100,10 @@ def summarise(events, tests=False):
                 if g.get('ench'):
                     latest[short(g['id'])][p] = tuple(sorted(short(k) for k in g['ench']))
         if kind in ('snapshot', 'counts'):
-            ability.update({k: v for k, v in e.get('counts', {}).items() if not k.startswith(('beacon_', 'ride_seconds_'))})
+            counts = e.get('counts', {})
+            ability.update({k: counts[k] for k in ABILITIES if k in counts})
+            loot.update({k: counts[k] for k in LOOT if k in counts})
+            idle[p] += counts.get('idle_seconds', 0)
         if kind in ('enchant', 'slot_upgrade') and not e.get('creative'):
             for c in e.get('cost', []):
                 spent[p][week(e['t'])][short(c['item'])] += c['count']
@@ -113,7 +122,7 @@ def summarise(events, tests=False):
             repairs[p] += 1
             repair_materials[p][week(e['t'])] += e['materials']
         elif kind == 'death':
-            deaths[p].append({'cause': short(e.get('cause', '?')), 'dim': short(e['dim'])})
+            deaths[p].append({'cause': short(e.get('cause', '?')), 'dim': short(e['dim']), 'biome': short(e.get('biome', '?'))})
 
     variety = {}
     for item, by_player in sorted(latest.items()):
@@ -127,6 +136,7 @@ def summarise(events, tests=False):
         'players': [{
             'name': names[p],
             'hours': round(hours[p], 1),
+            'active_hours': round(max(0, hours[p] - idle[p] / 3600), 1),
             'first_maxed': first_maxed.get(p),
             'most_maxed_items': most_maxed[p],
             'spent_by_week': {w: dict(c) for w, c in sorted(spent[p].items())},
@@ -141,6 +151,7 @@ def summarise(events, tests=False):
         'slot_upgrades': dict(upgrades),
         'transfers': transfers.most_common(),
         'ability_use': dict(ability.most_common()),
+        'loot': dict(loot.most_common()),
         'variety': variety,
         'retention': {
             'players': len(names),
@@ -153,6 +164,11 @@ def summarise(events, tests=False):
         'teleports': teleports(events, names),
         'nether_stronghold': nether_stronghold(events, names, tests),
         'protection': protection(events, names),
+        'last_hour': last_hour(events, names),
+        'nether': nether(events, names),
+        'day_and_night': day_and_night(events, names),
+        'notes': notes(events, names),
+        'server': server(events),
     }
 
 
@@ -208,6 +224,7 @@ def villages(events, names):
             raids_lost += 1
         elif kind == 'villager_job':
             jobs[e.get('village', 'outside any Village')][short(e.get('profession', '?'))] += 1
+    took_part.pop(None, None)  # a commission or claim no player made
     total_income = Counter({p: sum(c.values()) for p, c in income.items()})
     return {
         'income_by_player': {names.get(p, p): dict(c) for p, c in sorted(income.items(), key=lambda x: -sum(x[1].values()))},
@@ -451,21 +468,149 @@ def protection(events, names):
     }
 
 
-SOLO_KILLS, SOLO_HOURS = 390, 11
+def stat(e, kind):
+    """One kind of vanilla stat on a line: how far each rose since the line before it."""
+    return e.get('stats', {}).get('minecraft:' + kind, {})
 
 
-def mob_kills(root):
-    """Vanilla's count of mob kills for each player, next to the solo run's (docs/season-1/day-and-night.md)."""
-    players, kills, hours = {}, 0, 0
-    for name, stats in vanilla_stats(root):
-        custom = stats.get('minecraft:custom', {})
-        n, h = custom.get('minecraft:mob_kills', 0), custom.get('minecraft:play_time', 0) / 72_000
-        players[name] = {'kills': n, 'hours': round(h, 1), 'kills_an_hour': round(n / h, 1) if h else None}
-        kills, hours = kills + n, hours + h
-    if not players:
-        return None
-    return {'players': players, 'kills': kills, 'hours': round(hours, 1), 'kills_an_hour': round(kills / hours, 1) if hours else None,
-            'solo_kills_an_hour': round(SOLO_KILLS / SOLO_HOURS, 1)}
+def stat_hours(e):
+    return stat(e, 'custom').get('minecraft:play_time', 0) / TICKS_AN_HOUR
+
+
+def top(counter, n=5):
+    return [(short(k), v) for k, v in counter.most_common(n)]
+
+
+def last_hour(events, names):
+    """What each player did in their last hour of play: the closest the log gets to why someone stopped."""
+    result = {}
+    for p in names:
+        mine = [e for e in events if e.get('player') == p]
+        ticks, idle = 0, 0
+        dims, travel = Counter(), Counter()
+        did = {kind: Counter() for kind in ('mined', 'crafted', 'killed')}
+        # Backwards by the time of day rather than by time played, which a crash sets back.
+        for e in reversed(mine):
+            if ticks >= TICKS_AN_HOUR:
+                break
+            custom = stat(e, 'custom')
+            ticks += custom.get('minecraft:play_time', 0)
+            dims[e.get('dim')] += stat_hours(e)
+            idle += e.get('counts', {}).get('idle_seconds', 0)
+            travel.update({short(k).removesuffix('_one_cm'): v for k, v in custom.items() if k.endswith('_one_cm')})
+            for kind, c in did.items():
+                c.update(stat(e, kind))
+        result[names[p]] = {
+            'last_seen': datetime.fromtimestamp(mine[-1]['t'] / 1000).strftime('%Y-%m-%d %H:%M'),
+            'hours_by_dimension': {short(d): round(h, 2) for d, h in dims.most_common() if h},
+            **{kind: top(c) for kind, c in did.items()},
+            'km_by_travel': {k: round(v / 100_000, 2) for k, v in travel.most_common()},
+            'idle_minutes': round(idle / 60),
+        }
+    return result
+
+
+ORE_AND_TNT = {
+    'diamond_ore': ('mined', ('minecraft:diamond_ore', 'minecraft:deepslate_diamond_ore', 'superawesomecraft:nether_diamond_ore')),
+    'ancient_debris': ('mined', ('minecraft:ancient_debris',)),
+    'tnt_placed': ('used', ('minecraft:tnt',)),
+}
+
+
+def worn(snapshot):
+    """What a snapshot's player wears on their chest: a chestplate's material, an elytra, or nothing."""
+    for g in snapshot.get('gear', []):
+        if g.get('slot') == 38:
+            return short(g.get('chestplate', g['id'])).removesuffix('_chestplate')
+    return 'none'
+
+
+def nether(events, names):
+    """Where in the Nether players spend their time, what they wear there, what they mine there and where they die."""
+    total = 0.0
+    biomes, chest = Counter(), defaultdict(Counter)
+    by_dim = defaultdict(Counter)  # what -> dimension -> count
+    deaths = Counter()
+    for e in events:
+        kind = e['type']
+        if kind in ('snapshot', 'counts'):
+            for what, (used, ids) in ORE_AND_TNT.items():
+                n = sum(stat(e, used).get(i, 0) for i in ids)
+                if n:
+                    by_dim[what][short(e.get('dim', '?'))] += n
+            if e.get('dim') == NETHER:
+                total += stat_hours(e)
+                # Only a snapshot says where: it stands for the time since the line before it.
+                if kind == 'snapshot':
+                    biome = short(e.get('biome', '?'))
+                    biomes[biome] += stat_hours(e)
+                    chest[biome][worn(e)] += stat_hours(e)
+        elif kind == 'death':
+            deaths[(short(e['dim']), short(e.get('biome', '?')))] += 1
+    return {
+        'hours': round(total, 2),
+        'hours_by_biome': {b: {'hours': round(h, 2), 'by_chestplate': {c: round(n, 2) for c, n in chest[b].most_common()}}
+                           for b, h in biomes.most_common()},
+        **{what: dict(by_dim[what]) for what in ORE_AND_TNT},
+        'deaths': [{'dim': d, 'biome': b, 'deaths': n} for (d, b), n in deaths.most_common()],
+    }
+
+
+# The solo run's 390 mob kills in 11 hours included 179 animals, a Villager and Nether mobs.
+SOLO_MONSTERS, SOLO_HOURS = 390 - 179, 11
+
+
+def day_and_night(events, names):
+    """Monster kills on the surface by day and by night, beside the solo run (docs/season-1/day-and-night.md)."""
+    # Every hour played, in any dimension, because the solo run's rate is over all of its hours too.
+    hours, kills = Counter(), defaultdict(Counter)
+    for e in events:
+        if e['type'] in ('snapshot', 'counts'):
+            p = e['player']
+            hours[p] += stat_hours(e)
+            kills[p].update({k.removeprefix('monster_kills_'): v for k, v in e.get('counts', {}).items() if k.startswith('monster_kills_')})
+
+    def row(h, k):
+        surface = k['surface_day'] + k['surface_night']
+        return {'hours': round(h, 2), 'surface_day': k['surface_day'], 'surface_night': k['surface_night'],
+                'covered': k['covered'], 'surface_an_hour': round(surface / h, 1) if h else None}
+
+    everyone = sum(kills.values(), Counter())
+    return {
+        'players': {names[p]: row(hours[p], kills[p]) for p in names if hours[p] or kills[p]},
+        'all': row(sum(hours.values()), everyone),
+        'solo_overworld_monsters_an_hour_at_most': round(SOLO_MONSTERS / SOLO_HOURS),
+    }
+
+
+def notes(events, names):
+    return [{'player': names[e['player']], 'hours': round(e.get('played', 0) / TICKS_AN_HOUR, 2), 'dim': short(e['dim']),
+             'biome': short(e.get('biome', '?')), 'x': e['x'], 'y': e['y'], 'z': e['z'], 'text': e['text']}
+            for e in events if e['type'] == 'note']
+
+
+RUNNING = ('mod_version', 'minecraft_version', 'dedicated', 'difficulty', 'game_rules', 'settings')
+
+
+def server(events):
+    """What the server was running, each time that changed, and how long its ticks took."""
+    running = []
+    for e in events:
+        if e['type'] in ('server_started', 'server_reloaded'):
+            now = {k: e.get(k) for k in RUNNING}
+            if not running or any(running[-1][k] != now[k] for k in RUNNING):
+                running.append({'when': datetime.fromtimestamp(e['t'] / 1000).strftime('%Y-%m-%d %H:%M'), **now})
+    rounds = [e for e in events if e['type'] == 'server_performance']
+    windows = sum(e['windows'] for e in rounds)
+    return {
+        'running': running,
+        'ticks': {
+            'ms_average': round(sum(e['ms_average'] * e['windows'] for e in rounds) / windows, 1),
+            'ms_worst_window': max(e['ms_worst'] for e in rounds),
+            'slow_windows_percent': round(100 * sum(e['slow_windows'] for e in rounds) / windows, 1),
+            'most_players': max(e['players'] for e in rounds),
+        } if windows else None,
+    }
 
 
 def vanilla_stats(root):
@@ -510,7 +655,7 @@ def show(s):
     print('# Pace (hours played)')
     for p in s['players']:
         fm = p['first_maxed']
-        print(f"  {p['name']:<16} {p['hours']:>6}h played  first maxed item: "
+        print(f"  {p['name']:<16} {p['hours']:>6}h played, {p['active_hours']}h active  first maxed item: "
               + (f"{fm['item']} at {fm['hours']}h" if fm else 'none') + f"  most maxed at once: {p['most_maxed_items']}")
     print('\n# Spending (materials per week, enchanting and slot upgrades)')
     for p in s['players']:
@@ -527,6 +672,8 @@ def show(s):
     print('  slot upgrades: ' + ', '.join(f"{u} {n}" for u, n in s['slot_upgrades'].items()))
     print('  moved: ' + ', '.join(f"{t} {n}" for t, n in s['transfers']))
     print('  abilities: ' + ', '.join(f"{a} {n}" for a, n in s['ability_use'].items()))
+    print('\n# Loot')
+    print('  ' + (', '.join(f"{k.removeprefix('loot_').replace('_', ' ')} {n}" for k, n in s['loot'].items()) or 'none taken'))
     print('\n# Repairs')
     for p in s['players']:
         print(f"  {p['name']:<16} gear hit 0: {p['gear_hit_zero']}  repairs: {p['repairs']}  "
@@ -619,24 +766,59 @@ def show(s):
               + ('counted here' if n['tests_counted'] else 'left out (--tests counts them)'))
 
     print('\n# Day and night')
-    k = s.get('mob_kills')
-    if k:
-        print(f"  {k['kills']} mob kills in {k['hours']} hours played, {k['kills_an_hour']} an hour. The solo run had {SOLO_KILLS} in {SOLO_HOURS} hours, {k['solo_kills_an_hour']} an hour")
-        for name, row in k['players'].items():
-            print(f"    {name:<16} {row['kills']} in {row['hours']}h, {row['kills_an_hour']} an hour")
-        print("  Vanilla doesn't say where a kill happened. This counts caves, the Nether, the necromancer's horde and farm animals too, so more kills don't prove that players fight on the surface.")
-    else:
-        print('  no vanilla stats files found')
+    d = s['day_and_night']
+    for name, row in [*d['players'].items(), ('everyone', d['all'])]:
+        print(f"  {name:<16} surface monsters: {row['surface_day']} by day, {row['surface_night']} by night, "
+              f"{row['surface_an_hour']} an hour over {row['hours']}h played; {row['covered']} under cover")
+    print(f"  The solo run had at most {d['solo_overworld_monsters_an_hour_at_most']} Overworld monsters an hour, caves included: "
+          f"of its {SOLO_MONSTERS + 179} mob kills, 179 were animals, a Villager and Nether mobs.")
     a = s['protection']
     print(f"  reached the Nether with a Protection on armour they carried: {a['with_protection']} of {a['reached_the_nether']}" + (f" ({a['unknown']} unknown)" if a['unknown'] else ''))
     for name, pieces in a['players'].items():
         print(f"    {name:<16} " + ('no snapshot before they arrived' if pieces is None else f"{pieces} piece{'' if pieces == 1 else 's'}"))
+    show_play(s)
+
+
+def show_play(s):
+    n = s['nether']
+    print(f"\n# Nether\n  {n['hours']}h there. By biome, from snapshots:")
+    for biome, b in n['hours_by_biome'].items():
+        print(f"    {biome:<20} {b['hours']}h: " + ', '.join(f"{c} {h}h" for c, h in b['by_chestplate'].items()))
+    for what in ORE_AND_TNT:
+        print(f"  {what.replace('_', ' ')}: " + (', '.join(f"{v} in {d}" for d, v in n[what].items()) or 'none'))
+    print('  deaths: ' + (', '.join(f"{x['deaths']} in {x['dim']} ({x['biome']})" for x in n['deaths']) or 'none'))
+
+    print('\n# Last hour of play')
+    for name, h in s['last_hour'].items():
+        print(f"  {name}, last seen {h['last_seen']}, {h['idle_minutes']} minutes idle")
+        print('    hours: ' + ', '.join(f"{d} {v}" for d, v in h['hours_by_dimension'].items()))
+        for kind in ('mined', 'crafted', 'killed'):
+            print(f"    {kind}: " + (', '.join(f"{i} {v}" for i, v in h[kind]) or 'none'))
+        print('    km: ' + (', '.join(f"{k} {v}" for k, v in h['km_by_travel'].items()) or 'none'))
+
+    print('\n# Notes')
+    for x in s['notes']:
+        print(f"  {x['player']} at {x['hours']}h, {x['dim']} {x['biome']} {x['x']} {x['y']} {x['z']}: {x['text']}")
+    if not s['notes']:
+        print('  none')
+
+    print('\n# Server')
+    for r in s['server']['running']:
+        print(f"  {r['when']}: mod {r['mod_version']}, Minecraft {r['minecraft_version']}, "
+              f"{'dedicated' if r['dedicated'] else 'singleplayer'}, {r['difficulty']}")
+        print(f"    rules: {json.dumps(r['game_rules'])}")
+        print(f"    settings: {json.dumps(r['settings'])}")
+    t = s['server']['ticks']
+    if t:
+        print(f"  ticks: {t['ms_average']} ms on average, {t['ms_worst_window']} ms in the worst 5 seconds, "
+              f"{t['slow_windows_percent']}% of them over 50 ms, up to {t['most_players']} players")
+    else:
+        print('  no tick times')
 
 
 if __name__ == '__main__':
     summary = summarise(load(sys.argv[1]), '--tests' in sys.argv)
     if summary:
-        summary['mob_kills'] = mob_kills(sys.argv[1])
         summary['getting_around'] = getting_around(sys.argv[1])
     if '--json' in sys.argv:
         print(json.dumps(summary, indent=1))
