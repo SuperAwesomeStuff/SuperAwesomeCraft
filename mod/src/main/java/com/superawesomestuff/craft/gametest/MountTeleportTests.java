@@ -185,9 +185,14 @@ public class MountTeleportTests {
 		fill(helper, site, x0, y0, z0, x1, y1, z1, block.defaultBlockState());
 	}
 
-	private static void door(GameTestHelper helper, BlockPos site, int x, int y, int z, Block door) {
-		fill(helper, site, x, y, z, x, y, z, door.defaultBlockState());
-		fill(helper, site, x, y + 1, z, x, y + 1, z, door.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+	private static void door(GameTestHelper helper, BlockPos site, int x, int y, int z, Block block) {
+		door(helper, site, x, y, z, block, Direction.EAST);
+	}
+
+	private static void door(GameTestHelper helper, BlockPos site, int x, int y, int z, Block block, Direction facing) {
+		BlockState door = block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
+		fill(helper, site, x, y, z, x, y, z, door);
+		fill(helper, site, x, y + 1, z, x, y + 1, z, door.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
 	}
 
 	/**
@@ -199,8 +204,12 @@ public class MountTeleportTests {
 	}
 
 	private static @Nullable Vec3 arrive(GameTestHelper helper, ServerLevel level, BlockPos site, Vec3 at, @Nullable Vec3 horseAt) {
+		return arrive(helper, EntityTypes.HORSE, level, site, at, horseAt);
+	}
+
+	private static @Nullable Vec3 arrive(GameTestHelper helper, EntityType<?> type, ServerLevel level, BlockPos site, Vec3 at, @Nullable Vec3 horseAt) {
 		ServerPlayer rider = survivor(helper, "mount-near", START);
-		Entity horse = vehicle(helper, EntityTypes.HORSE, rider);
+		Entity horse = vehicle(helper, type, rider);
 		if (horseAt != null) {
 			horse.snapTo(Vec3.atLowerCornerOf(site).add(horseAt));
 			horse.positionRider(rider);
@@ -208,7 +217,7 @@ public class MountTeleportTests {
 		Vec3 start = horse.position();
 		Vec3 to = Vec3.atLowerCornerOf(site).add(at);
 		boolean came = MountTeleport.teleport(rider, new TeleportTransition(level, to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
-		helper.assertTrue(rider.getVehicle() instanceof Horse, "the rider should never lose the horse");
+		helper.assertTrue(rider.isPassenger(), "the rider should never lose the horse");
 		horse = rider.getVehicle();
 		helper.assertTrue(level.noBlockCollision(null, bounds(horse).deflate(1e-4)), "they arrived inside a block");
 		helper.assertTrue(came != horse.position().equals(start), "it should say whether they went");
@@ -261,6 +270,9 @@ public class MountTeleportTests {
 		door(helper, site, 7, 0, -1, Blocks.OAK_DOOR);
 		Vec3 went = arrive(helper, site, 0, 0, 1, null);
 		helper.assertTrue(went != null && went.y == 0 && went.x > 8 && went.distanceTo(new Vec3(8, 0, -0.5)) < 3, "they should arrive by the front door, not at " + went);
+
+		went = arrive(helper, helper.getLevel(), site, new Vec3(0.5, 0, 1.5), new Vec3(5.5, 4, 1.5));
+		helper.assertTrue(went != null && went.distanceTo(new Vec3(0.5, 0, 1.5)) < 1.5, "a pearl shouldn't take anyone further from where it landed, to " + went);
 		helper.succeed();
 	}
 
@@ -319,20 +331,70 @@ public class MountTeleportTests {
 		helper.succeed();
 	}
 
-	/** Going out through an iron door is fine, but a pearl shouldn't get anyone into a vault. */
+	/**
+	 * Going out through an iron door is fine, but a pearl shouldn't get anyone into a vault: from in front of its door, from the
+	 * near side of the door's own block, up a step, or down through a trapdoor. Doors can be on either side of their block.
+	 */
 	@GameTest
 	public void aMountDoesntGetItsRiderIntoAVault(GameTestHelper helper) {
 		BlockPos site = site(helper, 9);
-		fill(helper, site, -3, 0, -4, 9, 6, 4, Blocks.STONE);
-		fill(helper, site, 0, 1, 0, 1, 2, 0, Blocks.AIR);
-		fill(helper, site, 3, 1, -3, 8, 4, 3, Blocks.AIR);
-		door(helper, site, 2, 1, 0, Blocks.IRON_DOOR);
-		Vec3 went = arrive(helper, site, 1, 1, 0, null);
-		helper.assertTrue(went != null && went.y != 1, "it should be on the surface, not in the vault at " + went);
+		for (int step = 0; step <= 1; step++) {
+			for (Direction facing : List.of(Direction.EAST, Direction.WEST)) {
+				fill(helper, site, -3, 0, -4, 9, 7, 4, Blocks.STONE);
+				fill(helper, site, 0, 1, 0, 1, 3, 0, Blocks.AIR);
+				fill(helper, site, 3, 1 + step, -3, 8, 5, 3, Blocks.AIR);
+				door(helper, site, 2, 1 + step, 0, Blocks.IRON_DOOR, facing);
+				List<Vec3> spots = facing == Direction.WEST ? List.of(new Vec3(1.5, 1, 0.5), new Vec3(2.2, 1.2 + step, 0.5)) : List.of(new Vec3(1.5, 1, 0.5));
+				for (Vec3 at : spots) {
+					Vec3 went = arrive(helper, helper.getLevel(), site, at, null);
+					helper.assertTrue(went != null && (went.y == 0 || went.y == 8), "from " + at + " by a door facing " + facing + ", it should be on the surface, not at " + went);
+				}
+				door(helper, site, 2, 1 + step, 0, Blocks.OAK_DOOR, facing);
+				Vec3 went = arrive(helper, site, 1, 1, 0, null);
+				helper.assertTrue(went != null && went.y == 1 + step && went.x > 3, "anyone can open an oak door, but it went to " + went);
+			}
+		}
+		for (Block trapdoor : List.of(Blocks.IRON_TRAPDOOR, Blocks.OAK_TRAPDOOR)) {
+			for (Half half : Half.values()) {
+				fill(helper, site, -3, 0, -4, 9, 8, 4, Blocks.STONE);
+				fill(helper, site, 0, 6, 0, 2, 7, 0, Blocks.AIR);
+				fill(helper, site, 1, 1, -3, 7, 4, 3, Blocks.AIR);
+				fill(helper, site, 1, 1, 0, 1, 4, 0, Blocks.LADDER);
+				fill(helper, site, 1, 5, 0, 1, 5, 0, trapdoor.defaultBlockState().setValue(BlockStateProperties.HALF, half));
+				Vec3 went = arrive(helper, helper.getLevel(), site, new Vec3(1.5, half == Half.TOP ? 6 : 5.1875, 0.5), null);
+				helper.assertTrue(went != null && (went.y == 1) == (trapdoor == Blocks.OAK_TRAPDOOR), "through the " + half + " " + trapdoor + " it went to " + went);
+			}
+		}
+		helper.succeed();
+	}
 
-		door(helper, site, 2, 1, 0, Blocks.OAK_DOOR);
-		went = arrive(helper, site, 1, 1, 0, null);
-		helper.assertTrue(went != null && went.y == 1 && went.x > 3, "anyone can open an oak door, but it went to " + went);
+	@GameTest
+	public void aMountArrivesInWaterItCanStandIn(GameTestHelper helper) {
+		BlockPos site = site(helper, 11);
+		fill(helper, site, -2, 0, -12, 24, 5, 12, Blocks.STONE);
+		fill(helper, site, 0, 5, -10, 22, 5, 10, Blocks.WATER);
+		Vec3 went = arrive(helper, helper.getLevel(), site, new Vec3(9.5, 5, 0.5), null);
+		helper.assertTrue(went != null && went.distanceTo(new Vec3(9.5, 5, 0.5)) < 0.01, "in shallow water it should be where the rider meant to go, not at " + went);
+
+		fill(helper, site, 0, 1, -10, 22, 5, 10, Blocks.WATER);
+		went = arrive(helper, helper.getLevel(), site, new Vec3(5.5, 1, 0.5), null);
+		helper.assertTrue(went != null && went.y == 6, "in deep water its rider would come off, so it should be on the shore, not at " + went);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aNautilusOnlyGoesToWater(GameTestHelper helper) {
+		BlockPos site = site(helper, 12);
+		fill(helper, site, -2, 0, -6, 24, 5, 6, Blocks.STONE);
+		fill(helper, site, 0, 1, -4, 12, 5, 4, Blocks.WATER);
+		Vec3 inside = new Vec3(9.5, 1, 0.5);
+		Vec3 went = arrive(helper, EntityTypes.NAUTILUS, helper.getLevel(), site, inside, new Vec3(2.5, 1, 0.5));
+		helper.assertTrue(went != null && went.distanceTo(inside) < 0.01, "it should be where the rider meant to go, not at " + went);
+		went = arrive(helper, EntityTypes.NAUTILUS, helper.getLevel(), site, new Vec3(15.5, 6, 0.5), null);
+		helper.assertTrue(went != null && went.y < 6 && went.x > 10 && went.x < 13, "it should be in the water by the shore, not at " + went);
+		fill(helper, site, 0, 1, -4, 12, 5, 4, Blocks.STONE);
+		went = arrive(helper, EntityTypes.NAUTILUS, helper.getLevel(), site, new Vec3(15.5, 6, 0.5), null);
+		helper.assertTrue(went == null, "it would dry out on land, but it went to " + went);
 		helper.succeed();
 	}
 

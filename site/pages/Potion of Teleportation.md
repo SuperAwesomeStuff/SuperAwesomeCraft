@@ -50,4 +50,6 @@ The animal needs enough room. Under a roof, it also needs space to walk around, 
 
 Iron doors and iron trapdoors only count as a way outdoors, not as a way into another room.
 
-If there is no room anywhere, or none that is closer than the animal already is, the player arrives alone and the animal stays where it was.
+The other place is only used if it is closer to the destination than the animal already is. If there is none, they arrive at the destination after all, and if the animal doesn't fit there, the player arrives alone and the animal stays where it was.
+
+In deep water, where the rider would be under water, they arrive on the shore if there is one. A [[mc:Nautilus|nautilus]] can't live on land, so it only arrives in water. If there is none, it stays where it was.

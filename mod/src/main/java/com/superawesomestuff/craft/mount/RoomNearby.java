@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,7 +24,6 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
 import net.minecraft.world.phys.AABB;
@@ -54,6 +54,8 @@ final class RoomNearby {
 	private final EntityType<?> type;
 	private final double width;
 	private final double height;
+	/** Whether it's a Nautilus, which dries out on land. */
+	private final boolean swims;
 	private final Map<BlockPos, Optional<Vec3>> fits = new HashMap<>();
 	/** Blocks in places with less than {@link #SPACE}. */
 	private final Set<BlockPos> cramped = new HashSet<>();
@@ -65,10 +67,22 @@ final class RoomNearby {
 		this.type = mount.getType();
 		this.width = mount.getBbWidth();
 		this.height = height;
+		this.swims = this.type.builtInRegistryHolder().is(EntityTypeTags.AQUATIC);
 	}
 
-	/** Whether a mount at {@code spot}, where it fits, is indoors with too little space to walk around. */
+	/** Whether a mount that lives in water wouldn't be in any at {@code spot}. */
+	boolean isOutOfWater(Vec3 spot) {
+		return this.swims && !isWater(BlockPos.containing(spot));
+	}
+
+	/**
+	 * Whether a mount at {@code spot}, where it fits, is indoors with too little space to walk around, or so deep in water
+	 * that its rider would come off.
+	 */
 	boolean isCramped(Vec3 spot) {
+		if (isWater(BlockPos.containing(spot))) {
+			return !this.swims && isWater(BlockPos.containing(spot.add(0, this.height - 0.5, 0)));
+		}
 		List<BlockPos> under = new ArrayList<>();
 		// It may stand on the line between two blocks.
 		for (int side = 0; side < 4; side++) {
@@ -99,7 +113,7 @@ final class RoomNearby {
 	private @Nullable Vec3 walk(@Nullable Vec3 tight) {
 		BlockPos start = feet(this.from);
 		Queue<BlockPos> next = new ArrayDeque<>();
-		// What's behind iron doors comes last, and only as a way outdoors, so that a pearl doesn't get anyone into a vault.
+		// What's through iron doors comes last, and only as a way outdoors, so that a pearl doesn't get anyone into a vault.
 		Queue<BlockPos> locked = new ArrayDeque<>();
 		boolean unlocked = false;
 		Set<BlockPos> seen = new HashSet<>();
@@ -128,16 +142,16 @@ final class RoomNearby {
 				BlockPos beside = pos.relative(side);
 				if (isOpen(beside)) {
 					BlockPos below = land(beside, DROP);
-					visit(below, start, below != null && isLocked(below) ? locked : next, seen);
+					visit(below, start, isLocked(pos, side) || below != null && isLocked(below) ? locked : next, seen);
 				} else if (isPassable(pos.above()) && isPassable(pos.above(2)) && isOpen(beside.above()) && isFloor(beside)) {
-					visit(beside.above(), start, next, seen);
+					visit(beside.above(), start, isLocked(pos.above(), side) || isLocked(beside.above()) ? locked : next, seen);
 				}
 			}
 			if (isClimbable(pos) && isOpen(pos.above())) {
 				visit(pos.above(), start, isLocked(pos.above()) ? locked : next, seen);
 			}
 			if ((isClimbable(pos) || isClimbable(pos.below())) && isOpen(pos.below())) {
-				visit(pos.below(), start, isLocked(pos) || isLocked(pos.below()) ? locked : next, seen);
+				visit(pos.below(), start, isLocked(pos.below()) ? locked : next, seen);
 			}
 		}
 		return indoors != null ? indoors : tight;
@@ -223,8 +237,8 @@ final class RoomNearby {
 
 	private @Nullable Vec3 findFit(BlockPos pos) {
 		double low = top(pos);
-		double floor = low > 0 ? low : top(pos.below()) - 1;
-		if (low > LOW || low == 0 && !isFloor(pos.below())) {
+		double floor = low > 0 || this.swims ? low : top(pos.below()) - 1;
+		if (low > LOW || (this.swims ? !isWater(pos) : low == 0 && !isFloor(pos.below()))) {
 			return null;
 		}
 		for (double x = 0.5; x <= 1; x += 0.5) {
@@ -242,7 +256,7 @@ final class RoomNearby {
 
 	private boolean isSafe(BlockPos pos) {
 		BlockState state = this.level.getBlockState(pos);
-		return state.getFluidState().isEmpty() && !this.type.isBlockDangerous(state) && !NodeEvaluator.isBurningBlock(state) && !state.is(BlockTags.PORTALS);
+		return (state.getFluidState().isEmpty() || this.swims && isWater(pos)) && !this.type.isBlockDangerous(state) && !NodeEvaluator.isBurningBlock(state) && !state.is(BlockTags.PORTALS);
 	}
 
 	private boolean isOutdoors(BlockPos pos) {
@@ -287,17 +301,40 @@ final class RoomNearby {
 				|| state.getCollisionShape(this.level, pos).isEmpty());
 	}
 
-	/** Whether a player at {@code pos} is in a closed door or trapdoor that doesn't open by hand. */
+	/** Whether someone at {@code pos} who goes to that {@code side} passes through an iron door. */
+	private boolean isLocked(BlockPos pos, Direction side) {
+		return BlockPos.betweenClosedStream(pos, pos.above())
+			.anyMatch(at -> ironPanel(at) == side || ironPanel(at.relative(side)) == side.getOpposite());
+	}
+
+	/** Whether an iron trapdoor lies between the feet and the head of someone at {@code pos}. */
 	private boolean isLocked(BlockPos pos) {
-		return BlockPos.betweenClosedStream(pos, pos.above()).map(this.level::getBlockState).anyMatch(state ->
-			(state.is(Blocks.IRON_TRAPDOOR) || state.getBlock() instanceof DoorBlock door && !door.type().canOpenByHand())
-				&& !state.getValue(BlockStateProperties.OPEN));
+		return ironPanel(pos) == Direction.UP || ironPanel(pos.above()) == Direction.DOWN;
+	}
+
+	/** The side of the block that an iron door or trapdoor there covers. */
+	private @Nullable Direction ironPanel(BlockPos pos) {
+		BlockState state = this.level.getBlockState(pos);
+		if (!state.is(Blocks.IRON_TRAPDOOR) && !(state.getBlock() instanceof DoorBlock door && !door.type().canOpenByHand())) {
+			return null;
+		}
+		AABB panel = state.getCollisionShape(this.level, pos).bounds();
+		for (Direction.Axis axis : Direction.Axis.VALUES) {
+			if (panel.max(axis) - panel.min(axis) < 0.5) {
+				return panel.min(axis) == 0 ? axis.getNegative() : axis.getPositive();
+			}
+		}
+		return null;
+	}
+
+	private boolean isWater(BlockPos pos) {
+		return this.level.getFluidState(pos).is(FluidTags.WATER);
 	}
 
 	/** Whether a player can go straight up and down at {@code pos}: a ladder, water, or the trapdoor at the end of a ladder. */
 	private boolean isClimbable(BlockPos pos) {
 		BlockState state = this.level.getBlockState(pos);
-		return state.is(BlockTags.CLIMBABLE) || state.getFluidState().is(FluidTags.WATER) || state.getBlock() instanceof TrapDoorBlock;
+		return state.is(BlockTags.CLIMBABLE) || isWater(pos) || state.getBlock() instanceof TrapDoorBlock;
 	}
 
 	/** Something to stand on that isn't as high as a fence. */

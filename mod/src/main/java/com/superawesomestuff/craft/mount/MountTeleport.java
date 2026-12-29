@@ -30,8 +30,8 @@ public final class MountTeleport {
 
 	/**
 	 * Teleports the living mount {@code player} rides, with everyone on it. If it doesn't fit at {@code to}, or could hardly
-	 * move there, they all go to {@link RoomNearby}. Returns false, having moved nobody, if the player isn't in the front seat
-	 * of one, or there's no room closer to {@code to} than the mount is now.
+	 * move there, they all go to {@link RoomNearby}, if that's closer to {@code to} than the mount is now. Returns false,
+	 * having moved nobody, if there's no room, or the player isn't in the front seat of a mount.
 	 */
 	public static boolean teleport(ServerPlayer player, TeleportTransition to) {
 		if (!(player.getVehicle() instanceof LivingEntity mount) || !mount.isAlive() || mount.getFirstPassenger() != player) {
@@ -41,13 +41,17 @@ public final class MountTeleport {
 		double height = mount.getSelfAndPassengers().mapToDouble(entity -> entity.getBoundingBox().maxY).max().orElseThrow() - mount.getY();
 		Vec3 spot = findRoom(mount, height, level, to.position());
 		RoomNearby around = new RoomNearby(level, to.position(), mount, height);
-		if (spot == null) {
-			spot = around.find(null);
-			if (spot == null || mount.level() == level && spot.distanceToSqr(to.position()) >= mount.distanceToSqr(to.position())) {
-				return false;
+		if (spot != null && around.isOutOfWater(spot)) {
+			spot = null;
+		}
+		if (spot == null || around.isCramped(spot)) {
+			Vec3 other = around.find(spot);
+			if (other != null && (mount.level() != level || other.distanceToSqr(to.position()) < mount.distanceToSqr(to.position()))) {
+				spot = other;
 			}
-		} else if (around.isCramped(spot)) {
-			spot = around.find(spot);
+		}
+		if (spot == null) {
+			return false;
 		}
 		// In another dimension it's a new entity.
 		Entity arrived = mount.teleport(to.withPosition(spot));
