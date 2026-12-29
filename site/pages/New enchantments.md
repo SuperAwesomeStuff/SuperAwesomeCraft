@@ -1,8 +1,8 @@
 group: Gameplay
 icon: minecraft:enchanted_book
-redirects: Bane of Illagers > Bane of Illagers, Beheading > Beheading, Bulwark > Bulwark, Excavating > Excavating, Felling > Felling, Frost Aspect > Frost Aspect, Harvesting > Harvesting, Magnetism > Magnetism, Reach > Reach, Rebounding > Rebounding, Smelting > Smelting, Step Assist > Step Assist
+redirects: Bane of Illagers > Bane of Illagers, Beheading > Beheading, Bulwark > Bulwark, Excavating > Excavating, Felling > Felling, Frost Aspect > Frost Aspect, Grapple > Grapple, Harvesting > Harvesting, Magnetism > Magnetism, Reach > Reach, Rebounding > Rebounding, Smelting > Smelting, Step Assist > Step Assist
 
-**Super Awesome Craft** adds 12 [[Enchanting|enchantments]]. They are applied at an [[enchanting table]] like any other, and each takes up one slot.
+**Super Awesome Craft** adds 13 [[Enchanting|enchantments]]. They are applied at an [[enchanting table]] like any other, and each takes up one slot.
 
 | Enchantment | Items | Maximum level | Material |
 | --- | --- | ---: | --- |
@@ -12,6 +12,7 @@ redirects: Bane of Illagers > Bane of Illagers, Beheading > Beheading, Bulwark >
 | [[#Excavating]] | Pickaxes, shovels | I | {{icon tnt}}[[mc:TNT]] |
 | [[#Felling]] | Axes | I | {{icon flint}}[[mc:Flint]] |
 | [[#Frost Aspect]] | Melee weapons | II | {{icon snow_block}}[[mc:Snow Block]] |
+| [[#Grapple]] | Fishing rods | II | {{icon slime_ball}}[[mc:Slimeball]] |
 | [[#Harvesting]] | Hoes | I | {{icon bone_meal}}[[mc:Bone Meal]] |
 | [[#Magnetism]] | Tools, weapons | I | {{icon iron_ingot}}[[mc:Iron Ingot]] |
 | [[#Reach]] | Chestplates | II | {{icon ender_pearl}}[[mc:Ender Pearl]] |
@@ -34,6 +35,27 @@ Mining speed is multiplied by 0.3, unless the tool would mine the block instantl
 ### Felling
 
 Felling cuts down a [[tree]] from the mined log up, including its branches. It cuts up to 192 logs at a time. The logs have to touch leaves that grew naturally, or the wart blocks of a [[mc:Crimson Fungus|huge fungus]], so log buildings aren't affected.
+
+### Grapple
+
+The hook of a [[fishing rod]] with Grapple sticks to the first block it touches, and the line holds the player. It also casts farther: up to 32 blocks at level I and 40 at level II, instead of 24. In water it works like any other fishing rod.
+
+| Control | On the line |
+| --- | --- |
+| Jump | Climbs, at 4 blocks per second at level I and 6 at level II |
+| Sneak | Lowers the player at the same speed |
+| Movement keys | Swing |
+| Use | Lets go, which costs 1 [[durability]] |
+
+A player who presses jump again within 2.5 blocks of the hook hops up over the edge of the block, still on the line. To get on top of a cliff, hook it close to the edge: a hook farther back leaves the player hanging just below the top.
+
+After letting go in the air, the player can't cast a rod with Grapple again until they are on the ground, in water, on a [[ladder]] or riding something.
+
+[[Cobweb]]s slow the line to 4 blocks per second. While the player rides something, the line doesn't pull or hold them. It does again once they get off.
+
+The line also lets go if the block it is stuck to is removed, or if the player teleports.
+
+The player takes no [[fall damage]] while the line holds. [[Elytra]] don't open, and hooking a block while gliding ends the glide.
 
 ### Harvesting
 

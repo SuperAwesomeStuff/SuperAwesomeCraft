@@ -226,6 +226,7 @@ Enderman
 Experience
 Explosion
 Eye of Ender
+Fall damage
 Farming
 Farmland
 Feather
@@ -237,8 +238,8 @@ Fire Coral Block
 Fire Protection
 Fire Resistance
 Firework Rocket
+Fishing
 Fishing Rod
-Fishing rod
 Flame
 Flammable
 Flint

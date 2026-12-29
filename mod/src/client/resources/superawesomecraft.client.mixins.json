@@ -14,11 +14,18 @@
 		"BrokenItemOverlayMixin",
 		"ClassicCartTextureMixin",
 		"EntityRenderDispatcherAccessor",
+		"FishingRodRecastMixin",
+		"GrappleLocalPlayerMixin",
 		"HudMixin",
 		"ItemStackRenderStateAccessor",
 		"LayerRenderStateAccessor",
 		"LocatorBarHeadsMixin",
-		"MerchantScreenDemandMixin"
+		"MerchantScreenDemandMixin",
+		"RodArmMixin",
+		"RodFirstPersonMixin",
+		"RodPoseExtractMixin",
+		"RodPoseStateMixin",
+		"RodWinderMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

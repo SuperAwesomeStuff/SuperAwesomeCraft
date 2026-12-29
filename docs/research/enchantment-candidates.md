@@ -64,7 +64,6 @@ Under the 1.9+ cooldown, raw damage is felt on every full swing. Effects that tr
 ## Rejected
 
 - **More drops, worse with 3×3 mining or AFK farms:** T9 Prospector's Boon (Apothic, random ore from stone), T12 Angler's Bounty (Ensorcellation, extra catches), Scavenger (Apothic, loot tables roll twice).
-- **T13 Grapple** (Enchancement). Built and dropped because it made climbing trivial. See [getting around](../season-1/getting-around/README.md).
 - **T4 Air Affinity** (Ensorcellation). No useful way to fly and mine in a vanilla client.
 - **A4 Icy Thorns** (Apothic). Too close to Thorns.
 - **R7 Phasing** (Enchancement). Arrows pass through blocks and shields, which breaks cover and mob AI.

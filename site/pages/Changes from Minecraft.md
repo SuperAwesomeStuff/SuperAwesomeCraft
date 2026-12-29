@@ -8,7 +8,7 @@ This page lists everything **Super Awesome Craft** changes in *[[mc:Minecraft|Mi
 
 - There is no [[mc:Experience|experience]]. Nothing costs levels, and the experience bar and orbs are gone.
 - [[Enchanting]] uses slots and fixed prices instead of random offers.
-- There are 12 [[New enchantments|new enchantments]]. [[mc:Mending|Mending]] can't be obtained.
+- There are 13 [[New enchantments|new enchantments]]. [[mc:Mending|Mending]] can't be obtained.
 - Tools, weapons and armor never break. They stop working at 0 [[durability]] and are repaired in a crafting grid.
 - [[Netherite armor]] gives 1 more armor point for each piece.
 - An [[Armored Elytra]] combines elytra and a chestplate.
@@ -36,6 +36,7 @@ This page lists everything **Super Awesome Craft** changes in *[[mc:Minecraft|Mi
 - [[Horse]]s are all faster than a sprinting player, and easier to breed.
 - [[Minecart]]s use the experimental physics. [[Classic Minecart|Classic minecarts]] keep the old ones.
 - [[Powered rail]]s are made from copper.
+- [[Fishing rod]]s are charged like a bow, and [[Grapple]] lets a player climb the line.
 - A [[Potion of Teleportation]] takes a player to a friend or home.
 - The [[locator bar]] shows players' faces.
 

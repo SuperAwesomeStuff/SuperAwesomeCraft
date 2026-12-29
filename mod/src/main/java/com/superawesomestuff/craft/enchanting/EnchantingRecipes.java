@@ -40,7 +40,7 @@ public final class EnchantingRecipes {
 	 * Bump when a default changes in a way older files should pick up (see {@link #migrate}). Files from before versions
 	 * existed read as 1.
 	 */
-	public static final int VERSION = 3;
+	public static final int VERSION = 4;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	private static final java.util.regex.Pattern COST_BLOCK = java.util.regex.Pattern.compile("\\{\\s*(\"tag\"[^\\n]*\\s*)?\"item\"[^\\n]*\\s*\"count\": \\d+(,\\s*\"per_level\": \\d+)?\\s*}");
 	private static final String README = "Costs at the enchanting table. 'enchantments' maps each enchantment to what ONE level costs; "
@@ -127,7 +127,8 @@ public final class EnchantingRecipes {
 	 * Brings a file written with older defaults up to date, changing only values still at the old default so a server's
 	 * own choices stay. Returns the new text, or null if nothing changed. Version 2 (mod 0.9.0): Felling costs Flint
 	 * (was Iron Ingots), so an axe doesn't show Iron twice with Magnetism. Version 3: high levels need Blazing Bookshelves
-	 * instead of a price, for the same levels and enchantments.
+	 * instead of a price, for the same levels and enchantments. Version 4: Grapple is on the list. One that isn't can't be
+	 * made at the table, and an older file couldn't have left it out on purpose.
 	 */
 	public static @Nullable String migrate(String json) {
 		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
@@ -147,6 +148,8 @@ public final class EnchantingRecipes {
 				perLevel.put(felling, defaults().perLevel.get(felling));
 			}
 		}
+		Identifier grapple = Identifier.parse("superawesomecraft:grapple");
+		perLevel.putIfAbsent(grapple, defaults().perLevel.get(grapple));
 		return toJson(new Table(Map.copyOf(perLevel), table.blazingShelves, table.curseRemoval, table.upgrades));
 	}
 
@@ -329,7 +332,7 @@ public final class EnchantingRecipes {
 		d.rising(Items.BONE, "sac:beheading");
 		d.rising(Items.ROTTEN_FLESH, "smite");
 		d.rising(Items.SPIDER_EYE, "bane_of_arthropods");
-		d.rising(Items.SLIME_BALL, "knockback", "punch", "sac:rebounding", "sac:step_assist");
+		d.rising(Items.SLIME_BALL, "knockback", "punch", "sac:rebounding", "sac:step_assist", "sac:grapple");
 		d.rising(Items.FEATHER, "feather_falling");
 		d.rising(Items.LEATHER, "projectile_protection");
 		d.rising(Items.MAGMA_BLOCK, "fire_protection");

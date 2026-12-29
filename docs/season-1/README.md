@@ -8,7 +8,7 @@ Every system below is agreed and built. Numbers are a first pass until the group
 | --- | --- |
 | [Enchanting](enchanting/README.md) | No XP, slots, bookshelves, new enchantments, durability and repair. [Recipes](enchanting/recipes.md) has every price |
 | [Villages](villages/README.md) | The Steward, Prosperity, quests, standing, trades, the Builder. [Quests](villages/quests.md) and [trades](villages/trades.md) are generated tables |
-| [Getting around](getting-around/README.md) | Horses, minecarts, the Armored Elytra |
+| [Getting around](getting-around/README.md) | Horses, minecarts, fishing rods and Grapple, the Armored Elytra |
 | [Teleportation](teleportation/README.md) | The Potion of Teleportation |
 | [Graves](graves/README.md) | What happens to your things when you die |
 | [Beacons](beacons/README.md) | Power from pyramid blocks |

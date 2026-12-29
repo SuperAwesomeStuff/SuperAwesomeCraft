@@ -35,7 +35,7 @@ TICKS_AN_HOUR = 72_000
 NETHER = 'minecraft:the_nether'
 # The counters that are an ability enchantment doing something. Others have their own lines.
 ABILITIES = ('excavating_blocks', 'harvesting_blocks', 'felling_logs', 'harvesting_replants', 'harvesting_tilled',
-             'smelting_items', 'magnetism_items', 'beheading_heads', 'bulwark_disarms')
+             'smelting_items', 'magnetism_items', 'beheading_heads', 'bulwark_disarms', 'grapple_hooks')
 LOOT = ('loot_containers_opened', 'loot_frames_taken')
 
 

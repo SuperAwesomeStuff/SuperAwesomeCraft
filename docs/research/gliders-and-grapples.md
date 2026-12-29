@@ -1,6 +1,6 @@
 # Research: Gliders and Grapples
 
-**Status:** dropped, may return. What was tried with the Grapple is in [Season 1 getting around](../season-1/getting-around/README.md). Checked December 2026 for Java 26.3 against minecraft.wiki, mod sources and the 26.3 game jar (Mojang names).
+**Status:** the glider is on hold. Our Grapple is in [Season 1 getting around](../season-1/getting-around/README.md#grapple). Checked December 2026 for Java 26.3 against minecraft.wiki, mod sources and the 26.3 game jar (Mojang names).
 
 ## The gap a glider would fill
 
@@ -54,4 +54,4 @@ The [Elytra](https://minecraft.wiki/w/Elytra) has 432 durability and loses 1 per
 - **[Grappling Hook Mod](https://github.com/yyon/grapplemod)** (GPL-3.0, Forge, up to 1.21.1) is a swing. The rope is 30 blocks by default and snaps if stretched 5 blocks past its maximum. Its Fabric fork is [Skybound](https://modrinth.com/mod/grapplemod-skybound) (1.21.1). No 26.x Fabric build was found.
 - **Terraria** gives [hooks](https://terraria.wiki.gg/wiki/Hooks) early and keeps [wings](https://terraria.wiki.gg/wiki/Wings) mostly for Hardmode.
 
-The built Grapple covered both kinds, a burst pull and a swinging rope. Both made climbing trivial, worst under the Nether's roof.
+Vanilla's own cast, simulated from the 26.4 code: about 12 blocks across at best, and nearly 30 straight up, because the throw gets faster the steeper it is.
