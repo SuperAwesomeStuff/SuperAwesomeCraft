@@ -3,9 +3,11 @@ name: Tests
 # Every pull request that changes the mod runs both test suites, on GitHub's own machines. Runs on master save the
 # caches that new pull requests start from. The client tests are shared out between six games, each on a machine of its
 # own, by how long each class took last time.
+#
+# master only takes a commit whose "In-game tests" and "Client tests" checks passed. A check that never reports would
+# block forever, so this runs on every pull request, and skips both when the mod didn't change. Skipped counts as passed.
 on:
   pull_request:
-    paths: ['mod/**', '.github/workflows/tests.yml']
   push:
     branches: [master]
     paths: ['mod/**', '.github/workflows/tests.yml']
@@ -20,6 +22,8 @@ concurrency:
 jobs:
   ingame:
     name: In-game tests
+    needs: share
+    if: needs.share.outputs.mod == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -43,9 +47,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      mod: ${{ steps.changed.outputs.mod }}
       games: ${{ steps.share.outputs.games }}
     steps:
+      # With the commit before it, which for a pull request is the branch it merges into.
       - uses: actions/checkout@v7
+        with: {fetch-depth: 2}
+      - id: changed
+        run: |
+          code=0
+          git diff --quiet HEAD^1 HEAD -- mod .github/workflows/tests.yml || code=$?
+          case $code in
+            0) echo "mod=false" >> "$GITHUB_OUTPUT";;
+            1) echo "mod=true" >> "$GITHUB_OUTPUT";;
+            *) exit $code;;
+          esac
       - uses: actions/cache/restore@v6
         with:
           path: client-times
@@ -61,6 +77,7 @@ jobs:
   client:
     name: ${{ matrix.tests }}
     needs: share
+    if: needs.share.outputs.mod == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -91,7 +108,8 @@ jobs:
   check:
     name: Client tests
     needs: [share, client]
-    if: ${{ !cancelled() }}
+    # Also when something failed or was cancelled. This job would be skipped otherwise, and that counts as passed.
+    if: ${{ always() && needs.share.outputs.mod != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

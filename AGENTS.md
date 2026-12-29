@@ -32,7 +32,7 @@ When a design changes:
 The mod is in `mod/`. `README.md` lists the commands. The automated in-game tests are run from `mod/`:
 
 - **While you work, and for break checks** (breaking the code on purpose to see a test fail): only the test classes that matter, with `./gradlew runGametest "-Ptests=GraveTests,ArenaTests"`.
-- **All of them:** every push to a PR that changes `mod/` runs this suite and the client one in full on GitHub (`.github/workflows/tests.yml`), in about 3 minutes. Don't merge until its checks pass. Failed client tests leave their screenshots in the run's artifacts.
+- **All of them:** every push to a PR that changes `mod/` runs this suite and the client one in full on GitHub (`.github/workflows/tests.yml`), in about 3 minutes. `master` only takes commits whose checks passed there, so everything goes through a PR, version bumps too. Failed client tests leave their screenshots in the run's artifacts.
 
 Both suites have time limits, in `mod/test-limits.properties`. If your change goes over one, fix that in the same PR: split or trim the test without losing anything it checks. Only the user can raise a limit.
 
