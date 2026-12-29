@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.mount;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -50,14 +51,17 @@ public final class MountTeleport {
 
 	/**
 	 * The nearest place to {@code to} where the mount and its riders are clear of blocks. They have to cover {@code to}, or
-	 * stand one step above it, so they never end up behind a wall.
+	 * stand up to a step above it with nothing in between, so they never end up behind a wall.
 	 */
 	private static @Nullable Vec3 findRoom(LivingEntity mount, ServerLevel level, Vec3 to) {
 		double width = mount.getBbWidth();
 		double height = mount.getSelfAndPassengers().mapToDouble(entity -> entity.getBoundingBox().maxY).max().orElseThrow() - mount.getY();
 		// Chunks that aren't loaded have no collisions.
 		ChunkPos.rangeClosed(ChunkPos.containing(BlockPos.containing(to)), 1).forEach(chunk -> level.getChunk(chunk.x(), chunk.z()));
-		AABB centres = AABB.ofSize(to, width, height, width).expandTowards(0, mount.maxUpStep(), 0);
+		// A ceiling right above, as a pearl can hit, ends the step.
+		AABB point = AABB.ofSize(to, 0.01, 0.01, 0.01);
+		double step = Shapes.collide(Direction.Axis.Y, point, level.getBlockCollisions(mount, point.expandTowards(0, mount.maxUpStep(), 0)), mount.maxUpStep());
+		AABB centres = AABB.ofSize(to, width, height, width).expandTowards(0, step, 0);
 		return level.findFreePosition(mount, Shapes.create(centres), to.add(0, height / 2, 0), width, height, width)
 			.map(centre -> centre.subtract(0, height / 2, 0)).orElse(null);
 	}

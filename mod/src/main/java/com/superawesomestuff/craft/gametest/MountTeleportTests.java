@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +25,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -66,6 +69,10 @@ public class MountTeleportTests {
 		T vehicle = type.create(helper.getLevel(), EntitySpawnReason.COMMAND);
 		Vec3 spot = helper.absoluteVec(START);
 		vehicle.snapTo(spot.x, spot.y, spot.z);
+		if (vehicle instanceof AbstractHorse horse) {
+			// A wild one throws its rider off now and then.
+			horse.setTamed(true);
+		}
 		helper.getLevel().addFreshEntity(vehicle);
 		for (ServerPlayer rider : riders) {
 			helper.assertTrue(rider.startRiding(vehicle, true, false), "the rider should get on");
@@ -224,9 +231,10 @@ public class MountTeleportTests {
 	}
 
 	/**
-	 * 300 random rooms around where the player would arrive, each with walls, slabs and open floor next to them and a ceiling
-	 * 2 to 4 blocks up. The mount and its riders are never in a block and always cover the arrival point (or are a step
-	 * above it), and it only stays behind when no place would do.
+	 * 300 random rooms around where the player would arrive, each with walls, slabs and open floor next to them, a ceiling 2 to
+	 * 4 blocks up that may be thin, and open air above it. They arrive on the floor or, as a pearl can, anywhere up to the
+	 * ceiling. The mount and its riders are never in a block or above the ceiling, always cover the arrival point (or are a
+	 * step above it), and only stay behind when no place would do.
 	 */
 	@GameTest
 	public void mountsNeverArriveInsideBlocks(GameTestHelper helper) {
@@ -234,15 +242,18 @@ public class MountTeleportTests {
 		RandomSource random = RandomSource.create(7);
 		ServerPlayer rider = survivor(helper, "mount-sweep", START);
 		List<EntityType<? extends LivingEntity>> mounts = List.of(EntityTypes.HORSE, EntityTypes.CAMEL, EntityTypes.PIG);
+		List<BlockState> ceilings = List.of(Blocks.STONE.defaultBlockState(), Blocks.STONE_SLAB.defaultBlockState(),
+			Blocks.OAK_TRAPDOOR.defaultBlockState(), Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(BlockStateProperties.HALF, Half.TOP));
 		BlockPos middle = new BlockPos(4, 1, 4);
 		Vec3 park = helper.absoluteVec(new Vec3(4, 30, 4));
 		int came = 0;
 		int stayed = 0;
 		for (int i = 0; i < 300; i++) {
 			int ceiling = 2 + random.nextInt(3);
-			for (BlockPos pos : BlockPos.betweenClosed(1, 0, 1, 7, 6, 7)) {
-				boolean inside = Math.abs(pos.getX() - 4) < 3 && Math.abs(pos.getZ() - 4) < 3 && pos.getY() > 0 && pos.getY() <= ceiling;
-				put(helper, pos, inside ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState());
+			BlockState roof = ceilings.get(random.nextInt(ceilings.size()));
+			for (BlockPos pos : BlockPos.betweenClosed(1, 0, 1, 7, 9, 7)) {
+				boolean inside = Math.abs(pos.getX() - 4) < 3 && Math.abs(pos.getZ() - 4) < 3 && pos.getY() > 0;
+				put(helper, pos, !inside ? Blocks.STONE.defaultBlockState() : pos.getY() == ceiling + 1 ? roof : Blocks.AIR.defaultBlockState());
 			}
 			for (BlockPos pos : BlockPos.betweenClosed(2, 1, 2, 6, 1, 6)) {
 				int kind = pos.equals(middle) ? 0 : random.nextInt(5);
@@ -258,23 +269,26 @@ public class MountTeleportTests {
 			level.addFreshEntity(mount);
 			rider.startRiding(mount, true, false);
 			AABB shape = bounds(mount).move(mount.position().reverse());
-			Vec3 to = helper.absoluteVec(new Vec3(4.3 + random.nextDouble() * 0.4, 1, 4.3 + random.nextDouble() * 0.4));
-			String room = "room " + i + " (" + mount.getPlainTextName() + ", ceiling " + ceiling + ")";
+			double up = random.nextBoolean() ? 0 : random.nextDouble() * (ceiling - 0.01);
+			Vec3 to = helper.absoluteVec(new Vec3(4.3 + random.nextDouble() * 0.4, 1 + up, 4.3 + random.nextDouble() * 0.4));
+			double floor = helper.absoluteVec(new Vec3(4, 1, 4)).y;
+			String room = "room " + i + " (" + mount.getPlainTextName() + ", " + roof + " " + ceiling + " up, arriving " + up + " up)";
 			if (MountTeleport.teleport(rider, new TeleportTransition(level, to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING))) {
 				came++;
 				helper.assertTrue(rider.getVehicle() == mount, room + ": the rider should still be on it");
 				helper.assertTrue(level.noBlockCollision(mount, bounds(mount).deflate(1e-4)), room + ": arrived inside a block at " + mount.position().subtract(to));
-				helper.assertTrue(mount.getBoundingBox().inflate(1e-4).expandTowards(0, -mount.maxUpStep(), 0).contains(to),
+				helper.assertTrue(mount.getBoundingBox().setMaxY(bounds(mount).maxY).inflate(1e-4).expandTowards(0, -mount.maxUpStep(), 0).contains(to),
 					room + ": arrived too far away, at " + mount.position().subtract(to));
+				helper.assertTrue(mount.getY() < floor + ceiling, room + ": went through the ceiling, " + (mount.getY() - floor) + " up");
 			} else {
 				stayed++;
 				helper.assertTrue(rider.getVehicle() == mount && mount.position().equals(park), room + ": nobody should have moved");
 				double half = mount.getBbWidth() / 2;
 				for (double x = -half; x <= half; x += half / 5) {
 					for (double z = -half; z <= half; z += half / 5) {
-						for (double y : new double[] {0, 0.5, 1}) {
-							helper.assertFalse(y <= mount.maxUpStep()
-								&& level.noBlockCollision(mount, shape.move(to.add(x, y, z))), room + ": it fits " + x + ", " + y + ", " + z + " away");
+						for (double y = 0; y < ceiling && y <= up + mount.maxUpStep(); y += 0.5) {
+							helper.assertFalse(y + shape.maxY >= up
+								&& level.noBlockCollision(mount, shape.move(to.x + x, floor + y, to.z + z)), room + ": it fits " + x + ", " + z + " away, " + y + " up");
 						}
 					}
 				}
