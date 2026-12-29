@@ -178,11 +178,16 @@ public class HordeClientTest implements FabricClientGameTest {
 				throw new AssertionError("The beam he started over burns already");
 			}
 		});
+		// A hit would move the camera.
+		onFight(game, middle, (level, fight) -> fight.horde().forEach(mob -> mob.setNoAi(true)));
 		ArenaClientTest.look(game, middle, new BlockPos(27, 6, -6), new BlockPos(8, 9, 6));
 		context.waitTicks(Cast.BEAM.windUp + 10);
 		Pixels.shoot(context, "fight-seat-beam").shows("the beam from his seat", 3000, 450, 280, 650, 480, FAR_CORE);
 		// As when the server is slow: it burns on for longer than the client reckons.
-		onFight(game, middle, (level, fight) -> fight.boss().setNoAi(true));
+		onFight(game, middle, (level, fight) -> {
+			fight.boss().setNoAi(true);
+			fight.horde().forEach(mob -> mob.setNoAi(true));
+		});
 		context.waitTicks(Cast.BEAM.lasts);
 		Pixels.shoot(context, "fight-beam-late").shows("a beam that still burns", 3000, 450, 280, 650, 480, FAR_CORE).shows("the sky beside a beam of the usual width", 30000, 200, 220, 420, 360, SKY);
 		onFight(game, middle, (level, fight) -> fight.boss().setNoAi(false));
