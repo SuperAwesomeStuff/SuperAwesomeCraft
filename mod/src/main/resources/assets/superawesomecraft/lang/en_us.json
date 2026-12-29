@@ -1,4 +1,6 @@
 {
+  "superawesomecraft.playtest.note.saved": "Noted.",
+  "superawesomecraft.playtest.note.off": "Nothing was saved: the playtest log is off. To turn it on, edit config/superawesomecraft/playtest-log.json (\"enabled\", and \"singleplayer\" for singleplayer and LAN worlds) and restart.",
   "superawesomecraft.tweaks.sleeping": "%s went to bed",
   "superawesomecraft.durability.broken": "Broken: repair it in a crafting grid",
   "superawesomecraft.enchanting.hint": "Put a tool, weapon or armour in the slot.",

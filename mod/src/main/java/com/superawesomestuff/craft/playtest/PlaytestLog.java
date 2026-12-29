@@ -78,6 +78,7 @@ public final class PlaytestLog {
 				countMonsterKill(killer, entity);
 			}
 		});
+		NoteCommand.init();
 	}
 
 	// Recording
@@ -134,6 +135,11 @@ public final class PlaytestLog {
 	/** An item as the log writes it: id, enchantments, slots, upgrades and damage. */
 	public static JsonObject item(ItemStack stack) {
 		return Snapshots.item(stack);
+	}
+
+	/** Whether events are being written to disk. */
+	static boolean saving() {
+		return writer != null;
 	}
 
 	/** Sends every event to {@code listener} too, whether or not the file log is on. For tests. */

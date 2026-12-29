@@ -280,4 +280,19 @@ public class PlaytestLogTests {
 			helper.succeed();
 		});
 	}
+
+	@GameTest
+	public void aNoteIsRecordedWithWhereItWasWritten(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		List<JsonObject> events = recording(player, () -> helper.getLevel().getServer().getCommands()
+			.performPrefixedCommand(player.createCommandSourceStack(), "note too dark, can't see \"anything\""));
+		leave(helper, player);
+		JsonObject note = only(helper, events, "note");
+		helper.assertValueEqual(note.get("text").getAsString(), "too dark, can't see \"anything\"", "text");
+		helper.assertValueEqual(note.get("dim").getAsString(), "minecraft:overworld", "dimension");
+		helper.assertValueEqual(note.get("x").getAsInt(), player.getBlockX(), "position");
+		helper.assertValueEqual(note.get("biome").getAsString(),
+			helper.getLevel().getBiome(player.blockPosition()).getRegisteredName(), "biome");
+		helper.succeed();
+	}
 }
