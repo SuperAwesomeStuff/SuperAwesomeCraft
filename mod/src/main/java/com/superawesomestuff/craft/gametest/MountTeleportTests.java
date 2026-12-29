@@ -181,6 +181,12 @@ public class MountTeleportTests {
 		}
 	}
 
+	private static void fillIn(ServerLevel level, BlockPos site, int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
+		for (BlockPos pos : BlockPos.betweenClosed(site.offset(x0, y0, z0), site.offset(x1, y1, z1))) {
+			level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+	}
+
 	private static void fill(GameTestHelper helper, BlockPos site, int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
 		fill(helper, site, x0, y0, z0, x1, y1, z1, block.defaultBlockState());
 	}
@@ -426,7 +432,7 @@ public class MountTeleportTests {
 				Vec3 start = helper.absoluteVec(START);
 				horse.snapTo(start.x, start.y, start.z);
 				horse.positionRider(rider);
-				MountTeleport.teleport(rider, new TeleportTransition(level, corner.add(at), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+				helper.assertTrue(MountTeleport.teleport(rider, new TeleportTransition(level, corner.add(at), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)), "the horse should always come");
 				Vec3 went = horse.position().subtract(corner);
 				if (oak) {
 					entered += vault.contains(went) ? 1 : 0;
@@ -451,6 +457,10 @@ public class MountTeleportTests {
 		fill(helper, site, 0, 1, -10, 22, 5, 10, Blocks.WATER);
 		went = arrive(helper, helper.getLevel(), site, new Vec3(5.5, 1, 0.5), null);
 		helper.assertTrue(went != null && went.y == 6, "in deep water its rider would come off, so it should be on the shore, not at " + went);
+		for (EntityType<?> type : List.of(EntityTypes.SKELETON_HORSE, EntityTypes.CAMEL_HUSK)) {
+			went = arrive(helper, type, helper.getLevel(), site, new Vec3(5.5, 1, 0.5), null);
+			helper.assertTrue(went != null && went.distanceTo(new Vec3(5.5, 1, 0.5)) < 0.01, "nobody comes off a " + type + " under water, so it should be where the rider meant to go, not at " + went);
+		}
 		helper.succeed();
 	}
 
@@ -467,6 +477,9 @@ public class MountTeleportTests {
 		fill(helper, site, 0, 1, -4, 12, 5, 4, Blocks.STONE);
 		went = arrive(helper, EntityTypes.NAUTILUS, helper.getLevel(), site, new Vec3(15.5, 6, 0.5), null);
 		helper.assertTrue(went == null, "it would dry out on land, but it went to " + went);
+		fill(helper, site, 5, 2, -1, 9, 4, 1, Blocks.WATER);
+		went = arrive(helper, EntityTypes.NAUTILUS, helper.getLevel(), site, new Vec3(15.5, 6, 0.5), null);
+		helper.assertTrue(went != null && went.y >= 2 && went.y < 5 && went.x > 5 && went.x < 10, "any water nearby will do, even with no way to it, not " + went);
 		helper.succeed();
 	}
 
@@ -483,6 +496,14 @@ public class MountTeleportTests {
 		door(helper, site, -1, 0, 0, Blocks.OAK_DOOR);
 		Vec3 went = arrive(helper, site, -3, 0, 0, null);
 		helper.assertTrue(went != null && went.y == 0 && went.x < -0.6, "the horse should be on this side of the border, not at " + went);
+
+		// Swimming in the last block of a sea.
+		fill(helper, site, -20, -1, -20, 8, 6, 20, Blocks.WATER);
+		went = arrive(helper, site, -1, 0, 0, null);
+		helper.assertTrue(went != null && went.y >= 5 && went.y < 7 && went.x < -0.6 && went.x > -2, "it should float up on this side of the border, not be at " + went);
+		went = arrive(helper, EntityTypes.HAPPY_GHAST, level, site, new Vec3(-0.5, 0, 0.5), null);
+		helper.assertTrue(went != null && went.y > 0 && went.y < 8 && went.x == -2, "a Happy Ghast should come up just inside the border, not at " + went);
+		fill(helper, site, -20, -1, -20, 8, 6, 20, Blocks.AIR);
 		helper.succeed();
 	}
 
@@ -529,22 +550,116 @@ public class MountTeleportTests {
 		helper.succeed();
 	}
 
+	/** With no place to stand within 16 blocks, it's straight up. The mount never stays behind. */
 	@GameTest
-	public void aMountStaysWhereItIsIfNowhereIsBetter(GameTestHelper helper) {
+	public void aMountComesEvenIfThereIsNowhereToStand(GameTestHelper helper) {
 		BlockPos site = site(helper, 4);
 		fill(helper, site, -3, 0, -3, 3, 2, 3, Blocks.STONE);
 		fill(helper, site, 0, 0, 0, 0, 1, 0, Blocks.AIR);
-		Vec3 went = arrive(helper, site, 0, 0, 0, new Vec3(0.5, 3, 0.5));
-		helper.assertTrue(went == null, "a horse on the roof is as close as it gets, but it went to " + went);
+		Vec3 went = arrive(helper, site, 0, 0, 0, new Vec3(1, 2.9, 1));
+		helper.assertTrue(went != null && went.y == 3, "they should go together, even if the horse was as close as it gets, not to " + went);
 
-		// An island hut in a sea.
+		// A hut on an island in a sea, with a wall around the edge of its roof.
 		fill(helper, site, -3, 1, -3, 3, 2, 3, Blocks.AIR);
 		fill(helper, site, -20, 0, -20, 20, 0, 20, Blocks.WATER);
 		fill(helper, site, -1, 0, -1, 1, 2, 1, Blocks.STONE);
 		fill(helper, site, -1, 3, -1, 1, 3, 1, Blocks.STONE_BRICK_WALL);
 		fill(helper, site, 0, 0, 0, 0, 1, 0, Blocks.AIR);
 		went = arrive(helper, site, 0, 0, 0, null);
-		helper.assertTrue(went == null, "it shouldn't land in water or on top of walls, but it went to " + went);
+		helper.assertTrue(went != null && went.y == 5 && went.x == 0.5 && went.z == 0.5, "it should be right above the hut, not at " + went);
+
+		// The same hut under water, and someone who swims beside it.
+		fill(helper, site, -20, 0, -20, 20, 8, 20, Blocks.WATER);
+		fill(helper, site, -1, 0, -1, 1, 2, 1, Blocks.STONE);
+		fill(helper, site, 0, 0, 0, 0, 1, 0, Blocks.AIR);
+		for (int x : new int[] {0, 4}) {
+			went = arrive(helper, site, x, 0, 0, null);
+			helper.assertTrue(went != null && went.y >= 7 && went.y <= 8 && went.x == x + 0.5, "it should float right above, not be at " + went);
+		}
+
+		// Things in the way at the surface that are too narrow to stand on.
+		fill(helper, site, -20, 0, -20, 20, 8, 20, Blocks.WATER);
+		fill(helper, site, 2, 8, -20, 2, 8, 20, Blocks.OAK_PLANKS);
+		fill(helper, site, -3, 9, 0, -3, 9, 0, Blocks.LILY_PAD);
+		for (int x : new int[] {2, 3, -3, -4}) {
+			went = arrive(helper, site, x, 0, 0, null);
+			helper.assertTrue(went != null && went.y >= 7 && Math.abs(went.x - x - 0.5) <= 0.5, "from " + x + " it should be at the surface, with the rider's head out of the water, not at " + went);
+		}
+		fill(helper, site, -3, 9, 0, -3, 9, 0, Blocks.AIR);
+
+		fill(helper, site, -20, 0, -20, 20, 8, 20, Blocks.LAVA);
+		fill(helper, site, -1, 0, -1, 1, 2, 1, Blocks.STONE);
+		fill(helper, site, 0, 0, 0, 0, 1, 0, Blocks.AIR);
+		went = arrive(helper, site, 0, 0, 0, null);
+		helper.assertTrue(went != null && went.y == 9 && went.x == 0.5, "it should be over the lava, not at " + went);
+		fill(helper, site, -20, 0, -20, 20, 8, 20, Blocks.AIR);
+		helper.succeed();
+	}
+
+	/**
+	 * Solid for more than 16 blocks around: straight up under the roof, then straight down, and only then on the roof, unless
+	 * that's where the player meant to go.
+	 */
+	@GameTest
+	public void inTheNetherAMountOnlyGoesOnTheRoofIfItMust(GameTestHelper helper) {
+		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+		BlockPos site = new BlockPos(0, 64, 800);
+		int down = nether.getMinY() - site.getY();
+		int up = down + nether.dimensionType().logicalHeight() - 1;
+		BlockState stone = Blocks.STONE.defaultBlockState();
+		for (BlockPos pos : BlockPos.betweenClosed(site.offset(-19, -19, -19), site.offset(19, 19, 19))) {
+			nether.setBlock(pos, stone, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+		fillIn(nether, site, -3, down, -3, 3, up, 3, Blocks.STONE);
+		fillIn(nether, site, 0, 0, 0, 0, 1, 0, Blocks.AIR);
+		fillIn(nether, site, -2, 25, -2, 2, 29, 2, Blocks.AIR);
+		fillIn(nether, site, -2, -30, -2, 2, -26, 2, Blocks.AIR);
+		for (int y : new int[] {25, -30, up + 1}) {
+			Vec3 went = arrive(helper, nether, site, new Vec3(0.5, 0, 0.5), null);
+			helper.assertTrue(went != null && went.y == y && Math.abs(went.x - 0.5) <= 0.5, "it should be " + y + " up, not at " + went);
+			fillIn(nether, site, -2, y, -2, 2, Math.min(y + 4, up), 2, Blocks.STONE);
+		}
+
+		// From a closed room on top of the roof, which is solid enough around it, it's still straight up.
+		fillIn(nether, site, -19, up - 17, -19, 19, up + 4, 19, Blocks.STONE);
+		fillIn(nether, site, -19, up + 5, -19, 19, up + 22, 19, Blocks.AIR);
+		fillIn(nether, site, 0, up + 1, 0, 0, up + 2, 0, Blocks.AIR);
+		fillIn(nether, site, -2, -30, -2, 2, -26, 2, Blocks.AIR);
+		Vec3 went = arrive(helper, nether, site, new Vec3(0.5, up + 1, 0.5), null);
+		helper.assertTrue(went != null && went.y == up + 5, "it should be on top of the room, not at " + went);
+		fillIn(nether, site, -19, up + 1, -19, 19, up + 4, 19, Blocks.AIR);
+		helper.succeed();
+	}
+
+	/** Water under a slab floor, a hall with an oak door and an iron one, and a fence in a small room. */
+	@GameTest
+	public void theWalkGoesWhereAPlayerCould(GameTestHelper helper) {
+		BlockPos site = site(helper, 14);
+		fill(helper, site, -2, 0, -3, 8, 8, 3, Blocks.STONE);
+		fill(helper, site, 0, 2, 0, 6, 2, 0, Blocks.WATER);
+		fill(helper, site, 0, 3, -2, 6, 6, 2, Blocks.AIR);
+		fill(helper, site, 0, 3, -2, 6, 3, 2, Blocks.STONE_SLAB);
+		Vec3 went = arrive(helper, EntityTypes.PIG, helper.getLevel(), site, new Vec3(3.5, 2, 0.5), null);
+		helper.assertTrue(went != null && (went.y == 0 || went.y == 9), "the slabs are in the way, but it went to " + went);
+
+		site = site(helper, 15);
+		fill(helper, site, -4, 0, -5, 14, 8, 8, Blocks.STONE);
+		fill(helper, site, 0, 1, 0, 0, 2, 2, Blocks.AIR);
+		fill(helper, site, 2, 1, 0, 2, 2, 5, Blocks.AIR);
+		fill(helper, site, 3, 1, 5, 4, 2, 5, Blocks.AIR);
+		fill(helper, site, 5, 1, 0, 11, 4, 6, Blocks.AIR);
+		door(helper, site, 1, 1, 0, Blocks.OAK_DOOR);
+		door(helper, site, 1, 1, 2, Blocks.IRON_DOOR, Direction.WEST);
+		went = arrive(helper, site, 0, 1, 2, null);
+		helper.assertTrue(went != null && went.y == 1 && went.x > 5, "through the oak door there's a way to the big room, but it went to " + went);
+
+		site = site(helper, 16);
+		fill(helper, site, -1, 0, -1, 3, 6, 3, Blocks.STONE);
+		fill(helper, site, 0, 0, 0, 2, 5, 2, Blocks.AIR);
+		fill(helper, site, 1, 0, 1, 1, 0, 1, Blocks.OAK_FENCE);
+		door(helper, site, -1, 0, 1, Blocks.OAK_DOOR);
+		went = arrive(helper, helper.getLevel(), site, new Vec3(1.5, 1.5, 1.5), null);
+		helper.assertTrue(went != null && went.y == 0 && went.x < -1, "the room is as small from the fence as from the floor, but it went to " + went);
 		helper.succeed();
 	}
 
