@@ -18,10 +18,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
 import net.minecraft.world.phys.AABB;
@@ -34,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * (docs/season-1/getting-around/README.md#horses-donkeys-and-mules). It walks outwards from there as a player could,
  * through doors and up ladders, so they don't end up on a roof or in a sealed cave. The nearest place under the open sky
  * wins, then the nearest one indoors with space to walk around, then any that fits. If there's no way to one, it's the
- * nearest place on the surface.
+ * nearest place on the surface, or the nearest cave in the Nether.
  */
 final class RoomNearby {
 	/** How far from the arrival point it looks, in blocks along each axis. */
@@ -88,19 +90,31 @@ final class RoomNearby {
 		ChunkPos.rangeClosed(ChunkPos.containing(BlockPos.containing(this.from.add(-around, 0, -around))), ChunkPos.containing(BlockPos.containing(this.from.add(around, 0, around))))
 			.forEach(chunk -> this.level.getChunk(chunk.x(), chunk.z()));
 		Vec3 reachable = walk(tight);
-		return reachable != null ? reachable : surface();
+		if (reachable != null) {
+			return reachable;
+		}
+		return this.level.dimensionType().hasCeiling() ? cave() : surface();
 	}
 
 	private @Nullable Vec3 walk(@Nullable Vec3 tight) {
 		BlockPos start = feet(this.from);
 		Queue<BlockPos> next = new ArrayDeque<>();
+		// What's behind iron doors comes last, and only as a way outdoors, so that a pearl doesn't get anyone into a vault.
+		Queue<BlockPos> locked = new ArrayDeque<>();
+		boolean unlocked = false;
 		Set<BlockPos> seen = new HashSet<>();
-		visit(land(start, REACH), start, next, seen);
+		BlockPos floor = land(start, REACH);
+		// Some places aren't floor, like the top of a fence, but there's a way down beside them.
+		visit(floor != null ? floor : start, start, next, seen);
 		Vec3 indoors = null;
-		while (!next.isEmpty()) {
+		while (!next.isEmpty() || !locked.isEmpty()) {
+			if (next.isEmpty()) {
+				unlocked = true;
+				next.add(locked.remove());
+			}
 			BlockPos pos = next.remove();
 			boolean outdoors = isOutdoors(pos);
-			Vec3 spot = outdoors || indoors == null ? fit(pos) : null;
+			Vec3 spot = outdoors || indoors == null && !unlocked ? fit(pos) : null;
 			if (spot != null) {
 				if (outdoors) {
 					return spot;
@@ -113,16 +127,17 @@ final class RoomNearby {
 			for (Direction side : Direction.Plane.HORIZONTAL) {
 				BlockPos beside = pos.relative(side);
 				if (isOpen(beside)) {
-					visit(land(beside, DROP), start, next, seen);
-				} else if (isPassable(pos.above(2)) && isOpen(beside.above()) && isFloor(beside)) {
+					BlockPos below = land(beside, DROP);
+					visit(below, start, below != null && isLocked(below) ? locked : next, seen);
+				} else if (isPassable(pos.above()) && isPassable(pos.above(2)) && isOpen(beside.above()) && isFloor(beside)) {
 					visit(beside.above(), start, next, seen);
 				}
 			}
 			if (isClimbable(pos) && isOpen(pos.above())) {
-				visit(pos.above(), start, next, seen);
+				visit(pos.above(), start, isLocked(pos.above()) ? locked : next, seen);
 			}
 			if ((isClimbable(pos) || isClimbable(pos.below())) && isOpen(pos.below())) {
-				visit(pos.below(), start, next, seen);
+				visit(pos.below(), start, isLocked(pos) || isLocked(pos.below()) ? locked : next, seen);
 			}
 		}
 		return indoors != null ? indoors : tight;
@@ -167,9 +182,6 @@ final class RoomNearby {
 
 	/** The nearest place on the surface, however far down the player is. */
 	private @Nullable Vec3 surface() {
-		if (this.level.dimensionType().hasCeiling()) {
-			return null;
-		}
 		BlockPos centre = BlockPos.containing(this.from);
 		Vec3 best = null;
 		for (BlockPos column : BlockPos.betweenClosed(centre.offset(-REACH, 0, -REACH), centre.offset(REACH, 0, REACH))) {
@@ -177,6 +189,23 @@ final class RoomNearby {
 			Vec3 spot = top.getY() > this.level.getMinY() && isOpen(top) ? fit(top) : null;
 			if (spot != null && (best == null || spot.distanceToSqr(this.from) < best.distanceToSqr(this.from))) {
 				best = spot;
+			}
+		}
+		return best;
+	}
+
+	/** The nearest place under the Nether's roof with space to walk around, whether or not there's a way to it. */
+	private @Nullable Vec3 cave() {
+		BlockPos centre = BlockPos.containing(this.from);
+		int roof = this.level.getMinY() + this.level.dimensionType().logicalHeight();
+		Vec3 best = null;
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-REACH, -REACH, -REACH), centre.offset(REACH, REACH, REACH))) {
+			if (pos.getY() < roof && isOpen(pos) && (best == null || pos.distToCenterSqr(this.from) < best.distanceToSqr(this.from))) {
+				BlockPos at = pos.immutable();
+				Vec3 spot = fit(at);
+				if (spot != null && hasSpace(List.of(at))) {
+					best = spot;
+				}
 			}
 		}
 		return best;
@@ -201,8 +230,9 @@ final class RoomNearby {
 		for (double x = 0.5; x <= 1; x += 0.5) {
 			for (double z = 0.5; z <= 1; z += 0.5) {
 				Vec3 spot = new Vec3(pos.getX() + x, pos.getY() + floor, pos.getZ() + z);
-				AABB box = new AABB(spot, spot).inflate(this.width / 2, 0, this.width / 2).expandTowards(0, this.height, 0);
-				if (this.level.noBlockCollision(null, box) && BlockPos.betweenClosedStream(box.expandTowards(0, -1, 0)).allMatch(this::isSafe)) {
+				AABB box = MountTeleport.box(spot, this.width, this.height);
+				if (this.level.getWorldBorder().isWithinBounds(box) && this.level.noBlockCollision(null, box)
+					&& BlockPos.betweenClosedStream(box.expandTowards(0, -1, 0)).allMatch(this::isSafe)) {
 					return spot;
 				}
 			}
@@ -231,7 +261,7 @@ final class RoomNearby {
 			// On something nearly a block high, such as a path.
 			return pos.above();
 		}
-		return isOpen(pos) ? pos : pos.below();
+		return !isOpen(pos) && isOpen(pos.below()) ? pos.below() : pos;
 	}
 
 	/** Falls from {@code pos} to something to stand, climb or swim on, at most {@code drop} blocks down. */
@@ -255,6 +285,13 @@ final class RoomNearby {
 		return !state.getFluidState().is(FluidTags.LAVA)
 			&& (block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock || state.is(BlockTags.CLIMBABLE)
 				|| state.getCollisionShape(this.level, pos).isEmpty());
+	}
+
+	/** Whether a player at {@code pos} is in a closed door or trapdoor that doesn't open by hand. */
+	private boolean isLocked(BlockPos pos) {
+		return BlockPos.betweenClosedStream(pos, pos.above()).map(this.level::getBlockState).anyMatch(state ->
+			(state.is(Blocks.IRON_TRAPDOOR) || state.getBlock() instanceof DoorBlock door && !door.type().canOpenByHand())
+				&& !state.getValue(BlockStateProperties.OPEN));
 	}
 
 	/** Whether a player can go straight up and down at {@code pos}: a ladder, water, or the trapdoor at the end of a ladder. */

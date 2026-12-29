@@ -195,17 +195,21 @@ public class MountTeleportTests {
 	 * went as seen from the site, or null if they stayed.
 	 */
 	private static @Nullable Vec3 arrive(GameTestHelper helper, BlockPos site, int x, int y, int z, @Nullable Vec3 horseAt) {
-		ServerLevel level = helper.getLevel();
+		return arrive(helper, helper.getLevel(), site, new Vec3(x + 0.5, y, z + 0.5), horseAt);
+	}
+
+	private static @Nullable Vec3 arrive(GameTestHelper helper, ServerLevel level, BlockPos site, Vec3 at, @Nullable Vec3 horseAt) {
 		ServerPlayer rider = survivor(helper, "mount-near", START);
-		Horse horse = vehicle(helper, EntityTypes.HORSE, rider);
+		Entity horse = vehicle(helper, EntityTypes.HORSE, rider);
 		if (horseAt != null) {
 			horse.snapTo(Vec3.atLowerCornerOf(site).add(horseAt));
 			horse.positionRider(rider);
 		}
 		Vec3 start = horse.position();
-		Vec3 to = Vec3.atBottomCenterOf(site.offset(x, y, z));
+		Vec3 to = Vec3.atLowerCornerOf(site).add(at);
 		boolean came = MountTeleport.teleport(rider, new TeleportTransition(level, to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
-		helper.assertTrue(rider.getVehicle() == horse, "the rider should never lose the horse");
+		helper.assertTrue(rider.getVehicle() instanceof Horse, "the rider should never lose the horse");
+		horse = rider.getVehicle();
 		helper.assertTrue(level.noBlockCollision(null, bounds(horse).deflate(1e-4)), "they arrived inside a block");
 		helper.assertTrue(came != horse.position().equals(start), "it should say whether they went");
 		Vec3 went = came ? horse.position().subtract(Vec3.atLowerCornerOf(site)) : null;
@@ -271,7 +275,7 @@ public class MountTeleportTests {
 			ServerPlayer rider = survivor(helper, "mount-hall", START);
 			Horse horse = vehicle(helper, EntityTypes.HORSE, rider);
 			MountTeleport.teleport(rider, new TeleportTransition(helper.getLevel(), to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
-helper.assertTrue(rider.getVehicle() == horse, "the rider should still be on the horse");
+			helper.assertTrue(rider.getVehicle() == horse, "the rider should still be on the horse");
 			helper.assertTrue((horse.position().distanceTo(to) < 0.01) == (size == 5), "a room of " + size + " by " + size + " should " + (size == 5 ? "do" : "be too small"));
 			leave(helper, rider);
 		}
@@ -295,6 +299,99 @@ helper.assertTrue(rider.getVehicle() == horse, "the rider should still be on the
 		fill(helper, site, 1, 1, 0, 1, 2, 0, Blocks.STONE);
 		went = arrive(helper, site, 0, 1, 0, null);
 		helper.assertTrue(went != null && went.y == 8, "with the way blocked, it should be on the surface above, not at " + went);
+		helper.succeed();
+	}
+
+	/** On top of a fence with a low beam over it, and in a gap one block high: neither is a place to stand. */
+	@GameTest
+	public void aMountStaysInTheRoomWhenItsRiderLandsInAnOddSpot(GameTestHelper helper) {
+		BlockPos site = site(helper, 8);
+		fill(helper, site, -1, 0, -1, 11, 5, 7, Blocks.STONE);
+		fill(helper, site, 0, 0, 0, 10, 4, 6, Blocks.AIR);
+		fill(helper, site, 5, 0, 3, 5, 0, 3, Blocks.OAK_FENCE);
+		fill(helper, site, 5, 3, 3, 5, 3, 3, Blocks.STONE);
+		fill(helper, site, 0, 1, 0, 0, 1, 6, Blocks.STONE);
+		for (Vec3 at : List.of(new Vec3(5.5, 1.5, 3.5), new Vec3(0.5, 0, 3.5))) {
+			Vec3 went = arrive(helper, helper.getLevel(), site, at, null);
+			helper.assertTrue(went != null && went.y == 0 && went.x > 0 && went.x < 11 && went.z > 0 && went.z < 7,
+				"from " + at + ", the horse should be in the same room, not at " + went);
+		}
+		helper.succeed();
+	}
+
+	/** Going out through an iron door is fine, but a pearl shouldn't get anyone into a vault. */
+	@GameTest
+	public void aMountDoesntGetItsRiderIntoAVault(GameTestHelper helper) {
+		BlockPos site = site(helper, 9);
+		fill(helper, site, -3, 0, -4, 9, 6, 4, Blocks.STONE);
+		fill(helper, site, 0, 1, 0, 1, 2, 0, Blocks.AIR);
+		fill(helper, site, 3, 1, -3, 8, 4, 3, Blocks.AIR);
+		door(helper, site, 2, 1, 0, Blocks.IRON_DOOR);
+		Vec3 went = arrive(helper, site, 1, 1, 0, null);
+		helper.assertTrue(went != null && went.y != 1, "it should be on the surface, not in the vault at " + went);
+
+		door(helper, site, 2, 1, 0, Blocks.OAK_DOOR);
+		went = arrive(helper, site, 1, 1, 0, null);
+		helper.assertTrue(went != null && went.y == 1 && went.x > 3, "anyone can open an oak door, but it went to " + went);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aMountStaysInsideTheWorldBorder(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int border = (int) level.getWorldBorder().getMaxX();
+		BlockPos site = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, level.getChunk(new BlockPos(border - 1, 0, 0)).getPos().getBlockAt(8, 0, 8))
+			.atY(helper.absolutePos(BlockPos.ZERO).getY() + 20);
+		site = new BlockPos(border, site.getY(), site.getZ());
+		fill(helper, site, -9, -1, -9, 8, -1, 9, Blocks.STONE);
+		fill(helper, site, -4, 0, -2, -1, 2, 2, Blocks.STONE);
+		fill(helper, site, -3, 0, 0, -2, 1, 0, Blocks.AIR);
+		door(helper, site, -1, 0, 0, Blocks.OAK_DOOR);
+		Vec3 went = arrive(helper, site, -3, 0, 0, null);
+		helper.assertTrue(went != null && went.y == 0 && went.x < -0.6, "the horse should be on this side of the border, not at " + went);
+		helper.succeed();
+	}
+
+	/** There's no surface to go to, and the horse would be left in another dimension. */
+	@GameTest
+	public void inTheNetherAMountGoesToTheNearestCave(GameTestHelper helper) {
+		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+		BlockPos site = new BlockPos(0, 100, 400);
+		for (BlockPos pos : BlockPos.betweenClosed(site.offset(-9, -7, -9), site.offset(9, 9, 9))) {
+			int x = pos.getX() - site.getX();
+			int y = pos.getY() - site.getY();
+			int z = pos.getZ() - site.getZ();
+			boolean room = x == 0 && z == 0 && (y == 0 || y == 1);
+			boolean pocket = Math.abs(x + 3) < 2 && Math.abs(z) < 2 && y >= 0 && y < 4;
+			boolean cave = x > 2 && x < 8 && Math.abs(z) < 3 && y >= 0 && y < 4;
+			nether.setBlock(pos, (room || pocket || cave ? Blocks.AIR : Blocks.STONE).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+		Vec3 went = arrive(helper, nether, site, new Vec3(0.5, 0, 0.5), null);
+		helper.assertTrue(went != null && went.y == 0 && went.x > 3 && went.x < 8, "the horse should be in the cave with space, not at " + went);
+		helper.succeed();
+	}
+
+	/** The widest mount there is, in a hall full of odds and ends. Looking for room mustn't stop the server. */
+	@GameTest
+	public void aHappyGhastInAClutteredHallIsQuick(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		RandomSource random = RandomSource.create(3);
+		BlockPos site = site(helper, 10);
+		fill(helper, site, -19, -1, -19, 19, 12, 19, Blocks.STONE);
+		fill(helper, site, -18, 0, -18, 18, 11, 18, Blocks.AIR);
+		for (BlockPos pos : BlockPos.betweenClosed(site.offset(-8, 0, -8), site.offset(8, 11, 8))) {
+			if ((pos.getX() != site.getX() || pos.getZ() != site.getZ()) && random.nextInt(12) == 0) {
+				level.setBlock(pos, (random.nextBoolean() ? Blocks.OAK_FENCE : Blocks.OAK_STAIRS).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			}
+		}
+		ServerPlayer rider = survivor(helper, "mount-ghast", START);
+		var ghast = vehicle(helper, EntityTypes.HAPPY_GHAST, rider);
+		long start = System.nanoTime();
+		MountTeleport.teleport(rider, new TeleportTransition(level, Vec3.atBottomCenterOf(site), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+		long millis = (System.nanoTime() - start) / 1_000_000;
+		helper.assertTrue(rider.getVehicle() == ghast && level.noBlockCollision(null, bounds(ghast).deflate(1e-4)), "they should arrive together, clear of blocks");
+		helper.assertTrue(millis < 1000, "it took " + millis + " ms");
+		leave(helper, rider);
 		helper.succeed();
 	}
 

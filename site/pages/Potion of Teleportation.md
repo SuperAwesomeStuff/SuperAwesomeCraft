@@ -41,11 +41,13 @@ Looking straight down selects home. The potion takes the drinker to their [[mc:B
 
 A player who is riding an animal, such as a [[horse]], arrives still riding it. Anyone else on the animal is taken along. If several players share an animal, only the one in front brings it. Boats and [[minecart]]s always stay behind.
 
-The animal needs enough room. Under a roof, it also needs space to walk around, about as much as a room of 5×5 blocks. If it doesn't have that at the destination, the player and the animal arrive together at another place within 16 blocks. The first of these that exists is used:
+The animal needs enough room. Under a roof, it also needs space to walk around, about as much as a room of 5×5 blocks. If it doesn't have that at the destination, the player and the animal arrive together at another place, up to 16 blocks away in each direction. The first of these that exists is used:
 
 1. The nearest place under the open sky that a player could walk to from the destination, including through doors and up ladders
 2. The nearest place indoors that a player could walk to and that has space to walk around
 3. Any place that a player could walk to where the animal fits
-4. The nearest place on the surface
+4. The nearest place on the surface, however far up it is. In [[mc:The Nether|the Nether]], the nearest place with space to walk around
+
+Iron doors and iron trapdoors only count as a way outdoors, not as a way into another room.
 
 If there is no room anywhere, or none that is closer than the animal already is, the player arrives alone and the animal stays where it was.
