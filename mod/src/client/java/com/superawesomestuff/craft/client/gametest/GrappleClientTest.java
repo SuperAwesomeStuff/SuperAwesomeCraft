@@ -24,9 +24,10 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Casting and Grapple in a real game (docs/season-1/getting-around/README.md), with real key presses. A player charges a
  * Grapple rod and casts at a four-block wall. The hook sticks and holds still, holding jump climbs, the rope holds past
- * the server's floating limit, sneak lowers, and a jump close to the hook hops them onto the top. Using the rod lets go,
- * and holding that click doesn't start the next cast. Then they swing under a roof, wearing an Elytra that must stay
- * shut, and fish in a pond. Runs in singleplayer and on a dedicated server. Run with
+ * the server's floating limit, sneak lowers, and a jump close to the hook hops them onto the top, still on the rope,
+ * where jump is a plain jump. Using the rod lets go, and holding that click doesn't start the next cast. Then they swing
+ * under a roof, wearing an Elytra that must stay shut, let go in mid air, which leaves them without a rod until they
+ * land, and fish in a pond. Runs in singleplayer and on a dedicated server. Run with
  * {@code ./gradlew runClientGametest}.
  */
 public class GrappleClientTest implements FabricClientGameTest {
@@ -35,6 +36,8 @@ public class GrappleClientTest implements FabricClientGameTest {
 	private static final int WALL = 4;
 	/** The roof's underside is at Y + ROOF. */
 	private static final int ROOF = 7;
+	/** Anything but the sky, which is all that is behind where a wound-back rod reaches. */
+	private static final Pixels.Colour NOT_SKY = (r, g, b) -> b < 200 || r > 180;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -60,12 +63,16 @@ public class GrappleClientTest implements FabricClientGameTest {
 
 		// The wall: charge from 2.5 blocks back, aimed near its top.
 		stand(context, server, new Vec3(7.5, Y, 0.5), -90, -45);
+		// Wound back, the rod reaches higher on the right than it does at rest.
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		Pixels rest = Pixels.shoot(context, where + "-grapple-at-rest");
+		check(rodPixelsUpRight(rest) < 100, where, "at rest the rod shouldn't reach that high: " + rodPixelsUpRight(rest));
 		context.getInput().holdKey(options -> options.keyUse);
 		context.waitTicks(25);
 		check(context.computeOnClient(client -> client.player.isUsingItem() && client.player.fishing == null), where,
 			"holding use should charge, with nothing cast yet");
-		context.runOnClient(client -> client.gui.toastManager().clear());
-		context.takeScreenshot(where + "-grapple-charging-first-person");
+		Pixels wound = Pixels.shoot(context, where + "-grapple-charging-first-person");
+		check(rodPixelsUpRight(wound) > 600, where, "the rod should be wound back, up on the right: " + rodPixelsUpRight(wound));
 		for (CameraType camera : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT}) {
 			context.runOnClient(client -> client.options.setCameraType(camera));
 			context.waitTicks(3);
@@ -115,13 +122,30 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyJump);
 		context.waitTicks(10);
 		check(anchor(server) != null && !onGround(server), where, "climbing again should keep the rope, at " + position(server));
-		context.getInput().holdKeyFor(options -> options.keyJump, 3);
+		// Jump stays held all the way over the edge, and the rope mustn't winch them for it.
+		context.getInput().holdKey(options -> options.keyJump);
 		context.waitTicks(30);
-		check(!hooked(server), where, "the hop should let go of the rope");
-		check(rodWear(server) == 1, where, "letting go should wear the rod by 1, not " + rodWear(server));
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(20);
+		check(anchor(server) != null, where, "the hop should keep the rope");
+		check(rodWear(server) == 0, where, "a hop shouldn't wear the rod, got " + rodWear(server));
 		Vec3 landed = position(server);
-		check(landed.y >= Y + WALL - 0.01 && landed.x > 10, where, "the hop should land the player on top of the wall, at " + landed);
+		check(onTheWall(landed) && onGround(server), where, "the hop should land the player on top of the wall, at " + landed);
 		context.takeScreenshot(where + "-grapple-hopped");
+
+		// On top the hook is below them, so jump is a plain jump.
+		context.getInput().holdKeyFor(options -> options.keyJump, 3);
+		double highest = 0;
+		for (int i = 0; i < 20; i++) {
+			context.waitTick();
+			highest = Math.max(highest, playerY(server));
+		}
+		check(highest > Y + WALL + 0.9, where, "jumping on top should be a whole jump, got to " + highest);
+		check(onTheWall(position(server)) && onGround(server), where, "the rope shouldn't drag them off the top, at " + position(server));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+		check(!hooked(server), where, "let go on the ground, the hook is back at once");
+		check(rodWear(server) == 1, where, "letting go should wear the rod by 1, not " + rodWear(server));
 
 		// Use lets go, and holding that click on doesn't charge the next cast.
 		stand(context, server, new Vec3(7.5, Y, 0.5), -90, -30);
@@ -162,8 +186,29 @@ public class GrappleClientTest implements FabricClientGameTest {
 			}
 		}
 		check(furthest > roofHook.x + 0.3, where, "the player should swing past under the hook at x " + roofHook.x + ", got to " + furthest);
-		context.getInput().pressKey(options -> options.keyUse);
+		// Higher, then let go in mid air: the hook comes loose, and the rod is no use until they land.
+		context.getInput().holdKey(options -> options.keyJump);
 		context.waitTicks(30);
+		context.getInput().releaseKey(options -> options.keyJump);
+		check(!onGround(server), where, "the player should still be hanging, at " + position(server));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(2);
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(4);
+		check(!onGround(server), where, "the player should still be falling, at " + position(server));
+		check(hooked(server) && anchor(server) == null, where, "let go in mid air, the hook should be out and loose");
+		check(!context.computeOnClient(client -> client.player.isUsingItem()), where, "use in mid air shouldn't charge");
+		double loose = context.computeOnClient(client -> client.player.fishing == null ? 0 : client.player.fishing.getY());
+		check(loose > 0 && loose < roofHook.y - 0.3, where, "the loose hook should be seen to fall, at " + loose);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(40);
+		check(onGround(server) && !hooked(server), where, "landing should bring the hook back, at " + position(server));
+		check(rodWear(server) == 3, where, "a hook taken back shouldn't wear the rod again, got " + rodWear(server));
+		stand(context, server, new Vec3(24.5, Y, 0.5), -90, -60);
+		cast(context);
+		check(anchor(server) != null, where, "grounded again, the rod should cast");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
 		check(!hooked(server), where, "using the rod should let go of the roof");
 
 		// Cast into water: it fishes like a normal rod, and reeling in with a held click doesn't recast.
@@ -183,6 +228,15 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyUse);
 		context.waitTicks(5);
 		check(!hooked(server), where, "nothing should be cast on releasing that click");
+	}
+
+	/** The rod's pixels on the right, above where its tip is at rest. */
+	private static int rodPixelsUpRight(Pixels shot) {
+		return shot.count(shot.width() * 6 / 10, shot.height() * 36 / 100, shot.width(), shot.height() * 48 / 100, NOT_SKY);
+	}
+
+	private static boolean onTheWall(Vec3 feet) {
+		return feet.y >= Y + WALL - 0.01 && feet.y < Y + WALL + 0.01 && feet.x > 10;
 	}
 
 	private static void build(TestServerContext server) {

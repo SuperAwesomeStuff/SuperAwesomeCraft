@@ -3,7 +3,6 @@ package com.superawesomestuff.craft.client;
 import com.superawesomestuff.craft.enchanting.Grapple;
 import com.superawesomestuff.craft.enchanting.GrappleRope;
 import com.superawesomestuff.craft.fishing.RodCast;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -14,7 +13,8 @@ import org.jspecify.annotations.Nullable;
  * The Grapple rope on the rider's own client, which moves its player (docs/season-1/getting-around/README.md). Once the
  * hook sticks, the rope holds the player at its length: they swing like a pendulum (the movement keys pump the swing),
  * hold jump to winch in and hold sneak to let rope out. A fresh jump while hanging within a couple of blocks of the hook
- * hops them up and over the edge. Using the rod lets go (FishingRodCastMixin).
+ * hops them up and over the edge, still on the rope. With the hook no longer above them, jump is a plain jump. Using the
+ * rod lets go (FishingRodCastMixin).
  */
 public final class GrappleRopeClient {
 	/** The hook the rope belongs to, and its current length. */
@@ -26,16 +26,16 @@ public final class GrappleRopeClient {
 	 * jump on the ground they have already left it.
 	 */
 	private static boolean hanging;
-	/** A hop over an edge in progress: the hook it's heading for, and how many ticks it has left to clear the edge. */
-	private static @Nullable Vec3 hopTo;
+	/** Ticks left for a hop over an edge to land, 0 without one. Until then the rope neither winches nor pulls. */
 	private static int hopTicks;
+	/** Whether this hop has had its push onto the edge. */
+	private static boolean nudged;
 
 	private GrappleRopeClient() {
 	}
 
 	/** After the player's own movement each tick. */
 	public static void tick(LocalPlayer player) {
-		hopOver(player);
 		FishingHook current = player.fishing;
 		GrappleRope rope = GrappleRope.holding(current);
 		if (rope == null) {
@@ -49,29 +49,32 @@ public final class GrappleRopeClient {
 			length = hold(player).distanceTo(anchor);
 			jumpHeld = jump;
 			hanging = !player.onGround();
+			hopTicks = 0;
 		}
-		if (jump && !jumpHeld && hanging && hold(player).distanceTo(anchor) <= Grapple.HOP_REACH) {
+		boolean above = anchor.y >= player.getY() + Grapple.ABOVE_FEET;
+		if (hopTicks > 0) {
+			hopTicks = player.onGround() ? 0 : hopTicks - 1;
+			hopOver(player, anchor);
+		} else if (jump && !jumpHeld && hanging && above && hold(player).distanceTo(anchor) <= Grapple.HOP_REACH) {
 			player.setDeltaMovement(Grapple.hop(player.position(), anchor, player.getDeltaMovement()));
-			hopTo = anchor;
 			hopTicks = 20;
-			rope.superawesomecraft$letGo();
-			ClientPlayNetworking.send(Grapple.LetGo.INSTANCE);
-			hook = null;
-			return;
+			nudged = false;
+			length = Math.max(length, Grapple.HOP_SLACK);
 		}
 		jumpHeld = jump;
+		boolean hopping = hopTicks > 0;
 		int level = rope.superawesomecraft$grappleLevel();
 		double winch = Grapple.WINCH[level];
-		if (jump) {
+		if (jump && above && !hopping) {
 			// From where they are, so slack doesn't have to be reeled in before the rope lifts them.
 			length = Math.max(Grapple.MIN_LENGTH, Math.min(length, hold(player).distanceTo(anchor)) - winch);
-		} else if (player.input.keyPresses.shift()) {
+		} else if (player.input.keyPresses.shift() && !hopping) {
 			// A hook that stuck further away than the level's reach (cast downhill) keeps the length it has.
 			length = Math.max(length, Math.min(RodCast.maxReach(level), length + winch));
 		}
 		hanging = !player.onGround();
 		Vec3 velocity = player.getDeltaMovement();
-		if (hanging) {
+		if (hanging && above && !hopping) {
 			// Swing: less drag than vanilla's air, and the movement keys pump it.
 			double keep = Grapple.SWING_DRAG / 0.91;
 			player.setDeltaMovement(velocity.x * keep, velocity.y, velocity.z * keep);
@@ -90,22 +93,16 @@ public final class GrappleRopeClient {
 	 * Once a hop has lifted the player's feet over the top of the hooked block, nudge them onto it. (Pushing toward the
 	 * wall any earlier is lost: they're pressed against it, so the collision cancels it.)
 	 */
-	private static void hopOver(LocalPlayer player) {
-		if (hopTo == null) {
+	private static void hopOver(LocalPlayer player, Vec3 anchor) {
+		if (nudged || player.getY() < Math.floor(anchor.y) + 1 - 0.05) {
 			return;
 		}
-		if (--hopTicks < 0 || player.onGround()) {
-			hopTo = null;
-			return;
+		Vec3 flat = new Vec3(anchor.x - player.getX(), 0, anchor.z - player.getZ());
+		if (flat.lengthSqr() > 1e-6) {
+			Vec3 push = flat.normalize().scale(Grapple.HOP_TOWARD);
+			player.setDeltaMovement(push.x, player.getDeltaMovement().y, push.z);
 		}
-		if (player.getY() >= Math.floor(hopTo.y) + 1 - 0.05) {
-			Vec3 flat = new Vec3(hopTo.x - player.getX(), 0, hopTo.z - player.getZ());
-			if (flat.lengthSqr() > 1e-6) {
-				Vec3 push = flat.normalize().scale(Grapple.HOP_TOWARD);
-				player.setDeltaMovement(push.x, player.getDeltaMovement().y, push.z);
-			}
-			hopTo = null;
-		}
+		nudged = true;
 	}
 
 	private static Vec3 hold(LocalPlayer player) {

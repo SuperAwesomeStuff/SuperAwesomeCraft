@@ -19,17 +19,17 @@ public interface GrappleRope {
 	Vec3 superawesomecraft$anchor();
 
 	/**
-	 * Lets go of the rope. The server takes the hook back and wears the rod by 1; a client stops holding on at once,
-	 * without waiting to hear the hook is gone.
+	 * Lets go of the rope. The server wears the rod by 1, and takes the hook back if the owner is grounded; if not, the
+	 * hook comes loose and drops until they are. A client stops holding on at once, without waiting for the server.
 	 */
 	void superawesomecraft$letGo();
 
-	/** Whether this side has let go. */
-	boolean superawesomecraft$released();
+	/** Whether it was let go of in mid air: a plain falling bobber that never sticks again. */
+	boolean superawesomecraft$loose();
 
 	/** The hook's rope, if it has one and it's holding. */
 	static @Nullable GrappleRope holding(@Nullable FishingHook hook) {
-		return hook instanceof GrappleRope rope && !hook.isRemoved() && rope.superawesomecraft$anchored() && !rope.superawesomecraft$released()
+		return hook instanceof GrappleRope rope && !hook.isRemoved() && rope.superawesomecraft$anchored() && !rope.superawesomecraft$loose()
 			? rope : null;
 	}
 }

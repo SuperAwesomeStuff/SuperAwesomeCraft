@@ -1,20 +1,16 @@
 package com.superawesomestuff.craft.enchanting;
 
-import com.superawesomestuff.craft.SuperAwesomeCraft;
 import com.superawesomestuff.craft.fishing.RodCast;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Grapple, on fishing rods (docs/season-1/getting-around/README.md): a rope. The hook sticks to the first block it
  * touches, and the rope then holds the player at its length like a pendulum: they swing, hold jump to winch in, hold
- * sneak to let rope out, and use the rod to let go (close to the hook, a fresh jump while hanging hops up over the edge).
+ * sneak to let rope out, and use the rod to let go (close to the hook, a fresh jump while hanging hops up over the edge,
+ * still on the rope). Let go in mid air and the hook drops loose until they're grounded, so ropes can't be chained.
  * In water it fishes as normal. The hook's side is in {@code GrappleHookMixin}; the rope's physics run on the rider's
  * client ({@code GrappleRopeClient}), since the client moves its own player.
  */
@@ -33,30 +29,20 @@ public final class Grapple {
 	public static final double HOP_REACH = 2.5;
 	/** The hop's push toward the hook, in blocks a tick. */
 	public static final double HOP_TOWARD = 0.25;
+	/** The rope's length from a hop on: room to land on top and jump there, and where a missed hop is caught. */
+	public static final double HOP_SLACK = 3.75;
+	/** The winch and the swing need the hook at least this far above the player's feet. */
+	public static final double ABOVE_FEET = 0.5;
 
 	private Grapple() {
 	}
 
-	/** Sent by the rider's client when a hop lets go of the rope. */
-	public record LetGo() implements CustomPacketPayload {
-		public static final LetGo INSTANCE = new LetGo();
-		public static final Type<LetGo> TYPE = new Type<>(SuperAwesomeCraft.id("grapple_let_go"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, LetGo> CODEC = StreamCodec.unit(INSTANCE);
-
-		@Override
-		public Type<LetGo> type() {
-			return TYPE;
-		}
-	}
-
-	public static void init() {
-		PayloadTypeRegistry.serverboundPlay().register(LetGo.TYPE, LetGo.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(LetGo.TYPE, (payload, context) -> {
-			GrappleRope rope = GrappleRope.holding(context.player().fishing);
-			if (rope != null) {
-				rope.superawesomecraft$letGo();
-			}
-		});
+	/**
+	 * Whether they're standing on something, or as good as: what brings back a hook let go of in mid air and lets them
+	 * cast a Grapple rod again. Gliding isn't.
+	 */
+	public static boolean grounded(Player player) {
+		return player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger() || player.getAbilities().flying;
 	}
 
 	/** The Grapple level of a rod, or 0. */

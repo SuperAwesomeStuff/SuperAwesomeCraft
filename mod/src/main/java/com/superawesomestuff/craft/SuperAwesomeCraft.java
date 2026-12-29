@@ -40,7 +40,6 @@ public class SuperAwesomeCraft implements ModInitializer {
 		com.superawesomestuff.craft.daynight.DayNight.init();
 		ToolAbilities.init();
 		Harvesting.init();
-		com.superawesomestuff.craft.enchanting.Grapple.init();
 		EnchantingRecipesSync.init();
 		PlaytestLog.init();
 		com.superawesomestuff.craft.village.VillageConfig.init();

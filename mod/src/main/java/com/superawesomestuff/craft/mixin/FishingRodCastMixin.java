@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.mixin;
 
 import com.superawesomestuff.craft.enchanting.Grapple;
+import com.superawesomestuff.craft.enchanting.GrappleRider;
 import com.superawesomestuff.craft.enchanting.GrappleRope;
 import com.superawesomestuff.craft.fishing.RodCast;
 import net.minecraft.server.level.ServerLevel;
@@ -37,19 +38,32 @@ public abstract class FishingRodCastMixin extends Item {
 
 	@Inject(method = "use", at = @At("HEAD"), cancellable = true)
 	private void superawesomecraft$chargeOrLetGo(Level level, Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
-		if (player.fishing == null) {
+		FishingHook hook = player.fishing;
+		if (hook == null) {
+			if (((GrappleRider) player).superawesomecraft$roped() && Grapple.level(level.registryAccess(), player.getItemInHand(hand)) > 0) {
+				cir.setReturnValue(InteractionResult.FAIL);
+				return;
+			}
 			player.startUsingItem(hand);
 			cir.setReturnValue(InteractionResult.CONSUME);
 			return;
 		}
-		GrappleRope rope = GrappleRope.holding(player.fishing);
-		if (rope != null) {
+		GrappleRope rope = (GrappleRope) hook;
+		if (GrappleRope.holding(hook) != null) {
 			rope.superawesomecraft$letGo();
-			level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL,
-				1.0F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-			player.getItemInHand(hand).causeUseVibration(player, GameEvent.ITEM_INTERACT_FINISH);
-			cir.setReturnValue(InteractionResult.SUCCESS);
+		} else if (!rope.superawesomecraft$loose()) {
+			return;
+		} else if (!Grapple.grounded(player)) {
+			cir.setReturnValue(InteractionResult.FAIL);
+			return;
+		} else if (!level.isClientSide()) {
+			// Taken back without vanilla's reel-in, which would wear the rod again.
+			hook.discard();
 		}
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL,
+			1.0F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+		player.getItemInHand(hand).causeUseVibration(player, GameEvent.ITEM_INTERACT_FINISH);
+		cir.setReturnValue(InteractionResult.SUCCESS);
 	}
 
 	@Override
