@@ -1,9 +1,13 @@
 package com.superawesomestuff.craft.mixin;
 
+import com.superawesomestuff.craft.enchanting.Grapple;
+import com.superawesomestuff.craft.enchanting.GrappleLine;
 import com.superawesomestuff.craft.enchanting.GrappleRider;
 import com.superawesomestuff.craft.enchanting.GrappleRope;
 import com.superawesomestuff.craft.fishing.RodCast;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -56,6 +60,8 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 	private static final EntityDataAccessor<BlockPos> SUPERAWESOMECRAFT_BLOCK = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.BLOCK_POS);
 	@Unique
 	private static final EntityDataAccessor<Vector3fc> SUPERAWESOMECRAFT_OFFSET = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.VECTOR3);
+	@Unique
+	private static final EntityDataAccessor<List<Vec3>> SUPERAWESOMECRAFT_CORNERS = SynchedEntityData.defineId(FishingHook.class, Grapple.CORNERS);
 	/** The size of the box around a stuck hook that has to touch a block. A hook under a roof hangs 0.25 below it. */
 	@Unique
 	private static final double SUPERAWESOMECRAFT_GRIP = 0.6;
@@ -68,6 +74,13 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 	private boolean superawesomecraft$fishing;
 	@Unique
 	private boolean superawesomecraft$released;
+
+	/** Where a Grapple hook has flown, the line's first shape. */
+	@Unique
+	private final List<Vec3> superawesomecraft$flight = new ArrayList<>();
+	/** This side's line, once it has moved one. */
+	@Unique
+	private @Nullable GrappleLine superawesomecraft$line;
 
 	protected GrappleHookMixin(EntityType<? extends Projectile> type, Level level) {
 		super(type, level);
@@ -103,6 +116,21 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 	}
 
 	@Override
+	public List<Vec3> superawesomecraft$corners() {
+		return superawesomecraft$line != null ? superawesomecraft$line.corners() : this.getEntityData().get(SUPERAWESOMECRAFT_CORNERS);
+	}
+
+	@Override
+	public GrappleLine superawesomecraft$moveLine(Vec3 hold) {
+		if (superawesomecraft$line == null) {
+			superawesomecraft$line = GrappleLine.along(this.level(), superawesomecraft$anchor(), superawesomecraft$flight, hold);
+		} else {
+			superawesomecraft$line.moveTo(this.level(), hold);
+		}
+		return superawesomecraft$line;
+	}
+
+	@Override
 	public void superawesomecraft$letGo() {
 		superawesomecraft$released = true;
 		Player owner = this.getPlayerOwner();
@@ -130,6 +158,7 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		builder.define(SUPERAWESOMECRAFT_ANCHORED, false);
 		builder.define(SUPERAWESOMECRAFT_BLOCK, BlockPos.ZERO);
 		builder.define(SUPERAWESOMECRAFT_OFFSET, new Vector3f());
+		builder.define(SUPERAWESOMECRAFT_CORNERS, List.of());
 	}
 
 	@ModifyConstant(method = "shouldStopFishing", constant = @Constant(doubleValue = 1024.0))
@@ -167,6 +196,8 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 					// The block it stuck to is gone.
 					superawesomecraft$letGo();
 				} else if (!this.shouldStopFishing(owner) && owner instanceof ServerPlayer rider) {
+					GrappleLine line = superawesomecraft$moveLine(rider.position().add(0, Grapple.HOLD_HEIGHT, 0));
+					this.getEntityData().set(SUPERAWESOMECRAFT_CORNERS, line.corners());
 					rider.resetFallDistance();
 					((ServerGamePacketListenerAccessor) rider.connection).superawesomecraft$setAboveGroundTickCount(0);
 				}
@@ -174,7 +205,11 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 			return;
 		}
 		superawesomecraft$noticeFishing();
-		if (superawesomecraft$fishing || this.level().isClientSide() || superawesomecraft$grappleLevel() == 0) {
+		if (superawesomecraft$fishing || superawesomecraft$grappleLevel() == 0) {
+			return;
+		}
+		superawesomecraft$flight.add(this.position());
+		if (this.level().isClientSide()) {
 			return;
 		}
 		if (ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity).getType() == HitResult.Type.ENTITY) {
@@ -187,7 +222,8 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		BlockHitResult hit = this.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));
 		if (hit.getType() == HitResult.Type.BLOCK && !this.level().getFluidState(hit.getBlockPos()).is(FluidTags.WATER)) {
 			Direction face = hit.getDirection();
-			superawesomecraft$stick(hit.getLocation().add(face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05));
+			// Right next to a block the clip starts inside it, and says any face. The hook is still clear of it there.
+			superawesomecraft$stick(hit.isInside() ? from : hit.getLocation().add(face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05));
 			ci.cancel();
 		}
 	}

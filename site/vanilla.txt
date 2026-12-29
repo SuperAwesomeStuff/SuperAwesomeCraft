@@ -232,6 +232,7 @@ Farming
 Farmland
 Feather
 Feather Falling
+Fence
 Fence Gate
 Fermented Spider Eye
 Fire Aspect
