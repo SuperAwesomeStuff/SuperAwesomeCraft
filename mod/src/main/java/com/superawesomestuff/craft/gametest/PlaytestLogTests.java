@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.gametest;
 
 import com.google.gson.JsonObject;
+import com.superawesomestuff.craft.elytra.ArmoredElytra;
 import com.superawesomestuff.craft.enchanting.SlotEnchantingMenu;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.village.quest.QuestBoard;
@@ -105,6 +106,9 @@ public class PlaytestLogTests {
 		ItemStack pick = new ItemStack(Items.WOODEN_PICKAXE);
 		pick.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
 		helper.assertTrue(PlaytestLog.item(pick).has("maxed"), "a one-slot pick with Silk Touch is maxed");
+
+		ItemStack wings = ArmoredElytra.combine(new ItemStack(Items.ELYTRA), new ItemStack(Items.DIAMOND_CHESTPLATE));
+		helper.assertValueEqual(PlaytestLog.item(wings).get("chestplate").getAsString(), "minecraft:diamond_chestplate", "the chestplate inside an Elytra");
 		helper.succeed();
 	}
 

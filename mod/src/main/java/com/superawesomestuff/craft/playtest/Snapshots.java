@@ -2,6 +2,7 @@ package com.superawesomestuff.craft.playtest;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.superawesomestuff.craft.elytra.ArmoredElytra;
 import com.superawesomestuff.craft.enchanting.EnchantRules;
 import com.superawesomestuff.craft.enchanting.SlotUpgrade;
 import java.util.Map;
@@ -64,6 +65,9 @@ final class Snapshots {
 	static JsonObject item(ItemStack stack) {
 		JsonObject item = new JsonObject();
 		item.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+		if (ArmoredElytra.isArmored(stack)) {
+			item.addProperty("chestplate", BuiltInRegistries.ITEM.getKey(ArmoredElytra.chestplate(stack).getItem()).toString());
+		}
 		if (stack.getCount() > 1) {
 			item.addProperty("count", stack.getCount());
 		}
