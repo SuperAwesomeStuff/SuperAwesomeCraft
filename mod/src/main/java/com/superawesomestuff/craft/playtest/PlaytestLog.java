@@ -246,8 +246,8 @@ public final class PlaytestLog {
 		if (!(victim instanceof Enemy) || !(victim.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) {
 			return;
 		}
-		// Leaves don't count as a roof: under a tree is still the surface.
-		boolean covered = victim.getBlockY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, victim.getBlockX(), victim.getBlockZ());
+		// Leaves don't count as a roof: under a tree is still the surface. Nor does the block its feet are in, such as a path.
+		boolean covered = victim.getBlockY() + 1 < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, victim.getBlockX(), victim.getBlockZ());
 		count(killer, covered ? "monster_kills_covered"
 			: QuestBoard.night(level) ? "monster_kills_surface_night" : "monster_kills_surface_day", 1);
 	}

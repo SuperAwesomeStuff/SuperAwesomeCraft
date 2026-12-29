@@ -25,6 +25,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
@@ -226,15 +227,17 @@ public class PlaytestLogTests {
 	@GameTest(skyAccess = true)
 	public void monsterKillsAreCountedByWhereAndWhen(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		BlockPos open = new BlockPos(1, 1, 1), roofed = new BlockPos(3, 1, 1), treed = new BlockPos(5, 1, 1);
+		BlockPos open = new BlockPos(1, 1, 1), roofed = new BlockPos(3, 1, 1), treed = new BlockPos(5, 1, 1), path = new BlockPos(7, 1, 1);
 		helper.setBlock(roofed.above(3), Blocks.STONE);
 		helper.setBlock(treed.above(3), Blocks.OAK_LEAVES);
+		helper.setBlock(path, Blocks.DIRT_PATH);
 		var wasNight = QuestBoard.isNight;
 		List<JsonObject> events = recording(player, () -> {
 			try {
 				QuestBoard.isNight = level -> false;
 				kill(helper, player, EntityTypes.ZOMBIE, open);
 				kill(helper, player, EntityTypes.ZOMBIE, treed);
+				kill(helper, player, EntityTypes.ZOMBIE, path);
 				kill(helper, player, EntityTypes.PIG, open);
 				QuestBoard.isNight = level -> true;
 				kill(helper, player, EntityTypes.ZOMBIE, open);
@@ -247,7 +250,7 @@ public class PlaytestLogTests {
 			leave(helper, player);
 		});
 		JsonObject counts = only(helper, events, "counts").getAsJsonObject("counts");
-		helper.assertValueEqual(counts.get("monster_kills_surface_day").getAsInt(), 2, "by day, one under leaves; the pig isn't a monster");
+		helper.assertValueEqual(counts.get("monster_kills_surface_day").getAsInt(), 3, "by day, one under leaves and one on a path; the pig isn't a monster");
 		helper.assertValueEqual(counts.get("monster_kills_surface_night").getAsInt(), 3, "by night");
 		helper.assertValueEqual(counts.get("monster_kills_covered").getAsInt(), 1, "under a roof");
 		helper.succeed();
@@ -266,9 +269,12 @@ public class PlaytestLogTests {
 	}
 
 	@GameTest(maxTicks = 1500)
-	public void standingStillIsIdleButLookingAroundIsNot(GameTestHelper helper) {
+	public void standingStillIsIdleButLookingAroundOrHoldingForwardIsNot(GameTestHelper helper) {
 		ServerPlayer still = helper.makeMockServerPlayerInLevel();
 		ServerPlayer looking = helper.makeMockServerPlayerInLevel();
+		ServerPlayer riding = helper.makeMockServerPlayerInLevel();
+		still.setLastClientInput(new Input(false, false, false, false, false, false, true));
+		riding.setLastClientInput(new Input(true, false, false, false, false, false, false));
 		for (int tick = 100; tick < 1300; tick += 400) {
 			float pitch = tick / 100;
 			helper.runAtTickTime(tick, () -> looking.setXRot(pitch));
@@ -276,11 +282,14 @@ public class PlaytestLogTests {
 		helper.runAtTickTime(1300, () -> {
 			JsonObject idle = only(helper, recording(still, () -> leave(helper, still)), "counts").getAsJsonObject("counts");
 			List<JsonObject> looked = recording(looking, () -> leave(helper, looking));
+			List<JsonObject> rode = recording(riding, () -> leave(helper, riding));
 			int seconds = idle.get("idle_seconds").getAsInt();
 			// A minute passes first, and only the seconds after it count.
 			helper.assertTrue(seconds >= 3 && seconds <= 6, "idle for the 5 seconds past the first minute, got " + seconds);
 			helper.assertTrue(looked.stream().noneMatch(e -> e.has("counts") && e.getAsJsonObject("counts").has("idle_seconds")),
 				"looking around isn't idle: " + looked);
+			helper.assertTrue(rode.stream().noneMatch(e -> e.has("counts") && e.getAsJsonObject("counts").has("idle_seconds")),
+				"holding forward isn't idle: " + rode);
 			helper.succeed();
 		});
 	}
