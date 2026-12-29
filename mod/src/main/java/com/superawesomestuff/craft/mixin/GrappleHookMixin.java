@@ -222,7 +222,8 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		BlockHitResult hit = this.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));
 		if (hit.getType() == HitResult.Type.BLOCK && !this.level().getFluidState(hit.getBlockPos()).is(FluidTags.WATER)) {
 			Direction face = hit.getDirection();
-			superawesomecraft$stick(hit.getLocation().add(face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05));
+			// Right next to a block the clip starts inside it, and says any face. The hook is still clear of it there.
+			superawesomecraft$stick(hit.isInside() ? from : hit.getLocation().add(face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05));
 			ci.cancel();
 		}
 	}

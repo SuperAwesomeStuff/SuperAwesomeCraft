@@ -19,6 +19,8 @@ public class GrappleClifftopClientTest implements FabricClientGameTest {
 			edge("a fence in the edge", Blocks.OAK_FENCE, Blocks.AIR),
 			edge("flower pots on the edge", Blocks.STONE, Blocks.FLOWER_POT),
 			new Cliff("a wall on the edge", 1.5, edge("", Blocks.STONE, Blocks.COBBLESTONE_WALL).shape()),
+			// At -60 the line bends round its end. That's no top edge to hop over.
+			new Cliff("the end of a wall on the edge", (x, y, z) -> x < 0 ? Blocks.AIR : y < 5 ? Blocks.STONE : x == 0 && y == 5 && z >= 4 ? Blocks.COBBLESTONE_WALL : Blocks.AIR),
 			new Cliff("a fence on the edge", 1.5, edge("", Blocks.STONE, Blocks.OAK_FENCE).shape())));
 	}
 

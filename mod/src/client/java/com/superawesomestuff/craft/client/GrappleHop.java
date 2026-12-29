@@ -70,8 +70,8 @@ final class GrappleHop {
 	}
 
 	/**
-	 * Up the step they're pressed against, if the rope can't lift them over it: it only brings their hands level with
-	 * {@code anchor}. Null if there is no such step.
+	 * Up the step they're pressed against, or something on it, if the rope can't lift them over it: it only brings their
+	 * hands level with {@code anchor}. Null if there is no such step.
 	 */
 	static @Nullable GrappleHop up(LocalPlayer player, Vec3 anchor) {
 		Vec3 in = anchor.subtract(player.position());
@@ -82,9 +82,16 @@ final class GrappleHop {
 			}
 			Vec3 edge = player.position().add(toward.scale(0.25));
 			AABB ahead = at(player, edge.add(toward.scale(DEEP[0])), player.getY());
-			double top = tops(player, ahead).stream().reduce(player.getY(), Math::max);
-			if (top > player.getY() && top <= player.getY() + STEP && anchor.y <= top + Grapple.HOLD_HEIGHT) {
-				return find(player, edge, toward.scale(-1), top);
+			TreeSet<Double> tops = new TreeSet<>(tops(player, ahead));
+			Double step = tops.higher(player.getY());
+			if (step == null || step > player.getY() + STEP) {
+				continue;
+			}
+			for (double top : tops.subSet(step, true, step + TALLER, true)) {
+				GrappleHop hop = anchor.y <= top + Grapple.HOLD_HEIGHT ? find(player, edge, toward.scale(-1), top) : null;
+				if (hop != null) {
+					return hop;
+				}
 			}
 		}
 		return null;

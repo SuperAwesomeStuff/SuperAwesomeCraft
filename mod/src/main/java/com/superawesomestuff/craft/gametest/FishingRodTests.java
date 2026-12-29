@@ -183,6 +183,23 @@ public class FishingRodTests {
 	}
 
 	@GameTest(maxTicks = 200)
+	public void aHookAHairAboveTheGroundSticksOnTopOfIt(GameTestHelper helper) {
+		wall(helper);
+		ServerPlayer player = survivor(helper, "cast-graze", new Vec3(1.5, 2, 3.5));
+		FishingHook hook = cast(helper, player, 1, FULL, 0);
+		Vec3 above = helper.absoluteVec(new Vec3(3.5, 2.0001, 3.5));
+		hook.setPos(above);
+		hook.setDeltaMovement(1, -0.3, 0);
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(hook) != null, "not stuck yet"))
+			.thenExecute(() -> {
+				helper.assertTrue(hook.position().distanceTo(above) < 0.1 && hook.getY() > Math.floor(above.y), "stuck at " + hook.position() + ", not on the ground under " + above);
+				reel(helper, player);
+				leave(helper, player);
+			}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 200)
 	public void aRopeLetGoOfInMidAirCannotBeChained(GameTestHelper helper) {
 		wall(helper);
 		ServerPlayer player = survivor(helper, "cast-chain", new Vec3(1.5, 2, 3.5));
