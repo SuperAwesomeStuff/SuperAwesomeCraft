@@ -38,6 +38,7 @@ This page lists everything **Super Awesome Craft** changes in *[[mc:Minecraft|Mi
 - [[Powered rail]]s are made from copper.
 - [[Fishing rod]]s are charged like a bow, and [[Grapple]] lets a player climb the line.
 - A [[Potion of Teleportation]] takes a player to a friend or home.
+- [[mc:Ender Pearl|Ender pearls]] and potions of teleportation bring the [[Horse|horse]] or other animal the player is riding.
 - The [[locator bar]] shows players' faces.
 
 ## World

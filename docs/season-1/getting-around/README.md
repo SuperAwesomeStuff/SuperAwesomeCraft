@@ -21,6 +21,7 @@ Horses, minecarts, fishing rods with Grapple, and the Armored Elytra. Getting ho
 - **Breeding** works with plain carrots and apples too. A foal's stats centre on its better parent, give or take 15% of the range, so about half beat both parents.
 - **The number above the bar** while you ride is the horse's top speed in blocks a second.
 - **Ridden mounts pass through leaves,** after Leaf Me Alone.
+- **Ender Pearls and the [Potion of Teleportation](../teleportation/README.md) bring the mount,** whatever animal it is, with everyone on it. If several players share one, only the front rider brings it. If the mount and its riders don't fit where they'd arrive, the player goes alone and the mount stays where it was. Boats and minecarts stay behind, and portals and Chorus Fruit are vanilla's.
 - **A saddled horse stays put** when nobody rides it. It can still be pushed, led and tempted.
 - **Everything else is vanilla:** taming, armour, chests, step height and other mounts.
 

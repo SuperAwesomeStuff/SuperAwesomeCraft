@@ -36,3 +36,9 @@ While the potion is held, a faint face shows the direction of every other player
 {{picture teleportation-home.webp|Home, selected by looking straight down.}}
 
 Looking straight down selects home. The potion takes the drinker to their [[mc:Bed|bed]] or [[respawn anchor]], or to the [[world spawn]] if they have neither. This works from every dimension, and doesn't use up a respawn anchor's charge.
+
+### Mounts
+
+A player who is riding an animal, such as a [[horse]], arrives still riding it. Anyone else on the animal is taken along. If several players share an animal, only the one in front brings it.
+
+If there isn't enough room for the animal and its riders at the destination, the player arrives on foot and the animal stays where it was. Boats and [[minecart]]s always stay behind.
