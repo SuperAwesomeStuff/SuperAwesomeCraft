@@ -178,16 +178,14 @@ public class HordeClientTest implements FabricClientGameTest {
 				throw new AssertionError("The beam he started over burns already");
 			}
 		});
-		// A hit would move the camera.
-		onFight(game, middle, (level, fight) -> fight.horde().forEach(mob -> mob.setNoAi(true)));
+		// Piglins shoot from the towers, and more of the horde keeps coming. A hit from any of them would tilt or move the camera.
+		game.getServer().runCommand("attribute @p minecraft:knockback_resistance base set 1");
+		context.runOnClient(client -> client.options.damageTiltStrength().set(0.0));
 		ArenaClientTest.look(game, middle, new BlockPos(27, 6, -6), new BlockPos(8, 9, 6));
 		context.waitTicks(Cast.BEAM.windUp + 10);
 		Pixels.shoot(context, "fight-seat-beam").shows("the beam from his seat", 3000, 450, 280, 650, 480, FAR_CORE);
 		// As when the server is slow: it burns on for longer than the client reckons.
-		onFight(game, middle, (level, fight) -> {
-			fight.boss().setNoAi(true);
-			fight.horde().forEach(mob -> mob.setNoAi(true));
-		});
+		onFight(game, middle, (level, fight) -> fight.boss().setNoAi(true));
 		context.waitTicks(Cast.BEAM.lasts);
 		Pixels.shoot(context, "fight-beam-late").shows("a beam that still burns", 3000, 450, 280, 650, 480, FAR_CORE).shows("the sky beside a beam of the usual width", 30000, 200, 220, 420, 360, SKY);
 		onFight(game, middle, (level, fight) -> fight.boss().setNoAi(false));
@@ -243,13 +241,12 @@ public class HordeClientTest implements FabricClientGameTest {
 			}
 			context.waitTicks(30);
 		}
-		// How he dies, from the yard and then from above. His beams go anywhere in the sky, so they may hit and shove the camera.
-		context.runOnClient(client -> client.options.damageTiltStrength().set(0.0));
+		// How he dies, from the yard and then from above. His beams go anywhere at least 35 degrees up, so the camera stays under that.
 		onFight(game, middle, (level, fight) -> {
 			fight.boss().teleportTo(stage.x - 8, stage.y, stage.z);
 			fight.boss().kill(level);
 		});
-		BlockPos near = new BlockPos(2, 1, 28), far = new BlockPos(8, 17, 13), him = new BlockPos(-8, 3, 25);
+		BlockPos near = new BlockPos(2, 1, 28), far = new BlockPos(8, 13, 13), him = new BlockPos(-8, 3, 25);
 		ArenaClientTest.look(game, middle, near, him);
 		context.waitTicks(PiglinNecromancer.LAST_HEX - 5);
 		context.takeScreenshot("death-cracks");
