@@ -49,7 +49,7 @@ The hook of a [[fishing rod]] with Grapple sticks to the first block it touches,
 
 A player who presses jump again within 2.5 blocks of the hook hops up over the edge of the block, still on the line.
 
-If the player lets go in the air, the hook drops. It returns when the player is on the ground, in water, on a [[ladder]] or riding something, and no rod with Grapple can be cast until then.
+After letting go in the air, the player can't cast a rod with Grapple again until they are on the ground, in water, on a [[ladder]] or riding something.
 
 The player takes no [[fall damage]] while the line holds, and [[elytra]] don't open.
 

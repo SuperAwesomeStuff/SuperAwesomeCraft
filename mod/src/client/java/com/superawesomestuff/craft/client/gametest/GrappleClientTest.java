@@ -186,7 +186,7 @@ public class GrappleClientTest implements FabricClientGameTest {
 			}
 		}
 		check(furthest > roofHook.x + 0.3, where, "the player should swing past under the hook at x " + roofHook.x + ", got to " + furthest);
-		// Higher, then let go in mid air: the hook comes loose, and the rod is no use until they land.
+		// Higher, then let go in mid air: the hook is gone, and the rod is no use until they land.
 		context.getInput().holdKey(options -> options.keyJump);
 		context.waitTicks(30);
 		context.getInput().releaseKey(options -> options.keyJump);
@@ -196,13 +196,11 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.getInput().holdKey(options -> options.keyUse);
 		context.waitTicks(4);
 		check(!onGround(server), where, "the player should still be falling, at " + position(server));
-		check(hooked(server) && anchor(server) == null, where, "let go in mid air, the hook should be out and loose");
+		check(!hooked(server) && context.computeOnClient(client -> client.player.fishing == null), where, "let go in mid air, the hook should be gone");
 		check(!context.computeOnClient(client -> client.player.isUsingItem()), where, "use in mid air shouldn't charge");
-		double loose = context.computeOnClient(client -> client.player.fishing == null ? 0 : client.player.fishing.getY());
-		check(loose > 0 && loose < roofHook.y - 0.3, where, "the loose hook should be seen to fall, at " + loose);
 		context.getInput().releaseKey(options -> options.keyUse);
 		context.waitTicks(40);
-		check(onGround(server) && !hooked(server), where, "landing should bring the hook back, at " + position(server));
+		check(onGround(server) && !hooked(server), where, "holding use through the landing shouldn't cast, at " + position(server));
 		check(rodWear(server) == 3, where, "a hook taken back shouldn't wear the rod again, got " + rodWear(server));
 		stand(context, server, new Vec3(24.5, Y, 0.5), -90, -60);
 		cast(context);

@@ -175,29 +175,17 @@ public class FishingRodTests {
 		wall(helper);
 		ServerPlayer player = survivor(helper, "cast-chain", new Vec3(1.5, 2, 3.5));
 		cast(helper, player, 2, FULL, -10);
-		Vec3[] stuck = new Vec3[1];
 		helper.startSequence()
 			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
 			.thenExecute(() -> {
-				stuck[0] = player.fishing.position();
 				player.setOnGround(false);
 				use(helper, player);
-				helper.assertTrue(player.fishing != null && GrappleRope.holding(player.fishing) == null,
-					"let go in mid air, the hook comes loose and stays out");
-				use(helper, player);
-				helper.assertTrue(player.fishing != null && !player.isUsingItem(), "until they're grounded, use does nothing");
-			})
-			.thenIdle(20)
-			.thenExecute(() -> {
-				helper.assertTrue(player.fishing != null && player.fishing.position().y < stuck[0].y - 1 && GrappleRope.holding(player.fishing) == null,
-					"the loose hook should drop, from " + stuck[0] + " not " + (player.fishing == null ? "gone" : player.fishing.position()));
-				// Putting the rod away loses the hook, as in vanilla. That mustn't be a way round.
-				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
-			})
-			.thenWaitUntil(() -> helper.assertTrue(player.fishing == null, "the hook should be gone"))
-			.thenExecute(() -> {
+				helper.assertTrue(player.fishing == null, "let go in mid air, the hook is gone at once");
+				helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 1, "wear from letting go");
 				// The helper's players aren't ticked by a client, so tick them here.
 				player.doTick();
+				use(helper, player);
+				helper.assertFalse(player.isUsingItem(), "until they're grounded, use does nothing");
 				hold(helper, player, 2);
 				use(helper, player);
 				helper.assertFalse(player.isUsingItem(), "a second Grapple rod shouldn't charge in mid air");
@@ -211,30 +199,6 @@ public class FishingRodTests {
 				use(helper, player);
 				helper.assertTrue(player.isUsingItem(), "grounded again, a Grapple rod charges");
 				player.stopUsingItem();
-				leave(helper, player);
-			}).thenSucceed();
-	}
-
-	@GameTest(maxTicks = 200)
-	public void aLooseHookComesBackOnLanding(GameTestHelper helper) {
-		wall(helper);
-		ServerPlayer player = survivor(helper, "cast-loose", new Vec3(1.5, 2, 3.5));
-		cast(helper, player, 1, FULL, -10);
-		helper.startSequence()
-			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
-			.thenExecute(() -> {
-				player.setOnGround(false);
-				use(helper, player);
-			})
-			.thenIdle(5)
-			.thenExecute(() -> {
-				helper.assertTrue(player.fishing != null, "the hook should still be out in mid air");
-				player.setOnGround(true);
-			})
-			.thenIdle(2)
-			.thenExecute(() -> {
-				helper.assertTrue(player.fishing == null, "landing brings the hook back");
-				helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 1, "wear, from letting go only");
 				leave(helper, player);
 			}).thenSucceed();
 	}

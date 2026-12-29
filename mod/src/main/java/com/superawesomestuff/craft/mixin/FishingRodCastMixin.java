@@ -48,18 +48,11 @@ public abstract class FishingRodCastMixin extends Item {
 			cir.setReturnValue(InteractionResult.CONSUME);
 			return;
 		}
-		GrappleRope rope = (GrappleRope) hook;
-		if (GrappleRope.holding(hook) != null) {
-			rope.superawesomecraft$letGo();
-		} else if (!rope.superawesomecraft$loose()) {
+		GrappleRope rope = GrappleRope.holding(hook);
+		if (rope == null) {
 			return;
-		} else if (!Grapple.grounded(player)) {
-			cir.setReturnValue(InteractionResult.FAIL);
-			return;
-		} else if (!level.isClientSide()) {
-			// Taken back without vanilla's reel-in, which would wear the rod again.
-			hook.discard();
 		}
+		rope.superawesomecraft$letGo();
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL,
 			1.0F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
 		player.getItemInHand(hand).causeUseVibration(player, GameEvent.ITEM_INTERACT_FINISH);

@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
  * Grapple, on fishing rods (docs/season-1/getting-around/README.md): a rope. The hook sticks to the first block it
  * touches, and the rope then holds the player at its length like a pendulum: they swing, hold jump to winch in, hold
  * sneak to let rope out, and use the rod to let go (close to the hook, a fresh jump while hanging hops up over the edge,
- * still on the rope). Let go in mid air and the hook drops loose until they're grounded, so ropes can't be chained.
+ * still on the rope). Once a rope has held them, the next has to wait until they're grounded, so ropes can't be chained.
  * In water it fishes as normal. The hook's side is in {@code GrappleHookMixin}; the rope's physics run on the rider's
  * client ({@code GrappleRopeClient}), since the client moves its own player.
  */
@@ -38,8 +38,8 @@ public final class Grapple {
 	}
 
 	/**
-	 * Whether they're standing on something, or as good as: what brings back a hook let go of in mid air and lets them
-	 * cast a Grapple rod again. Gliding isn't.
+	 * Whether they're standing on something, or as good as: what lets them cast a Grapple rod again
+	 * after a rope has held them. Gliding isn't.
 	 */
 	public static boolean grounded(Player player) {
 		return player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger() || player.getAbilities().flying;

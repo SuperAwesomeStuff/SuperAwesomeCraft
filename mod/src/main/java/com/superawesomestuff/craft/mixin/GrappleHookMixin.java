@@ -1,6 +1,5 @@
 package com.superawesomestuff.craft.mixin;
 
-import com.superawesomestuff.craft.enchanting.Grapple;
 import com.superawesomestuff.craft.enchanting.GrappleRider;
 import com.superawesomestuff.craft.enchanting.GrappleRope;
 import com.superawesomestuff.craft.fishing.RodCast;
@@ -42,8 +41,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * The hook's flight and, with Grapple, its anchor. Every bobber flies the arc of {@link RodCast} until it touches water
  * or hooks something, and is vanilla's from then on. A Grapple hook that reaches a block first sticks to it: the server
  * syncs the spot, both sides hold the hook exactly there with no physics so it doesn't wobble, and while it holds the
- * owner takes no fall damage and isn't kicked for floating. Let go of in mid air, it drops loose and is taken back once
- * the owner is grounded.
+ * owner takes no fall damage and isn't kicked for floating.
  */
 @Mixin(FishingHook.class)
 public abstract class GrappleHookMixin extends Projectile implements GrappleRope {
@@ -57,13 +55,11 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 	@Unique
 	private static final EntityDataAccessor<Vector3fc> SUPERAWESOMECRAFT_OFFSET = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.VECTOR3);
 
-	@Unique
-	private static final EntityDataAccessor<Boolean> SUPERAWESOMECRAFT_LOOSE = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.BOOLEAN);
 
 	@Shadow
 	private @Nullable Entity hookedIn;
 
-	/** Touched water, hooked an entity or came loose: it's vanilla's bobber from now on. */
+	/** Touched water or hooked an entity: it's vanilla's bobber from now on. */
 	@Unique
 	private boolean superawesomecraft$fishing;
 	@Unique
@@ -116,30 +112,12 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		// Wear on letting go, not on sticking: a rod that broke while stuck couldn't be used to let go.
 		InteractionHand hand = owner.getMainHandItem().getItem() instanceof FishingRodItem ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
 		owner.getItemInHand(hand).hurtAndBreak(1, owner, hand.asEquipmentSlot());
-		if (Grapple.grounded(owner)) {
-			this.discard();
-		} else {
-			this.getEntityData().set(SUPERAWESOMECRAFT_ANCHORED, false);
-			this.getEntityData().set(SUPERAWESOMECRAFT_LOOSE, true);
-			superawesomecraft$comeUnstuck();
-		}
+		this.discard();
 	}
 
 	@Override
-	public boolean superawesomecraft$loose() {
-		return superawesomecraft$released || this.getEntityData().get(SUPERAWESOMECRAFT_LOOSE);
-	}
-
-	/** A stuck hook overlaps the block it's in. Clear of it, or it would come to rest on the next block down the wall. */
-	@Unique
-	private void superawesomecraft$comeUnstuck() {
-		for (Direction way : new Direction[] {Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST}) {
-			Vec3 step = new Vec3(way.getStepX(), way.getStepY(), way.getStepZ()).scale(0.21);
-			if (this.level().noCollision(this, this.getBoundingBox().move(step))) {
-				this.setPos(this.position().add(step));
-				return;
-			}
-		}
+	public boolean superawesomecraft$released() {
+		return superawesomecraft$released;
 	}
 
 	@Inject(method = "defineSynchedData", at = @At("TAIL"))
@@ -148,15 +126,6 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		builder.define(SUPERAWESOMECRAFT_ANCHORED, false);
 		builder.define(SUPERAWESOMECRAFT_BLOCK, BlockPos.ZERO);
 		builder.define(SUPERAWESOMECRAFT_OFFSET, new Vector3f());
-		builder.define(SUPERAWESOMECRAFT_LOOSE, false);
-	}
-
-	@Inject(method = "canHitEntity", at = @At("HEAD"), cancellable = true)
-	private void superawesomecraft$looseHooksNothing(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-		// It drops right past its owner, and mustn't catch on them.
-		if (superawesomecraft$loose()) {
-			cir.setReturnValue(false);
-		}
 	}
 
 	@ModifyConstant(method = "shouldStopFishing", constant = @Constant(doubleValue = 1024.0))
@@ -194,15 +163,6 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 					rider.resetFallDistance();
 					((ServerGamePacketListenerAccessor) rider.connection).superawesomecraft$setAboveGroundTickCount(0);
 				}
-			}
-			return;
-		}
-		if (superawesomecraft$loose()) {
-			superawesomecraft$fishing = true;
-			Player owner = this.getPlayerOwner();
-			if (!this.level().isClientSide() && owner != null && Grapple.grounded(owner)) {
-				this.discard();
-				ci.cancel();
 			}
 			return;
 		}

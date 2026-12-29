@@ -46,7 +46,7 @@ An [enchantment](../enchanting/README.md#new-enchantments) for climbing a steep 
 - **The hook sticks to the first block it touches,** and holds the player at the rope's length. They swing, and the movement keys push the swing. Water and mobs work as with any rod.
 - **Jump climbs, sneak lowers, use lets go,** as on scaffolding. The rope moves 4 blocks a second at level I and 6 at level II, and lets out as far as the rod casts.
 - **A new press of jump within 2.5 blocks of the hook** hops up over the edge, still on the rope. A missed hop is caught.
-- **One hook until you land.** Let go in the air and the hook drops loose. It comes back, and a Grapple rod can charge again, once the player is on the ground, in water, on something climbable or riding. Swapping rods doesn't get round it.
+- **One hook until you land.** Letting go takes the hook back at once, but a Grapple rod can't charge again until the player is on the ground, in water, on something climbable or riding. Swapping rods doesn't get round it.
 - **No fall damage on the rope,** and an Elytra doesn't open there. After letting go, falls hurt as usual.
 - **Letting go costs 1 durability.**
 
