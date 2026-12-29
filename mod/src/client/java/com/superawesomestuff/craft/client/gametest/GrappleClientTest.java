@@ -564,7 +564,7 @@ public class GrappleClientTest implements FabricClientGameTest {
 		holdJumpUp(context, server, where, "an opening two blocks high", new Vec3(5.5, Y, 0.5), -46, 5, 10.1);
 		buildWallAndCliff(server, CLIFF, 35, 40, -6);
 
-		// A fence round the top is more than a hop clears. Held jump tries once, then leaves them hanging still.
+		// A fence round the top is more than a held jump clears. It tries once, then leaves them hanging still.
 		server.runOnServer(s -> {
 			for (int z = -6; z <= 6; z++) {
 				s.overworld().setBlockAndUpdate(new BlockPos(9, Y + CLIFF - 1, z), Blocks.AIR.defaultBlockState());
