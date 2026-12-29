@@ -47,7 +47,9 @@ The hook of a [[fishing rod]] with Grapple sticks to the first block it touches,
 | Movement keys | Swing |
 | Use | Lets go, which costs 1 [[durability]] |
 
-A player who presses jump again within 2.5 blocks of the hook hops up over the edge of the block, still on the line. To get on top of a cliff, hook it close to the edge: a hook farther back leaves the player hanging just below the top.
+The line bends around the corners of blocks, up to 8 times, and the player climbs and swings from the nearest bend. It straightens when they move back past the corner.
+
+A player who presses jump again within 2.5 blocks of the hook, or of a top edge the line bends over, hops up over that edge, still on the line. Holding jump all the way up to a bend also carries the player over the edge or around the corner. This doesn't clear a [[mc:Fence|fence]] along the edge.
 
 After letting go in the air, the player can't cast a rod with Grapple again until they are on the ground, in water, on a [[ladder]] or riding something.
 

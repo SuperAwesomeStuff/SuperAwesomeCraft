@@ -45,7 +45,9 @@ An [enchantment](../enchanting/README.md#new-enchantments) for climbing a steep 
 
 - **The hook sticks to the first block it touches,** and holds the player at the rope's length. They swing, and the movement keys push the swing. Water and mobs work as with any rod.
 - **Jump climbs, sneak lowers, use lets go,** as on scaffolding. The rope moves 4 blocks a second at level I and 6 at level II, and lets out as far as the rod casts.
-- **A new press of jump within 2.5 blocks of the hook** hops up over the edge, still on the rope. A missed hop is caught. A hook further back on a cliff's top leaves the player hanging just below the edge.
+- **The line bends at block corners,** up to 8 times, and the rope holds the player from the nearest bend. It straightens when they swing or climb back past the corner. Everyone sees the bends. Odd shapes like fences are approximate.
+- **A new press of jump within 2.5 blocks of the hook,** or of a top edge the line bends over, hops up over the edge, still on the rope. A missed hop is caught.
+- **Holding jump up to a bend** carries the player over a top edge or round a corner, so a hook far back on a cliff's top still gets them up. Once that last leap to the top starts, letting go of jump doesn't stop it. A fence along the edge is too high for it.
 - **One hook until you land.** Letting go takes the hook back at once, but a Grapple rod can't charge again until the player is on the ground, in water, on something climbable or riding. Swapping rods doesn't get round it.
 - **No fall damage on the rope,** and no gliding: an Elytra doesn't open there, and hooking a block while gliding ends the glide. After letting go, falls hurt as usual.
 - **Cobwebs slow the rope** to 4 blocks a second.
@@ -83,4 +85,4 @@ Each player's waypoint is drawn as their face instead of a coloured dot.
 
 ## Code
 
-`mount/`, `cart/`, `fishing/RodCast` (reach and arc), `RodWindUp` (the animation), `enchanting/Grapple` and `elytra/ArmoredElytra`, with their mixins. `GrappleRopeClient` moves the player on the rope. The Armored Elytra keeps its chestplate in the `superawesomecraft:armored_elytra` component.
+`mount/`, `cart/`, `fishing/RodCast` (reach and arc), `RodWindUp` (the animation), `enchanting/Grapple` and `elytra/ArmoredElytra`, with their mixins. `enchanting/GrappleLine` works out where the line bends, on the server for everyone to see and again on the rider's client, where `GrappleRopeClient` moves the player on the rope. The Armored Elytra keeps its chestplate in the `superawesomecraft:armored_elytra` component.
