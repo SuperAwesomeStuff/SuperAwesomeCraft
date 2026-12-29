@@ -368,6 +368,78 @@ public class MountTeleportTests {
 		helper.succeed();
 	}
 
+	/**
+	 * 50 random vaults, sealed but for an iron door in the wall or an iron trapdoor at the end of a ladder, above or below. The
+	 * player arrives at random points outside: in the tunnel or shaft, in a niche beside it, or in the near side of the door's
+	 * own block. They never get in, but they do through the same opening made of oak.
+	 */
+	@GameTest
+	public void noVaultLetsAMountIn(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		RandomSource random = RandomSource.create(11);
+		BlockPos site = site(helper, 13);
+		Vec3 corner = Vec3.atLowerCornerOf(site);
+		ServerPlayer rider = survivor(helper, "mount-vault", START);
+		Horse horse = vehicle(helper, EntityTypes.HORSE, rider);
+		AABB vault = new AABB(4, 8, -3, 11, 13, 4);
+		int entered = 0;
+		for (int i = 0; i < 50; i++) {
+			fill(helper, site, -4, 0, -5, 13, 20, 5, Blocks.STONE);
+			fill(helper, site, 4, 8, -3, 10, 12, 3, Blocks.AIR);
+			boolean oak = i % 5 == 0;
+			int kind = random.nextInt(3);
+			Direction facing = Direction.from2DDataValue(random.nextInt(4));
+			BlockPos opening;
+			AABB outside;
+			if (kind == 0) {
+				int step = random.nextInt(3) - 1;
+				int height = random.nextInt(3) + 1;
+				opening = new BlockPos(3, 8, 0);
+				facing = random.nextBoolean() ? Direction.EAST : Direction.WEST;
+				fill(helper, site, -2, 8 - step, 0, 2, 7 - step + height, 0, Blocks.AIR);
+				door(helper, site, 3, 8, 0, oak ? Blocks.OAK_DOOR : Blocks.IRON_DOOR, facing);
+				outside = facing == Direction.WEST && random.nextBoolean() ? new AABB(3, 8, 0, 3.8, 10, 1) : new AABB(-2, 8 - step, 0, 3, 8 - step + height, 1);
+			} else {
+				boolean below = kind == 1;
+				opening = new BlockPos(6, below ? 7 : 13, 0);
+				int length = 1 + random.nextInt(5);
+				int y0 = below ? 7 - length : 14;
+				int y1 = below ? 6 : 13 + length;
+				fill(helper, site, 6, y0, 0, 6, y1, 0, random.nextInt(4) == 0 ? Blocks.AIR : Blocks.LADDER);
+				fill(helper, site, 6, 8, 0, 6, below ? 8 : 12, 0, below ? Blocks.AIR : Blocks.LADDER);
+				Half half = random.nextBoolean() ? Half.TOP : Half.BOTTOM;
+				fill(helper, site, 6, opening.getY(), 0, 6, opening.getY(), 0, (oak ? Blocks.OAK_TRAPDOOR : Blocks.IRON_TRAPDOOR).defaultBlockState()
+					.setValue(BlockStateProperties.HALF, half).setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
+				double near = below ? half == Half.TOP ? 7.8 : 7 : half == Half.TOP ? 14 : 13.19;
+				outside = below ? new AABB(6, y0, 0, 7, near, 1) : new AABB(6, near, 0, 7, y1 + 1, 1);
+			}
+			if (random.nextBoolean()) {
+				// Beside the opening, level with it or one off.
+				int y = opening.getY() + random.nextInt(3) - 1;
+				int x = opening.getX() - (kind == 0 ? 1 : 0);
+				int near = kind == 0 ? y : kind == 1 ? Math.min(y, 6) : Math.max(y, 14);
+				fill(helper, site, x, near, 1, x, near + (kind == 1 ? 0 : 1), 1, Blocks.AIR);
+			}
+			for (int point = 0; point < 4; point++) {
+				Vec3 at = new Vec3(outside.minX + 0.2 + random.nextDouble() * (outside.getXsize() - 0.4),
+					outside.minY + random.nextDouble() * (outside.getYsize() - 0.05), 0.2 + random.nextDouble() * 0.6);
+				Vec3 start = helper.absoluteVec(START);
+				horse.snapTo(start.x, start.y, start.z);
+				horse.positionRider(rider);
+				MountTeleport.teleport(rider, new TeleportTransition(level, corner.add(at), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+				Vec3 went = horse.position().subtract(corner);
+				if (oak) {
+					entered += vault.contains(went) ? 1 : 0;
+				} else {
+					helper.assertFalse(vault.contains(went), "vault " + i + ": from " + at + " by " + level.getBlockState(site.offset(opening)) + " at " + opening.toShortString() + " they got in, to " + went);
+				}
+			}
+		}
+		helper.assertTrue(entered > 10, "most vaults with an oak opening should let them in, not " + entered);
+		leave(helper, rider);
+		helper.succeed();
+	}
+
 	@GameTest
 	public void aMountArrivesInWaterItCanStandIn(GameTestHelper helper) {
 		BlockPos site = site(helper, 11);

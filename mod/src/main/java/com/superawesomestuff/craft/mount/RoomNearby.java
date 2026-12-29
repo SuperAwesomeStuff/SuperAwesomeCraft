@@ -54,7 +54,7 @@ final class RoomNearby {
 	private final EntityType<?> type;
 	private final double width;
 	private final double height;
-	/** Whether it's a Nautilus, which dries out on land. */
+	/** Whether it's a Nautilus, which dries out on land, or an undead one, which burns there. */
 	private final boolean swims;
 	private final Map<BlockPos, Optional<Vec3>> fits = new HashMap<>();
 	/** Blocks in places with less than {@link #SPACE}. */
@@ -144,14 +144,14 @@ final class RoomNearby {
 					BlockPos below = land(beside, DROP);
 					visit(below, start, isLocked(pos, side) || below != null && isLocked(below) ? locked : next, seen);
 				} else if (isPassable(pos.above()) && isPassable(pos.above(2)) && isOpen(beside.above()) && isFloor(beside)) {
-					visit(beside.above(), start, isLocked(pos.above(), side) || isLocked(beside.above()) ? locked : next, seen);
+					visit(beside.above(), start, isLocked(pos) || isLocked(pos.above(), side) || isLocked(beside.above()) ? locked : next, seen);
 				}
 			}
 			if (isClimbable(pos) && isOpen(pos.above())) {
-				visit(pos.above(), start, isLocked(pos.above()) ? locked : next, seen);
+				visit(pos.above(), start, isLocked(pos) || isLocked(pos.above()) ? locked : next, seen);
 			}
 			if ((isClimbable(pos) || isClimbable(pos.below())) && isOpen(pos.below())) {
-				visit(pos.below(), start, isLocked(pos.below()) ? locked : next, seen);
+				visit(pos.below(), start, isLocked(pos) || isLocked(pos.below()) ? locked : next, seen);
 			}
 		}
 		return indoors != null ? indoors : tight;
@@ -275,7 +275,7 @@ final class RoomNearby {
 			// On something nearly a block high, such as a path.
 			return pos.above();
 		}
-		return !isOpen(pos) && isOpen(pos.below()) ? pos.below() : pos;
+		return !isOpen(pos) && isOpen(pos.below()) && !isLocked(pos.below()) ? pos.below() : pos;
 	}
 
 	/** Falls from {@code pos} to something to stand, climb or swim on, at most {@code drop} blocks down. */
