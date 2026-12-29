@@ -14,14 +14,19 @@ repositories {
 	}
 }
 
+// The in-game test classes, each with what its tests' ids start with, like superawesomecraft:grave_tests_.
+def gametestClasses = new groovy.json.JsonSlurper().parse(file("src/main/resources/fabric.mod.json")).entrypoints["fabric-gametest"].collectEntries {
+	def name = it.tokenize(".").last()
+	[name, "superawesomecraft:" + name.replaceAll("([a-z])([A-Z])", '$1_$2').toLowerCase(Locale.ROOT) + "_"]
+}
+
 // The test classes to run, from -Ptests=GraveTests,ArenaTests, as a filter for test ids like superawesomecraft:grave_tests_*.
 def gametestFilter = providers.gradleProperty("tests").map { names ->
-	def known = new groovy.json.JsonSlurper().parse(file("src/main/resources/fabric.mod.json")).entrypoints["fabric-gametest"].collect { it.tokenize(".").last() }
 	names.split(",")*.trim().unique().collect { name ->
-		if (!known.contains(name)) {
-			throw new GradleException("There's no test class called '$name'. There are: ${known.sort().join(", ")}")
+		if (!gametestClasses.containsKey(name)) {
+			throw new GradleException("There's no test class called '$name'. There are: ${gametestClasses.keySet().sort().join(", ")}")
 		}
-		"superawesomecraft:" + name.replaceAll("([a-z])([A-Z])", '$1_$2').toLowerCase(Locale.ROOT) + "_*"
+		gametestClasses[name] + "*"
 	}.join(",")
 }.orNull
 
@@ -136,9 +141,46 @@ tasks.matching { it.name == "runClientGametest" }.configureEach {
 
 // A new world every time. In an old one, tests would look at what older code built.
 def gametestWorld = file("build/gametest/world")
+def gametestReport = file("build/gametest/junit.xml")
+def testLimits = file("test-limits.properties")
+// GitHub's machines are slower, and not all the same, so they have limits of their own.
+def limitsName = providers.environmentVariable("GITHUB_ACTIONS").isPresent() ? "github.ingame" : "ingame"
+// Each class's time in the last full run on this machine, shared by every checkout.
+def gametestTimes = new File(gradle.gradleUserHomeDir, "superawesomecraft-gametest-times.properties")
 tasks.matching { it.name == "runGametest" }.configureEach {
+	def started = 0L
 	doFirst {
 		gametestWorld.deleteDir()
+		started = System.nanoTime()
+	}
+	if (gametestFilter == null) {
+		// A run with a failed test never gets here.
+		doLast {
+			def seconds = (System.nanoTime() - started) / 1e9
+			def load = { File file -> new Properties().tap { properties -> if (file.exists()) file.withInputStream { properties.load(it) } } }
+			def limits = load(testLimits)
+			def before = load(gametestTimes)
+			def tests = new groovy.xml.XmlSlurper().parse(gametestReport).testsuite.testcase
+			def now = gametestClasses.collectEntries { name, prefix ->
+				[name, tests.findAll { it.@name.text().startsWith(prefix) }.sum { it.@time.toDouble() } ?: 0]
+			}
+			gametestTimes.withWriter { writer -> new Properties().tap { putAll(now.collectEntries { name, time -> [name, time as String] }) }.store(writer, null) }
+
+			def grewMost = now.keySet().sort { (before[it] ?: 0).toDouble() - now[it] }
+			def describe = { names -> names.collect { "\n  $it: ${before[it] ? sprintf("%.1f s last time", before[it].toDouble()) : "no earlier time"}, ${sprintf("%.1f", now[it] as double)} s now" }.join() }
+			def slow = grewMost.findAll { now[it] > limits[limitsName + ".class"].toDouble() }
+			def problems = []
+			if (slow) {
+				problems << "Over the time limit of ${limits[limitsName + ".class"]} s for one class:" + describe(slow)
+			}
+			if (seconds > limits[limitsName + ".run"].toDouble()) {
+				problems << "The whole run took ${sprintf("%.1f", seconds as double)} s, over its limit of ${limits[limitsName + ".run"]} s. These classes grew the most:" + describe(grewMost.take(3))
+			}
+			if (problems) {
+				throw new GradleException("The tests passed, but took too long (limits: mod/test-limits.properties).\n" + problems.join("\n"))
+			}
+			println "All in-game tests took ${seconds as int} s, and the slowest class ${sprintf("%.1f", now.values().max() as double)} s."
+		}
 	}
 }
 

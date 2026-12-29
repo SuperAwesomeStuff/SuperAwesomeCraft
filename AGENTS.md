@@ -32,9 +32,13 @@ When a design changes:
 The mod is in `mod/`. `README.md` lists the commands. The automated in-game tests are run from `mod/`:
 
 - **While you work, and for break checks** (breaking the code on purpose to see a test fail): only the test classes that matter, with `./gradlew runGametest "-Ptests=GraveTests,ArenaTests"`.
-- **Once before the PR, and again after review fixes:** all of them, with `./gradlew runGametest`.
+- **All of them:** every push to a PR that changes `mod/` runs this suite and the client one in full on GitHub (`.github/workflows/tests.yml`), in about 3 minutes. `master` only takes commits whose checks passed there, so everything goes through a PR, version bumps too. Failed client tests leave their screenshots in the run's artifacts.
 
-The client game tests (`runClientGametest`) open a real game window that takes over the screen. If `git config sac.testHost` prints a host, run them with `tools/clienttest.sh` instead, which runs them on that machine and copies the screenshots back in just under a minute; start it in the background. Nothing compares the screenshots, so a test for something we draw has to look for its colours with `Pixels`. If it prints nothing, ask before running them locally. Never add a self-hosted GitHub runner: the repo is public, and pull requests could run code on it.
+Both suites have time limits, in `mod/test-limits.properties`. If your change goes over one, fix that in the same PR: split or trim the test without losing anything it checks. Only the user can raise a limit.
+
+A change to movement or physics needs a test that sweeps many cases (positions, directions, keys held, walls) before its first review.
+
+The client game tests (`runClientGametest`) open a real game window that takes over the screen. If `git config sac.testHost` prints a host, run them with `tools/clienttest.sh` instead, which runs them on that machine and copies the screenshots back in about 3 minutes; start it in the background. Nothing compares the screenshots, so a test for something we draw has to look for its colours with `Pixels`. If it prints nothing, ask before running them locally. Never add a self-hosted GitHub runner: the repo is public, and pull requests could run code on it.
 
 ## Skills
 

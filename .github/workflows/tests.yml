@@ -1,0 +1,134 @@
+name: Tests
+
+# Every pull request that changes the mod runs both test suites, on GitHub's own machines. Runs on master save the
+# caches that new pull requests start from. The client tests are shared out between six games, each on a machine of its
+# own, by how long each class took last time.
+#
+# master only takes a commit whose "In-game tests" and "Client tests" checks passed. A check that never reports would
+# block forever, so this runs on every pull request, and skips both when the mod didn't change. Skipped counts as passed.
+on:
+  pull_request:
+  push:
+    branches: [master]
+    paths: ['mod/**', '.github/workflows/tests.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ingame:
+    name: In-game tests
+    needs: share
+    if: needs.share.outputs.mod == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: 25}
+      # Only the client jobs save this, because these tests need less of it.
+      - uses: actions/cache/restore@v6
+        with: &gradle-cache
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            mod/.gradle/loom-cache
+          key: gradle-${{ hashFiles('mod/gradle.properties', 'mod/gradle/wrapper/gradle-wrapper.properties', 'mod/build.gradle') }}
+          restore-keys: gradle-
+      - run: sh ./gradlew --no-daemon --console=plain runGametest
+        working-directory: mod
+
+  share:
+    name: Share out the client tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mod: ${{ steps.changed.outputs.mod }}
+      games: ${{ steps.share.outputs.games }}
+    steps:
+      # With the commit before it, which for a pull request is the branch it merges into.
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2}
+      - id: changed
+        run: |
+          code=0
+          git diff --quiet HEAD^1 HEAD -- mod .github/workflows/tests.yml || code=$?
+          case $code in
+            0) echo "mod=false" >> "$GITHUB_OUTPUT";;
+            1) echo "mod=true" >> "$GITHUB_OUTPUT";;
+            *) exit $code;;
+          esac
+      - uses: actions/cache/restore@v6
+        with:
+          path: client-times
+          key: client-times-${{ github.run_id }}
+          restore-keys: client-times-
+      - id: share
+        run: |
+          tests="$(bash mod/clienttest/list.sh)"
+          bash mod/clienttest/share.sh client-times 6 $tests > games
+          cat games
+          echo "games=$(jq -Rnc '[inputs]' games)" >> "$GITHUB_OUTPUT"
+
+  client:
+    name: ${{ matrix.tests }}
+    needs: share
+    if: needs.share.outputs.mod == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: ${{ fromJson(needs.share.outputs.games) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: 25}
+      - uses: actions/cache@v6
+        with: *gradle-cache
+      - run: bash mod/clienttest/games.sh "$TESTS"
+        env:
+          TESTS: ${{ matrix.tests }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: client-${{ strategy.job-index }}
+          path: |
+            mod/build/clientgametest/seconds
+            mod/build/clientgametest/*/output.log
+            mod/build/clientgametest/*/screenshots
+            mod/build/clientgametest/*/crash-reports
+            mod/build/clientgametest/*/hs_err_pid*.log
+          retention-days: 7
+
+  check:
+    name: Client tests
+    needs: [share, client]
+    # Also when something failed or was cancelled. This job would be skipped otherwise, and that counts as passed.
+    if: ${{ always() && needs.share.outputs.mod != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: needs.client.result != 'success'
+        run: echo "A client test failed. Its job says which, and its screenshots are in the run's artifacts."; exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: client-times
+          key: client-times-${{ github.run_id }}
+          restore-keys: client-times-
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: client-*
+          path: results
+      - run: bash mod/clienttest/check.sh github.client client-times results $(bash mod/clienttest/list.sh)
+      # Even if it was too slow, so that the next run is shared out better.
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && needs.client.result == 'success' }}
+        with:
+          path: client-times
+          key: client-times-${{ github.run_id }}-${{ github.run_attempt }}

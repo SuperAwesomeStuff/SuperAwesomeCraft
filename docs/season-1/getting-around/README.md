@@ -50,7 +50,7 @@ An [enchantment](../enchanting/README.md#new-enchantments) for climbing a steep 
 - **Holding jump up to a bend** carries the player over a top edge or round a corner, so a hook far back on a cliff's top still gets them up. Once that last leap to the top starts, letting go of jump doesn't stop it. A fence along the edge is too high for it.
 - **One hook until you land.** Letting go takes the hook back at once, but a Grapple rod can't charge again until the player is on the ground, in water, on something climbable or riding. Swapping rods doesn't get round it.
 - **No fall damage on the rope,** and no gliding: an Elytra doesn't open there, and hooking a block while gliding ends the glide. After letting go, falls hurt as usual.
-- **Cobwebs slow the rope** to 4 blocks a second.
+- **Cobwebs catch anyone on the way down,** as in vanilla. Lowering through one takes nearly half a minute, and letting go of sneak in it doesn't stop the sinking until the rope is tight again. That's intended. Climbing through one goes 4 blocks a second at both levels.
 - **On a mount the rope does nothing.** It holds again from wherever the rider gets off.
 - **The rope also lets go** if the hooked block is gone, or if the player teleports.
 - **Letting go costs 1 durability.**

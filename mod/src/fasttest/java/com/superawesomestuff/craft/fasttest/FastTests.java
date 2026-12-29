@@ -3,7 +3,6 @@ package com.superawesomestuff.craft.fasttest;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
@@ -83,23 +82,22 @@ public final class FastTests {
 		missingChunks = missing;
 	}
 
-	/**
-	 * The tests this game runs: the ones named in {@code -Dsac.fasttest.only}, or all but the ones named in
-	 * {@code -Dsac.fasttest.except}. Names are separated by commas.
-	 */
+	/** The tests this game runs: all of them, or the ones named in {@code -Dsac.fasttest.only}, separated by commas. */
 	public static List<EntrypointContainer<FabricClientGameTest>> group(List<EntrypointContainer<FabricClientGameTest>> tests) {
 		String only = System.getProperty("sac.fasttest.only");
-		String except = System.getProperty("sac.fasttest.except");
-		String names = only != null ? only : except;
-		if (names == null) {
+		if (only == null) {
 			return tests;
 		}
-		Set<String> named = Set.of(names.split(","));
-		var split = tests.stream().collect(Collectors.partitioningBy(test -> named.contains(test.getDefinition().replaceFirst(".*\\.", ""))));
-		if (split.get(true).size() != named.size() || split.get(only != null).isEmpty()) {
-			throw new IllegalArgumentException("Some of these client tests don't exist, or there's nothing to run: " + names);
+		Set<String> named = Set.of(only.split(","));
+		var group = tests.stream().filter(test -> named.contains(className(test))).toList();
+		if (group.size() != named.size()) {
+			throw new IllegalArgumentException("Some of these client tests don't exist: " + only);
 		}
-		return split.get(only != null);
+		return group;
+	}
+
+	public static String className(EntrypointContainer<FabricClientGameTest> test) {
+		return test.getDefinition().replaceFirst(".*\\.", "");
 	}
 
 	/** Chunk sections other threads are building right now. They have left the queue that hasRenderedAllSections looks at. */
