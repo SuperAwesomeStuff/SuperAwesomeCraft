@@ -51,7 +51,7 @@ A player who presses jump again within 2.5 blocks of the hook hops up over the e
 
 After letting go in the air, the player can't cast a rod with Grapple again until they are on the ground, in water, on a [[ladder]] or riding something.
 
-While the player rides something, the line doesn't pull or hold them. It does again once they get off.
+[[Cobweb]]s slow the line to 4 blocks per second. While the player rides something, the line doesn't pull or hold them. It does again once they get off.
 
 The line also lets go if the block it is stuck to is removed, or if the player teleports.
 

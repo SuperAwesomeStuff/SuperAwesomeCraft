@@ -33,6 +33,8 @@ public final class Grapple {
 	public static final double HOP_SLACK = 3.75;
 	/** The furthest the rope moves a player in one tick. The server refuses moves past about 10 blocks. */
 	public static final double MAX_PULL = 1;
+	/** The same in a cobweb. The server slows a move there to a quarter, and refuses one that differs too much. */
+	public static final double WEB_PULL = 0.2;
 	/** The winch and the swing need the hook at least this far above the player's feet. */
 	public static final double ABOVE_FEET = 0.5;
 

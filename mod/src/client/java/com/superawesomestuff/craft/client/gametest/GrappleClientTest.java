@@ -365,6 +365,10 @@ public class GrappleClientTest implements FabricClientGameTest {
 		buildWallAndCliff(server, 4, 5, 22, -1);
 		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -93, -42, true);
 		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -96, -42, true);
+		// Through a cobweb on the way to the hook.
+		buildWallAndCliff(server, 0, 1, 22, -6);
+		server.runOnServer(s -> s.overworld().setBlockAndUpdate(new BlockPos(10, Y + 1, 0), Blocks.COBWEB.defaultBlockState()));
+		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -90, -45, true);
 	}
 
 	/** Casts at the cliff of {@link #buildWallAndCliff} and holds jump until the player is past the wall. */

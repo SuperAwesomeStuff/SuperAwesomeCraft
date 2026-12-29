@@ -6,6 +6,7 @@ import com.superawesomestuff.craft.fishing.RodCast;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -93,7 +94,12 @@ public final class GrappleRopeClient {
 		if (step.correction().lengthSqr() > 0) {
 			pull(player, anchor, step.correction().length());
 			velocity = heldByWall(player, anchor, velocity);
-			moveInOneGo(player);
+			boolean web = inWeb(player, player.oldPosition()) || inWeb(player, player.position());
+			moveInOneGo(player, web ? Grapple.WEB_PULL : Double.MAX_VALUE);
+			if (web) {
+				velocity = Vec3.ZERO;
+				length = Math.max(length, hold(player).distanceTo(anchor));
+			}
 		}
 		player.setDeltaMovement(velocity);
 		player.resetFallDistance();
@@ -142,15 +148,20 @@ public final class GrappleRopeClient {
 		return !player.level().noCollision(player, player.getBoundingBox().move(x, 0, z));
 	}
 
+	private static boolean inWeb(LocalPlayer player, Vec3 at) {
+		return player.level().getBlockStates(player.getBoundingBox().move(at.subtract(player.position()))).anyMatch(state -> state.is(Blocks.COBWEB));
+	}
+
 	/**
 	 * Makes this tick's whole movement again as one move. That is how the server replays it, and it puts back a player
-	 * who slid along a wall and round its corner in one tick, which a single move can't do.
+	 * who slid along a wall and round its corner in one tick, which a single move can't do. It goes at most {@code most}.
 	 */
-	private static void moveInOneGo(LocalPlayer player) {
+	private static void moveInOneGo(LocalPlayer player, double most) {
 		Vec3 end = player.position();
 		boolean onGround = player.onGround();
 		player.setPos(player.oldPosition());
-		player.move(MoverType.SELF, end.subtract(player.position()));
+		Vec3 whole = end.subtract(player.position());
+		player.move(MoverType.SELF, whole.length() > most ? whole.normalize().scale(most) : whole);
 		if (player.position().distanceToSqr(end) < 1e-10) {
 			player.setOnGround(onGround);
 		}
