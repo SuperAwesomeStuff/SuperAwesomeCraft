@@ -8,6 +8,8 @@ A **fishing rod** is a tool for catching [[mc:Fishing|fish]]. In Super Awesome C
 
 ## Casting
 
+{{picture fishing-rod-charging.webp|A player with a fully charged fishing rod.}}
+
 Holding use charges the rod, and releasing it casts the bobber. A tap casts 12 blocks, and the longer it is held, the farther the bobber goes. A full charge takes 1 second. The player moves slower while charging, as with a bow.
 
 {{formula
