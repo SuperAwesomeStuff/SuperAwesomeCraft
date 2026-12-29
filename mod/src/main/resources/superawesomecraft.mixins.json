@@ -53,6 +53,7 @@
 		"ClearedBellMixin",
 		"EnchantingTableBlockMixin",
 		"EnchantmentHelperMixin",
+		"EnderPearlMountMixin",
 		"ExcavatingSpeedMixin",
 		"FarmlandMixin",
 		"FixedPriceOfferMixin",

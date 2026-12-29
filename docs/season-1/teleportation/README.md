@@ -19,6 +19,7 @@ The **Potion of Teleportation** does in survival what /home, /spawn and /tp did 
 - **You can drink only with something selected,** and you have to keep it selected. If you lose it, the potion isn't used.
 - **A player:** you arrive exactly where they are. It never crosses dimensions, and they don't have to agree.
 - **Home:** you arrive at your bed, anchor or world spawn, from any dimension, without using an anchor's charge.
+- **A mount you're riding comes too.** If it has no room there, you both arrive [close by](../getting-around/README.md#horses-donkeys-and-mules).
 
 ## Getting it
 

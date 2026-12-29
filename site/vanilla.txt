@@ -394,6 +394,7 @@ Multiplayer
 Multishot
 Mycelium
 Name Tag
+Nautilus
 Nautilus Shell
 Nether Bricks
 Nether Quartz

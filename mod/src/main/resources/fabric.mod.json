@@ -64,6 +64,7 @@
 			"com.superawesomestuff.craft.gametest.VillageConfigTests",
 			"com.superawesomestuff.craft.gametest.GraveTests",
 			"com.superawesomestuff.craft.gametest.MountTests",
+			"com.superawesomestuff.craft.gametest.MountTeleportTests",
 			"com.superawesomestuff.craft.gametest.CartTests",
 			"com.superawesomestuff.craft.gametest.BeaconTests",
 			"com.superawesomestuff.craft.gametest.BrewingTests",
