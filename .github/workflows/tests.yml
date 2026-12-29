@@ -106,7 +106,9 @@ jobs:
           pattern: client-*
           path: results
       - run: bash mod/clienttest/check.sh github.client client-times results $(bash mod/clienttest/list.sh)
+      # Even if it was too slow, so that the next run is shared out better.
       - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && needs.client.result == 'success' }}
         with:
           path: client-times
           key: client-times-${{ github.run_id }}-${{ github.run_attempt }}

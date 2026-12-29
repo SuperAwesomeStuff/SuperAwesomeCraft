@@ -30,7 +30,8 @@ if [ -n "$slow" ]; then
 fi
 # On GitHub every game has a machine of its own, so the slowest one counts.
 run="$(find "$results" -name seconds -exec cat {} + | sort -n | tail -n 1)"
-if ! [ "$run" -le "$run_limit" ]; then
+# Without earlier times, the games weren't shared out well, so the run says nothing about the tests.
+if [ -s "$times" ] && ! [ "$run" -le "$run_limit" ]; then
 	echo "The tests passed, but took ${run}s, over the limit of ${run_limit}s (mod/test-limits.properties). These classes grew the most:"
 	head -n 3 <<<"$changes" | describe
 	code=1
