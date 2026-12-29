@@ -41,6 +41,7 @@
 		"FishingRodCastMixin",
 		"GrappleHookMixin",
 		"GrapplePlayerMixin",
+		"GrappleTeleportMixin",
 		"ServerGamePacketListenerAccessor",
 		"CatOnNetherFurnaceMixin",
 		"DisarmedAttackMixin",

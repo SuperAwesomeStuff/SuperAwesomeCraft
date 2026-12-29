@@ -37,6 +37,15 @@ public abstract class GrapplePlayerMixin implements GrappleRider {
 		}
 	}
 
+	/** A hook that sticks while they glide ends the glide: the rope swings them instead. */
+	@Inject(method = "tick", at = @At("HEAD"))
+	private void superawesomecraft$swingInsteadOfGliding(CallbackInfo ci) {
+		Player player = (Player) (Object) this;
+		if (player.isFallFlying() && GrappleRope.holding(player.fishing) != null) {
+			player.stopFallFlying();
+		}
+	}
+
 	/** Jump winches the rope, so pressing it while the rope holds mustn't open an Elytra too. */
 	@Inject(method = "tryToStartFallFlying", at = @At("HEAD"), cancellable = true)
 	private void superawesomecraft$stayOnTheRope(CallbackInfoReturnable<Boolean> cir) {

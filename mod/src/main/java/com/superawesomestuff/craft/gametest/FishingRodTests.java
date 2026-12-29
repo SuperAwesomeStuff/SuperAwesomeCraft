@@ -203,6 +203,93 @@ public class FishingRodTests {
 			}).thenSucceed();
 	}
 
+	@GameTest(maxTicks = 200)
+	public void aRopeEndsAGlide(GameTestHelper helper) {
+		wall(helper);
+		ServerPlayer player = survivor(helper, "cast-glide", new Vec3(1.5, 2, 3.5));
+		player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+		cast(helper, player, 1, FULL, -10);
+		player.setOnGround(false);
+		player.startFallFlying();
+		player.doTick();
+		helper.assertTrue(player.isFallFlying(), "a hook still in the air leaves them gliding");
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
+			.thenExecute(() -> {
+				player.setOnGround(false);
+				player.startFallFlying();
+				player.doTick();
+				helper.assertFalse(player.isFallFlying(), "gliding on the rope");
+				leave(helper, player);
+			}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 300)
+	public void aTeleportLetsGoButGettingOffAMountDoesNot(GameTestHelper helper) {
+		wall(helper);
+		ServerPlayer player = survivor(helper, "cast-teleport", new Vec3(1.5, 2, 3.5));
+		Vec3 start = player.position();
+		cast(helper, player, 1, FULL, -10);
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
+			.thenExecute(() -> {
+				player.dismountTo(start.x + 1, start.y, start.z);
+				helper.assertTrue(GrappleRope.holding(player.fishing) != null, "getting off a mount should keep the rope");
+				// How Chorus Fruit moves a player.
+				player.teleportTo(start.x, start.y + 8, start.z);
+				helper.assertTrue(player.fishing == null, "Chorus Fruit should let go");
+				player.teleportTo(start.x, start.y, start.z);
+				// Back on the ground, they can cast again.
+				player.setOnGround(true);
+				player.doTick();
+				cast(helper, player, 1, FULL, -10);
+			})
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck again yet"))
+			.thenExecute(() -> {
+				// How Ender Pearls, portals and /tp do.
+				player.teleportTo(helper.getLevel(), start.x, start.y + 8, start.z, java.util.Set.of(), 0, 0, true);
+				helper.assertTrue(player.fishing == null, "a teleport should let go");
+				leave(helper, player);
+			}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 200)
+	public void breakingTheHookedBlockLetsGo(GameTestHelper helper) {
+		wall(helper);
+		ServerPlayer player = survivor(helper, "cast-break", new Vec3(1.5, 2, 3.5));
+		cast(helper, player, 1, FULL, -10);
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
+			.thenExecute(() -> {
+				for (int z = 0; z < 8; z++) {
+					for (int y = 2; y < 7; y++) {
+						helper.setBlock(6, y, z, Blocks.AIR);
+					}
+				}
+			})
+			.thenIdle(2)
+			.thenExecute(() -> {
+				helper.assertTrue(player.fishing == null, "with the block gone, the rope should be too");
+				leave(helper, player);
+			}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 200)
+	public void aGrappleHookCatchesAMobInFrontOfAWall(GameTestHelper helper) {
+		wall(helper);
+		ServerPlayer player = survivor(helper, "cast-mob", new Vec3(1.5, 2, 3.5));
+		// Against the wall, so one tick's flight reaches both.
+		var cow = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.COW, new Vec3(5.5, 2, 3.5));
+		cast(helper, player, 2, FULL, 0);
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(player.fishing != null && player.fishing.getHookedIn() == cow, "the hook should catch the cow"))
+			.thenExecute(() -> {
+				helper.assertTrue(GrappleRope.holding(player.fishing) == null, "a mob is no anchor");
+				reel(helper, player);
+				leave(helper, player);
+			}).thenSucceed();
+	}
+
 	/**
 	 * Waits until the chunks a long cast crosses, east of the player, tick entities: a hook that flies into one that
 	 * doesn't yet just hangs there.

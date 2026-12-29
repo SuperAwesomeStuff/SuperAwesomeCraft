@@ -37,6 +37,10 @@ public abstract class FishingRodRecastMixin {
 	private InteractionResult superawesomecraft$noticeReelIn(MultiPlayerGameMode gameMode, Player player, InteractionHand hand, Operation<InteractionResult> use) {
 		if (player.fishing != null && player.getItemInHand(hand).getItem() instanceof FishingRodItem) {
 			this.superawesomecraft$spent = true;
+			if (this.options.toggleUse().get() && this.options.keyUse.isDown()) {
+				// The click switched use on. Switch it back off, or the next one switches it off instead of charging.
+				this.options.keyUse.setDown(true);
+			}
 		}
 		return use.call(gameMode, player, hand);
 	}

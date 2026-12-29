@@ -17,9 +17,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +56,9 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 	private static final EntityDataAccessor<BlockPos> SUPERAWESOMECRAFT_BLOCK = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.BLOCK_POS);
 	@Unique
 	private static final EntityDataAccessor<Vector3fc> SUPERAWESOMECRAFT_OFFSET = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.VECTOR3);
-
+	/** The size of the box around a stuck hook that has to touch a block. A hook under a roof hangs 0.25 below it. */
+	@Unique
+	private static final double SUPERAWESOMECRAFT_GRIP = 0.6;
 
 	@Shadow
 	private @Nullable Entity hookedIn;
@@ -159,6 +163,9 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 				Player owner = this.getPlayerOwner();
 				if (owner == null) {
 					this.discard();
+				} else if (this.level().noBlockCollision(this, AABB.ofSize(anchor, SUPERAWESOMECRAFT_GRIP, SUPERAWESOMECRAFT_GRIP, SUPERAWESOMECRAFT_GRIP))) {
+					// The block it stuck to is gone.
+					superawesomecraft$letGo();
 				} else if (!this.shouldStopFishing(owner) && owner instanceof ServerPlayer rider) {
 					rider.resetFallDistance();
 					((ServerGamePacketListenerAccessor) rider.connection).superawesomecraft$setAboveGroundTickCount(0);
@@ -168,6 +175,10 @@ public abstract class GrappleHookMixin extends Projectile implements GrappleRope
 		}
 		superawesomecraft$noticeFishing();
 		if (superawesomecraft$fishing || this.level().isClientSide() || superawesomecraft$grappleLevel() == 0) {
+			return;
+		}
+		if (ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity).getType() == HitResult.Type.ENTITY) {
+			// Something to hook in front of any block: vanilla's tick does that.
 			return;
 		}
 		// Look ahead along this tick's movement, so the hook sticks where it first touches.

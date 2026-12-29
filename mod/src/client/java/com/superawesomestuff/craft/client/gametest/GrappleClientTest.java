@@ -27,7 +27,8 @@ import net.minecraft.world.phys.Vec3;
  * the server's floating limit, sneak lowers, and a jump close to the hook hops them onto the top, still on the rope,
  * where jump is a plain jump. Using the rod lets go, and holding that click doesn't start the next cast. Then they swing
  * under a roof, wearing an Elytra that must stay shut, let go in mid air, which leaves them without a rod until they
- * land, and fish in a pond. Runs in singleplayer and on a dedicated server. Run with
+ * land, and fish in a pond, with use held and toggled. Last, they hook a ceiling while gliding, and teleport off the
+ * rope. Runs in singleplayer and on a dedicated server. Run with
  * {@code ./gradlew runClientGametest}.
  */
 public class GrappleClientTest implements FabricClientGameTest {
@@ -36,6 +37,8 @@ public class GrappleClientTest implements FabricClientGameTest {
 	private static final int WALL = 4;
 	/** The roof's underside is at Y + ROOF. */
 	private static final int ROOF = 7;
+	/** A second, high one, built for the glide. */
+	private static final int CEILING = 30;
 	/** Anything but the sky, which is all that is behind where a wound-back rod reaches. */
 	private static final Pixels.Colour NOT_SKY = (r, g, b) -> b < 200 || r > 180;
 
@@ -226,6 +229,60 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyUse);
 		context.waitTicks(5);
 		check(!hooked(server), where, "nothing should be cast on releasing that click");
+
+		// With Use Item on Toggle: one press charges, the next casts, the next reels in, and it all works again.
+		context.runOnClient(client -> client.options.toggleUse().set(true));
+		for (int i = 0; i < 2; i++) {
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(25);
+			check(context.computeOnClient(client -> client.player.isUsingItem()), where, "a toggled use should charge, round " + i);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(20);
+			check(hooked(server), where, "a second press should cast, round " + i);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(10);
+			check(!hooked(server) && !context.computeOnClient(client -> client.player.isUsingItem()), where, "a third should only reel in, round " + i);
+		}
+		context.runOnClient(client -> client.options.toggleUse().set(false));
+
+		// Hook a ceiling while gliding: the glide ends and the rope swings them, no faster than they came.
+		server.runOnServer(s -> {
+			for (int x = -16; x <= 44; x++) {
+				for (int z = -6; z <= 6; z++) {
+					s.overworld().setBlockAndUpdate(new BlockPos(x, Y + CEILING, z), Blocks.NETHERRACK.defaultBlockState());
+				}
+			}
+			player(s.getPlayerList()).connection.teleport(-14.5, Y + CEILING - 4, 0.5, -90, 10);
+		});
+		context.waitTicks(5);
+		context.getInput().holdKeyFor(options -> options.keyJump, 1);
+		context.waitTicks(3);
+		check(context.computeOnClient(client -> client.player.isFallFlying()), where, "a jump in mid air should open the Elytra");
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(20);
+		context.runOnClient(client -> client.player.setXRot(-60));
+		// The server casts by the look it last heard of.
+		context.waitTicks(2);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(2);
+		context.runOnClient(client -> client.player.setXRot(0));
+		double fastest = 0;
+		boolean glided = false;
+		for (int i = 0; i < 50; i++) {
+			context.waitTick();
+			if (i >= 12) {
+				fastest = Math.max(fastest, context.computeOnClient(client -> client.player.getDeltaMovement().horizontalDistance()));
+				glided |= context.computeOnClient(client -> client.player.isFallFlying());
+			}
+		}
+		check(anchor(server) != null && !onGround(server), where, "the hook should hold them under the ceiling, at " + position(server));
+		check(!glided && fastest < 1.2, where, "the rope should end the glide, not speed it up: gliding " + glided + ", " + fastest + " blocks a tick");
+
+		// Teleport off the rope, further than it is long: they stay where they were sent.
+		server.runCommand("tp @a -1.5 " + Y + " 0.5");
+		context.waitTicks(20);
+		Vec3 sent = position(server);
+		check(!hooked(server) && sent.distanceTo(new Vec3(-1.5, Y, 0.5)) < 0.5, where, "a teleport should let go of the rope, at " + sent);
 	}
 
 	/** The rod's pixels on the right, above where its tip is at rest. */
