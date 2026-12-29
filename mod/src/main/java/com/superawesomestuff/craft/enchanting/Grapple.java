@@ -1,7 +1,12 @@
 package com.superawesomestuff.craft.enchanting;
 
+import com.superawesomestuff.craft.SuperAwesomeCraft;
 import com.superawesomestuff.craft.fishing.RodCast;
+import java.util.List;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -11,7 +16,8 @@ import net.minecraft.world.phys.Vec3;
  * touches, and the rope then holds the player at its length like a pendulum: they swing, hold jump to winch in, hold
  * sneak to let rope out, and use the rod to let go (close to the hook, a fresh jump while hanging hops up over the edge,
  * still on the rope). Once a rope has held them, the next has to wait until they're grounded, so ropes can't be chained.
- * In water it fishes as normal. The hook's side is in {@code GrappleHookMixin}; the rope's physics run on the rider's
+ * In water it fishes as normal. The line bends round block corners ({@link GrappleLine}), and the rope pulls toward the
+ * last one. The hook's side is in {@code GrappleHookMixin}; the rope's physics run on the rider's
  * client ({@code GrappleRopeClient}), since the client moves its own player.
  */
 public final class Grapple {
@@ -25,7 +31,7 @@ public final class Grapple {
 	public static final float PUMP = 0.03F;
 	/** Air drag while swinging, in place of vanilla's 0.91, so a swing carries. */
 	public static final double SWING_DRAG = 0.98;
-	/** Within this far of the hook, a jump while hanging is a hop up and over the edge. */
+	/** Within this far of the hook, or of a top edge the line bends over, a jump while hanging is a hop up and over. */
 	public static final double HOP_REACH = 2.5;
 	/** The hop's push toward the hook, in blocks a tick. */
 	public static final double HOP_TOWARD = 0.25;
@@ -38,7 +44,14 @@ public final class Grapple {
 	/** The winch and the swing need the hook at least this far above the player's feet. */
 	public static final double ABOVE_FEET = 0.5;
 
+	/** The line's corners, as entity data on the hook. */
+	public static final EntityDataSerializer<List<Vec3>> CORNERS = EntityDataSerializer.forValueType(Vec3.STREAM_CODEC.apply(ByteBufCodecs.list()));
+
 	private Grapple() {
+	}
+
+	public static void init() {
+		FabricEntityDataRegistry.register(SuperAwesomeCraft.id("grapple_corners"), CORNERS);
 	}
 
 	/**
@@ -55,11 +68,11 @@ public final class Grapple {
 	}
 
 	/**
-	 * The hop over an edge: a jump while hanging close to the hook. Just enough upward speed to lift the player's feet
-	 * over the top of the block the hook is in; the client nudges them onto it once they're above it.
+	 * The hop over an edge: a jump while hanging close to it. Just enough upward speed to lift the player's feet over
+	 * {@code top}; the client nudges them onto it once they're above it.
 	 */
-	public static Vec3 hop(Vec3 feet, Vec3 anchor, Vec3 velocity) {
-		double rise = Math.max(Math.floor(anchor.y) + 1.15 - feet.y, 0.5);
+	public static Vec3 hop(Vec3 feet, double top, Vec3 velocity) {
+		double rise = Math.max(top + 0.15 - feet.y, 0.5);
 		double up = Math.sqrt(2 * 0.08 * rise) * 1.12;
 		return new Vec3(velocity.x * 0.3, up, velocity.z * 0.3);
 	}
