@@ -503,6 +503,26 @@ public class GrappleClientTest implements FabricClientGameTest {
 		holdJumpUp(context, server, where, "a low clifftop", new Vec3(7.5, Y, 0.5), -62, 3, 14);
 		holdJumpUp(context, server, where, "a low clifftop, from further off", new Vec3(6.5, Y, 0.5), -62, 3, 14);
 
+		// The ground rising one more block, right at the edge and further in: jump gets them up that as well.
+		for (int in : new int[] {1, 3}) {
+			buildWallAndCliff(server, 3, 35, 40, -6);
+			server.runOnServer(s -> {
+				for (BlockPos pos : BlockPos.betweenClosed(10 + in, Y + 3, -6, 44, Y + 3, 6)) {
+					s.overworld().setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState());
+				}
+			});
+			holdJumpUp(context, server, where, "a clifftop with a step " + in + " blocks in", new Vec3(7.5, Y, 0.5), -62, 4, 14);
+		}
+
+		// The top row jutting out two blocks. Swinging in under it, they mustn't hop until their head is clear.
+		buildWallAndCliff(server, 5, 35, 40, -6);
+		server.runOnServer(s -> {
+			for (BlockPos pos : BlockPos.betweenClosed(8, Y + 4, -6, 9, Y + 4, 6)) {
+				s.overworld().setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState());
+			}
+		});
+		holdJumpUp(context, server, where, "a deep overhang", new Vec3(4, Y, 0.5), -54, 5, 14);
+
 		// A thin wall with the hook on the ground close behind it. On top, a held jump mustn't hop them back off it.
 		buildWallAndCliff(server, 5, 2, 40, -6);
 		stand(context, server, new Vec3(6.5, Y, 0.5), -90, -80);

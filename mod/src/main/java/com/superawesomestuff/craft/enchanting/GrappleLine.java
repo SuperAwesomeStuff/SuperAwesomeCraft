@@ -153,18 +153,23 @@ public final class GrappleLine {
 		}
 	}
 
-	/** Drops the bends whose block is gone. The line falls from the last one onto whatever is left under it. */
+	/** Once a bend's block is gone, lays the line again from there on, so it falls onto whatever is left under it. */
 	private void dropMissing(Level level, Vec3 hold) {
-		for (int i = bends.size() - 1; i >= 0; i--) {
+		for (int i = 0; i < bends.size(); i++) {
 			Bend bend = bends.get(i);
 			if (solid(level, bend.at().subtract(bend.out().scale(2 * CLEARANCE)))) {
 				continue;
 			}
-			bends.remove(i);
-			if (i == bends.size()) {
-				end = bend.at();
-				bend(level, hold);
+			List<Bend> loose = bends.subList(i, bends.size());
+			List<Vec3> path = new ArrayList<>(loose.stream().map(Bend::at).toList());
+			loose.clear();
+			path.add(hold);
+			end = path.getFirst();
+			for (Vec3 point : path) {
+				bend(level, point);
+				end = point;
 			}
+			return;
 		}
 	}
 

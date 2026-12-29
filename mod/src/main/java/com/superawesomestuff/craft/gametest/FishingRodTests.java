@@ -16,6 +16,7 @@ import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -302,7 +303,7 @@ public class FishingRodTests {
 		Vec3 edge = helper.absoluteVec(new Vec3(4, y + 4, 4));
 		GameTestSequence test = helper.startSequence();
 		awaitOpenAir(helper, test, player);
-		castAndBend(helper, test, player, 1);
+		castAndBend(helper, test, player, -50, 1);
 		test.thenExecute(() -> {
 			Vec3 bend = corners(player).getFirst();
 			helper.assertTrue(player.fishing.getY() > edge.y && player.fishing.getX() > edge.x + 3, "the hook should be well back on top, not at " + player.fishing.position());
@@ -338,12 +339,10 @@ public class FishingRodTests {
 		ServerPlayer player = survivor(helper, "line-mined", new Vec3(1.5, y + 1, 3.5));
 		GameTestSequence test = helper.startSequence();
 		awaitOpenAir(helper, test, player);
-		castAndBend(helper, test, player, 1);
+		castAndBend(helper, test, player, -50, 1);
 		test.thenExecute(() -> {
 			assertAt(helper, corners(player).getFirst(), helper.absoluteVec(new Vec3(3.95, y + 4.05, 3.5)));
-			for (BlockPos pos : BlockPos.betweenClosed(4, y + 2, 0, 5, y + 3, 7)) {
-				helper.setBlock(pos, Blocks.AIR);
-			}
+			fill(helper, 4, y + 2, 0, 5, y + 3, 7, Blocks.AIR);
 		}).thenIdle(2).thenExecute(() -> {
 			Vec3 edge = helper.absoluteVec(new Vec3(5.95, y + 4.05, 3.5));
 			helper.assertTrue(corners(player).stream().anyMatch(bend -> bend.distanceTo(edge) < 0.05), "a bend should be at the new edge, " + edge + ", not at " + corners(player));
@@ -363,12 +362,21 @@ public class FishingRodTests {
 		ServerPlayer player = survivor(helper, "line-thick", new Vec3(1.5, y + 1, 3.5));
 		GameTestSequence test = helper.startSequence();
 		awaitOpenAir(helper, test, player);
-		castAndBend(helper, test, player, 2);
+		castAndBend(helper, test, player, -65, 2);
 		test.thenExecute(() -> {
 			helper.assertTrue(player.fishing.getY() < helper.absoluteVec(new Vec3(0, y + 2, 0)).y, "the hook should be down behind the wall, not at " + player.fishing.position());
 			// From the hook's end.
 			assertAt(helper, corners(player).get(0), helper.absoluteVec(new Vec3(7.05, y + 4.05, 3.5)));
 			assertAt(helper, corners(player).get(1), helper.absoluteVec(new Vec3(3.95, y + 4.05, 3.5)));
+			// Closer in, so the wall is still in the way without its top layer.
+			moveTo(helper, player, new Vec3(2.7, y + 1, 3.5));
+		}).thenIdle(2).thenExecute(() -> {
+			// Mine the whole layer, and both bends fall to the one below.
+			fill(helper, 4, y + 3, 0, 6, y + 3, 7, Blocks.AIR);
+		}).thenIdle(2).thenExecute(() -> {
+			helper.assertValueEqual(corners(player).size(), 2, "bends over what's left of the wall");
+			assertAt(helper, corners(player).get(0), helper.absoluteVec(new Vec3(7.05, y + 3.05, 3.5)));
+			assertAt(helper, corners(player).get(1), helper.absoluteVec(new Vec3(3.95, y + 3.05, 3.5)));
 		});
 		finish(helper, test, player);
 	}
@@ -427,8 +435,8 @@ public class FishingRodTests {
 	}
 
 	/** A tap cast up and over to the east, then waits for the line to have {@code bends} bends. */
-	private static void castAndBend(GameTestHelper helper, GameTestSequence test, ServerPlayer player, int bends) {
-		test.thenExecute(() -> cast(helper, player, 1, 0, -50))
+	private static void castAndBend(GameTestHelper helper, GameTestSequence test, ServerPlayer player, float pitch, int bends) {
+		test.thenExecute(() -> cast(helper, player, 1, 0, pitch))
 			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
 			.thenIdle(2)
 			.thenExecute(() -> helper.assertValueEqual(corners(player).size(), bends, "bends, hooked at " + player.fishing.position()));
@@ -448,8 +456,12 @@ public class FishingRodTests {
 	}
 
 	private static void fill(GameTestHelper helper, int x0, int y0, int z0, int x1, int y1, int z1) {
+		fill(helper, x0, y0, z0, x1, y1, z1, Blocks.STONE);
+	}
+
+	private static void fill(GameTestHelper helper, int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
 		for (BlockPos pos : BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) {
-			helper.setBlock(pos, Blocks.STONE);
+			helper.setBlock(pos, block);
 		}
 	}
 

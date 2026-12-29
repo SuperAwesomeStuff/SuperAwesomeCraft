@@ -98,8 +98,8 @@ public final class GrappleRopeClient {
 			}
 			hopOver(player);
 		} else if (jump && hanging && above && (!jumpHeld && (bend == null || lip) && hold(player).distanceTo(anchor) <= Grapple.HOP_REACH
-			// Held all the way up to a lip, it carries them over.
-			|| lip && !pressHopped && !player.onGround() && hold(player).distanceTo(anchor) <= Grapple.MIN_LENGTH + 0.25)) {
+			// Held all the way up to a lip, it carries them over, once their head is out from under it.
+			|| lip && !pressHopped && !player.onGround() && outside(player, bend) > 0.249 && hold(player).distanceTo(anchor) <= Grapple.MIN_LENGTH + 0.25)) {
 			hop = bend != null ? new Hop(bend.top(), new Vec3(-bend.out().x, 0, -bend.out().z), bend)
 				: new Hop(Math.floor(anchor.y) + 1, new Vec3(anchor.x - player.getX(), 0, anchor.z - player.getZ()).normalize(), null);
 			nudged = false;
@@ -178,6 +178,10 @@ public final class GrappleRopeClient {
 	 */
 	private static Vec3 heldByWall(LocalPlayer player, Vec3 anchor, Vec3 velocity) {
 		Vec3 in = anchor.subtract(hold(player));
+		if (in.y < 0 && velocity.y > 0) {
+			// A jump up a step, with the hook lower than their hands: that's no fall to stop.
+			return velocity;
+		}
 		boolean wallX = blocked(player, Math.signum(in.x) * 0.01, 0);
 		boolean wallZ = blocked(player, 0, Math.signum(in.z) * 0.01);
 		if (!wallX && !wallZ) {
@@ -211,8 +215,8 @@ public final class GrappleRopeClient {
 	}
 
 	/**
-	 * Steers a hop onto the edge. Until their feet are over the top, that only brings them up to a lip, because under an
-	 * overhang they'd be pushed in beneath it. (At the hook they hang against the wall already.)
+	 * Steers a hop onto the edge. Until their feet are over the top, that keeps them just out from a lip, so they don't
+	 * bump their head under an overhang. (At the hook they hang against the wall already.)
 	 */
 	private static void hopOver(LocalPlayer player) {
 		boolean over = player.getY() >= hop.top() - 0.05;
@@ -224,15 +228,21 @@ public final class GrappleRopeClient {
 			nudged |= over;
 			return;
 		}
-		double outside = hop.lip().at().subtract(player.position()).dot(hop.in());
+		double outside = outside(player, hop.lip());
 		if (over && outside < -0.2) {
 			// Set down there: what's left of the push would carry them off the far side of a thin wall.
 			player.setDeltaMovement(0, velocity.y, 0);
 			return;
 		}
-		double toward = over ? Grapple.HOP_TOWARD : Math.clamp(outside - 0.3, 0, Grapple.HOP_TOWARD);
+		double toward = over ? Grapple.HOP_TOWARD : Math.clamp(outside - 0.3, -Grapple.HOP_TOWARD, Grapple.HOP_TOWARD);
 		// Over the edge they go in just above the top, low enough for an opening two blocks high.
 		player.setDeltaMovement(hop.in().x * toward, over ? hop.top() + 0.1 - player.getY() : velocity.y, hop.in().z * toward);
+	}
+
+	/** How far the middle of their body is out from a lip. Up against a wall it's 0.25. */
+	private static double outside(LocalPlayer player, GrappleLine.Bend lip) {
+		Vec3 from = player.position().subtract(lip.at());
+		return from.x * lip.out().x + from.z * lip.out().z;
 	}
 
 	private static Vec3 hold(LocalPlayer player) {
