@@ -224,6 +224,7 @@ def villages(events, names):
             raids_lost += 1
         elif kind == 'villager_job':
             jobs[e.get('village', 'outside any Village')][short(e.get('profession', '?'))] += 1
+    took_part.pop(None, None)  # a commission or claim no player made
     total_income = Counter({p: sum(c.values()) for p, c in income.items()})
     return {
         'income_by_player': {names.get(p, p): dict(c) for p, c in sorted(income.items(), key=lambda x: -sum(x[1].values()))},
