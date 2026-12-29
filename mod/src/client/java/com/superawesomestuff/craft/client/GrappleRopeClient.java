@@ -1,6 +1,7 @@
 package com.superawesomestuff.craft.client;
 
 import com.superawesomestuff.craft.enchanting.Grapple;
+import com.superawesomestuff.craft.enchanting.GrappleLine;
 import com.superawesomestuff.craft.enchanting.GrappleRope;
 import com.superawesomestuff.craft.fishing.RodCast;
 import net.minecraft.client.player.LocalPlayer;
@@ -16,13 +17,25 @@ import org.jspecify.annotations.Nullable;
  * hold jump to winch in and hold sneak to let rope out. A fresh jump while hanging within a couple of blocks of the hook
  * hops them up and over the edge, still on the rope. With the hook no longer above them, jump is a plain jump. Using the
  * rod lets go (FishingRodCastMixin).
+ *
+ * <p>The line bends round block corners ({@link GrappleLine}). The rope holds them from its last bend, or from the hook
+ * without one: the pivot. Its length is the line's from there to their hands. A pivot on a top edge hops like the hook,
+ * and jump held all the way up to it hops too. If that misses, it takes a new press to try again.
  */
 public final class GrappleRopeClient {
 	private static final double PULL_STEP = 0.5;
 
+	/**
+	 * A hop in progress: the height to get their feet over, which way to push them once they are, and whether that's done.
+	 */
+	private record Hop(double top, Vec3 push, boolean pushed) {
+	}
+
 	/** The hook the rope belongs to, and its current length. */
 	private static @Nullable FishingHook hook;
 	private static double length;
+	/** Where the rope held them from last tick. */
+	private static Vec3 pivot = Vec3.ZERO;
 	private static boolean jumpHeld;
 	/**
 	 * Whether they were off the ground last tick. The rope runs after the player's movement, so on the tick they press
@@ -31,8 +44,9 @@ public final class GrappleRopeClient {
 	private static boolean hanging;
 	/** Ticks left for a hop over an edge to land, 0 without one. Until then the rope neither winches nor pulls. */
 	private static int hopTicks;
-	/** Whether this hop has had its push onto the edge. */
-	private static boolean nudged;
+	private static @Nullable Hop hop;
+	/** Whether this press of jump has hopped and not landed. Holding it on mustn't try again, or a miss would leave them bobbing. */
+	private static boolean pressHopped;
 
 	private GrappleRopeClient() {
 	}
@@ -41,32 +55,55 @@ public final class GrappleRopeClient {
 	public static void tick(LocalPlayer player) {
 		FishingHook current = player.fishing;
 		GrappleRope rope = GrappleRope.holding(current);
-		if (rope == null || player.isPassenger()) {
+		if (rope == null) {
+			hook = null;
+			return;
+		}
+		// Before the check for a mount: the line follows them there too.
+		GrappleLine line = rope.superawesomecraft$moveLine(hold(player));
+		if (player.isPassenger()) {
 			// A mount decides where its rider is, so the rope rests, and starts at the length it then has once they get off.
 			hook = null;
 			return;
 		}
 		boolean jump = player.input.keyPresses.jump();
-		Vec3 anchor = rope.superawesomecraft$anchor();
+		GrappleLine.Bend bend = line.last();
+		Vec3 anchor = bend == null ? line.hook() : bend.pull();
+		boolean lip = bend != null && bend.lip();
+		// Round any other corner, the winch takes the body right up to it.
+		double shortest = bend == null || lip ? Grapple.MIN_LENGTH : 0;
 		if (hook != current) {
 			hook = current;
 			length = hold(player).distanceTo(anchor);
 			jumpHeld = jump;
 			hanging = !player.onGround();
 			hopTicks = 0;
+			pressHopped = false;
+		} else if (!anchor.equals(pivot)) {
+			// The line bent or came off a corner: the slack stays what it was.
+			length = Math.max(shortest, length + hold(player).distanceTo(anchor) - hold(player).distanceTo(pivot));
 		}
+		pivot = anchor;
 		if (!jump && jumpHeld) {
 			// A winch held against a wall shortens the rope past where they could follow. Stop where they are.
 			length = Math.max(length, hold(player).distanceTo(anchor));
 		}
 		boolean above = anchor.y >= player.getY() + Grapple.ABOVE_FEET;
+		pressHopped &= jump && jumpHeld;
 		if (hopTicks > 0) {
 			hopTicks = player.onGround() ? 0 : hopTicks - 1;
-			hopOver(player, anchor);
-		} else if (jump && !jumpHeld && hanging && above && hold(player).distanceTo(anchor) <= Grapple.HOP_REACH) {
-			player.setDeltaMovement(Grapple.hop(player.position(), anchor, player.getDeltaMovement()));
+			if (player.onGround() && player.getY() > hop.top() - 0.05) {
+				// It got them up, so the same press may take them over the next edge.
+				pressHopped = false;
+			}
+			hopOver(player);
+		} else if (jump && hanging && (!jumpHeld && (bend == null || lip) && above && hold(player).distanceTo(anchor) <= Grapple.HOP_REACH
+			// Held all the way up to a lip, it carries them over.
+			|| lip && !pressHopped && !player.onGround() && hold(player).distanceTo(anchor) <= Grapple.MIN_LENGTH + 0.25)) {
+			hop = hopFrom(player, bend, anchor);
+			player.setDeltaMovement(Grapple.hop(player.position(), hop.top(), player.getDeltaMovement()));
 			hopTicks = 20;
-			nudged = false;
+			pressHopped = true;
 			length = Math.max(length, Grapple.HOP_SLACK);
 		}
 		jumpHeld = jump;
@@ -75,10 +112,10 @@ public final class GrappleRopeClient {
 		double winch = Grapple.WINCH[level];
 		if (jump && above && !hopping) {
 			// From where they are, so slack doesn't have to be reeled in before the rope lifts them.
-			length = Math.max(Grapple.MIN_LENGTH, Math.min(length, hold(player).distanceTo(anchor)) - winch);
+			length = Math.max(shortest, Math.min(length, hold(player).distanceTo(anchor)) - winch);
 		} else if (player.input.keyPresses.shift() && !hopping) {
 			// A hook that stuck further away than the level's reach (cast downhill) keeps the length it has.
-			length = Math.max(length, Math.min(RodCast.maxReach(level), length + winch));
+			length = Math.max(length, Math.min(RodCast.maxReach(level) - line.wrapped(), length + winch));
 		}
 		hanging = !player.onGround();
 		Vec3 velocity = player.getDeltaMovement();
@@ -171,20 +208,27 @@ public final class GrappleRopeClient {
 		}
 	}
 
+	/** A hop over the lip, straight in over its edge, or without one over the block the hook is in, toward the hook. */
+	private static Hop hopFrom(LocalPlayer player, GrappleLine.@Nullable Bend lip, Vec3 anchor) {
+		if (lip != null) {
+			return new Hop(lip.top(), new Vec3(-lip.out().x, 0, -lip.out().z), false);
+		}
+		return new Hop(Math.floor(anchor.y) + 1, new Vec3(anchor.x - player.getX(), 0, anchor.z - player.getZ()).normalize(), false);
+	}
+
 	/**
-	 * Once a hop has lifted the player's feet over the top of the hooked block, nudge them onto it. (Pushing toward the
-	 * wall any earlier is lost: they're pressed against it, so the collision cancels it.)
+	 * Once a hop has lifted the player's feet over the top, nudge them onto it. (Pushing toward the wall any earlier is
+	 * lost: they're pressed against it, so the collision cancels it.)
 	 */
-	private static void hopOver(LocalPlayer player, Vec3 anchor) {
-		if (nudged || player.getY() < Math.floor(anchor.y) + 1 - 0.05) {
+	private static void hopOver(LocalPlayer player) {
+		if (hop.pushed() || player.getY() < hop.top() - 0.05) {
 			return;
 		}
-		Vec3 flat = new Vec3(anchor.x - player.getX(), 0, anchor.z - player.getZ());
-		if (flat.lengthSqr() > 1e-6) {
-			Vec3 push = flat.normalize().scale(Grapple.HOP_TOWARD);
+		if (hop.push().lengthSqr() > 0) {
+			Vec3 push = hop.push().scale(Grapple.HOP_TOWARD);
 			player.setDeltaMovement(push.x, player.getDeltaMovement().y, push.z);
 		}
-		nudged = true;
+		hop = new Hop(hop.top(), hop.push(), true);
 	}
 
 	private static Vec3 hold(LocalPlayer player) {

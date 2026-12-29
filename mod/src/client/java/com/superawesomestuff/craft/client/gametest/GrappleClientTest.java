@@ -2,6 +2,7 @@ package com.superawesomestuff.craft.client.gametest;
 
 import com.superawesomestuff.craft.enchanting.GrappleRope;
 import com.superawesomestuff.craft.enchanting.ModEnchantments;
+import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -14,7 +15,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,7 +31,10 @@ import net.minecraft.world.phys.Vec3;
  * where jump is a plain jump. Using the rod lets go, and holding that click doesn't start the next cast. Then they swing
  * under a roof, wearing an Elytra that must stay shut, let go in mid air, which leaves them without a rod until they
  * land, and fish in a pond, with use held and toggled. Last, they hook a ceiling while gliding, teleport off the
- * rope, get off a horse with the hook still stuck, and climb past a wall to a hook behind it. Runs in singleplayer and on a dedicated server. Run with
+ * rope, get off a horse with the hook still stuck, and climb past a wall to a hook behind it. At the end they cast onto
+ * a clifftop, well back from its edge, where the line bends over the edge: holding jump gets them on top, and so does a
+ * fresh jump after winching partway, and holding jump with the edge jutting out or the
+ * cliff in two steps. Runs in singleplayer and on a dedicated server. Run with
  * {@code ./gradlew runClientGametest}.
  */
 public class GrappleClientTest implements FabricClientGameTest {
@@ -37,6 +43,8 @@ public class GrappleClientTest implements FabricClientGameTest {
 	private static final int WALL = 4;
 	/** The roof's underside is at Y + ROOF. */
 	private static final int ROOF = 7;
+	/** The height of the clifftop. */
+	private static final int CLIFF = 6;
 	/** A second, high one, built for the glide. */
 	private static final int CEILING = 30;
 	/** Anything but the sky, which is all that is behind where a wound-back rod reaches. */
@@ -110,7 +118,11 @@ public class GrappleClientTest implements FabricClientGameTest {
 		double hanging = playerY(server);
 		check(Math.abs(hanging - winched) < 0.5 && !onGround(server), where, "the rope should hold the player up, at " + hanging);
 		check(rodWear(server) == 0, where, "a stuck hook shouldn't wear the rod yet");
-		context.takeScreenshot(where + "-grapple-hanging");
+		// Up against the wall, the line still shows between the rod and the hook.
+		Pixels hangingUp = Pixels.shoot(context, where + "-grapple-hanging");
+		int line = hangingUp.count(hangingUp.width() * 56 / 100, hangingUp.height() * 15 / 100, hangingUp.width() * 74 / 100, hangingUp.height() * 45 / 100,
+			(r, g, b) -> r < 12 && g < 12 && b < 12);
+		check(line > 100, where, "the line should show in front of the wall, dark pixels: " + line);
 
 		// Hold sneak: down again.
 		context.getInput().holdKey(options -> options.keyShift);
@@ -314,8 +326,10 @@ public class GrappleClientTest implements FabricClientGameTest {
 		for (float pitch : new float[] {-40, -45, -50}) {
 			climbPast(context, server, where, new Vec3(6.5, Y, 0.5), -90, pitch, false);
 		}
-		// Let go of jump partway up, they hang there, and sneak lowers them.
-		stand(context, server, new Vec3(6.5, Y, 0.5), -90, -45);
+		// Let go of jump partway up a taller wall, they hang there, and sneak lowers them. Nearer its top than this, a held
+		// jump has already hopped.
+		buildWallAndCliff(server, 6, 5, 22, -6);
+		stand(context, server, new Vec3(8.5, Y, 0.5), -90, -75);
 		cast(context);
 		context.waitTicks(20);
 		context.getInput().holdKey(options -> options.keyJump);
@@ -389,6 +403,169 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		context.getInput().releaseKey(options -> options.keyJump);
 		check(playerY(server) > Y + 4, where, "holding jump should get them up through the cobweb, not to " + playerY(server));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+
+		clifftop(context, server, where);
+	}
+
+	/** A flat clifftop, with the hook well back from its edge. */
+	private static void clifftop(ClientGameTestContext context, TestServerContext server, String where) {
+		buildWallAndCliff(server, CLIFF, 35, 40, -6);
+		double top = Y + CLIFF;
+
+		// Holding jump gets them on top. The line bends over the edge, and the client's copy of the hook hears of it.
+		castOntoCliff(context, server, where);
+		check(context.computeOnClient(client -> client.player.fishing.getEntityData().getNonDefaultValues().stream()
+			.anyMatch(value -> value.value() instanceof List<?> corners && corners.size() == 1)), where, "the client should hear where the line bends");
+		context.takeScreenshot(where + "-grapple-cliff-line");
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 100 && !(onGround(server) && playerY(server) > top - 0.01); i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(20);
+		checkOnCliff(server, where, "holding jump");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+
+		// Winching partway and letting go, then a fresh jump near the edge.
+		castOntoCliff(context, server, where);
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 100 && playerY(server) < top - 3.6; i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(20);
+		check(playerY(server) < top - 2 && !onGround(server), where, "they should hang under the edge, not at " + position(server));
+		checkLineDrawnOverEdge(context, server, where);
+		// A tap, too short for the winch to take them near enough for a held jump's hop.
+		context.getInput().holdKeyFor(options -> options.keyJump, 1);
+		context.waitTicks(40);
+		checkOnCliff(server, where, "a fresh jump");
+		// Walking back off the edge, the line bends over it again with the slack it had, and catches them below it.
+		context.runOnClient(client -> client.player.setYRot(-90));
+		context.getInput().holdKey(options -> options.keyDown);
+		for (int i = 0; i < 60 && position(server).x > 9.5; i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyDown);
+		context.waitTicks(40);
+		check(!onGround(server) && playerY(server) > Y + 0.5, where, "walking off the edge, the rope should catch them, not let them to " + position(server));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+
+		// With the top row jutting out, they're winched round its underside first, even while pushing in under it.
+		server.runOnServer(s -> {
+			for (int z = -6; z <= 6; z++) {
+				s.overworld().setBlockAndUpdate(new BlockPos(9, Y + CLIFF - 1, z), Blocks.STONE_BRICKS.defaultBlockState());
+			}
+		});
+		stand(context, server, new Vec3(5.5, Y, 0.5), -90, -60);
+		cast(context);
+		context.waitTicks(20);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 160 && !(onGround(server) && playerY(server) > top - 0.01); i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.waitTicks(20);
+		Vec3 up = position(server);
+		check(up.x > 9 && Math.abs(up.y - top) < 0.01 && onGround(server), where, "holding jump should get them round the jut onto the top, not to " + up);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+
+		// A cliff in two steps: the same press of jump takes them up both.
+		server.runOnServer(s -> {
+			for (BlockPos pos : BlockPos.betweenClosed(9, Y, -6, 12, Y + CLIFF - 1, 6)) {
+				boolean step = pos.getX() >= 10 && pos.getY() < Y + CLIFF / 2;
+				s.overworld().setBlockAndUpdate(pos, (step ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState());
+			}
+		});
+		stand(context, server, new Vec3(5.5, Y, 0.5), -90, -60);
+		cast(context);
+		context.waitTicks(20);
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 160 && !(onGround(server) && playerY(server) > top - 0.01); i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(20);
+		check(Math.abs(playerY(server) - top) < 0.01 && onGround(server), where, "one press of jump should get them up both steps, not to " + position(server));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+		buildWallAndCliff(server, CLIFF, 35, 40, -6);
+
+		// A fence round the top is more than a hop clears. Held jump tries once, then leaves them hanging still.
+		server.runOnServer(s -> {
+			for (int z = -6; z <= 6; z++) {
+				s.overworld().setBlockAndUpdate(new BlockPos(9, Y + CLIFF - 1, z), Blocks.AIR.defaultBlockState());
+				s.overworld().setBlockAndUpdate(new BlockPos(10, Y + CLIFF - 1, z), Blocks.OAK_FENCE.defaultBlockState());
+			}
+		});
+		stand(context, server, new Vec3(5.5, Y, 0.5), -90, -60);
+		cast(context);
+		context.waitTicks(20);
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(100);
+		double low = playerY(server);
+		double high = low;
+		for (int i = 0; i < 60; i++) {
+			context.waitTick();
+			low = Math.min(low, playerY(server));
+			high = Math.max(high, playerY(server));
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		check(high - low < 0.5, where, "held jump shouldn't leave them bobbing under a fence, between " + low + " and " + high);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+	}
+
+	/**
+	 * Seen from the side, the line goes up to the edge and back along the top to the hook, against the sky. Drawn straight
+	 * from hand to hook, it would be inside the cliff.
+	 */
+	private static void checkLineDrawnOverEdge(ClientGameTestContext context, TestServerContext server, String where) {
+		server.runCommand("summon armor_stand 9.0 " + (Y + CLIFF + 0.15) + " -8.0 {Marker:1b,Invisible:1b,NoGravity:1b}");
+		context.waitTicks(5);
+		context.runOnClient(client -> {
+			// Turned along the wall, so the rod's tip isn't inside it.
+			client.player.setYRot(0);
+			for (Entity entity : client.level.entitiesForRendering()) {
+				if (entity instanceof ArmorStand) {
+					client.setCameraEntity(entity);
+				}
+			}
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		context.waitTicks(10);
+		Pixels side = Pixels.shoot(context, where + "-grapple-cliff-line");
+		Pixels.Colour black = (r, g, b) -> r < 60 && g < 60 && b < 60;
+		int along = side.count(side.width() * 30 / 100, side.height() * 46 / 100, side.width() * 45 / 100, side.height() * 51 / 100, black);
+		int down = side.count(side.width() * 46 / 100, side.height() * 54 / 100, side.width() * 50 / 100, side.height() * 60 / 100, black);
+		context.runOnClient(client -> {
+			client.setCameraEntity(client.player);
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		server.runCommand("kill @e[type=armor_stand]");
+		check(along > 100 && down > 40, where,
+			"the line should be drawn up to the cliff's edge and along its top, dark pixels along it " + along + ", below it " + down);
+	}
+
+	private static void castOntoCliff(ClientGameTestContext context, TestServerContext server, String where) {
+		stand(context, server, new Vec3(5.5, Y, 0.5), -90, -52);
+		cast(context);
+		context.waitTicks(20);
+		Vec3 back = anchor(server);
+		check(back != null && back.x > 18 && back.y > Y + CLIFF && back.y < Y + CLIFF + 0.3, where, "the hook should be well back on the cliff's top, at " + back);
+	}
+
+	private static void checkOnCliff(TestServerContext server, String where, String how) {
+		Vec3 at = position(server);
+		// Near the edge: the line coming off it mustn't drag them toward the hook.
+		check(anchor(server) != null && at.x > 10 && at.x < 14 && Math.abs(at.y - (Y + CLIFF)) < 0.01 && onGround(server), where, how + " should put them on top of the cliff, not at " + at);
 	}
 
 	/** Casts at the cliff of {@link #buildWallAndCliff} and holds jump until the player is past the wall. */

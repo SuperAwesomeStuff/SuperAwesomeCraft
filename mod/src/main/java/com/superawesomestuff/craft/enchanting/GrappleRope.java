@@ -1,5 +1,6 @@
 package com.superawesomestuff.craft.enchanting;
 
+import java.util.List;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -17,6 +18,16 @@ public interface GrappleRope {
 
 	/** Where the hook stuck (synced), valid once {@link #superawesomecraft$anchored()}. */
 	Vec3 superawesomecraft$anchor();
+
+	/** Where the line bends on its way to the player, from the hook's end. Synced to clients. */
+	List<Vec3> superawesomecraft$corners();
+
+	/**
+	 * Moves the line's end to {@code hold}, shaping the line first if this side hasn't. Valid once
+	 * {@link #superawesomecraft$anchored()}. The server moves it for everyone to see, and the rider's client for its
+	 * physics, each once a tick.
+	 */
+	GrappleLine superawesomecraft$moveLine(Vec3 hold);
 
 	/**
 	 * Lets go of the rope. The server takes the hook back and wears the rod by 1. A client stops holding on at once,

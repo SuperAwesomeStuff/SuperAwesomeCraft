@@ -33,6 +33,7 @@ public class SuperAwesomeCraft implements ModInitializer {
 	public void onInitialize() {
 		ModComponents.init();
 		ModMenus.init();
+		com.superawesomestuff.craft.enchanting.Grapple.init();
 		com.superawesomestuff.craft.enchanting.BlazingBookshelf.init();
 		RepairMaterials.init();
 		RandomEnchantLimits.init();

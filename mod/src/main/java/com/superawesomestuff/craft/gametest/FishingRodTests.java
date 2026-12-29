@@ -2,6 +2,7 @@ package com.superawesomestuff.craft.gametest;
 
 import com.superawesomestuff.craft.enchanting.GrappleRope;
 import com.superawesomestuff.craft.enchanting.ModEnchantments;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -288,6 +289,143 @@ public class FishingRodTests {
 				reel(helper, player);
 				leave(helper, player);
 			}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = 300)
+	public void theLineBendsOverATopEdgeUntilTheHandsAreOverIt(GameTestHelper helper) {
+		// A cliff whose face is at x 4 and whose top is at y + 4.
+		int y = 130;
+		fill(helper, 0, y, 0, 15, y, 7);
+		fill(helper, 4, y + 1, 0, 15, y + 3, 7);
+		// Right along the seam between two rows of blocks, which isn't a corner to bend at.
+		ServerPlayer player = survivor(helper, "line-lip", new Vec3(1.5, y + 1, 4));
+		Vec3 edge = helper.absoluteVec(new Vec3(4, y + 4, 4));
+		GameTestSequence test = helper.startSequence();
+		awaitOpenAir(helper, test, player);
+		castAndBend(helper, test, player, 1);
+		test.thenExecute(() -> {
+			Vec3 bend = corners(player).getFirst();
+			helper.assertTrue(player.fishing.getY() > edge.y && player.fishing.getX() > edge.x + 3, "the hook should be well back on top, not at " + player.fishing.position());
+			assertAt(helper, bend, edge.add(-0.05, 0.05, 0));
+			// Hands over the edge, body still under it: the line is clear, and the bend stays for them to climb round.
+			moveTo(helper, player, new Vec3(3.6, y + 3.3, 4));
+		}).thenIdle(2).thenExecute(() -> {
+			helper.assertValueEqual(corners(player).size(), 1, "bends with their hands just over the edge");
+			// Their feet over it too.
+			moveTo(helper, player, new Vec3(3.6, y + 4.1, 4));
+		}).thenIdle(2).thenExecute(() -> {
+			helper.assertValueEqual(corners(player).size(), 0, "bends with them over the edge");
+			moveTo(helper, player, new Vec3(1.5, y + 1, 4));
+		}).thenIdle(2).thenExecute(() -> {
+			helper.assertValueEqual(corners(player).size(), 1, "bends back down");
+			// High over the cliff, the line is clear again.
+			moveTo(helper, player, new Vec3(1.5, y + 7, 4));
+		}).thenIdle(2).thenExecute(() -> {
+			helper.assertValueEqual(corners(player).size(), 0, "bends from high up");
+			// A block put in the line bends nothing: it passes straight through until it's clear.
+			Vec3 middle = player.position().add(0, 1.2, 0).lerp(player.fishing.position(), 0.5);
+			helper.getLevel().setBlockAndUpdate(BlockPos.containing(middle), Blocks.STONE.defaultBlockState());
+		}).thenIdle(2).thenExecute(() -> helper.assertValueEqual(corners(player).size(), 0, "bends round a block put in the line"));
+		finish(helper, test, player);
+	}
+
+	@GameTest(maxTicks = 300)
+	public void theLineBendsTwiceOverAThickWall(GameTestHelper helper) {
+		// Three thick, from x 4 to 7, its top at y + 4. The hook lands behind it.
+		int y = 145;
+		fill(helper, 0, y, 0, 17, y, 7);
+		fill(helper, 4, y + 1, 0, 6, y + 3, 7);
+		ServerPlayer player = survivor(helper, "line-thick", new Vec3(1.5, y + 1, 3.5));
+		GameTestSequence test = helper.startSequence();
+		awaitOpenAir(helper, test, player);
+		castAndBend(helper, test, player, 2);
+		test.thenExecute(() -> {
+			helper.assertTrue(player.fishing.getY() < helper.absoluteVec(new Vec3(0, y + 2, 0)).y, "the hook should be down behind the wall, not at " + player.fishing.position());
+			// From the hook's end.
+			assertAt(helper, corners(player).get(0), helper.absoluteVec(new Vec3(7.05, y + 4.05, 3.5)));
+			assertAt(helper, corners(player).get(1), helper.absoluteVec(new Vec3(3.95, y + 4.05, 3.5)));
+		});
+		finish(helper, test, player);
+	}
+
+	@GameTest(maxTicks = 300)
+	public void theLineBendsRoundAWallsEnd(GameTestHelper helper) {
+		// Five high, its face at x 4, ending at z 4. The cast goes past the end.
+		int y = 160;
+		fill(helper, 0, y, 0, 17, y, 7);
+		fill(helper, 4, y + 1, 0, 4, y + 5, 3);
+		ServerPlayer player = survivor(helper, "line-end", new Vec3(1.5, y + 1, 4.6));
+		GameTestSequence test = helper.startSequence();
+		awaitOpenAir(helper, test, player);
+		test.thenExecute(() -> cast(helper, player, 1, 0, -50))
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
+			.thenIdle(2)
+			.thenExecute(() -> {
+				helper.assertValueEqual(corners(player).size(), 0, "bends with nothing in the way");
+				moveTo(helper, player, new Vec3(1.5, y + 1, 1.5));
+			}).thenIdle(2).thenExecute(() -> {
+				helper.assertValueEqual(corners(player).size(), 1, "bends behind the wall");
+				Vec3 bend = corners(player).getFirst();
+				Vec3 end = helper.absoluteVec(new Vec3(3.95, y, 4.05));
+				helper.assertTrue(Math.abs(bend.x - end.x) < 0.01 && Math.abs(bend.z - end.z) < 0.01, "the bend should be at the wall's end, " + end + ", not " + bend);
+				moveTo(helper, player, new Vec3(1.5, y + 1, 4.6));
+			}).thenIdle(2).thenExecute(() -> helper.assertValueEqual(corners(player).size(), 0, "bends back past the end"));
+		finish(helper, test, player);
+	}
+
+	@GameTest(maxTicks = 300)
+	public void theLineHoldsToAnOverhangUntilTheBodyIsOut(GameTestHelper helper) {
+		// The cliff of the top edge test, its top row jutting a block out over the face, to x 3.
+		int y = 175;
+		fill(helper, 0, y, 0, 15, y, 7);
+		fill(helper, 4, y + 1, 0, 15, y + 3, 7);
+		fill(helper, 3, y + 3, 0, 3, y + 3, 7);
+		ServerPlayer player = survivor(helper, "line-overhang", new Vec3(1.5, y + 1, 3.5));
+		GameTestSequence test = helper.startSequence();
+		awaitOpenAir(helper, test, player);
+		// Steeper than the other casts, to clear the jut.
+		test.thenExecute(() -> cast(helper, player, 1, 0, -58))
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
+			.thenIdle(2)
+			.thenExecute(() -> helper.assertValueEqual(corners(player).size(), 1, "bends, hooked at " + player.fishing.position()));
+		// In under the jut, the line goes round both its edges.
+		test.thenExecute(() -> moveTo(helper, player, new Vec3(3.4, y + 1, 3.5))).thenIdle(2).thenExecute(() -> {
+			helper.assertValueEqual(corners(player).size(), 2, "bends from under the overhang");
+			assertAt(helper, corners(player).get(1), helper.absoluteVec(new Vec3(2.95, y + 2.95, 3.5)));
+			// Hands out past it, but not the body.
+			moveTo(helper, player, new Vec3(2.85, y + 1, 3.5));
+		}).thenIdle(2).thenExecute(() -> {
+			helper.assertValueEqual(corners(player).size(), 2, "bends with only their hands out");
+			moveTo(helper, player, new Vec3(2.65, y + 1, 3.5));
+		}).thenIdle(2).thenExecute(() -> helper.assertValueEqual(corners(player).size(), 1, "bends with their body out"));
+		finish(helper, test, player);
+	}
+
+	/** A tap cast up and over to the east, then waits for the line to have {@code bends} bends. */
+	private static void castAndBend(GameTestHelper helper, GameTestSequence test, ServerPlayer player, int bends) {
+		test.thenExecute(() -> cast(helper, player, 1, 0, -50))
+			.thenWaitUntil(() -> helper.assertTrue(GrappleRope.holding(player.fishing) != null, "not stuck yet"))
+			.thenIdle(2)
+			.thenExecute(() -> helper.assertValueEqual(corners(player).size(), bends, "bends, hooked at " + player.fishing.position()));
+	}
+
+	private static List<Vec3> corners(ServerPlayer player) {
+		return ((GrappleRope) player.fishing).superawesomecraft$corners();
+	}
+
+	private static void assertAt(GameTestHelper helper, Vec3 bend, Vec3 edge) {
+		helper.assertTrue(bend.distanceTo(edge) < 0.05, "a bend should be at " + edge + ", not " + bend);
+	}
+
+	private static void moveTo(GameTestHelper helper, ServerPlayer player, Vec3 relative) {
+		Vec3 to = helper.absoluteVec(relative);
+		player.snapTo(to.x, to.y, to.z, player.getYRot(), player.getXRot());
+	}
+
+	private static void fill(GameTestHelper helper, int x0, int y0, int z0, int x1, int y1, int z1) {
+		for (BlockPos pos : BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
 	}
 
 	/**
