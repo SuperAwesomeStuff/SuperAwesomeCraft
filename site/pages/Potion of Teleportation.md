@@ -53,4 +53,4 @@ Iron doors and iron trapdoors only count as a way outdoors, not as a way into an
 
 If the animal fits at the destination but has little space there, the other place is only used if it is closer to the destination than the animal already is. Otherwise, they arrive at the destination after all.
 
-In deep water, where the rider would be under water, they arrive on the shore if there is one. A [[mc:Nautilus|nautilus]] can't live on land, so it only arrives in water. If there is none nearby, the player arrives alone and the nautilus stays where it was. Every other animal always comes along.
+In deep water, where the rider would be under water and fall off, they arrive on the shore if there is one. Nobody falls off a [[mc:Skeleton Horse|skeleton horse]] or a [[mc:Camel Husk|camel husk]] under water, so those arrive in deep water too. A [[mc:Nautilus|nautilus]] can't live on land, so it only arrives in water. If there is none nearby, the player arrives alone and the nautilus stays where it was. Every other animal always comes along.

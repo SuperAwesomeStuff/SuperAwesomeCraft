@@ -457,6 +457,10 @@ public class MountTeleportTests {
 		fill(helper, site, 0, 1, -10, 22, 5, 10, Blocks.WATER);
 		went = arrive(helper, helper.getLevel(), site, new Vec3(5.5, 1, 0.5), null);
 		helper.assertTrue(went != null && went.y == 6, "in deep water its rider would come off, so it should be on the shore, not at " + went);
+		for (EntityType<?> type : List.of(EntityTypes.SKELETON_HORSE, EntityTypes.CAMEL_HUSK)) {
+			went = arrive(helper, type, helper.getLevel(), site, new Vec3(5.5, 1, 0.5), null);
+			helper.assertTrue(went != null && went.distanceTo(new Vec3(5.5, 1, 0.5)) < 0.01, "nobody comes off a " + type + " under water, so it should be where the rider meant to go, not at " + went);
+		}
 		helper.succeed();
 	}
 
@@ -492,6 +496,12 @@ public class MountTeleportTests {
 		door(helper, site, -1, 0, 0, Blocks.OAK_DOOR);
 		Vec3 went = arrive(helper, site, -3, 0, 0, null);
 		helper.assertTrue(went != null && went.y == 0 && went.x < -0.6, "the horse should be on this side of the border, not at " + went);
+
+		// Swimming in the last block of a sea.
+		fill(helper, site, -20, -1, -20, 8, 6, 20, Blocks.WATER);
+		went = arrive(helper, site, -1, 0, 0, null);
+		helper.assertTrue(went != null && went.y >= 5 && went.y < 7 && went.x < -0.6 && went.x > -2, "it should float up on this side of the border, not be at " + went);
+		fill(helper, site, -20, -1, -20, 8, 6, 20, Blocks.AIR);
 		helper.succeed();
 	}
 
@@ -564,6 +574,16 @@ public class MountTeleportTests {
 			went = arrive(helper, site, x, 0, 0, null);
 			helper.assertTrue(went != null && went.y >= 7 && went.y <= 8 && went.x == x + 0.5, "it should float right above, not be at " + went);
 		}
+
+		// Things in the way at the surface that are too narrow to stand on.
+		fill(helper, site, -20, 0, -20, 20, 8, 20, Blocks.WATER);
+		fill(helper, site, 2, 8, -20, 2, 8, 20, Blocks.OAK_PLANKS);
+		fill(helper, site, -3, 9, 0, -3, 9, 0, Blocks.LILY_PAD);
+		for (int x : new int[] {2, 3, -3, -4}) {
+			went = arrive(helper, site, x, 0, 0, null);
+			helper.assertTrue(went != null && went.y >= 7 && Math.abs(went.x - x - 0.5) <= 0.5, "from " + x + " it should be at the surface, with the rider's head out of the water, not at " + went);
+		}
+		fill(helper, site, -3, 9, 0, -3, 9, 0, Blocks.AIR);
 
 		fill(helper, site, -20, 0, -20, 20, 8, 20, Blocks.LAVA);
 		fill(helper, site, -1, 0, -1, 1, 2, 1, Blocks.STONE);

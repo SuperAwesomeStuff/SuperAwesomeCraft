@@ -57,6 +57,8 @@ final class RoomNearby {
 	private final double height;
 	/** Whether it's a Nautilus, which dries out on land, or an undead one, which burns there. */
 	private final boolean swims;
+	/** Whether riders come off it under water. They don't on a Skeleton Horse. */
+	private final boolean sheds;
 	private final Map<BlockPos, Optional<Vec3>> fits = new HashMap<>();
 	/** Blocks in places with less than {@link #SPACE}. */
 	private final Set<BlockPos> cramped = new HashSet<>();
@@ -69,11 +71,12 @@ final class RoomNearby {
 		this.width = mount.getBbWidth();
 		this.height = height;
 		this.swims = this.type.builtInRegistryHolder().is(EntityTypeTags.AQUATIC);
+		this.sheds = this.type.builtInRegistryHolder().is(EntityTypeTags.DISMOUNTS_UNDERWATER);
 	}
 
-	/** Whether a mount at {@code spot} is in water if it lives there, and otherwise not so deep that its rider would come off. */
+	/** Whether a mount at {@code spot} is in water if it lives there, and otherwise not so deep that its rider comes off. */
 	boolean canStay(Vec3 spot) {
-		return this.swims ? isWater(BlockPos.containing(spot)) : !isWater(BlockPos.containing(spot.add(0, this.height - 0.5, 0)));
+		return this.swims ? isWater(BlockPos.containing(spot)) : !this.sheds || !isWater(BlockPos.containing(spot.add(0, this.height - 0.5, 0)));
 	}
 
 	/** Whether a mount at {@code spot}, where it fits, is indoors with too little space to walk around. */
@@ -252,31 +255,34 @@ final class RoomNearby {
 		}
 		for (int y : heights.toArray()) {
 			Vec3 spot = fit(start.atY(y));
-			spot = spot == null ? floating(start.atY(y)) : spot;
+			spot = spot == null && isWater(start.atY(y)) ? clear(start.atY(y)) : spot;
 			if (spot != null) {
 				return spot;
 			}
 		}
 		// It could be on top of a wall, or over lava.
 		for (int y = start.getY(); y < top; y++) {
-			Vec3 spot = Vec3.atBottomCenterOf(start.atY(y));
-			if (isClear(spot)) {
+			Vec3 spot = clear(start.atY(y));
+			if (spot != null) {
 				return spot;
 			}
 		}
 		return Vec3.atBottomCenterOf(start.atY(top));
 	}
 
-	/** On the surface of water, with the rider's head out of it. */
-	private @Nullable Vec3 floating(BlockPos pos) {
-		Vec3 spot = Vec3.atBottomCenterOf(pos);
-		return isWater(pos) && canStay(spot) && isClear(spot) ? spot : null;
-	}
-
-	private boolean isClear(Vec3 spot) {
-		AABB box = MountTeleport.box(spot, this.width, this.height);
-		return MountTeleport.isInBorder(this.level, this.from, box) && this.level.noBlockCollision(null, box)
-			&& BlockPos.betweenClosedStream(box).noneMatch(pos -> this.level.getFluidState(pos).is(FluidTags.LAVA));
+	/** Where the mount is clear of blocks and lava at {@code pos}, whatever is below, and can stay. */
+	private @Nullable Vec3 clear(BlockPos pos) {
+		for (double x : new double[] {0.5, 0, 1}) {
+			for (double z : new double[] {0.5, 0, 1}) {
+				Vec3 spot = Vec3.atLowerCornerOf(pos).add(x, 0, z);
+				AABB box = MountTeleport.box(spot, this.width, this.height);
+				if (canStay(spot) && MountTeleport.isInBorder(this.level, this.from, box) && this.level.noBlockCollision(null, box)
+					&& BlockPos.betweenClosedStream(box).noneMatch(at -> this.level.getFluidState(at).is(FluidTags.LAVA))) {
+					return spot;
+				}
+			}
+		}
+		return null;
 	}
 
 	/** Where the mount stands if it fits at {@code pos}, in the middle of the block or shifted half a block. */
