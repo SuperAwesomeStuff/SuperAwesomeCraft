@@ -6,7 +6,9 @@
 		"ChunkGeneratorMixin",
 		"ChunkStepBuilderMixin",
 		"FlatLevelSourceMixin",
+		"GameTestInfoMixin",
 		"GameTestServerMixin",
+		"GameTestTickerMixin",
 		"IslandMixin",
 		"MinecraftServerMixin"
 	],
