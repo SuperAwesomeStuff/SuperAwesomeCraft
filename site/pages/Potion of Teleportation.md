@@ -47,7 +47,7 @@ The animal needs enough room. Under a roof, it also needs space to walk around, 
 2. The nearest place indoors that a player could walk to and that has space to walk around
 3. Any place that a player could walk to where the animal fits
 4. The nearest place on the surface, however far up it is. In [[mc:The Nether|the Nether]], the nearest place with space to walk around
-5. The first place straight up from the destination, which can be on top of water. In the Nether, places straight down come before the top of the bedrock roof
+5. The first place straight up from the destination, which can be on top of water. In the Nether, if the destination is below the bedrock roof, places straight down come before the top of it
 
 Iron doors and iron trapdoors only count as a way outdoors, not as a way into another room.
 
