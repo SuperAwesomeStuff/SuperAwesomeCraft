@@ -20,14 +20,11 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The line bends round block corners ({@link GrappleLine}). The rope holds them from its last bend, or from the hook
  * without one: the pivot. Its length is the line's from there to their hands. A pivot on a top edge hops like the hook,
- * and jump held all the way up to it hops too. If that misses, it takes a new press to try again.
+ * and jump held all the way up to it hops too, as it does at a step the rope can't lift them over ({@link GrappleHop}). If
+ * that misses, it takes a new press to try again.
  */
 public final class GrappleRopeClient {
 	private static final double PULL_STEP = 0.5;
-
-	/** A hop in progress: the height to get their feet over, which way is in over the edge, and the lip if it's over one. */
-	private record Hop(double top, Vec3 in, GrappleLine.@Nullable Bend lip) {
-	}
 
 	/** The hook the rope belongs to, and its current length. */
 	private static @Nullable FishingHook hook;
@@ -40,11 +37,13 @@ public final class GrappleRopeClient {
 	 * jump on the ground they have already left it.
 	 */
 	private static boolean hanging;
-	/** Ticks left for a hop over an edge to land, 0 without one. Until then the rope neither winches nor pulls. */
+	/** Ticks left for a hop to land, 0 without one. Until then the rope neither winches nor pulls. */
 	private static int hopTicks;
-	private static @Nullable Hop hop;
-	/** Whether their feet have been over the top on this hop, so they're on their way in over the edge. */
-	private static boolean cleared;
+	/** The last hop over an edge or up a step. Null after one at the hook. */
+	private static @Nullable GrappleHop hop;
+	/** For a hop at the hook: the height to get their feet over, and the way in once they are. Null after that push. */
+	private static double hookTop;
+	private static @Nullable Vec3 hookIn;
 	/** Whether this press of jump has hopped and not landed. Holding it on mustn't try again, or a miss would leave them bobbing. */
 	private static boolean pressHopped;
 
@@ -90,23 +89,17 @@ public final class GrappleRopeClient {
 		}
 		boolean above = anchor.y >= player.getY() + Grapple.ABOVE_FEET;
 		pressHopped &= jump && jumpHeld;
+		if (player.onGround() && (hop == null ? player.getY() > hookTop - 0.05 : hop.landed(player))) {
+			// It got them up, so the same press may take them over the next edge.
+			pressHopped = false;
+		}
 		if (hopTicks > 0) {
 			hopTicks = player.onGround() ? 0 : hopTicks - 1;
-			if (player.onGround() && player.getY() > hop.top() - 0.05) {
-				// It got them up, so the same press may take them over the next edge.
-				pressHopped = false;
-			}
+		} else if (jump && hanging && above && !player.onGround() && !pressHopped) {
+			startHop(player, anchor, lip ? bend : null, !jumpHeld && bend == null);
+		}
+		if (hopTicks > 0) {
 			hopOver(player);
-		} else if (jump && hanging && above && (!jumpHeld && (bend == null || lip) && hold(player).distanceTo(anchor) <= Grapple.HOP_REACH
-			// Held all the way up to a lip, it carries them over, once their head is out from under it.
-			|| lip && !pressHopped && !player.onGround() && outside(player, bend) > 0.249 && hold(player).distanceTo(anchor) <= Grapple.MIN_LENGTH + 0.25)) {
-			hop = bend != null ? new Hop(landing(player, bend), new Vec3(-bend.out().x, 0, -bend.out().z), bend)
-				: new Hop(Math.floor(anchor.y) + 1, new Vec3(anchor.x - player.getX(), 0, anchor.z - player.getZ()).normalize(), null);
-			cleared = false;
-			player.setDeltaMovement(Grapple.hop(player.position(), hop.top(), player.getDeltaMovement()));
-			hopTicks = 20;
-			pressHopped = true;
-			length = Math.max(length, Grapple.HOP_SLACK);
 		}
 		jumpHeld = jump;
 		boolean hopping = hopTicks > 0;
@@ -138,11 +131,17 @@ public final class GrappleRopeClient {
 			pull(player, anchor, step.correction().length());
 			velocity = heldByWall(player, anchor, velocity);
 			boolean web = inWeb(player, player.oldPosition()) || inWeb(player, player.position());
-			moveInOneGo(player, web ? Grapple.WEB_PULL : Double.MAX_VALUE);
 			if (web) {
+				Vec3 whole = player.position().subtract(player.oldPosition());
+				player.setPos(player.oldPosition());
+				player.move(MoverType.SELF, whole.length() > Grapple.WEB_PULL ? whole.normalize().scale(Grapple.WEB_PULL) : whole);
 				velocity = Vec3.ZERO;
 				length = Math.max(length, hold(player).distanceTo(anchor));
+			} else {
+				moveInOneGo(player);
 			}
+		} else if (player.horizontalCollision && !inWeb(player, player.oldPosition()) && !inWeb(player, player.position())) {
+			moveInOneGo(player);
 		}
 		player.setDeltaMovement(velocity);
 		player.resetFallDistance();
@@ -201,64 +200,66 @@ public final class GrappleRopeClient {
 
 	/**
 	 * Makes this tick's whole movement again as one move. That is how the server replays it, and it puts back a player
-	 * who slid along a wall and round its corner in one tick, which a single move can't do. It goes at most {@code most}.
+	 * who slid along a wall and round its corner in one tick, which a single move can't do. A move that a wall cut short
+	 * can still come out different the second time, because the longer way goes first. So it's made again until it doesn't.
 	 */
-	private static void moveInOneGo(LocalPlayer player, double most) {
+	private static void moveInOneGo(LocalPlayer player) {
 		Vec3 end = player.position();
 		boolean onGround = player.onGround();
-		player.setPos(player.oldPosition());
-		Vec3 whole = end.subtract(player.position());
-		player.move(MoverType.SELF, whole.length() > most ? whole.normalize().scale(most) : whole);
-		if (player.position().distanceToSqr(end) < 1e-10) {
-			player.setOnGround(onGround);
+		boolean landed = false;
+		Vec3 whole = end.subtract(player.oldPosition());
+		for (int i = 0; i < 4; i++) {
+			player.setPos(player.oldPosition());
+			player.move(MoverType.SELF, whole);
+			landed |= player.onGround();
+			Vec3 made = player.position().subtract(player.oldPosition());
+			if (made.distanceToSqr(whole) < 1e-10) {
+				break;
+			}
+			whole = made;
 		}
+		player.setOnGround(landed || onGround && player.position().distanceToSqr(end) < 1e-10);
 	}
 
-	/**
-	 * Steers a hop onto the edge. Until their feet are over the top, that keeps them just out from a lip, so they don't
-	 * bump their head under an overhang. (At the hook they hang against the wall already.)
-	 */
+	/** Starts a hop, if there's an edge to hop over: the {@code lip} they hang from, a step in the rope's way, or the hook's. */
+	private static void startHop(LocalPlayer player, Vec3 anchor, GrappleLine.@Nullable Bend lip, boolean atHook) {
+		double distance = hold(player).distanceTo(anchor);
+		GrappleHop next = null;
+		if (lip != null && distance <= (jumpHeld ? Grapple.MIN_LENGTH + 0.25 : Grapple.HOP_REACH)) {
+			next = GrappleHop.over(player, lip);
+			if (next == null && !jumpHeld) {
+				next = GrappleHop.anyway(player, lip);
+			}
+		}
+		if (next == null) {
+			next = GrappleHop.up(player, anchor);
+		}
+		if (next == null) {
+			if (!atHook || distance > Grapple.HOP_REACH) {
+				return;
+			}
+			hookTop = Math.floor(anchor.y) + 1;
+			hookIn = new Vec3(anchor.x - player.getX(), 0, anchor.z - player.getZ()).normalize();
+			player.setDeltaMovement(Grapple.hop(player.position(), hookTop, player.getDeltaMovement()));
+		}
+		hop = next;
+		hopTicks = GrappleHop.TICKS;
+		pressHopped = true;
+		length = Math.max(Math.max(length, Grapple.HOP_SLACK), distance + 0.5);
+	}
+
+	/** Steers a hop onto the edge. At the hook they hang against the wall already, so that one is only a push at the top. */
 	private static void hopOver(LocalPlayer player) {
-		boolean over = player.getY() >= hop.top() - 0.05;
-		Vec3 velocity = player.getDeltaMovement();
-		if (hop.lip() == null) {
-			if (over && !cleared && hop.in().lengthSqr() > 0) {
-				player.setDeltaMovement(hop.in().x * Grapple.HOP_TOWARD, velocity.y, hop.in().z * Grapple.HOP_TOWARD);
+		if (hop != null) {
+			if (hop.steer(player)) {
+				hopTicks = GrappleHop.TICKS;
 			}
-			cleared |= over;
-			return;
-		}
-		cleared |= over;
-		double outside = outside(player, hop.lip());
-		if (cleared && outside < -0.2) {
-			// Set down there: what's left of the push would carry them off the far side of a thin wall.
-			player.setDeltaMovement(0, velocity.y, 0);
-			return;
-		}
-		double toward = cleared ? Grapple.HOP_TOWARD : Math.clamp(outside - 0.3, -Grapple.HOP_TOWARD, Grapple.HOP_TOWARD);
-		// Over the edge they go in just above the top, low enough for an opening two blocks high.
-		player.setDeltaMovement(hop.in().x * toward, over ? hop.top() + 0.1 - player.getY() : velocity.y, hop.in().z * toward);
-	}
-
-	/**
-	 * The height a hop over a lip has to reach. They're wider than the line: what's next to the block it bends over may
-	 * stand up to a block higher, and be in their way.
-	 */
-	private static double landing(LocalPlayer player, GrappleLine.Bend lip) {
-		double in = outside(player, lip) + 0.2;
-		for (double higher = 0; higher <= 1; higher += 0.5) {
-			Vec3 there = new Vec3(-lip.out().x * in, lip.top() + higher + 0.1 - player.getY(), -lip.out().z * in);
-			if (player.level().noCollision(player, player.getBoundingBox().move(there))) {
-				return lip.top() + higher;
+		} else if (hookIn != null && player.getY() >= hookTop - 0.05) {
+			if (hookIn.lengthSqr() > 0) {
+				player.setDeltaMovement(hookIn.x * Grapple.HOP_TOWARD, player.getDeltaMovement().y, hookIn.z * Grapple.HOP_TOWARD);
 			}
+			hookIn = null;
 		}
-		return lip.top();
-	}
-
-	/** How far the middle of their body is out from a lip. Up against a wall it's 0.25. */
-	private static double outside(LocalPlayer player, GrappleLine.Bend lip) {
-		Vec3 from = player.position().subtract(lip.at());
-		return from.x * lip.out().x + from.z * lip.out().z;
 	}
 
 	private static Vec3 hold(LocalPlayer player) {

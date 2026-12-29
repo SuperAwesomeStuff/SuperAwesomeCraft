@@ -564,16 +564,13 @@ public class GrappleClientTest implements FabricClientGameTest {
 		holdJumpUp(context, server, where, "an opening two blocks high", new Vec3(5.5, Y, 0.5), -46, 5, 10.1);
 		buildWallAndCliff(server, CLIFF, 35, 40, -6);
 
-		// A fence round the top is more than a held jump clears. It tries once, then leaves them hanging still.
+		// Under an edge with a lid one block above it there's no way up. A held jump leaves them hanging still.
+		castOntoCliff(context, server, where);
 		server.runOnServer(s -> {
-			for (int z = -6; z <= 6; z++) {
-				s.overworld().setBlockAndUpdate(new BlockPos(9, Y + CLIFF - 1, z), Blocks.AIR.defaultBlockState());
-				s.overworld().setBlockAndUpdate(new BlockPos(10, Y + CLIFF - 1, z), Blocks.OAK_FENCE.defaultBlockState());
+			for (BlockPos pos : BlockPos.betweenClosed(9, Y + CLIFF + 1, -6, 12, Y + CLIFF + 1, 6)) {
+				s.overworld().setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState());
 			}
 		});
-		stand(context, server, new Vec3(5.5, Y, 0.5), -90, -60);
-		cast(context);
-		context.waitTicks(20);
 		context.getInput().holdKey(options -> options.keyJump);
 		context.waitTicks(100);
 		double low = playerY(server);
@@ -584,7 +581,7 @@ public class GrappleClientTest implements FabricClientGameTest {
 			high = Math.max(high, playerY(server));
 		}
 		context.getInput().releaseKey(options -> options.keyJump);
-		check(high - low < 0.5, where, "held jump shouldn't leave them bobbing under a fence, between " + low + " and " + high);
+		check(low > Y + 2 && high < top && high - low < 0.5, where, "held jump should leave them hanging still under a lid, between " + low + " and " + high);
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(3);
 	}
