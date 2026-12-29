@@ -35,6 +35,7 @@ Designs we learned from or borrowed ideas from. No code was copied from these.
 - **[YUNG's Better Strongholds](https://modrinth.com/mod/yungs-better-strongholds)** by YUNGNICKYOUNG: how the Nether Stronghold sprawls (one grid for every room, ribbed passages, and capped special rooms). See [the research](docs/research/structure-mods.md).
 - **Sandia National Laboratories' [1993 report on marking nuclear waste](https://www.osti.gov/biblio/10117359):** the warnings above the Nether Stronghold ([research](docs/research/builders-and-warnings.md)).
 - **[How to Make EASY Spikes in Minecraft!](https://www.youtube.com/watch?v=2H-sI6X0tyQ)** by Horace: the shape of the spikes above the Nether Stronghold.
+- **[Jab's Fixed Minecraft](https://github.com/GreenJAB/fixed-minecraft)** by Green_Jab: Ender Pearls that bring the thrower's mount ([research](docs/research/fixed-minecraft.md)).
 - ***A Minecraft Movie*** (Warner Bros., Legendary, Mojang): its piglin ruler, loosely behind the [piglin necromancer](docs/season-1/nether-stronghold.md#the-fight).
 - **The Bottom Dweller's** modpack reviews: design rules we hold ourselves to (slower isn't harder, no invisible walls).
 - **[Minecraft Wiki](https://minecraft.wiki/):** the look and the writing style of [our wiki](https://superawesomestuff.github.io/SuperAwesomeCraft/). Its text and pictures weren't copied.

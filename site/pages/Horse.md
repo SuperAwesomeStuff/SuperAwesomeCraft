@@ -62,4 +62,4 @@ Small differences are more likely than large ones, and each value has an even ch
 
 - A horse with a [[mc:Saddle|saddle]] stays where it is when nobody rides it. It can still be pushed, led and tempted with food.
 - A ridden horse passes through [[leaves]].
-- A ridden horse is teleported with its rider by an [[mc:Ender Pearl|ender pearl]] or a [[Potion of Teleportation#Mounts|Potion of Teleportation]], if there is enough room for it. This also works with other animals that can be ridden. The pearl's damage is only dealt to the player who threw it.
+- A ridden horse is teleported with its rider by an [[mc:Ender Pearl|ender pearl]] or a [[Potion of Teleportation#Mounts|Potion of Teleportation]]. If the horse doesn't have enough room at the destination, both arrive nearby. This also works with other animals that can be ridden. The pearl's damage is only dealt to the player who threw it.

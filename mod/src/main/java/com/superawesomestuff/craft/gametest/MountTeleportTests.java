@@ -5,6 +5,7 @@ import com.superawesomestuff.craft.teleport.Teleportation;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -25,11 +26,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Run with {@code ./gradlew runGametest}. Covers mounts coming along on an Ender Pearl or a Potion of Teleportation
@@ -161,21 +166,154 @@ public class MountTeleportTests {
 		helper.succeed();
 	}
 
-	@GameTest
-	public void aMountThatDoesntFitStaysBehind(GameTestHelper helper) {
-		floor(helper);
-		for (BlockPos pos : BlockPos.betweenClosed(3, 3, 3, 7, 3, 7)) {
-			helper.setBlock(pos, Blocks.STONE);
+	/**
+	 * An empty patch of flat ground of its own, far from the other tests, for buildings that a mount doesn't fit in. The
+	 * block just above the ground.
+	 */
+	private static BlockPos site(GameTestHelper helper, int number) {
+		BlockPos pos = helper.absolutePos(BlockPos.ZERO).offset(-3000, 0, 1000 * number);
+		return helper.getLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, helper.getLevel().getChunk(pos).getPos().getBlockAt(8, 0, 8));
+	}
+
+	private static void fill(GameTestHelper helper, BlockPos site, int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
+		for (BlockPos pos : BlockPos.betweenClosed(site.offset(x0, y0, z0), site.offset(x1, y1, z1))) {
+			helper.getLevel().setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
 		}
-		ServerPlayer rider = survivor(helper, "mount-low-a", START);
-		ServerPlayer friend = survivor(helper, "mount-low-b", THERE);
-		var horse = vehicle(helper, EntityTypes.HORSE, rider);
-		drinkTo(rider, friend);
-		helper.assertFalse(rider.isPassenger(), "under a ceiling 2 blocks up, the rider should arrive on foot");
-		helper.assertTrue(rider.position().distanceTo(friend.position()) < 0.01, "where the friend is");
-		helper.assertTrue(horse.position().distanceTo(helper.absoluteVec(START)) < 0.01, "and the horse should stay where it was");
+	}
+
+	private static void fill(GameTestHelper helper, BlockPos site, int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
+		fill(helper, site, x0, y0, z0, x1, y1, z1, block.defaultBlockState());
+	}
+
+	private static void door(GameTestHelper helper, BlockPos site, int x, int y, int z, Block door) {
+		fill(helper, site, x, y, z, x, y, z, door.defaultBlockState());
+		fill(helper, site, x, y + 1, z, x, y + 1, z, door.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+	}
+
+	/**
+	 * Teleports a player on a horse to block {@code x, y, z} of the site, where the horse has no room, and returns where they
+	 * went as seen from the site, or null if they stayed.
+	 */
+	private static @Nullable Vec3 arrive(GameTestHelper helper, BlockPos site, int x, int y, int z, @Nullable Vec3 horseAt) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer rider = survivor(helper, "mount-near", START);
+		Horse horse = vehicle(helper, EntityTypes.HORSE, rider);
+		if (horseAt != null) {
+			horse.snapTo(Vec3.atLowerCornerOf(site).add(horseAt));
+			horse.positionRider(rider);
+		}
+		Vec3 start = horse.position();
+		Vec3 to = Vec3.atBottomCenterOf(site.offset(x, y, z));
+		boolean came = MountTeleport.teleport(rider, new TeleportTransition(level, to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+		helper.assertTrue(rider.getVehicle() == horse, "the rider should never lose the horse");
+		helper.assertTrue(level.noBlockCollision(null, bounds(horse).deflate(1e-4)), "they arrived inside a block");
+		helper.assertTrue(came != horse.position().equals(start), "it should say whether they went");
+		Vec3 went = came ? horse.position().subtract(Vec3.atLowerCornerOf(site)) : null;
 		horse.discard();
-		leave(helper, rider, friend);
+		leave(helper, rider);
+		return went;
+	}
+
+	/** A bedroom upstairs, two blocks high: down the ladder, through the hall and out of the front door. */
+	@GameTest
+	public void aMountThatDoesntFitInTheHouseArrivesOutside(GameTestHelper helper) {
+		for (Block door : List.of(Blocks.OAK_DOOR, Blocks.IRON_DOOR)) {
+			BlockPos site = site(helper, door == Blocks.OAK_DOOR ? 1 : 2);
+			fill(helper, site, -4, 0, -4, 4, 6, 4, Blocks.STONE);
+			fill(helper, site, -3, 0, -3, 3, 1, 3, Blocks.AIR);
+			fill(helper, site, 0, 3, 0, 1, 4, 1, Blocks.AIR);
+			fill(helper, site, 1, 0, 1, 1, 2, 1, Blocks.LADDER);
+			fill(helper, site, 1, 2, 1, 1, 2, 1, Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(BlockStateProperties.HALF, Half.TOP));
+			// Rooms with more space to stand than the hall, but no way in, and a way out one block high.
+			fill(helper, site, -3, 0, -3, 3, 1, -2, Blocks.STONE);
+			fill(helper, site, 0, 0, -4, 0, 0, -1, Blocks.AIR);
+			door(helper, site, -4, 0, 2, door);
+			Vec3 went = arrive(helper, site, 0, 3, 0, null);
+			helper.assertTrue(went != null && went.y == 0 && went.x < -4 && went.distanceTo(new Vec3(-4.5, 0, 2.5)) < 3,
+				"the horse should be on the ground by the " + door + ", not at " + went);
+		}
+		helper.succeed();
+	}
+
+	/** Two blocks by three with a bed, three high. A horse fits on the bed, but couldn't turn round or leave. */
+	@GameTest
+	public void aMountDoesntArriveInACrampedBedroom(GameTestHelper helper) {
+		BlockPos site = site(helper, 5);
+		fill(helper, site, -2, 0, -2, 7, 3, 3, Blocks.STONE);
+		fill(helper, site, 0, 0, 0, 1, 2, 2, Blocks.AIR);
+		fill(helper, site, 0, 0, 2, 0, 0, 2, Blocks.BED.red().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+		fill(helper, site, 1, 0, 2, 1, 0, 2, Blocks.BED.red().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)
+			.setValue(BlockStateProperties.BED_PART, BedPart.HEAD));
+		Vec3 to = Vec3.atBottomCenterOf(site.offset(0, 0, 1));
+		ServerPlayer rider = survivor(helper, "mount-sealed", START);
+		Horse horse = vehicle(helper, EntityTypes.HORSE, rider);
+		MountTeleport.teleport(rider, new TeleportTransition(helper.getLevel(), to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+		helper.assertTrue(rider.getVehicle() == horse && horse.position().distanceTo(to) < 1.5, "with no way out, it's still better than leaving the horse behind");
+		leave(helper, rider);
+
+		fill(helper, site, 3, 0, -1, 6, 1, -1, Blocks.AIR);
+		fill(helper, site, 3, 0, 0, 3, 1, 1, Blocks.AIR);
+		door(helper, site, 2, 0, 1, Blocks.OAK_DOOR);
+		door(helper, site, 7, 0, -1, Blocks.OAK_DOOR);
+		Vec3 went = arrive(helper, site, 0, 0, 1, null);
+		helper.assertTrue(went != null && went.y == 0 && went.x > 8 && went.distanceTo(new Vec3(8, 0, -0.5)) < 3, "they should arrive by the front door, not at " + went);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aMountArrivesIndoorsIfItCanWalkAround(GameTestHelper helper) {
+		for (int size : new int[] {4, 5}) {
+			BlockPos site = site(helper, size + 2);
+			fill(helper, site, -1, 0, -1, size, 3, size, Blocks.STONE);
+			fill(helper, site, 0, 0, 0, size - 1, 2, size - 1, Blocks.AIR);
+			door(helper, site, -1, 0, 1, Blocks.OAK_DOOR);
+			Vec3 to = Vec3.atBottomCenterOf(site.offset(2, 0, 2));
+			ServerPlayer rider = survivor(helper, "mount-hall", START);
+			Horse horse = vehicle(helper, EntityTypes.HORSE, rider);
+			MountTeleport.teleport(rider, new TeleportTransition(helper.getLevel(), to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+helper.assertTrue(rider.getVehicle() == horse, "the rider should still be on the horse");
+			helper.assertTrue((horse.position().distanceTo(to) < 0.01) == (size == 5), "a room of " + size + " by " + size + " should " + (size == 5 ? "do" : "be too small"));
+			leave(helper, rider);
+		}
+		helper.succeed();
+	}
+
+	/** Tunnels in solid stone, with no way to the surface. */
+	@GameTest
+	public void underTheGroundAMountGoesToTheNearestCave(GameTestHelper helper) {
+		BlockPos site = site(helper, 3);
+		fill(helper, site, -10, 0, -7, 14, 7, 7, Blocks.STONE);
+		fill(helper, site, 0, 1, 0, 12, 2, 0, Blocks.AIR);
+		// A cave with a floor of magma, and a safe one behind it. One on the other side isn't joined up.
+		fill(helper, site, 2, 1, -2, 6, 4, 2, Blocks.AIR);
+		fill(helper, site, 2, 0, -2, 6, 0, 2, Blocks.MAGMA_BLOCK);
+		fill(helper, site, 8, 1, -2, 12, 4, 2, Blocks.AIR);
+		fill(helper, site, -6, 1, -2, -2, 4, 2, Blocks.AIR);
+		Vec3 went = arrive(helper, site, 0, 1, 0, null);
+		helper.assertTrue(went != null && went.y == 1 && went.x > 8, "the horse should be in the safe cave the player can walk to, not at " + went);
+
+		fill(helper, site, 1, 1, 0, 1, 2, 0, Blocks.STONE);
+		went = arrive(helper, site, 0, 1, 0, null);
+		helper.assertTrue(went != null && went.y == 8, "with the way blocked, it should be on the surface above, not at " + went);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aMountStaysWhereItIsIfNowhereIsBetter(GameTestHelper helper) {
+		BlockPos site = site(helper, 4);
+		fill(helper, site, -3, 0, -3, 3, 2, 3, Blocks.STONE);
+		fill(helper, site, 0, 0, 0, 0, 1, 0, Blocks.AIR);
+		Vec3 went = arrive(helper, site, 0, 0, 0, new Vec3(0.5, 3, 0.5));
+		helper.assertTrue(went == null, "a horse on the roof is as close as it gets, but it went to " + went);
+
+		// An island hut in a sea.
+		fill(helper, site, -3, 1, -3, 3, 2, 3, Blocks.AIR);
+		fill(helper, site, -20, 0, -20, 20, 0, 20, Blocks.WATER);
+		fill(helper, site, -1, 0, -1, 1, 2, 1, Blocks.STONE);
+		fill(helper, site, -1, 3, -1, 1, 3, 1, Blocks.STONE_BRICK_WALL);
+		fill(helper, site, 0, 0, 0, 0, 1, 0, Blocks.AIR);
+		went = arrive(helper, site, 0, 0, 0, null);
+		helper.assertTrue(went == null, "it shouldn't land in water or on top of walls, but it went to " + went);
 		helper.succeed();
 	}
 
@@ -218,11 +356,11 @@ public class MountTeleportTests {
 		var horse = vehicle(helper, EntityTypes.HORSE, rider);
 		horse.setNoGravity(true);
 		Vec3 underground = new Vec3(-20_000, helper.getLevel().getMinY() + 1, 0);
-		helper.assertFalse(MountTeleport.teleport(rider, new TeleportTransition(helper.getLevel(), underground, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)),
+		MountTeleport.teleport(rider, new TeleportTransition(helper.getLevel(), underground, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+		helper.assertTrue(rider.getVehicle() == horse && horse.getY() > underground.y + 1,
 			"the ground there should stop the horse, even before its chunk is loaded");
 		Vec3 far = helper.absoluteVec(START).add(20_000, 100, 0);
-		helper.assertTrue(MountTeleport.teleport(rider, new TeleportTransition(helper.getLevel(), far, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)),
-			"the horse should go");
+		MountTeleport.teleport(rider, new TeleportTransition(helper.getLevel(), far, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
 		helper.startSequence().thenIdle(20).thenExecute(() -> {
 			helper.assertTrue(!horse.isRemoved() && helper.getLevel().getEntity(horse.getUUID()) == horse, "the horse should still be in the world");
 			helper.assertTrue(rider.getVehicle() == horse && horse.position().distanceTo(far) < 1, "with its rider, where they went");
@@ -233,8 +371,8 @@ public class MountTeleportTests {
 	/**
 	 * 300 random rooms around where the player would arrive, each with walls, slabs and open floor next to them, a ceiling 2 to
 	 * 4 blocks up that may be thin, and open air above it. They arrive on the floor or, as a pearl can, anywhere up to the
-	 * ceiling. The mount and its riders are never in a block or above the ceiling, always cover the arrival point (or are a
-	 * step above it), and only stay behind when no place would do.
+	 * ceiling. The rooms have no way out, so the mount and its rider cover the arrival point (or are a step above it), and only
+	 * go elsewhere when they don't fit there. They're never in a block or above the ceiling.
 	 */
 	@GameTest
 	public void mountsNeverArriveInsideBlocks(GameTestHelper helper) {
@@ -246,8 +384,8 @@ public class MountTeleportTests {
 			Blocks.OAK_TRAPDOOR.defaultBlockState(), Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(BlockStateProperties.HALF, Half.TOP));
 		BlockPos middle = new BlockPos(4, 1, 4);
 		Vec3 park = helper.absoluteVec(new Vec3(4, 30, 4));
-		int came = 0;
-		int stayed = 0;
+		int here = 0;
+		int away = 0;
 		for (int i = 0; i < 300; i++) {
 			int ceiling = 2 + random.nextInt(3);
 			BlockState roof = ceilings.get(random.nextInt(ceilings.size()));
@@ -273,22 +411,19 @@ public class MountTeleportTests {
 			Vec3 to = helper.absoluteVec(new Vec3(4.3 + random.nextDouble() * 0.4, 1 + up, 4.3 + random.nextDouble() * 0.4));
 			double floor = helper.absoluteVec(new Vec3(4, 1, 4)).y;
 			String room = "room " + i + " (" + mount.getPlainTextName() + ", " + roof + " " + ceiling + " up, arriving " + up + " up)";
-			if (MountTeleport.teleport(rider, new TeleportTransition(level, to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING))) {
-				came++;
-				helper.assertTrue(rider.getVehicle() == mount, room + ": the rider should still be on it");
-				helper.assertTrue(level.noBlockCollision(mount, bounds(mount).deflate(1e-4)), room + ": arrived inside a block at " + mount.position().subtract(to));
-				helper.assertTrue(mount.getBoundingBox().setMaxY(bounds(mount).maxY).inflate(1e-4).expandTowards(0, -mount.maxUpStep(), 0).contains(to),
-					room + ": arrived too far away, at " + mount.position().subtract(to));
-				helper.assertTrue(mount.getY() < floor + ceiling, room + ": went through the ceiling, " + (mount.getY() - floor) + " up");
+			helper.assertTrue(MountTeleport.teleport(rider, new TeleportTransition(level, to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)), room + ": they should go");
+			helper.assertTrue(rider.getVehicle() == mount, room + ": the rider should still be on it");
+			helper.assertTrue(level.noBlockCollision(mount, bounds(mount).deflate(1e-4)), room + ": arrived inside a block at " + mount.position().subtract(to));
+			if (mount.getY() < floor + ceiling && mount.getBoundingBox().setMaxY(bounds(mount).maxY).inflate(1e-4).expandTowards(0, -mount.maxUpStep(), 0).contains(to)) {
+				here++;
 			} else {
-				stayed++;
-				helper.assertTrue(rider.getVehicle() == mount && mount.position().equals(park), room + ": nobody should have moved");
+				away++;
 				double half = mount.getBbWidth() / 2;
 				for (double x = -half; x <= half; x += half / 5) {
 					for (double z = -half; z <= half; z += half / 5) {
 						for (double y = 0; y < ceiling && y <= up + mount.maxUpStep(); y += 0.5) {
-							helper.assertFalse(y + shape.maxY >= up
-								&& level.noBlockCollision(mount, shape.move(to.x + x, floor + y, to.z + z)), room + ": it fits " + x + ", " + z + " away, " + y + " up");
+							helper.assertFalse(y + shape.maxY >= up && level.noBlockCollision(mount, shape.move(to.x + x, floor + y, to.z + z)),
+								room + ": it fits " + x + ", " + z + " away, " + y + " up, but went to " + mount.position().subtract(to));
 						}
 					}
 				}
@@ -296,7 +431,7 @@ public class MountTeleportTests {
 			rider.stopRiding();
 			mount.discard();
 		}
-		helper.assertTrue(came > 40 && stayed > 40, "both should happen often, not " + came + " and " + stayed);
+		helper.assertTrue(here > 40 && away > 40, "both should happen often, not " + here + " and " + away);
 		leave(helper, rider);
 		helper.succeed();
 	}

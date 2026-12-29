@@ -9,6 +9,7 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,13 +21,17 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The Potion of Teleportation in a real game (docs/season-1/teleportation/README.md): a friend stands 40 blocks away. Holding
  * the potion and looking away, nothing is selected and it won't drink. Looking at the friend's head selects them, and holding
  * use drinks it and arrives next to them. Looking straight down selects home, and drinking goes back to spawn, on foot and
- * then on a horse, which an Ender Pearl brings along too. The locator bar also shows the friend's face (see {@code LocatorBarHeadsMixin}). Run with {@code ./gradlew runClientGametest}.
+ * then on a horse, which an Ender Pearl brings along too, and which arrives outside if home is cramped. The locator bar
+ * also shows the friend's face (see {@code LocatorBarHeadsMixin}). Run with {@code ./gradlew runClientGametest}.
  */
 public class TeleportationClientTest implements FabricClientGameTest {
 	@Override
@@ -155,6 +160,28 @@ public class TeleportationClientTest implements FabricClientGameTest {
 			Vec3 riddenSeen = context.computeOnClient(client -> client.player.getVehicle() instanceof Horse horse ? horse.position() : null);
 			check(ridden.x - thrown.x > 2, "the horse should walk on when steered, from " + thrown + " to " + ridden);
 			check(riddenSeen != null && riddenSeen.distanceTo(ridden) < 1, "the client should see it at " + ridden + ", not at " + riddenSeen);
+
+			// Home is a cell under a roof now, with a doorway. They arrive outside it, still riding.
+			Vec3 cell = server.computeOnServer(s -> {
+				ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+				BlockPos at = BlockPos.containing(start).offset(0, 0, 40);
+				for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 3, 1))) {
+					boolean air = pos.getX() == at.getX() && pos.getZ() >= at.getZ() && pos.getY() < at.getY() + 3;
+					s.overworld().setBlockAndUpdate(pos, air ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState());
+				}
+				player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(Level.OVERWORLD, at, 0, 0), true), false);
+				Teleportation.select(player, Teleportation.Selection.HOME);
+				Teleportation.teleport(player);
+				return Vec3.atBottomCenterOf(at);
+			});
+			context.waitTicks(20);
+			Vec3 outside = server.computeOnServer(s -> {
+				Entity horse = s.getPlayerList().getPlayers().getFirst().getVehicle();
+				return horse == null ? null : horse.position();
+			});
+			check(outside != null && outside.z - cell.z > 1.5 && outside.distanceTo(cell) < 5, "they should arrive in front of the cell at " + cell + ", not at " + outside);
+			Vec3 outsideSeen = context.computeOnClient(client -> client.player.getVehicle() instanceof Horse horse ? horse.position() : null);
+			check(outsideSeen != null && outsideSeen.distanceTo(outside) < 1, "the client should see it at " + outside + ", not at " + outsideSeen);
 		}
 	}
 
