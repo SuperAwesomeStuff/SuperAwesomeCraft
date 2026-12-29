@@ -314,6 +314,28 @@ public class GrappleClientTest implements FabricClientGameTest {
 		for (float pitch : new float[] {-40, -45, -50}) {
 			climbPast(context, server, where, new Vec3(6.5, Y, 0.5), -90, pitch, false);
 		}
+		// Let go of jump partway up, they hang there, and sneak lowers them.
+		stand(context, server, new Vec3(6.5, Y, 0.5), -90, -45);
+		cast(context);
+		context.waitTicks(20);
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 100 && playerY(server) < Y + 2; i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		double released = playerY(server);
+		check(released >= Y + 2, where, "holding jump should get them up the wall, at " + released);
+		for (int i = 0; i < 100; i++) {
+			context.waitTick();
+			check(Math.abs(playerY(server) - released) < 0.5, where, "letting go of jump at " + released + " should leave them there, not at " + playerY(server));
+		}
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(40);
+		context.getInput().releaseKey(options -> options.keyShift);
+		check(playerY(server) < released - 0.7, where, "holding sneak should lower them down the wall, at " + playerY(server));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+
 		buildWallAndCliff(server, 4, 5, 22, -1);
 		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -93, -42, true);
 		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -96, -42, true);

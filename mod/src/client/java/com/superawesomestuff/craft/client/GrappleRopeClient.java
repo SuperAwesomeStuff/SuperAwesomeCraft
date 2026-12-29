@@ -54,6 +54,10 @@ public final class GrappleRopeClient {
 			hanging = !player.onGround();
 			hopTicks = 0;
 		}
+		if (!jump && jumpHeld) {
+			// A winch held against a wall shortens the rope past where they could follow. Stop where they are.
+			length = Math.max(length, hold(player).distanceTo(anchor));
+		}
 		boolean above = anchor.y >= player.getY() + Grapple.ABOVE_FEET;
 		if (hopTicks > 0) {
 			hopTicks = player.onGround() ? 0 : hopTicks - 1;
@@ -89,8 +93,8 @@ public final class GrappleRopeClient {
 		if (step.correction().lengthSqr() > 0) {
 			double feet = player.getY();
 			pull(player, anchor, step.correction().length());
-			if (jump && player.horizontalCollision && player.getY() > feet && velocity.y < 0) {
-				// Winched up a wall by a hook behind it: too level a pull to stop the fall that builds up meanwhile.
+			if (player.horizontalCollision && player.getY() > feet && velocity.y < 0) {
+				// Held against a wall by a hook behind it: too level a pull to stop the fall that builds up meanwhile.
 				velocity = new Vec3(velocity.x, 0, velocity.z);
 			}
 			moveInOneGo(player);
