@@ -19,8 +19,8 @@ record PlaytestConfig(boolean enabled, boolean singleplayer, int snapshotMinutes
 	static final PlaytestConfig DEFAULTS = new PlaytestConfig(true, false, 5);
 	private static final String FILE_NAME = "playtest-log.json";
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-	private static final String README = "The playtest log records enchanting, repairs, deaths, dimension changes and a regular "
-		+ "snapshot of each player's gear and position into <world>/superawesomecraft/playtest/. 'enabled' turns it off; "
+	private static final String README = "The playtest log records how the mod is played: enchanting, deaths, notes written with /note, "
+		+ "and a regular snapshot of each player's gear, position and statistics, into <world>/superawesomecraft/playtest/. 'enabled' turns it off; "
 		+ "'singleplayer' also turns it on in singleplayer and LAN worlds; 'snapshot_minutes' is how often snapshots are taken. "
 		+ "Restart the server after editing.";
 

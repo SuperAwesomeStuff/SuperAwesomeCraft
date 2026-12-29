@@ -39,10 +39,13 @@ Two changes are ordinary [[game rule]]s, set once for each world. A server can c
 
 ## Playtest log
 
-A server keeps a log of how the mod is played in `world/superawesomecraft/playtest/`. The log stays on the server and is used to balance the mod. It doesn't record chat or anything outside the game, and singleplayer worlds don't keep one unless `singleplayer` is turned on. It records:
+A server keeps a log of how the mod is played in `world/superawesomecraft/playtest/`. The log stays on the server and is used to balance the mod. It doesn't record chat or anything outside the game, except what a player writes with `/note`, and singleplayer worlds don't keep one unless `singleplayer` is turned on. It records:
 
-- players joining, leaving, dying and changing dimension
-- each player's position, health and gear, every 5 minutes by default
+- players joining, leaving, dying and changing dimension, and the biome they were in
+- each player's position, health and gear, every 5 minutes by default, with what their statistics rose by
+- monsters killed on the surface and under cover, and time spent idle
+- notes written with `/note`
+- the mod's version, the difficulty, changed game rules and settings, and how long the server's ticks take
 - enchanting, repairs, broken gear and what each cost
 - blocks mined, crops harvested and other uses of the mod's [[enchanting|enchantments]]
 - [[Villager Charter]]s given out and used
@@ -51,3 +54,7 @@ A server keeps a log of how the mod is played in `world/superawesomecraft/playte
 - loot chests opened and item frames taken
 - horses bred, time spent riding, beacons placed, and potions of teleportation drunk and where they led
 - nether strongholds found, and each attempt at the [[piglin necromancer]]
+
+### Notes
+
+`/note <text>` writes a message into the playtest log, with the time and the player's position. Any player can use it, and nobody else on the server sees it. If the log is off, it says that nothing was saved.
