@@ -16,13 +16,11 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -33,10 +31,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(FishingRodItem.class)
 public abstract class FishingRodCastMixin extends Item {
-	/** How a player looks while charging. The trident's raised pose hides the rod in first person. */
-	@Unique
-	private static final ItemUseAnimation SUPERAWESOMECRAFT_CHARGING = ItemUseAnimation.BOW;
-
 	private FishingRodCastMixin(Item.Properties properties) {
 		super(properties);
 	}
@@ -86,10 +80,5 @@ public abstract class FishingRodCastMixin extends Item {
 	@Override
 	public int getUseDuration(ItemStack rod, LivingEntity user) {
 		return 72000;
-	}
-
-	@Override
-	public ItemUseAnimation getUseAnimation(ItemStack rod) {
-		return SUPERAWESOMECRAFT_CHARGING;
 	}
 }
