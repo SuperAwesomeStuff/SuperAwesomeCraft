@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
  * never waits on the disk. A failed write is logged and dropped.
  */
 final class JsonLinesWriter {
-	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
 	private final Path directory;
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "SuperAwesomeCraft playtest log");

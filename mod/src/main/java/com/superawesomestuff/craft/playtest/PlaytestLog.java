@@ -38,6 +38,7 @@ import org.jspecify.annotations.Nullable;
 public final class PlaytestLog {
 	private static final List<Consumer<JsonObject>> LISTENERS = new CopyOnWriteArrayList<>();
 	private static final Activity ACTIVITY = new Activity();
+	private static final TickTimes TICK_TIMES = new TickTimes();
 	private static @Nullable JsonLinesWriter writer;
 	private static PlaytestConfig config = PlaytestConfig.DEFAULTS;
 
@@ -49,6 +50,11 @@ public final class PlaytestLog {
 		// Stopped, not stopping: players are disconnected in between, and their leave events should be written.
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> stop());
 		ServerTickEvents.END_SERVER_TICK.register(PlaytestLog::tick);
+		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+			if (success) {
+				recordServer(server, "server_reloaded");
+			}
+		});
 		ServerPlayerEvents.JOIN.register(player -> {
 			ACTIVITY.join(player);
 			event(player, "join", Snapshots.where(player));
@@ -137,6 +143,11 @@ public final class PlaytestLog {
 		return Snapshots.item(stack);
 	}
 
+	/** Records the versions, rules and settings {@code server} is running, as the world event {@code type}. */
+	public static void recordServer(MinecraftServer server, String type) {
+		worldEvent(type, ServerSettings.describe(server));
+	}
+
 	/** Whether events are being written to disk. */
 	static boolean saving() {
 		return writer != null;
@@ -160,6 +171,8 @@ public final class PlaytestLog {
 				.resolve(SuperAwesomeCraft.MOD_ID).resolve("playtest").normalize());
 			SuperAwesomeCraft.LOGGER.info("Playtest log on: writing to {}", writer.directory());
 		}
+		// Tweaks sets its world defaults on this same event, and is registered first.
+		recordServer(server, "server_started");
 	}
 
 	private static void stop() {
@@ -169,6 +182,7 @@ public final class PlaytestLog {
 			current.close();
 		}
 		ACTIVITY.clear();
+		TICK_TIMES.clear();
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -182,6 +196,9 @@ public final class PlaytestLog {
 				ACTIVITY.watchIdle(player, tick);
 			}
 		}
+		if (tick % TickTimes.WINDOW_TICKS == 0) {
+			TICK_TIMES.sample(server);
+		}
 		int every = Math.max(1, config.snapshotMinutes()) * 60 * 20;
 		if (tick % every != 0) {
 			return;
@@ -191,6 +208,10 @@ public final class PlaytestLog {
 			JsonObject data = Snapshots.snapshot(player);
 			ACTIVITY.drainInto(player, data);
 			event(player, "snapshot", data);
+		}
+		JsonObject performance = TICK_TIMES.drain(players.size());
+		if (performance != null && !players.isEmpty()) {
+			worldEvent("server_performance", performance);
 		}
 	}
 

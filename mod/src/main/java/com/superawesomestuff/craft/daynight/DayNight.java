@@ -90,7 +90,7 @@ public final class DayNight {
 		try {
 			if (Files.notExists(file)) {
 				Files.createDirectories(file.getParent());
-				Files.writeString(file, GSON.toJson(new Settings()), StandardCharsets.UTF_8);
+				Files.writeString(file, toJson(new Settings()), StandardCharsets.UTF_8);
 				SuperAwesomeCraft.LOGGER.info("Wrote default day and night settings to {}", file);
 			}
 			install(fromJson(Files.readString(file, StandardCharsets.UTF_8)));
@@ -109,6 +109,10 @@ public final class DayNight {
 		} catch (IOException e) {
 			SuperAwesomeCraft.LOGGER.error("Couldn't check {}", configFile(), e);
 		}
+	}
+
+	public static String toJson(Settings settings) {
+		return GSON.toJson(settings);
 	}
 
 	/** Reads settings, filling anything missing with defaults. Throws if they make no sense. */

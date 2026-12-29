@@ -1,9 +1,13 @@
 package com.superawesomestuff.craft.gametest;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.superawesomestuff.craft.beacon.BeaconConfig;
 import com.superawesomestuff.craft.elytra.ArmoredElytra;
 import com.superawesomestuff.craft.enchanting.SlotEnchantingMenu;
+import com.superawesomestuff.craft.grave.GraveConfig;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
+import com.superawesomestuff.craft.tweaks.Tweaks;
 import com.superawesomestuff.craft.village.quest.QuestBoard;
 import java.util.List;
 import java.util.Objects;
@@ -294,5 +298,41 @@ public class PlaytestLogTests {
 		helper.assertValueEqual(note.get("biome").getAsString(),
 			helper.getLevel().getBiome(player.blockPosition()).getRegisteredName(), "biome");
 		helper.succeed();
+	}
+
+	@GameTest
+	public void theServerEventShowsOnlyWhatWasChanged(GameTestHelper helper) {
+		GraveConfig.Settings graves = GraveConfig.get();
+		BeaconConfig.Settings beacons = BeaconConfig.get();
+		GraveConfig.Settings shortSearch = GraveConfig.fromJson("{\"search_distance\": 3}");
+		BeaconConfig.Settings noIron = BeaconConfig.fromJson(BeaconConfig.toJson(new BeaconConfig.Settings()));
+		noIron.blockPower.remove("minecraft:iron_block");
+		JsonObject changed, unchanged;
+		try {
+			GraveConfig.install(shortSearch);
+			BeaconConfig.install(noIron);
+			changed = serverEvent(helper);
+			GraveConfig.install(new GraveConfig.Settings());
+			BeaconConfig.install(new BeaconConfig.Settings());
+			unchanged = serverEvent(helper);
+		} finally {
+			GraveConfig.install(graves);
+			BeaconConfig.install(beacons);
+		}
+		JsonObject settings = changed.getAsJsonObject("settings");
+		helper.assertValueEqual(settings.get("graves.json"), JsonParser.parseString("{\"search_distance\": 3}"), "graves");
+		helper.assertTrue(settings.getAsJsonObject("beacons.json").getAsJsonObject("block_power").get("minecraft:iron_block").isJsonNull(),
+			"a block taken out is null");
+		helper.assertFalse(unchanged.getAsJsonObject("settings").has("graves.json"), "default graves");
+		helper.assertFalse(unchanged.getAsJsonObject("settings").has("beacons.json"), "default beacons");
+		helper.assertValueEqual(changed.getAsJsonObject("game_rules").get("minecraft:players_sleeping_percentage").getAsInt(),
+			Tweaks.NO_NIGHT_SKIP, "the sleeping rule");
+		helper.assertTrue(changed.get("mod_version").getAsString().matches("\\d+\\..*"), "mod version");
+		helper.succeed();
+	}
+
+	private static JsonObject serverEvent(GameTestHelper helper) {
+		return only(helper, recording(null, () -> PlaytestLog.recordServer(helper.getLevel().getServer(), "server_started")),
+			"server_started");
 	}
 }
