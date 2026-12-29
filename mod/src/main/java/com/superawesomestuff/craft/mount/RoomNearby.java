@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
 import net.minecraft.world.phys.AABB;
@@ -247,9 +248,9 @@ final class RoomNearby {
 		int top = this.level.getMaxY() + 1;
 		BlockPos start = BlockPos.containing(this.from).atY(Math.min(BlockPos.containing(this.from).getY(), top));
 		IntStream heights = IntStream.rangeClosed(start.getY(), top);
-		if (this.level.dimensionType().hasCeiling()) {
+		int roof = this.level.getMinY() + this.level.dimensionType().logicalHeight();
+		if (this.level.dimensionType().hasCeiling() && start.getY() < roof) {
 			// The top of the Nether's roof is hard to get off, so straight down comes before it.
-			int roof = Math.max(start.getY(), this.level.getMinY() + this.level.dimensionType().logicalHeight());
 			heights = IntStream.concat(IntStream.range(start.getY(), roof), IntStream.concat(
 				IntStream.iterate(start.getY() - 1, y -> y >= this.level.getMinY(), y -> y - 1), IntStream.rangeClosed(roof, top)));
 		}
@@ -267,22 +268,33 @@ final class RoomNearby {
 				return spot;
 			}
 		}
-		return Vec3.atBottomCenterOf(start.atY(top));
+		return insideBorder(Vec3.atBottomCenterOf(start.atY(top)));
 	}
 
 	/** Where the mount is clear of blocks and lava at {@code pos}, whatever is below, and can stay. */
 	private @Nullable Vec3 clear(BlockPos pos) {
 		for (double x : new double[] {0.5, 0, 1}) {
 			for (double z : new double[] {0.5, 0, 1}) {
-				Vec3 spot = Vec3.atLowerCornerOf(pos).add(x, 0, z);
+				Vec3 spot = insideBorder(Vec3.atLowerCornerOf(pos).add(x, 0, z));
 				AABB box = MountTeleport.box(spot, this.width, this.height);
-				if (canStay(spot) && MountTeleport.isInBorder(this.level, this.from, box) && this.level.noBlockCollision(null, box)
+				if (canStay(spot) && this.level.noBlockCollision(null, box)
 					&& BlockPos.betweenClosedStream(box).noneMatch(at -> this.level.getFluidState(at).is(FluidTags.LAVA))) {
 					return spot;
 				}
 			}
 		}
 		return null;
+	}
+
+	/** {@code spot}, moved in if a mount there would stick out of the world border. */
+	private Vec3 insideBorder(Vec3 spot) {
+		WorldBorder border = this.level.getWorldBorder();
+		if (!border.isWithinBounds(this.from)) {
+			return spot;
+		}
+		double half = this.width / 2;
+		return new Vec3(Math.max(border.getMinX() + half, Math.min(border.getMaxX() - half, spot.x)), spot.y,
+			Math.max(border.getMinZ() + half, Math.min(border.getMaxZ() - half, spot.z)));
 	}
 
 	/** Where the mount stands if it fits at {@code pos}, in the middle of the block or shifted half a block. */

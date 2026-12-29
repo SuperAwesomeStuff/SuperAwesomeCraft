@@ -501,6 +501,8 @@ public class MountTeleportTests {
 		fill(helper, site, -20, -1, -20, 8, 6, 20, Blocks.WATER);
 		went = arrive(helper, site, -1, 0, 0, null);
 		helper.assertTrue(went != null && went.y >= 5 && went.y < 7 && went.x < -0.6 && went.x > -2, "it should float up on this side of the border, not be at " + went);
+		went = arrive(helper, EntityTypes.HAPPY_GHAST, level, site, new Vec3(-0.5, 0, 0.5), null);
+		helper.assertTrue(went != null && went.y > 0 && went.y < 8 && went.x == -2, "a Happy Ghast should come up just inside the border, not at " + went);
 		fill(helper, site, -20, -1, -20, 8, 6, 20, Blocks.AIR);
 		helper.succeed();
 	}
@@ -594,7 +596,10 @@ public class MountTeleportTests {
 		helper.succeed();
 	}
 
-	/** Solid for more than 16 blocks around: straight up under the roof, then straight down, and only then on the roof. */
+	/**
+	 * Solid for more than 16 blocks around: straight up under the roof, then straight down, and only then on the roof, unless
+	 * that's where the player meant to go.
+	 */
 	@GameTest
 	public void inTheNetherAMountOnlyGoesOnTheRoofIfItMust(GameTestHelper helper) {
 		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
@@ -614,6 +619,15 @@ public class MountTeleportTests {
 			helper.assertTrue(went != null && went.y == y && Math.abs(went.x - 0.5) <= 0.5, "it should be " + y + " up, not at " + went);
 			fillIn(nether, site, -2, y, -2, 2, Math.min(y + 4, up), 2, Blocks.STONE);
 		}
+
+		// From a closed room on top of the roof, which is solid enough around it, it's still straight up.
+		fillIn(nether, site, -19, up - 17, -19, 19, up + 4, 19, Blocks.STONE);
+		fillIn(nether, site, -19, up + 5, -19, 19, up + 22, 19, Blocks.AIR);
+		fillIn(nether, site, 0, up + 1, 0, 0, up + 2, 0, Blocks.AIR);
+		fillIn(nether, site, -2, -30, -2, 2, -26, 2, Blocks.AIR);
+		Vec3 went = arrive(helper, nether, site, new Vec3(0.5, up + 1, 0.5), null);
+		helper.assertTrue(went != null && went.y == up + 5, "it should be on top of the room, not at " + went);
+		fillIn(nether, site, -19, up + 1, -19, 19, up + 4, 19, Blocks.AIR);
 		helper.succeed();
 	}
 
