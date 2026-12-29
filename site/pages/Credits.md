@@ -36,6 +36,7 @@ No code was copied from these.
 | Stardew Valley | [[Quest]]s that only ask for what players can reach |
 | Matcha Flavoured | [[Villager Charter]]s |
 | YUNG's Better Strongholds | The layout of the [[Nether Stronghold]] |
+| Jab's Fixed Minecraft | [[Horse]]s and other animals that teleport with their rider |
 | *A Minecraft Movie* | The [[piglin necromancer]] |
 | *How to Make EASY Spikes in Minecraft!* by Horace | The spikes above a Nether Stronghold |
 | Sandia National Laboratories' 1993 report on marking nuclear waste | The warnings above a Nether Stronghold |

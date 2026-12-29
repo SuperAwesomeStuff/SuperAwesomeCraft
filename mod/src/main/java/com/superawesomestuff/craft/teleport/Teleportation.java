@@ -2,6 +2,7 @@ package com.superawesomestuff.craft.teleport;
 
 import com.google.gson.JsonObject;
 import com.superawesomestuff.craft.SuperAwesomeCraft;
+import com.superawesomestuff.craft.mount.MountTeleport;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import java.util.Map;
 import java.util.Optional;
@@ -32,6 +33,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.Potion;
@@ -51,8 +53,8 @@ import org.jspecify.annotations.Nullable;
  * The Potion of Teleportation (docs/season-1/teleportation/README.md). Holding it, a player picks a target on screen: another
  * player's head, or the home symbol straight down. The client tells the server what's selected ({@link Select}); the potion
  * can only be drunk while that's a valid target, and finishing it teleports there: to the player (same dimension), or to the
- * respawn point (any dimension). Brewed from an Awkward Potion and an Ender Pearl
- * ({@code data/superawesomecraft/recipe/brewing/teleportation.json}); structure chests get an extra 15% roll of 3–5.
+ * respawn point (any dimension), with the mount they ride ({@link MountTeleport}). Brewed from an Awkward Potion and an Ender
+ * Pearl ({@code data/superawesomecraft/recipe/brewing/teleportation.json}); structure chests get an extra 15% roll of 3–5.
  */
 public final class Teleportation {
 	public static final float CHEST_CHANCE = 0.15F;
@@ -163,14 +165,18 @@ public final class Teleportation {
 		data.addProperty("from_x", (int) start.x);
 		data.addProperty("from_y", (int) start.y);
 		data.addProperty("from_z", (int) start.z);
+		TeleportTransition to;
 		if (target instanceof ServerPlayer other) {
-			player.teleportTo(other.level(), other.getX(), other.getY(), other.getZ(), java.util.Set.of(), player.getYRot(), player.getXRot(), true);
+			to = new TeleportTransition(other.level(), other.position(), Vec3.ZERO, 0, 0, Relative.ROTATION, TeleportTransition.DO_NOTHING);
 			data.addProperty("to", "player");
 			data.addProperty("target", other.getUUID().toString());
 			data.addProperty("target_name", other.getPlainTextName());
 		} else {
-			player.teleport(player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING));
+			to = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
 			data.addProperty("to", "home");
+		}
+		if (!MountTeleport.teleport(player, to)) {
+			player.teleport(to);
 		}
 		player.resetFallDistance();
 		Vec3 end = player.position();
