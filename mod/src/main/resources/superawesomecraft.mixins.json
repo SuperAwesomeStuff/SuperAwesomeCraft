@@ -42,6 +42,7 @@
 		"DisarmedAttackMixin",
 		"DisarmedJabMixin",
 		"GrindstoneAccessor",
+		"StatsCounterAccessor",
 		"ResistanceMixin",
 		"ChestedHorseStatsMixin",
 		"ClearedBellMixin",
