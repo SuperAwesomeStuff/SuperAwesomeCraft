@@ -91,12 +91,8 @@ public final class GrappleRopeClient {
 		Grapple.Step step = Grapple.rope(hold(player), velocity, anchor, length);
 		velocity = step.velocity();
 		if (step.correction().lengthSqr() > 0) {
-			double feet = player.getY();
 			pull(player, anchor, step.correction().length());
-			if (player.horizontalCollision && player.getY() > feet && velocity.y < 0) {
-				// Held against a wall by a hook behind it: too level a pull to stop the fall that builds up meanwhile.
-				velocity = new Vec3(velocity.x, 0, velocity.z);
-			}
+			velocity = heldByWall(player, anchor, velocity);
 			moveInOneGo(player);
 		}
 		player.setDeltaMovement(velocity);
@@ -124,6 +120,26 @@ public final class GrappleRopeClient {
 				return;
 			}
 		}
+	}
+
+	/**
+	 * Their velocity without the part that the rope and a wall it presses them against block together: along the rope,
+	 * less the way into the wall. With the hook behind the wall that is their fall, which the rope alone pulls too level
+	 * to stop. With the hook in the wall's face it is the rope's own direction, so they still swing along the wall.
+	 */
+	private static Vec3 heldByWall(LocalPlayer player, Vec3 anchor, Vec3 velocity) {
+		Vec3 in = anchor.subtract(hold(player));
+		boolean wallX = blocked(player, Math.signum(in.x) * 0.01, 0);
+		boolean wallZ = blocked(player, 0, Math.signum(in.z) * 0.01);
+		if (!wallX && !wallZ) {
+			return velocity;
+		}
+		Vec3 out = new Vec3(wallX ? 0 : -in.x, -in.y, wallZ ? 0 : -in.z).normalize();
+		return velocity.subtract(out.scale(Math.max(0, velocity.dot(out))));
+	}
+
+	private static boolean blocked(LocalPlayer player, double x, double z) {
+		return !player.level().noCollision(player, player.getBoundingBox().move(x, 0, z));
 	}
 
 	/**

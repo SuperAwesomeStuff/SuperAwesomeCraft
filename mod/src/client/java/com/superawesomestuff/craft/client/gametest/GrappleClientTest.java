@@ -336,6 +336,32 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(3);
 
+		// Hook a tall wall's own face from the side and hold a strafe key: they swing back and forth along it.
+		buildWallAndCliff(server, 14, 5, 22, -6);
+		stand(context, server, new Vec3(8.5, Y, -3.5), -20, -57);
+		cast(context);
+		Vec3 face = anchor(server);
+		check(face != null && Math.abs(face.x - 10) < 0.2, where, "the hook should stick to the wall's face, at " + face);
+		context.runOnClient(client -> {
+			client.player.setYRot(-90);
+			client.player.setXRot(0);
+		});
+		context.getInput().holdKeyFor(options -> options.keyJump, 8);
+		context.getInput().holdKey(options -> options.keyRight);
+		context.waitTicks(30);
+		double nearest = Double.MAX_VALUE;
+		double furthestOut = -Double.MAX_VALUE;
+		for (int i = 0; i < 80; i++) {
+			context.waitTick();
+			double out = position(server).z - face.z;
+			nearest = Math.min(nearest, out);
+			furthestOut = Math.max(furthestOut, out);
+		}
+		context.getInput().releaseKey(options -> options.keyRight);
+		check(furthestOut - nearest > 1.5, where, "they should swing along the wall, not hang between " + nearest + " and " + furthestOut + " beside the hook");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+
 		buildWallAndCliff(server, 4, 5, 22, -1);
 		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -93, -42, true);
 		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -96, -42, true);
