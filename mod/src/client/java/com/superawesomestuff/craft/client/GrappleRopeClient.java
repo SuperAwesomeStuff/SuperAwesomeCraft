@@ -92,6 +92,10 @@ public final class GrappleRopeClient {
 		Grapple.Step step = Grapple.rope(hold(player), velocity, anchor, length);
 		velocity = step.velocity();
 		if (step.correction().lengthSqr() > 0) {
+			if (inWeb(player, player.oldPosition()) || inWeb(player, player.position())) {
+				// WEB_PULL slows them instead: a cobweb's own slowdown all but stops a move up or down.
+				player.makeStuckInBlock(Blocks.COBWEB.defaultBlockState(), Vec3.ZERO);
+			}
 			pull(player, anchor, step.correction().length());
 			velocity = heldByWall(player, anchor, velocity);
 			boolean web = inWeb(player, player.oldPosition()) || inWeb(player, player.position());

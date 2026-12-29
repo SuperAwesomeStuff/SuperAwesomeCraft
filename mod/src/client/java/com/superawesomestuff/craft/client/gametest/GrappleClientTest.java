@@ -369,6 +369,26 @@ public class GrappleClientTest implements FabricClientGameTest {
 		buildWallAndCliff(server, 0, 1, 22, -6);
 		server.runOnServer(s -> s.overworld().setBlockAndUpdate(new BlockPos(10, Y + 1, 0), Blocks.COBWEB.defaultBlockState()));
 		climbPast(context, server, where, new Vec3(5.5, Y, 0.5), -90, -45, true);
+		// And straight up through one, where a cobweb slows a move the most. Let go of jump in it, they hang there.
+		server.runOnServer(s -> s.overworld().setBlockAndUpdate(new BlockPos(5, Y + 12, 0), Blocks.STONE.defaultBlockState()));
+		stand(context, server, new Vec3(5.5, Y, 0.5), -90, -90);
+		cast(context);
+		check(anchor(server) != null, where, "the hook should stick overhead");
+		// Not before the cast: it would catch the hook.
+		server.runOnServer(s -> s.overworld().setBlockAndUpdate(new BlockPos(5, Y + 3, 0), Blocks.COBWEB.defaultBlockState()));
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int i = 0; i < 40 && playerY(server) < Y + 2; i++) {
+			context.waitTick();
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(5);
+		double caught = playerY(server);
+		context.waitTicks(100);
+		check(caught > Y + 1.9 && Math.abs(playerY(server) - caught) < 0.05, where, "the rope should hold them in the cobweb at " + caught + ", not at " + playerY(server));
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(20);
+		context.getInput().releaseKey(options -> options.keyJump);
+		check(playerY(server) > Y + 4, where, "holding jump should get them up through the cobweb, not to " + playerY(server));
 	}
 
 	/** Casts at the cliff of {@link #buildWallAndCliff} and holds jump until the player is past the wall. */
