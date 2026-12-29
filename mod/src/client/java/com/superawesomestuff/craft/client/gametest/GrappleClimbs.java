@@ -6,6 +6,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -47,11 +48,17 @@ final class GrappleClimbs {
 	}
 
 	static void sweep(ClientGameTestContext context, List<Cliff> cliffs) {
+		sweep(context, cliffs, server -> { });
+	}
+
+	/** Runs {@code more} on the same server first. */
+	static void sweep(ClientGameTestContext context, List<Cliff> cliffs, Consumer<TestServerContext> more) {
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
 			TestDedicatedServerConnection connection = server.connect()) {
 			connection.waitForChunksRender();
 			server.runCommand("gamemode survival @a");
 			server.runCommand("time set noon");
+			more.accept(server);
 			List<String> failed = new ArrayList<>();
 			for (Cliff cliff : cliffs) {
 				build(server, cliff);
@@ -84,19 +91,7 @@ final class GrappleClimbs {
 
 	private static void climb(ClientGameTestContext context, TestServerContext server, Cliff cliff, float yaw, double z, boolean forward, List<String> failed) {
 		String cast = String.format(Locale.ROOT, "%s from z %.1f at %.0f%s", cliff.name(), z, yaw, forward ? ", pushing forward" : "");
-		server.runOnServer(s -> player(s).connection.teleport(4.5, Y, z, yaw, -60));
-		context.waitTicks(5);
-		context.runOnClient(client -> {
-			client.player.setYRot(yaw);
-			client.player.setXRot(-60);
-		});
-		context.waitTicks(2);
-		context.getInput().holdKeyFor(options -> options.keyUse, 25);
-		for (int i = 0; i < 60 && hook(server) == null; i++) {
-			context.waitTick();
-		}
-		context.waitTicks(3);
-		Vec3 hook = hook(server);
+		Vec3 hook = cast(context, server, z, yaw, -60);
 		if (hook == null || hook.x < FACE + 3) {
 			failed.add(cast + ": the hook is at " + hook);
 			return;
@@ -129,6 +124,23 @@ final class GrappleClimbs {
 		context.waitTicks(3);
 	}
 
+	/** A full cast from {@code z} along the cliff, 5.5 blocks from its face. Returns the hook, or null if it isn't stuck. */
+	static Vec3 cast(ClientGameTestContext context, TestServerContext server, double z, float yaw, float pitch) {
+		server.runOnServer(s -> player(s).connection.teleport(4.5, Y, z, yaw, pitch));
+		context.waitTicks(5);
+		context.runOnClient(client -> {
+			client.player.setYRot(yaw);
+			client.player.setXRot(pitch);
+		});
+		context.waitTicks(2);
+		context.getInput().holdKeyFor(options -> options.keyUse, 25);
+		for (int i = 0; i < 60 && hook(server) == null; i++) {
+			context.waitTick();
+		}
+		context.waitTicks(3);
+		return hook(server);
+	}
+
 	/** Whether they stand up there, or on a block jutting out at that height. Asks the client, which moves the player. */
 	private static boolean up(ClientGameTestContext context, double ground) {
 		return context.computeOnClient(client -> client.player.onGround() && client.player.getY() > ground && client.player.getX() > FACE - 1.3);
@@ -154,7 +166,7 @@ final class GrappleClimbs {
 		});
 	}
 
-	private static void build(TestServerContext server, Cliff cliff) {
+	static void build(TestServerContext server, Cliff cliff) {
 		server.runOnServer(s -> {
 			for (BlockPos pos : BlockPos.betweenClosed(-2, Y - 1, -4, 40, Y + 12, 34)) {
 				BlockState state = (pos.getY() < Y ? Blocks.STONE : cliff.shape().at(pos.getX() - FACE, pos.getY() - Y, pos.getZ())).defaultBlockState();

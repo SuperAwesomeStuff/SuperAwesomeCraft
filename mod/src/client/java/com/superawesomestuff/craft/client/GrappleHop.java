@@ -78,6 +78,10 @@ final class GrappleHop {
 		for (Direction.Axis axis : Math.abs(in.x) > Math.abs(in.z) ? new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z} : new Direction.Axis[] {Direction.Axis.Z, Direction.Axis.X}) {
 			Vec3 toward = Vec3.ZERO.with(axis, Math.signum(in.get(axis)));
 			if (player.level().noCollision(player, player.getBoundingBox().move(toward.scale(0.01)))) {
+				if (Math.abs(in.get(axis)) > Grapple.HOP_REACH) {
+					// The rope still has a way to pull them, along whatever is at their side.
+					return null;
+				}
 				continue;
 			}
 			Vec3 edge = player.position().add(toward.scale(0.25));
