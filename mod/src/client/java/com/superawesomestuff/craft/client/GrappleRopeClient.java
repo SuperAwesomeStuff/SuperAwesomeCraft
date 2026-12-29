@@ -17,6 +17,8 @@ import org.jspecify.annotations.Nullable;
  * rod lets go (FishingRodCastMixin).
  */
 public final class GrappleRopeClient {
+	private static final double PULL_STEP = 0.5;
+
 	/** The hook the rope belongs to, and its current length. */
 	private static @Nullable FishingHook hook;
 	private static double length;
@@ -75,8 +77,8 @@ public final class GrappleRopeClient {
 		}
 		hanging = !player.onGround();
 		Vec3 velocity = player.getDeltaMovement();
-		if (hanging && above && !hopping) {
-			// Swing: less drag than vanilla's air, and the movement keys pump it.
+		if (!Grapple.grounded(player) && above && !hopping) {
+			// Swing: less drag than vanilla's air, and the movement keys pump it. Water has a drag of its own.
 			double keep = Grapple.SWING_DRAG / 0.91;
 			player.setDeltaMovement(velocity.x * keep, velocity.y, velocity.z * keep);
 			player.moveRelative(Grapple.PUMP, new Vec3(player.xxa, 0, player.zza));
@@ -84,10 +86,33 @@ public final class GrappleRopeClient {
 		}
 		Grapple.Step step = Grapple.rope(hold(player), velocity, anchor, length);
 		if (step.correction().lengthSqr() > 0) {
-			player.move(MoverType.SELF, step.correction());
+			pull(player, anchor, step.correction().length());
 		}
 		player.setDeltaMovement(step.velocity());
 		player.resetFallDistance();
+	}
+
+	/**
+	 * Moves the player in toward the hook by {@code excess}, in short steps so they slide along what's in the way. A
+	 * winch held against a wall shortens the rope far past where the player can follow. When they come free, they're
+	 * pulled only {@link Grapple#MAX_PULL}, and the rope is as long as that leaves it.
+	 */
+	private static void pull(LocalPlayer player, Vec3 anchor, double excess) {
+		double moved = 0;
+		for (double left = excess; left > 1e-6; left -= PULL_STEP) {
+			Vec3 from = player.position();
+			Vec3 in = anchor.subtract(hold(player)).normalize();
+			player.move(MoverType.SELF, in.scale(Math.min(Math.min(left, PULL_STEP), Grapple.MAX_PULL - moved)));
+			double gone = player.position().distanceTo(from);
+			moved += gone;
+			if (moved > Grapple.MAX_PULL - 1e-6) {
+				length = Math.max(length, hold(player).distanceTo(anchor));
+				return;
+			}
+			if (gone < 1e-6) {
+				return;
+			}
+		}
 	}
 
 	/**

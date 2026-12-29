@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  * where jump is a plain jump. Using the rod lets go, and holding that click doesn't start the next cast. Then they swing
  * under a roof, wearing an Elytra that must stay shut, let go in mid air, which leaves them without a rod until they
  * land, and fish in a pond, with use held and toggled. Last, they hook a ceiling while gliding, teleport off the
- * rope, and get off a horse with the hook still stuck. Runs in singleplayer and on a dedicated server. Run with
+ * rope, get off a horse with the hook still stuck, and climb over the wall to a hook behind it. Runs in singleplayer and on a dedicated server. Run with
  * {@code ./gradlew runClientGametest}.
  */
 public class GrappleClientTest implements FabricClientGameTest {
@@ -306,6 +306,27 @@ public class GrappleClientTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		context.getInput().releaseKey(options -> options.keyJump);
 		check(position(server).x > off.x + 2, where, "off the horse, jump should reel them in, at " + position(server));
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(3);
+
+		// Hook the top of the roof, behind the wall, and hold jump against the wall: up and over it, without being flung.
+		stand(context, server, new Vec3(6.5, Y, 0.5), -90, -40);
+		cast(context);
+		context.waitTicks(20);
+		Vec3 behind = anchor(server);
+		check(behind != null && behind.x > 20, where, "the hook should stick to something behind the wall, at " + behind);
+		context.getInput().holdKey(options -> options.keyJump);
+		double jolt = 0;
+		Vec3 last = context.computeOnClient(client -> client.player.position());
+		for (int i = 0; i < 160; i++) {
+			context.waitTick();
+			Vec3 now = context.computeOnClient(client -> client.player.position());
+			jolt = Math.max(jolt, now.distanceTo(last));
+			last = now;
+		}
+		context.getInput().releaseKey(options -> options.keyJump);
+		check(jolt < 2, where, "the rope shouldn't fling them once they're over the wall: " + jolt + " blocks in a tick");
+		check(position(server).x > 10 && position(server).y > Y + WALL - 0.01, where, "holding jump should get them over the wall, at " + position(server));
 	}
 
 	/** The rod's pixels on the right, above where its tip is at rest. */

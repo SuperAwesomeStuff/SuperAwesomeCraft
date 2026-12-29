@@ -31,6 +31,8 @@ public final class Grapple {
 	public static final double HOP_TOWARD = 0.25;
 	/** The rope's length from a hop on: room to land on top and jump there, and where a missed hop is caught. */
 	public static final double HOP_SLACK = 3.75;
+	/** The furthest the rope moves a player in one tick. The server refuses moves past about 10 blocks. */
+	public static final double MAX_PULL = 1;
 	/** The winch and the swing need the hook at least this far above the player's feet. */
 	public static final double ABOVE_FEET = 0.5;
 
