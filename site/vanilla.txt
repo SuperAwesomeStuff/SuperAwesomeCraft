@@ -64,6 +64,7 @@ Bone
 Bone Meal
 Book
 Bookshelf
+Boots
 Boss
 Bow
 Brain Coral Block
@@ -288,6 +289,7 @@ Haste
 Head
 Health
 Heart of the Sea
+Helmet
 Hero of the Village
 Hoe
 Hoglin
@@ -317,6 +319,7 @@ Iron Pickaxe
 Iron Shovel
 Iron Spear
 Iron Sword
+Iron ingot
 Item Frame
 Item frame
 Jack o'Lantern
@@ -340,6 +343,7 @@ Leather Pants
 Leather Tunic
 Leaves
 Lectern
+Leggings
 Lever
 Light
 Light Blue Concrete
@@ -364,6 +368,7 @@ Loyalty
 Luck of the Sea
 Lunge
 Lure
+Mace
 Magenta Concrete
 Magenta Dye
 Magenta Stained Glass
@@ -567,6 +572,7 @@ Soul lantern
 Soul sand
 Soul sand valley
 Soul soil
+Spear
 Spectral Arrow
 Speed
 Spider Eye
@@ -597,6 +603,7 @@ Swamp explorer map
 Sweeping Edge
 Sweet Berries
 Swift Sneak
+Sword
 TNT
 Target
 Terracotta
@@ -619,6 +626,8 @@ Tube Coral Block
 Tuff
 Tuff Bricks
 Turtle Egg
+Turtle Scute
+Turtle Shell
 Unbreaking
 Verdant Froglight
 Vex Armor Trim
@@ -652,6 +661,7 @@ Wither (effect)
 Wither Skeleton Skull
 Wither skeleton
 Wither skeleton skull
+Wolf Armor
 Wood
 Wooden Door
 Wooden Fence

@@ -81,10 +81,14 @@ A diamond pickaxe fits Efficiency, Unbreaking and one of Silk Touch, Fortune or 
 ## Durability
 
 - **Gear never breaks.** At 0 it stops working until it's repaired, with vanilla's break sound, a red wash and a full red bar.
-- **Repair in the crafting grid:** the item plus its own material, free, 50% per item. Netherite repairs with Diamonds.
+- **Repair in the crafting grid:** the item plus its own material, free. A full repair takes as much of the material as the recipe did: 3 Diamonds for a pickaxe, 1 for a shovel, 8 for a chestplate. Each piece gives back an equal share of the durability.
+- **Netherite repairs with Diamonds,** as many as the diamond item it's made from. The ingot doesn't count.
+- **Tridents and Elytra have no recipe,** so a full repair takes 2 pieces.
 - **Gear vanilla can't repair:** bows, crossbows and fishing rods use String, tridents Prismarine Shards, shields, shears and flint and steel Iron Ingots, and brushes Copper Ingots. Elytra use Phantom Membrane, which can be crafted from Leather and Chorus Fruit. Tooltips say what repairs an item.
 - **A plain spare of the same tool** also repairs it. The enchantments and slot upgrades stay, and vanilla's 5% bonus applies. Two enchanted tools don't combine.
 - **Durability values are vanilla's.** Unbreaking uses a slot, and Mending is gone.
+
+**Code:** `durability/`. `RepairPieces` has the piece counts, and a test checks them against the loaded recipes.
 
 ## New enchantments
 
@@ -137,7 +141,8 @@ Without this, enchanting iron gear would be wasted the moment you find diamonds.
 
 ## Open questions
 
-- Are 16 and 4 per level the right amounts, and is 50% per repair item right for Netherite?
+- Are 16 and 4 per level the right amounts, and are Diamonds alone the right price for repairing Netherite?
+- A full repair of diamond armour costs 24 Diamonds. Is that too much?
 - Is 96 Lapis enough of a brake on Fortune III and Looting III, which multiply income?
 - Are three damage enchantments, or every Protection, too strong together?
 - Do Blazing Bookshelves leave enough reason to go on hunting Blazes, and do players share a table or each build their own?
