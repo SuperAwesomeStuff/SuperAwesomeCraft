@@ -28,6 +28,7 @@ Slots replaced four full designs. Their texts are in `docs/season-1/enchanting/r
 - **Two kinds of slot,** for upgrades and abilities. One kind is simpler and forces the same choice.
 - **Augments.** Parts slotted into gear for raw stats, after Ascendant Arcana's Relics. They played like a second enchanting system, and nobody could find the recipes without a viewer.
 - **Mending and unbreakable gear.** Both cancel repairs. In September unbreakable gear also pulled builders into the Netherite grind.
+- **Durability from the recipe.** Each material was worth a fixed amount per piece, so a pickaxe had three times a shovel's durability. Shovels lost half of vanilla's durability and boots almost a third, and worn gear in old worlds could turn up broken. Only the [repair cost](season-1/enchanting/README.md#durability) follows the recipe.
 
 ## Getting around
 

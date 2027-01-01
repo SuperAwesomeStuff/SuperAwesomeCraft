@@ -7,7 +7,6 @@ import com.superawesomestuff.craft.enchanting.ModMenus;
 import com.superawesomestuff.craft.enchanting.RandomEnchantLimits;
 import com.superawesomestuff.craft.enchanting.ToolAbilities;
 import com.superawesomestuff.craft.durability.MaterialRepairRecipe;
-import com.superawesomestuff.craft.durability.RecipeDurability;
 import com.superawesomestuff.craft.durability.RepairMaterials;
 import com.superawesomestuff.craft.playtest.PlaytestLog;
 import com.superawesomestuff.craft.village.ClearVillageBellRecipe;
@@ -37,7 +36,6 @@ public class SuperAwesomeCraft implements ModInitializer {
 		com.superawesomestuff.craft.enchanting.Grapple.init();
 		com.superawesomestuff.craft.enchanting.BlazingBookshelf.init();
 		RepairMaterials.init();
-		RecipeDurability.init();
 		RandomEnchantLimits.init();
 		com.superawesomestuff.craft.tweaks.Tweaks.init();
 		com.superawesomestuff.craft.daynight.DayNight.init();

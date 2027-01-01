@@ -9,8 +9,7 @@ This page lists everything **Super Awesome Craft** changes in *[[mc:Minecraft|Mi
 - There is no [[mc:Experience|experience]]. Nothing costs levels, and the experience bar and orbs are gone.
 - [[Enchanting]] uses slots and fixed prices instead of random offers.
 - There are 13 [[New enchantments|new enchantments]]. [[mc:Mending|Mending]] can't be obtained.
-- Tools, weapons and armor never break. They stop working at 0 [[durability]] and are repaired in a crafting grid.
-- The durability of tools, weapons and armor depends on [[Durability#Durability by material|how much material their recipe takes]], and so does the cost of repairing them.
+- Tools, weapons and armor never break. They stop working at 0 [[durability]] and are repaired in a crafting grid. A full repair takes [[Durability#Repairing|as much material as the recipe]].
 - [[Netherite armor]] gives 1 more armor point for each piece.
 - An [[Armored Elytra]] combines elytra and a chestplate.
 

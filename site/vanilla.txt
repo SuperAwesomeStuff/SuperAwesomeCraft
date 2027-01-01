@@ -319,6 +319,7 @@ Iron Pickaxe
 Iron Shovel
 Iron Spear
 Iron Sword
+Iron ingot
 Item Frame
 Item frame
 Jack o'Lantern

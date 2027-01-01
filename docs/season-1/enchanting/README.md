@@ -81,30 +81,14 @@ A diamond pickaxe fits Efficiency, Unbreaking and one of Silk Touch, Fortune or 
 ## Durability
 
 - **Gear never breaks.** At 0 it stops working until it's repaired, with vanilla's break sound, a red wash and a full red bar.
-- **Repair in the crafting grid:** the item plus its own material, free. A full repair takes as much of the material as the recipe did: 3 Diamonds for a pickaxe, 8 for a chestplate. Each piece gives back an equal share.
+- **Repair in the crafting grid:** the item plus its own material, free. A full repair takes as much of the material as the recipe did: 3 Diamonds for a pickaxe, 1 for a shovel, 8 for a chestplate. Each piece gives back an equal share of the durability.
 - **Netherite repairs with Diamonds,** as many as the diamond item it's made from. The ingot doesn't count.
+- **Tridents and Elytra have no recipe,** so a full repair takes 2 pieces.
 - **Gear vanilla can't repair:** bows, crossbows and fishing rods use String, tridents Prismarine Shards, shields, shears and flint and steel Iron Ingots, and brushes Copper Ingots. Elytra use Phantom Membrane, which can be crafted from Leather and Chorus Fruit. Tooltips say what repairs an item.
 - **A plain spare of the same tool** also repairs it. The enchantments and slot upgrades stay, and vanilla's 5% bonus applies. Two enchanted tools don't combine.
-- **Durability comes from the recipe too.** Each material is worth a fixed amount per piece, and a tool, weapon or armour piece has that much for every piece in its recipe. So a diamond pickaxe has 3 × 781.
-- **Unbreaking** uses a slot, and Mending is gone.
+- **Durability values are vanilla's.** Unbreaking uses a slot, and Mending is gone.
 
-| Material | Per piece in tools | Per piece in armour |
-| --- | --- | --- |
-| Wood | 30 | |
-| Leather | | 11 |
-| Stone | 66 | |
-| Copper | 95 | 25 |
-| Chainmail | | 34 |
-| Iron | 125 | 34 |
-| Gold | 16 | 16 |
-| Diamond | 781 | 76 |
-| Netherite | 1,016 | 85 |
-
-- **The values are vanilla's average.** A material's six tools take 12 pieces together and an armour set takes 24, so each value is vanilla's total over those, rounded. Tools and armour are separate because vanilla's armour has about a tenth of the durability per Diamond.
-- **What that changes from vanilla:** pickaxes and axes last 50% longer, and shovels and spears half as long. Swords and hoes are the same. Helmets, chestplates and leggings last a little longer, and boots about 30% less.
-- **Everything else keeps vanilla's durability,** and only its repairs follow the recipe: 3 String for a bow, 1 Iron Ingot for a shield. Tridents and Elytra have no recipe, so they take 2.
-
-**Code:** `durability/`. `RecipeDurability` has the numbers, and a test checks its piece counts against the loaded recipes.
+**Code:** `durability/`. `RepairPieces` has the piece counts, and a test checks them against the loaded recipes.
 
 ## New enchantments
 
@@ -158,8 +142,7 @@ Without this, enchanting iron gear would be wasted the moment you find diamonds.
 ## Open questions
 
 - Are 16 and 4 per level the right amounts, and are Diamonds alone the right price for repairing Netherite?
-- A full repair of diamond armour costs 24 Diamonds. Is that too much at 76 per piece? At 110 no piece would last less than in vanilla.
-- Does a shovel with half of vanilla's durability hurt builders?
+- A full repair of diamond armour costs 24 Diamonds. Is that too much?
 - Is 96 Lapis enough of a brake on Fortune III and Looting III, which multiply income?
 - Are three damage enchantments, or every Protection, too strong together?
 - Do Blazing Bookshelves leave enough reason to go on hunting Blazes, and do players share a table or each build their own?
