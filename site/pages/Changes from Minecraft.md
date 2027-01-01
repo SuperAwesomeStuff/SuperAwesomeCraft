@@ -10,6 +10,7 @@ This page lists everything **Super Awesome Craft** changes in *[[mc:Minecraft|Mi
 - [[Enchanting]] uses slots and fixed prices instead of random offers.
 - There are 13 [[New enchantments|new enchantments]]. [[mc:Mending|Mending]] can't be obtained.
 - Tools, weapons and armor never break. They stop working at 0 [[durability]] and are repaired in a crafting grid.
+- The durability of tools, weapons and armor depends on [[Durability#Durability by material|how much material their recipe takes]], and so does the cost of repairing them.
 - [[Netherite armor]] gives 1 more armor point for each piece.
 - An [[Armored Elytra]] combines elytra and a chestplate.
 

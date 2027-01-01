@@ -89,11 +89,6 @@ What the dimension itself offers. Research: [vanilla's reasons to go and Nether 
 **Ideas:**
 
 - **Parallel materials.** Each Era has two or three gear materials with a situational bonus instead of bigger numbers. They give variety within a playstyle, and none is locked behind an activity a player might dislike. This could also answer the raw-stats question.
-- **Durability from the recipe.** Each material is worth a fixed amount of durability, and an item gets that amount for every piece in its recipe. Repairing with one piece gives the same amount back, so a full repair costs what the item did: 3 Diamonds for a pickaxe, 2 for a sword. It would replace [Season 1's durability rules](season-1/enchanting/README.md#durability), which keep vanilla's values and repair 50% per item.
-  - Tools and armour need separate values. Vanilla's average is about 780 per Diamond for tools and 76 for armour.
-  - At 780 a tool costs the same Diamonds per block as today. Pickaxes and axes last 50% longer, and shovels and spears half as long.
-  - At 76 armour costs three times as much to repair as today, and boots last 29% less than vanilla. At 110 no piece lasts less than vanilla, and repairs cost about twice today's.
-  - **Open:** which armour value, whether halving the shovel hurts builders, and what Netherite counts, since its recipe is a diamond item and one ingot.
 - **Endless Convenience levels.** Efficiency VI and up, with steep costs and shrinking gains. Power stays capped.
 - **More enchantments** from the [candidate list](research/enchantment-candidates.md) once the playtest shows what gets used.
 - **Vanilla enchantments on more items:** Looting, Quick Charge and Multishot on bows, Infinity on crossbows, Thorns on shields.

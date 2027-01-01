@@ -310,7 +310,7 @@ final class WikiScenes {
 		this.open(3, 1);
 		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
 		pickaxe.setDamageValue(pickaxe.getMaxDamage());
-		this.fill(null, pickaxe, new ItemStack(Items.DIAMOND));
+		this.fill(null, pickaxe, new ItemStack(Items.DIAMOND), new ItemStack(Items.DIAMOND), new ItemStack(Items.DIAMOND));
 		this.game.getServer().runOnServer(s -> this.player(s.getPlayerList().getPlayers()).getInventory().setItem(9, pickaxe.copy()));
 		int[] slot = this.context.computeOnClient(client -> {
 			var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) client.gui.screen();
