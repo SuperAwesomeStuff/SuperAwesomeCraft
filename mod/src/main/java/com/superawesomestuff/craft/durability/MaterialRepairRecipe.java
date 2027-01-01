@@ -16,7 +16,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Repair in the crafting grid: a damaged item plus the material it's made from, in any arrangement. Each material item
- * restores half the item's durability. Enchantments and slot upgrades are kept. Never accepts more material than needed.
+ * restores one piece's share of the item's durability (see {@link RecipeDurability}). Enchantments and slot upgrades are
+ * kept. Never accepts more material than needed.
  * Netherite gear repairs with Diamonds, since Netherite Ingots are too dear to spend on repairs.
  */
 public class MaterialRepairRecipe extends CustomRecipe {
@@ -36,8 +37,9 @@ public class MaterialRepairRecipe extends CustomRecipe {
 		}
 	}
 
+	/** The durability one material item gives back, rounded up. */
 	public static int perMaterial(ItemStack tool) {
-		return (tool.getMaxDamage() + 1) / 2;
+		return Math.ceilDiv(tool.getMaxDamage(), RecipeDurability.pieces(tool.getItem()));
 	}
 
 	/** The repair {@code input} makes, or null if it isn't one. */

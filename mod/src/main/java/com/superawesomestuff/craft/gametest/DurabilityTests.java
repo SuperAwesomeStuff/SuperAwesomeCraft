@@ -1,14 +1,28 @@
 package com.superawesomestuff.craft.gametest;
 
+import com.superawesomestuff.craft.SuperAwesomeCraft;
 import com.superawesomestuff.craft.durability.MaterialRepairRecipe;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
+import net.minecraft.world.item.enchantment.Repairable;
 import net.minecraft.world.level.block.Blocks;
 
 /** Run with {@code ./gradlew runGametest}. Covers docs/season-1/enchanting/README.md#durability. */
@@ -41,23 +55,149 @@ public class DurabilityTests {
 		helper.succeed();
 	}
 
+	/** {@code tool} and {@code count} of {@code material} in a 3x3 grid. */
+	private static CraftingInput grid(ItemStack tool, Item material, int count) {
+		List<ItemStack> slots = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+		slots.set(0, tool);
+		for (int i = 1; i <= count; i++) {
+			slots.set(i, new ItemStack(material));
+		}
+		return CraftingInput.of(3, 3, slots);
+	}
+
+	private static ItemStack broken(Item item) {
+		ItemStack stack = new ItemStack(item);
+		stack.setDamageValue(stack.getMaxDamage());
+		return stack;
+	}
+
+	/** The damage left after repairing with {@code count} of {@code material}, or -1 if the grid makes nothing. */
+	private static int damageAfter(GameTestHelper helper, ItemStack tool, Item material, int count) {
+		CraftingInput input = grid(tool, material, count);
+		if (!MaterialRepairRecipe.INSTANCE.matches(input, helper.getLevel())) {
+			return -1;
+		}
+		return MaterialRepairRecipe.INSTANCE.assemble(input).getDamageValue();
+	}
+
 	@GameTest
-	public void eachMaterialRepairsHalf(GameTestHelper helper) {
+	public void eachIngotRepairsAThirdOfAPickaxe(GameTestHelper helper) {
 		ItemStack pick = brokenPick(helper);
-		CraftingInput one = CraftingInput.of(2, 1, List.of(pick, new ItemStack(Items.IRON_INGOT)));
-		helper.assertTrue(MaterialRepairRecipe.INSTANCE.matches(one, helper.getLevel()), "pick + 1 ingot");
-		ItemStack half = MaterialRepairRecipe.INSTANCE.assemble(one);
-		helper.assertValueEqual(half.getDamageValue(), pick.getMaxDamage() - MaterialRepairRecipe.perMaterial(pick), "damage after one ingot");
+		helper.assertValueEqual(pick.getMaxDamage(), 375, "iron pickaxe durability");
+		helper.assertValueEqual(damageAfter(helper, pick, Items.IRON_INGOT, 1), 250, "damage after one ingot");
+		helper.assertValueEqual(damageAfter(helper, pick, Items.IRON_INGOT, 2), 125, "damage after two ingots");
+		helper.assertValueEqual(damageAfter(helper, pick, Items.IRON_INGOT, 3), 0, "damage after three ingots");
+		helper.assertValueEqual(damageAfter(helper, pick, Items.IRON_INGOT, 4), -1, "a fourth ingot is refused");
+		helper.assertValueEqual(damageAfter(helper, pick, Items.DIAMOND, 1), -1, "diamond doesn't repair iron");
+		helper.succeed();
+	}
 
-		CraftingInput two = CraftingInput.of(3, 1, List.of(pick, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT)));
-		helper.assertValueEqual(MaterialRepairRecipe.INSTANCE.assemble(two).getDamageValue(), 0, "damage after two ingots");
+	@GameTest
+	public void eightDiamondsRepairABrokenChestplate(GameTestHelper helper) {
+		ItemStack chestplate = broken(Items.DIAMOND_CHESTPLATE);
+		helper.assertValueEqual(chestplate.getDamageValue(), 608, "damage of a broken diamond chestplate");
+		helper.assertValueEqual(damageAfter(helper, chestplate, Items.DIAMOND, 7), 76, "damage after seven diamonds");
+		helper.assertValueEqual(damageAfter(helper, chestplate, Items.DIAMOND, 8), 0, "damage after eight diamonds");
+		helper.succeed();
+	}
 
-		CraftingInput three = CraftingInput.of(3, 2, List.of(pick, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT),
-			new ItemStack(Items.IRON_INGOT), ItemStack.EMPTY, ItemStack.EMPTY));
-		helper.assertFalse(MaterialRepairRecipe.INSTANCE.matches(three, helper.getLevel()), "won't waste a third ingot");
+	@GameTest
+	public void gearHasTheDurabilityPlayersAreTold(GameTestHelper helper) {
+		Map<Item, Integer> promised = Map.ofEntries(
+			Map.entry(Items.WOODEN_SHOVEL, 30),
+			Map.entry(Items.STONE_SWORD, 132),
+			Map.entry(Items.COPPER_AXE, 285),
+			Map.entry(Items.IRON_SPEAR, 125),
+			Map.entry(Items.GOLDEN_HOE, 32),
+			Map.entry(Items.DIAMOND_PICKAXE, 2343),
+			Map.entry(Items.DIAMOND_SHOVEL, 781),
+			Map.entry(Items.NETHERITE_PICKAXE, 3048),
+			Map.entry(Items.LEATHER_HELMET, 55),
+			Map.entry(Items.COPPER_LEGGINGS, 175),
+			Map.entry(Items.CHAINMAIL_CHESTPLATE, 272),
+			Map.entry(Items.IRON_BOOTS, 136),
+			Map.entry(Items.GOLDEN_CHESTPLATE, 128),
+			Map.entry(Items.DIAMOND_LEGGINGS, 532),
+			Map.entry(Items.NETHERITE_CHESTPLATE, 680),
+			// Outside the tiers, vanilla's.
+			Map.entry(Items.BOW, 384),
+			Map.entry(Items.TURTLE_HELMET, 275),
+			Map.entry(Items.TRIDENT, 250));
+		promised.forEach((item, durability) -> helper.assertValueEqual(new ItemStack(item).getMaxDamage(), durability.intValue(), item + " durability"));
+		helper.succeed();
+	}
 
-		CraftingInput wrong = CraftingInput.of(2, 1, List.of(pick, new ItemStack(Items.DIAMOND)));
-		helper.assertFalse(MaterialRepairRecipe.INSTANCE.matches(wrong, helper.getLevel()), "diamond doesn't repair iron");
+	/**
+	 * Walks the loaded recipes, so the piece counts can't drift from them: anything crafted from its own repair material takes
+	 * as many pieces to repair as its recipe uses, and Netherite as many Diamonds as the diamond item it's made from.
+	 */
+	@GameTest
+	public void aFullRepairCostsWhatTheRecipeDid(GameTestHelper helper) {
+		var recipes = helper.getLevel().getServer().getRecipeManager().getRecipes();
+		Map<Item, Integer> crafted = new HashMap<>();
+		for (RecipeHolder<?> holder : recipes) {
+			if (!(holder.value() instanceof ShapedRecipe || holder.value() instanceof ShapelessRecipe)) {
+				continue;
+			}
+			CraftingRecipe recipe = (CraftingRecipe) holder.value();
+			ItemStack made = recipe.assemble(CraftingInput.EMPTY);
+			Repairable repairable = made.get(DataComponents.REPAIRABLE);
+			var ingredients = recipe.placementInfo().ingredients();
+			// A recipe that takes the item itself only dyes or decorates it.
+			if (!made.isDamageableItem() || repairable == null || ingredients.stream().anyMatch(ingredient -> ingredient.test(made))) {
+				continue;
+			}
+			// One entry for each ingredient slot that takes the repair material.
+			List<Item> materials = new ArrayList<>();
+			ingredients.forEach(ingredient -> ingredient.items()
+				.filter(item -> MaterialRepairRecipe.isRepairMaterial(repairable, new ItemStack(item)))
+				.findFirst()
+				.ifPresent(item -> materials.add(item.value())));
+			if (materials.isEmpty()) {
+				continue;
+			}
+			assertRepairTakes(helper, made.getItem(), materials.getFirst(), materials.size(), holder.id().identifier().toString());
+			crafted.put(made.getItem(), materials.size());
+		}
+		helper.assertTrue(crafted.size() >= 69, "the walk found only " + crafted.size() + " craftable repairable items");
+
+		int netherite = 0;
+		for (RecipeHolder<?> holder : recipes) {
+			if (!(holder.value() instanceof SmithingTransformRecipe recipe)) {
+				continue;
+			}
+			Item base = recipe.baseIngredient().items().findFirst().orElseThrow().value();
+			ItemStack made = recipe.assemble(new SmithingRecipeInput(ItemStack.EMPTY, new ItemStack(base), ItemStack.EMPTY));
+			if (!made.isDamageableItem()) {
+				continue;
+			}
+			helper.assertTrue(crafted.containsKey(base), made.getItem() + " is made from " + base + ", which the walk didn't find");
+			assertRepairTakes(helper, made.getItem(), Items.DIAMOND, crafted.get(base), holder.id().identifier().toString());
+			netherite++;
+		}
+		// Six tools and four pieces of armour.
+		helper.assertTrue(netherite >= 10, "the walk found only " + netherite + " netherite items");
+		SuperAwesomeCraft.LOGGER.info("Repair costs checked for {} crafted items and {} smithed ones", crafted.size(), netherite);
+		helper.succeed();
+	}
+
+	/** A broken {@code item} is whole again after exactly {@code pieces} of {@code material}. */
+	private static void assertRepairTakes(GameTestHelper helper, Item item, Item material, int pieces, String recipe) {
+		ItemStack tool = broken(item);
+		String what = item + " with " + pieces + " " + material + " (" + recipe + ")";
+		helper.assertValueEqual(damageAfter(helper, tool, material, pieces), 0, "damage left on " + what);
+		if (pieces > 1) {
+			helper.assertTrue(damageAfter(helper, tool, material, pieces - 1) > 0, "one fewer shouldn't fully repair " + what);
+		}
+	}
+
+	@GameTest
+	public void gearWithoutARecipeTakesTwo(GameTestHelper helper) {
+		for (var pair : List.of(Map.entry(Items.TRIDENT, Items.PRISMARINE_SHARD), Map.entry(Items.ELYTRA, Items.PHANTOM_MEMBRANE))) {
+			ItemStack tool = broken(pair.getKey());
+			helper.assertTrue(damageAfter(helper, tool, pair.getValue(), 1) > 0, pair.getKey() + " isn't whole after one");
+			helper.assertValueEqual(damageAfter(helper, tool, pair.getValue(), 2), 0, pair.getKey() + " damage after two");
+		}
 		helper.succeed();
 	}
 
